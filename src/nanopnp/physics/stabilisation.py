@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Protocol, TypeAlias
 from nanopnp.core.registry import Registry
 from nanopnp.core.typing import Expression, Numeric
 from nanopnp.io.vocabulary import PRESSURE, VELOCITY
+from nanopnp.physics.flow import DENSITY_CONTINUITY, density_transport
 from nanopnp.physics.kernel import force_density, wind
 from nanopnp.physics.operators import Geometry, Operators, divergence
 
@@ -129,6 +130,9 @@ class FlowState:
         ``f``, the sum of the force densities in force, or None.
     source
         A manufactured momentum source, or None.
+    dilation
+        The continuity's residual over ``rho~``, which grad-div penalises: ``div^(u~)``, and
+        ``u~ . grad(rho~) / rho~`` beside it where the density continuity is in force.
     """
 
     velocity: Expression
@@ -138,6 +142,7 @@ class FlowState:
     reynolds: float
     force: Expression | None
     source: Expression | None
+    dilation: Expression
     ops: Operators
     geometry: Geometry
 
@@ -161,6 +166,11 @@ def transport_state(context: Context, side: Side, species: str) -> TransportStat
 
 def flow_state(context: Context, side: Side) -> FlowState:
     """Return the flow state on ``side``, its force summed over ``context.terms``."""
+    dilation = divergence(context.ops, context.geometry, side.functions[VELOCITY])
+    if any(term.name == DENSITY_CONTINUITY for term in context.terms):
+        transport = density_transport(context, side)
+        if transport is not None:
+            dilation = dilation + transport / side.density
     return FlowState(
         velocity=side.functions[VELOCITY],
         pressure=side.functions[PRESSURE],
@@ -169,6 +179,7 @@ def flow_state(context: Context, side: Side) -> FlowState:
         reynolds=side.coefficients.reynolds,
         force=force_density(context, side),
         source=context.inputs.sources.get(VELOCITY),
+        dilation=dilation,
         ops=context.ops,
         geometry=context.geometry,
     )
@@ -508,16 +519,15 @@ class StreamlineStabilisation:
         # The velocity row is coercive, so its GLS part enters with a plus; the continuity row
         # is -int q rho~ div^(u~), minus that orientation, so its pressure-test part enters
         # with a minus. Grad-div is on the velocity row (plus) and carries 1/r through div^,
-        # so its slot takes the singular rule.
+        # so its slot takes the singular rule. It penalises the continuity's whole residual, so
+        # that it vanishes on a flow that keeps its mass.
         convective_test = (
             trial.reynolds * lagged.density * ops.apply(ops.grad(velocity_test), lagged.velocity)
         )
         return {
             "flow.gls_momentum": tau_m * ops.dot(residual, convective_test),
             "flow.gls_pressure": -tau_m * ops.dot(residual, ops.grad(pressure_test)),
-            "flow.grad_div": tau_c
-            * divergence(ops, geometry, velocity_test)
-            * divergence(ops, geometry, trial.velocity),
+            "flow.grad_div": tau_c * divergence(ops, geometry, velocity_test) * trial.dilation,
         }
 
 

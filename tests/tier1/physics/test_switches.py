@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
+from functools import partial
 from itertools import product
 
 import ngsolve as ngs
@@ -27,7 +29,9 @@ from nanopnp.physics.stabilisation import equal_order_stabilisations
 from nanopnp.physics.terms import EPNP_NS_TERMS
 from nanopnp.pipeline.case import resolve
 from nanopnp.pipeline.checks import case_unknowns
+from nanopnp.solve.continuation import default_ladder
 
+CORRECTIONS = ("diffusivity", "mobility", "viscosity", "permittivity", "density")
 PHY23 = ("Dielectric decrement", "Dielectric-gradient force")
 
 # Written by hand from section 4: the switches each display term of epnp-ns is assembled under.
@@ -141,11 +145,18 @@ def _assigned(document: CaseDocument, path: str, value: object) -> CaseDocument:
     return result
 
 
+@pytest.fixture
+def mass(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(switches, "MASS_BY_DEFAULT", True)
+
+
+@pytest.mark.usefixtures("mass")
 @pytest.mark.parametrize("record", SWITCHES, ids=lambda record: record.name)
 def test_ver82_fr25_each_switch_off_its_default_is_a_deviation_of_the_case_and_the_model(
     record: Switch,
 ) -> None:
-    # The one default by a rule is true here, since the validated case solves the flow.
+    # The two defaults by a rule are true here, since the validated case solves the flow and a
+    # density that its fit moves.
     default = record.by_rule or record.default
     document = _assigned(VALIDATED_DEFAULT_CASE, record.path, not default)
     found = {deviation.path: deviation for deviation in deviations(document)}
@@ -157,14 +168,24 @@ def test_ver82_fr25_each_switch_off_its_default_is_a_deviation_of_the_case_and_t
     assert found[record.path].validated is default
 
     electrolyte = Electrolyte.from_parameter_file()
-    # Without the flow the rule reads as false.
-    options = {"log_variables": not refuses and record.name != "flow", record.name: not default}
+    # Without the flow each rule reads as false, and without a varying density the second does.
+    options = {
+        "log_variables": not refuses and record.name != "flow",
+        "density_continuity": record.name not in {"flow", "variable_density"},
+        record.name: not default,
+    }
     model = CoupledModel(electrolyte=electrolyte, **options)  # type: ignore[arg-type]
     assert model.provenance["deviations_from_validated_default"] == sorted(expected)
-    validated = CoupledModel(electrolyte=electrolyte, log_variables=True)
+    validated = CoupledModel(electrolyte=electrolyte, log_variables=True, density_continuity=True)
     assert validated.provenance["deviations_from_validated_default"] == []
+    # A model built directly states neither, and says so.
+    bare = CoupledModel(electrolyte=electrolyte)
+    assert bare.provenance["deviations_from_validated_default"] == sorted(
+        each.path for each in SWITCHES if each.by_rule
+    )
 
 
+@pytest.mark.usefixtures("mass")
 def test_ver82_the_records_are_the_schemas_and_every_declarations() -> None:
     names = [record.name for record in SWITCHES]
     assert len(set(names)) == len(names)
@@ -174,9 +195,13 @@ def test_ver82_the_records_are_the_schemas_and_every_declarations() -> None:
         held = None if record.by_rule else record.default
         assert schema_default(record.path) == (True, held), record.path
         assert value_at(VALIDATED_DEFAULT_CASE, record.path) is held, record.path
-        # The rule reads the validated model, which solves the flow.
+        # Each rule reads the validated model, which solves the flow and a density with a fit.
         read = record.by_rule or record.default
-        assert read_default(record.path, {}.get) == (True, read), record.path
+        validated = partial(value_at, VALIDATED_DEFAULT_CASE)
+        assert read_default(record.path, validated) == (True, read), record.path
+        # A file that states nothing names no fit of the density.
+        bare = read and record.name != "density_continuity"
+        assert read_default(record.path, {}.get) == (True, bare), record.path
         assert set(record.terms) <= terms, record.name
         for relation in (*record.requires, *record.excludes):
             assert relation.switch in names, (record.name, relation)
@@ -304,6 +329,119 @@ def test_ver82_the_rule_moves_no_solve_key_of_a_model_without_the_flow(
     assert ruled[1] != without[1]
 
 
+# PHY-07 as a table: each model at each value of the flow and of the varying density that it
+# admits, beside the parts of the density's correction that are on; the shipped set fits the
+# concentration alone.
+FITTED, UNFITTED, NONE = (True, True), (False, True), None
+MASS_KEPT: dict[tuple[str, bool, bool, tuple[bool, bool] | None], bool] = {
+    ("epnp-ns", True, True, FITTED): True,
+    ("epnp-ns", True, True, UNFITTED): False,
+    ("epnp-ns", True, True, NONE): False,
+    ("epnp-ns", True, False, FITTED): False,
+    ("epnp-ns", False, True, FITTED): False,
+    ("epnp-ns", False, False, FITTED): False,
+    ("pnp-ns", True, True, NONE): False,
+    ("pnp-ns", False, True, NONE): False,
+    ("pnp", False, False, NONE): False,
+}
+CONTINUITY = "physics.density_continuity"
+
+
+def _dense(key: tuple[str, bool, bool, tuple[bool, bool] | None]) -> CaseDocument:
+    model, flow, varying, fit = key
+    classical = {
+        f"electrolyte.corrections.{name}.model": "none"
+        for name in (*CORRECTIONS, "steric")
+        if model == "pnp-ns" or (model == "pnp" and name in {"viscosity", "density"})
+    }
+    density = "electrolyte.corrections.density"
+    concentration, wall = fit or (True, True)
+    return _single(
+        **{
+            "physics.model": model,
+            "physics.flow": flow,
+            "physics.variable_density": varying,
+            "physics.inertia": model != "pnp",
+            **classical,
+            f"{density}.concentration": concentration,
+            f"{density}.wall": wall,
+            **({f"{density}.model": "none"} if fit is None else {}),
+        }
+    )
+
+
+def _continuity_deviates(document: CaseDocument) -> bool:
+    found = deviations(document, unknowns=case_unknowns(document))
+    return CONTINUITY in {each.path for each in found}
+
+
+@pytest.mark.usefixtures("mass")
+@pytest.mark.parametrize("key", MASS_KEPT, ids=lambda key: "-".join(map(str, key)))
+def test_ver82_phy07_an_unset_continuity_keeps_the_mass_where_a_fit_moves_the_density(
+    key: tuple[str, bool, bool, tuple[bool, bool] | None],
+) -> None:
+    # Two readers that part would record a run of one balance as one of the other.
+    kept, document = MASS_KEPT[key], _dense(key)
+    admitted = {
+        (name, flow, varying)
+        for name in ("epnp-ns", "pnp-ns", "pnp")
+        for flow, varying in product(
+            declaration(name).switches["flow"], declaration(name).switches["variable_density"]
+        )
+    }
+    assert {each[:3] for each in MASS_KEPT} == admitted
+
+    def solved(document: CaseDocument) -> dict[str, object]:
+        resolved = resolve(document)
+        model = case_model(resolved).provenance
+        assert model["switches"]["density_continuity"] is resolved.unknowns.density_continuity
+        listed = CONTINUITY in model["deviations_from_validated_default"]
+        assert listed is _continuity_deviates(document)
+        return dict(resolved.solve_provenance)
+
+    unset = solved(document)
+    assert case_unknowns(document).density_continuity is kept
+    assert not _continuity_deviates(document)
+    assert unset["model_options"].get("density_continuity", False) is kept  # type: ignore[attr-defined]
+    # Stated off, it is solved as every case was before the rule, under the same key.
+    off = _assigned(document, CONTINUITY, False)
+    assert _continuity_deviates(off) is kept
+    assert "density_continuity" not in solved(off)["model_options"]  # type: ignore[operator]
+    on = _assigned(document, CONTINUITY, True)
+    if kept:
+        assert solved(on) == unset
+    else:
+        # Beside no gradient of the density, or in a model without the term, it would be recorded
+        # and never assembled.
+        with pytest.raises(CaseValidationError, match=re.escape(CONTINUITY)):
+            resolve(on)
+
+
+@pytest.mark.usefixtures("mass")
+def test_ver82_phy22_a_model_that_lists_no_density_continuity_refuses_it_on() -> None:
+    electrolyte = Electrolyte.from_parameter_file()
+    without = tuple(term for term in COUPLED_TERMS if term.name != "Density continuity")
+    with pytest.raises(InvalidValueError, match="lists no term 'Density continuity'"):
+        CoupledModel(electrolyte=electrolyte, terms=without, density_continuity=True)
+    kept = CoupledModel(electrolyte=electrolyte, terms=without, log_variables=True)
+    assert CONTINUITY not in kept.provenance["deviations_from_validated_default"]
+
+
+@pytest.mark.usefixtures("mass")
+def test_ver82_num18_the_ladder_keeps_the_mass_in_its_corrected_rungs_alone(
+    mesh: ngs.Mesh,
+) -> None:
+    # The first rung with the flow has a constant density: the term there is a deviation of a run
+    # that the case never asked for.
+    rungs = default_ladder(mesh, bias_V=0.05, log_variables=True, density_continuity=True)
+    flowing = {rung.name: rung.model.provenance for rung in rungs if rung.stage >= 6}
+    held = {name: made["switches"]["density_continuity"] for name, made in flowing.items()}
+    assert held["6-flow"] is False and set(held.values()) == {False, True}
+    assert all(held[rung.name] for rung in rungs if rung.stage >= 7)
+    for name, made in flowing.items():
+        assert CONTINUITY not in made["deviations_from_validated_default"], name
+
+
 FORCES = "physics.dielectric_gradient_forces"
 FORCED: dict[str, dict[str, object]] = {
     "dielectric forces": {FORCES: True},
@@ -376,6 +514,7 @@ def test_ver82_an_unset_order_keys_as_the_stated_one_only_where_it_reads_so(
         assert CaseArtefact(unset).hash == CaseArtefact(stated).hash == ruled[name]
 
 
+@pytest.mark.usefixtures("mass")
 def test_ver82_a_models_changes_are_told_from_what_its_unset_keys_read() -> None:
     def changed(numerics: dict[str, object], **physics: object) -> dict[str, object]:
         body = {"physics": {"model": "epnp-ns", **physics}, "numerics": numerics}
@@ -387,5 +526,14 @@ def test_ver82_a_models_changes_are_told_from_what_its_unset_keys_read() -> None
     assert changed({"log_variables": False}) == {log: True}
     assert changed({"log_variables": True}, flow=False) == {"physics.flow": True, log: False}
     assert changed({"elements": {"phi": "P2", "c": "P2"}}) == {}
+    # A model file whose density has no fit is not said to be away from a rule it does not follow.
+    fitted = {"density": {"model": "willems2020_nacl"}}
+    for corrections, kept in ((fitted, True), ({}, False)):
+        body = {
+            "physics": {"model": "epnp-ns", "density_continuity": False},
+            "electrolyte": {"corrections": corrections},
+        }
+        found = {each.path: each.default for each in mapping_changes(body)}
+        assert found.get(CONTINUITY) is (True if kept else None)
     third = changed({"elements": {"phi": "P3", "c": "P3"}})
     assert third == {"numerics.elements.phi": "P2", "numerics.elements.c": "P2"}

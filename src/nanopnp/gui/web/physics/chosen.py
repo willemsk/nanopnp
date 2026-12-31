@@ -13,10 +13,12 @@ import yaml
 from nanopnp.core.documents import load_yaml
 from nanopnp.gui.web.fields import FIELDS
 from nanopnp.gui.web.screens import CORRECTED
+from nanopnp.io import switches
 from nanopnp.io.case_paths import UnknownCasePathError, read_default
 from nanopnp.io.switches import PRIMITIVE_MODES, SWITCHES, Conflict, Switch, conflicts, switch
 from nanopnp.io.unknowns import (
     CONCENTRATION_ORDER,
+    DENSITY_CONTINUITY,
     LOG_VARIABLES,
     POTENTIAL_ORDER,
     PRIMITIVE_ORDER,
@@ -228,10 +230,19 @@ def _ways_out(record: Switch, conflict: Conflict) -> str:
     return f"{said[0].upper()}{said[1:]}."
 
 
-def _reason(value: object, read: Callable[[str], object]) -> str:
-    # Why the ions' unknown, or an order, reads as it does where nothing sets it.
+def followed(path: str) -> bool:
+    """Return whether an unset key follows a rule that is in force."""
+    return switches.MASS_BY_DEFAULT if path == DENSITY_CONTINUITY else switches.LOG_WHERE_FLOW
+
+
+def _reason(path: str, value: object, read: Callable[[str], object]) -> str:
+    # Why the ions' unknown, an order or the continuity reads as it does where nothing sets it.
     if not read("physics.flow"):
         return "without flow"
+    if path == DENSITY_CONTINUITY:
+        if value is True:
+            return "with flow and a varying density"
+        return "without a density fit" if read(VARIABLE_DENSITY) else "without variable density"
     if value is True:
         return "with flow"
     mode = str(read("numerics.stabilisation"))

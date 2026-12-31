@@ -69,7 +69,7 @@ PRESSURE_CONSTRAINT = "Pressure constraint"
 STABILISATION = "Stabilisation"
 SOURCES = "Sources"
 VARIABLE_DENSITY = "Variable density"
-DENSITY_CONTINUITY = "Density continuity"
+DENSITY_CONTINUITY = flow.DENSITY_CONTINUITY
 PORE_CHARGE_FORCE = "Pore-charge force"
 DIELECTRIC_DECREMENT = "Dielectric decrement"
 

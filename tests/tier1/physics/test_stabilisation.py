@@ -1,10 +1,13 @@
 """The stabilisation registry and its parameters (VER-41, NUM-11, NUM-12, NUM-14, NUM-15)."""
 
+import dataclasses
+
 import ngsolve as ngs
 import pytest
 
 from nanopnp.core.errors import InvalidValueError, UnknownNameError
-from nanopnp.io.vocabulary import POTENTIAL, VELOCITY
+from nanopnp.io.vocabulary import POTENTIAL, PRESSURE, VELOCITY
+from nanopnp.materials.corrections import load_corrections
 from nanopnp.materials.electrolyte import CorrectionSwitches, Electrolyte
 from nanopnp.mesh.primitives import SlabGeometry
 from nanopnp.numerics.measures import Measures
@@ -40,12 +43,16 @@ def _built(
     with_velocity: bool = False,
     classical: bool = True,
     aligned_gradient: bool = False,
+    steepness: float = 1.0,
 ) -> tuple[kernel.Context, kernel.Side]:
     scalar = ngs.H1(mesh, order=2)
     fields: dict[str, ngs.GridFunction] = {}
     # c_Na varies along both axes, so grad c is not parallel to the wind (bound strict).
-    sodium = 1.0 + 0.5 * ngs.x if aligned_gradient else 1.0 + 0.5 * ngs.x + 0.3 * ngs.y
-    for name, expression in (("Na+", sodium), ("Cl-", 1.0 + 0.2 * ngs.y)):
+    rise = 0.5 * ngs.x if aligned_gradient else 0.5 * ngs.x + 0.3 * ngs.y
+    for name, expression in (
+        ("Na+", 1.0 + steepness * rise),
+        ("Cl-", 1.0 + steepness * 0.2 * ngs.y),
+    ):
         function = ngs.GridFunction(scalar, name=name)
         function.Set(expression)
         fields[name] = function
@@ -114,6 +121,7 @@ def _flow_state(mesh: ngs.Mesh) -> stab.FlowState:
         reynolds=side.coefficients.reynolds,
         force=None,
         source=None,
+        dilation=ngs.div(velocity),
         ops=NGSOLVE_OPERATORS,
         geometry=geometry_of(mesh, Measures(symmetry="planar")),
     )
@@ -467,6 +475,43 @@ def test_num07_only_the_grad_div_term_declares_the_singular_rule(mesh: ngs.Mesh)
         (False, stab.FLOW_BONUS_ORDER),
         (True, stab.FLOW_BONUS_ORDER),
     ]
+
+
+# NUM-14, PHY-07
+def test_num14_grad_div_vanishes_on_a_flow_that_keeps_its_mass() -> None:
+    # Grad-div on div(u) alone pulls the solution of div(rho u) = 0 off it. With rho of second
+    # degree, rho u = curl(rho^2 x) has no divergence, u is of third degree, and div(u) is
+    # d(rho)/dy and not zero.
+    mesh = SlabGeometry(width_nm=1.0, height_nm=1.0).generate(maxh_nm=1.0)
+    context, side = _built(mesh, classical=False, steepness=5.0)
+    fit = load_corrections("willems2020_nacl").solvent.density.fc
+    assert fit is not None
+    first, second = fit.coefficients["P1"], fit.coefficients["P2"]
+    mean = 1.0 + 1.25 * ngs.x + 1.25 * ngs.y
+    density = 1.0 + first * mean + second * mean * mean
+    slope = 1.25 * (first + 2.0 * second * mean)
+    velocity = ngs.GridFunction(ngs.VectorH1(mesh, order=3), name="u")
+    velocity.Set(ngs.CF((2.0 * ngs.x * slope, -2.0 * ngs.x * slope - density)))
+    pressure = ngs.GridFunction(ngs.H1(mesh, order=1), name="p")
+    moving = dataclasses.replace(
+        side,
+        functions={**side.functions, VELOCITY: velocity, PRESSURE: pressure},
+        density=side.coefficients.mass_density(),
+    )
+    test = ngs.GridFunction(ngs.VectorH1(mesh, order=2))
+    test.Set(ngs.CF((ngs.x, ngs.y * ngs.y)))
+
+    def penalty(*names: str) -> float:
+        terms = tuple(term for term in COUPLED_TERMS if term.name in names)
+        flow = stab.flow_state(dataclasses.replace(context, terms=terms), moving)
+        integrand = stab.create("willems2020").flow_contributions(
+            trial=flow, lagged=flow, velocity_test=test, pressure_test=pressure
+        )["flow.grad_div"]
+        return float(ngs.Integrate(integrand * integrand, mesh, order=16)) ** 0.5
+
+    volume = penalty("Velocity continuity")
+    assert volume > 0.0
+    assert penalty("Velocity continuity", "Density continuity") <= 1e-12 * volume
 
 
 def test_num11_supg_assembles_no_flow_term(mesh: ngs.Mesh) -> None:

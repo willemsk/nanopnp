@@ -267,6 +267,14 @@ def applies_part(model_name: str, property_kind: PropertyKind, part: str) -> boo
     return part in applied_parts(model_name, property_kind)
 
 
+def applies_any(
+    model_name: str, property_kind: PropertyKind, *, concentration: bool, wall: bool
+) -> bool:
+    """Return whether ``model_name`` applies one of the parts asked for to ``property_kind``."""
+    asked = {name for name, on in (("concentration", concentration), ("wall", wall)) if on}
+    return bool(asked) and bool(asked & applied_parts(model_name, property_kind))
+
+
 def _property_node(
     document: CorrectionDocument, kind: PropertyKind, species: str | None, source: str
 ) -> PropertyBlock:

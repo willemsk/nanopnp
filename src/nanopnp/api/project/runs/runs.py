@@ -7,6 +7,7 @@ import shutil
 import time
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import suppress
+from functools import cache
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -59,6 +60,7 @@ from nanopnp.io.models import (
 from nanopnp.io.project import RUNS_FOLDER, STORE_FOLDER, SWEEPS_FOLDER
 from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record, read_record
 from nanopnp.io.store import Store
+from nanopnp.pipeline.case import resolve
 from nanopnp.pipeline.run import earlier_projects, read_run
 from nanopnp.sweep.collect import (
     SweepCollectionError,
@@ -440,7 +442,9 @@ class ProjectRuns:
 
         Where :meth:`stale` passes over the values the study sets itself, here every value of the
         study's case is the one the run recorded, and each input file has the text it had. A run
-        whose manifest does not state the ions' unknown is an earlier version's, and none stands.
+        whose manifest does not state the ions' unknown is an earlier version's, and none stands;
+        nor does one that kept the water's volume where the case now keeps its mass, or the
+        reverse.
         ``read`` reads each run folder's record.
 
         Raises
@@ -461,6 +465,10 @@ class ProjectRuns:
                 hashes[root] = CaseArtefact(validate_mapping(there, str(root))).hash
             return hashes[root]
 
+        @cache
+        def mass_kept() -> bool:
+            return resolve(case, base=case.source.base).unknowns.density_continuity
+
         for run in self.newest_first(study, read=read):
             record = read(run)
             if record is None or "solve" not in record.artefacts or run.name.startswith("upto-"):
@@ -473,6 +481,9 @@ class ProjectRuns:
                     hash_at(root) != recorded.case_hash
                     for root in (self._folder.root, *self._earlier(recorded))
                 ):
+                    continue
+                # An unset key moves no case hash, whatever the default of its version.
+                if recorded.density_continuity != mass_kept():
                     continue
             except (NanopnpError, OSError, ValueError):
                 continue

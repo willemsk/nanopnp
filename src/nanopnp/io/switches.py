@@ -16,6 +16,7 @@ __all__ = [
     "Switch",
     "away",
     "conflicts",
+    "continuity_by_default",
     "governing",
     "in_force",
     "log_by_default",
@@ -27,6 +28,9 @@ __all__ = [
 LOG_WHERE_FLOW = True
 """Whether a case that solves the flow solves for the logarithms of the ions by default."""
 
+MASS_BY_DEFAULT = False
+"""Whether a flow of varying density keeps its mass, rather than its volume, by default."""
+
 PRIMITIVE_MODES = frozenset({"willems2020"})
 """The stabilisation modes whose ions stay primitive by default: those that admit equal orders.
 
@@ -36,6 +40,17 @@ A mode that an extension registers is not among them, whatever it admits."""
 def log_by_default(*, flow: bool, stabilisation: str) -> bool:
     """Return whether a case that does not say otherwise solves for the ions' logarithms."""
     return LOG_WHERE_FLOW and flow and stabilisation not in PRIMITIVE_MODES
+
+
+def continuity_by_default(*, flow: bool, variable_density: bool, density_fit: bool) -> bool:
+    """Return whether a case that does not say otherwise solves the density continuity.
+
+    Parameters
+    ----------
+    density_fit
+        Whether the model has the term and a fit that moves the density applies.
+    """
+    return MASS_BY_DEFAULT and flow and variable_density and density_fit
 
 
 @dataclass(frozen=True)
@@ -56,7 +71,8 @@ class Switch:
         The case leaf that sets it.
     default
         Its value in the validated model; any other value is a deviation in the manifest. Where
-        ``by_rule`` is set it is the value without the flow alone.
+        ``by_rule`` is set it is the value without the flow alone, which :func:`conflicts` and
+        :func:`in_force` read for a name that they are not given.
     terms
         The names of the display terms it brings in force; a term is in force only while every
         record naming it is true.
@@ -68,7 +84,8 @@ class Switch:
         Whether the continuation ladder takes it as the case sets it; it holds each other switch
         at its default.
     by_rule
-        Whether its default depends on the case, as :func:`log_by_default` says.
+        Whether its default depends on the case, as :func:`log_by_default` and
+        :func:`continuity_by_default` say.
     """
 
     name: str
@@ -128,6 +145,8 @@ SWITCHES: tuple[Switch, ...] = (
                 "the term is u . grad(rho), and a constant density has no gradient",
             ),
         ),
+        on_ladder=True,
+        by_rule=True,
     ),
     Switch(
         "dielectric_gradient_forces",
@@ -225,17 +244,27 @@ def conflicts(values: Mapping[str, bool]) -> tuple[Conflict, ...]:
     return tuple(found)
 
 
-def away(values: Mapping[str, bool], *, stabilisation: str) -> tuple[Switch, ...]:
+def away(
+    values: Mapping[str, bool], *, stabilisation: str, density_fit: bool
+) -> tuple[Switch, ...]:
     """Return the records ``values`` sets off their validated default.
 
     Parameters
     ----------
     stabilisation
         The stabilisation mode beside them, which the default of the ions' unknown follows.
+    density_fit
+        Whether the model has the density continuity and a fit that moves the density applies,
+        which the default of that term follows.
     """
     flow = _value(switch("flow"), values)
-    log = log_by_default(flow=flow, stabilisation=stabilisation)
-    defaults = {each.name: log if each.by_rule else each.default for each in SWITCHES}
+    varies = _value(switch("variable_density"), values)
+    defaults = {each.name: each.default for each in SWITCHES} | {
+        "log_variables": log_by_default(flow=flow, stabilisation=stabilisation),
+        "density_continuity": continuity_by_default(
+            flow=flow, variable_density=varies, density_fit=density_fit
+        ),
+    }
     return tuple(
         each
         for each in SWITCHES

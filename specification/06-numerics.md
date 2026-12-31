@@ -306,6 +306,11 @@ unknown, and its ions SHALL stay primitive unless the case says otherwise, becau
 discretisation, which solves for both. Its water therefore still moves at 0 mV, by the error of the reference's own
 elements.
 
+NOTE (NUM-14, the grad-div term; PHY-07, REV-7.09-1): the flow stabilisation's grad-div term SHALL penalise the
+continuity row's whole residual over the density, `τ_c (d̂iv v)(d̂iv u + u·∇ϱ/ϱ)`, where PHY-07's density continuity is in
+force, and `τ_c (d̂iv v)(d̂iv u)` where it is not. On the divergence alone it would pull the solution of `∇·(ϱu) = 0` off
+it, by an error that falls only with the mesh. VER-41 checks it on a flow in closed form.
+
 NOTE (NUM-14, the zero-wind linearisation): every magnitude the mode takes of a vector SHALL be floored
 inside the square root. The parameters are evaluated at the iterate, so their derivative with
 respect to the trial functions is structurally zero — but a backend that evaluates
@@ -420,18 +425,19 @@ Rationale: enabling the corrections last isolates their contribution to any conv
 
 NOTE (NUM-18): the ladder above is a fixed path, not a configuration. Flow is enabled at rung 6 and the
 corrections at rung 7, so a run with a switch record (§5.4.4) off its validated default, `physics.flow`,
-`variable_density` or `inertia` off, the PHY-23 dielectric-gradient forces or PHY-07's density continuity
-(`physics.density_continuity`) on, is not a rung of this
+`variable_density` or `inertia` off, or the PHY-23 dielectric-gradient forces on, is not a rung of this
 ladder but a different run. An implementation SHALL NOT read these switch records from the case when `numerics.continuation` selects the ladder, and SHALL
 refuse a case that sets one off its default rather than solve it, naming its path and
 `numerics.continuation: none`: the FR-25 manifest would otherwise record a deviation the solve never
 carried, which §5.3.3 exists to make impossible. The same applies to `physics.model: pnp`, whose
 flow-free transport no rung above 6 carries. Single-rung runs (`numerics.continuation: none`) take every
 switch as given; that is how an ablation asks for a configuration the ladder cannot express
-(§8.2.63 BM2). One record is no part of the path: the ions' unknown (NUM-02, `numerics.log_variables`) belongs to the
-discretisation, as the stabilisation mode does. The ladder takes it from the case, and every rung from stage 3 on
+(§8.2.63 BM2). Two records are no part of the path, and the ladder takes each from the case. The ions' unknown (NUM-02,
+`numerics.log_variables`) belongs to the discretisation, as the stabilisation mode does, and every rung from stage 3 on
 solves in it (RUL-12.01-3). It SHALL NOT change between two rungs, because a change to the log branch takes the
-logarithm of a primitive concentration, which may stand below zero.
+logarithm of a primitive concentration, which may stand below zero. PHY-07's density continuity
+(`physics.density_continuity`) is the flow's continuity row, and every rung from 7 on solves it as the case does; at
+rung 6 the density is constant, so the term is zero and is not assembled (RUL-12.02-3).
 
 NOTE (NUM-18, the trial of another path; §8.2.53 BC24; RUL-P7.1-3; RUL-7.15-1, RUL-7.15-2; REV-283): the ladder
 above stands, because the path that ramps the salt in the classical model and switches the corrections on at the

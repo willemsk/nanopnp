@@ -157,13 +157,14 @@ class Physics(_Strict):
     )
     variable_density: bool = True
     inertia: bool = True
-    # PHY-07's density continuity; the ladder is NUM-18's.
-    density_continuity: Annotated[bool, KEYED_WHEN_SET] = Field(
-        default=False,
+    # PHY-07's density continuity.
+    density_continuity: Annotated[bool | None, KEYED_WHEN_SET] = Field(
+        default=None,
         description=(
             "Add the flow's density continuity, u . grad(rho), to its continuity row, so "
-            "that it reads div(rho u) = 0: off by default and a deviation when on. It requires "
-            "physics.flow and physics.variable_density, and the continuation ladder refuses it."
+            "that it reads div(rho u) = 0. None takes the default of the case, and a value that "
+            "differs from it is a deviation. It requires physics.flow and "
+            "physics.variable_density."
         ),
     )
     dielectric_gradient_forces: bool = False

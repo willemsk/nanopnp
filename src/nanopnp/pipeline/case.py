@@ -47,6 +47,7 @@ from nanopnp.io.resolved import (
     parse_chain_groups,
 )
 from nanopnp.io.switches import SWITCHES
+from nanopnp.io.unknowns import Unknowns
 from nanopnp.materials.electrolyte import CorrectionChoice, CorrectionSwitches, Electrolyte
 from nanopnp.mesh.primitives import DEFAULT_BOUNDARIES
 from nanopnp.numerics.newton import DEFAULT_SETTINGS, NewtonSettings
@@ -365,7 +366,7 @@ def _model_options(
     order: int,
     velocity_order: int,
     pressure_order: int,
-    log_variables: bool,
+    unknowns: Unknowns,
 ) -> dict[str, Any]:
     physics = document.physics
     left_out = unkeyed(document)
@@ -376,8 +377,9 @@ def _model_options(
             for record in SWITCHES
             if record.path not in left_out and not record.by_rule
         },
-        # The model's own is false, so a case solved without logarithms keeps the key it had.
-        **({"log_variables": True} if log_variables else {}),
+        # The model's own of each is false, so a case solved without it keeps the key it had.
+        **({"log_variables": True} if unknowns.log_variables else {}),
+        **({"density_continuity": True} if unknowns.density_continuity else {}),
         "order": order,
         "velocity_order": velocity_order,
         "pressure_order": pressure_order,
@@ -439,7 +441,7 @@ def resolve(
         order=order,
         velocity_order=velocity_order,
         pressure_order=pressure_order,
-        log_variables=unknowns.log_variables,
+        unknowns=unknowns,
     )
     # Built here so a builder's own refusal (``pb`` beside an asymmetric salt) is a case
     # error reported now, not when stage 10 builds the model again.

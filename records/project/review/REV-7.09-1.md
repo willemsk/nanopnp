@@ -3,8 +3,8 @@ id: REV-7.09-1
 title: Grad-div is not residual-consistent under the density continuity
 area: physics
 severity: medium
-status: accepted
-ruling: 'found by the review of pull request 714, [wp7.09](../../code_reviews/wp7.09.md), finding 1; PHY-07''s NOTE, NUM-14, RUL-7.09-1; RUL-7.17-4: accepted for Phase 12, the validation: WP12.03 (RUL-P12.1-8)'
+status: fixed
+ruling: 'found by the review of pull request 714, [wp7.09](../../code_reviews/wp7.09.md), finding 1; PHY-07''s NOTE, NUM-14, RUL-7.09-1; RUL-7.17-4: accepted for Phase 12, the validation: WP12.03 (RUL-P12.1-8); fixed at WP12.02 (RUL-12.02-3)'
 ---
 
 # REV-7.09-1: Grad-div is not residual-consistent under the density continuity
@@ -27,3 +27,7 @@ RUL-7.09-1's contract or an extension record, so neither is a small edit.
 **Placed** (RUL-P12.1-8, 29 December 2026): WP12.03, which solves in NUM-14's `reference` mode for its marks. It binds only where `physics.density_continuity` is on.
 
 **Placed again** (RUL-12.02-3, 31 December 2026): WP12.02, which makes the density continuity the default, so that the item binds in every run of that mode.
+
+**Fixed** at WP12.02's item 2 (31 December 2026): `FlowState` holds the continuity's residual over the density, `dilation`,
+and grad-div penalises it (NUM-14's NOTE). A flow in closed form that keeps its mass is penalised by less than 10⁻¹² of
+what the divergence alone gave (`tests/tier1/physics/test_stabilisation.py`).

@@ -17,7 +17,8 @@ from nanopnp.numerics.measures import AXISYMMETRIC
 from nanopnp.numerics.newton import DEFAULT_SETTINGS, NewtonSettings
 from nanopnp.physics.distance import wall_distance
 from nanopnp.physics.interface import ModelSolution
-from nanopnp.post.qoi import reaction_flux_currents, total_current
+from nanopnp.post.indicator import axial_indicator
+from nanopnp.post.qoi import indicator_eof, reaction_flux_currents, total_current
 from nanopnp.solve.continuation import (
     LadderResult,
     Rung,
@@ -459,3 +460,42 @@ def test_num18_a_ladder_in_logarithms_climbs_to_its_single_rungs_state() -> None
     # Two discretisations of one problem: they agree to the mesh's error and not to round-off.
     difference_of_routes = abs(currents[0] / currents[1] - 1.0)
     assert 1e-9 < difference_of_routes < 1e-3
+
+
+# NUM-18, PHY-07
+def test_num18_a_ladder_ends_at_its_single_rungs_state_with_the_mass_kept_and_without() -> None:
+    # A ladder that ignored the density continuity would end at the other balance and record the
+    # one the case asked for: the two flows differ by more than either route's own error.
+    mesh = mesh_cylinder_pore(PORE, maxh_nm=3.0, wall_h_nm=0.25)
+    distance = wall_distance(mesh, "wall", order=AXISYMMETRIC.element_order)
+    half = PORE.membrane_thickness_nm / 2.0
+    indicator = axial_indicator(mesh, lower_nm=-half, upper_nm=half)
+    flows: dict[bool, float] = {}
+    for kept in (True, False):
+        rungs = default_ladder(
+            mesh,
+            concentration_M=CONCENTRATION_M,
+            bias_V=0.05,
+            surface_charge_C_m2=SURFACE_CHARGE_C_M2,
+            solid_permittivities=MEMBRANE_PERMITTIVITY,
+            wall_distance_nm=distance,
+            start_concentration_M=None,
+            charge_steps=1,
+            log_variables=True,
+            density_continuity=kept,
+        )
+        climbed = run_ladder(rungs)
+        for rung in rungs:
+            held = rung.model.provenance.get("switches", {}).get("density_continuity", False)
+            assert held is (kept and rung.stage >= 7), rung.name
+        top = rungs[-1]
+        cold = top.model.solve(mesh, top.measures, boundaries=top.boundaries, **top.solve_kwargs)
+        for name in (field.name for field in top.model.fields):
+            ends, alone = climbed.solution.solved(name).vec, cold.solved(name).vec
+            difference = ends.CreateVector()
+            difference.data = ends - alone
+            assert float(difference.Norm()) <= 1e-8 * float(alone.Norm()), (kept, name)
+        flows[kept] = indicator_eof(climbed.solution, AXISYMMETRIC, indicator)
+    moved = abs(flows[True] / flows[False] - 1.0)
+    logger.info("the water flow moves by %.3e where its mass is kept", moved)
+    assert 1e-6 < moved < 1e-3
