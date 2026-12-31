@@ -464,6 +464,14 @@ def _in_thread(endpoint: str, line: Line) -> tuple[threading.Thread, list[object
     return thread, ended
 
 
+@pytest.fixture(params=["wakes", "sleeps"])
+def shut_down(request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Shut a socket down as this system does, and so that no read wakes, as on Windows."""
+    if request.param == "sleeps":
+        monkeypatch.setattr(sending, "_shut_down", lambda _: None)
+
+
+@pytest.mark.usefixtures("shut_down")
 def test_ver147_a_a_cut_line_ends_the_wait_for_an_answer() -> None:
     line = Line()
     with StandIn([Play("Late.", held=True)]) as service:
@@ -477,6 +485,7 @@ def test_ver147_a_a_cut_line_ends_the_wait_for_an_answer() -> None:
     assert error.reason == "stopped"
 
 
+@pytest.mark.usefixtures("shut_down")
 def test_ver147_a_a_cut_line_ends_an_answer_whose_connection_the_service_closes(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -497,6 +506,32 @@ def test_ver147_a_a_cut_line_ends_an_answer_whose_connection_the_service_closes(
     (error,) = ended
     assert isinstance(error, ServiceError)
     assert error.reason == "stopped"
+
+
+@pytest.mark.parametrize("begun", [False, True])
+def test_ver147_d_an_answer_that_comes_after_many_looks_at_the_line_is_whole(
+    begun: bool, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    looks, late = 0, threading.Event()
+
+    class Looked(Line):
+        @property
+        def ended(self) -> sending.Failure | None:
+            nonlocal looks
+            looks += 1
+            if looks > 10:
+                late.set()
+            return super().ended
+
+    monkeypatch.setattr(sending, "_LOOK_S", 0.02)
+    with StandIn([Play("Late.", held=True, begun=begun)]) as service:
+        thread, ended = _in_thread(f"{service.address}/chat/completions", Looked())
+        assert late.wait(20.0)
+        service.release()
+        thread.join(20.0)
+    (reply,) = ended
+    assert isinstance(reply, Reply)
+    assert json.loads(reply.body)["choices"][0]["message"]["content"] == "Late."
 
 
 def test_ver147_a_a_line_cut_before_its_request_sends_none() -> None:
