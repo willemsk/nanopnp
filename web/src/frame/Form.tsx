@@ -71,7 +71,7 @@ export function Explanation({ field, id }: { field: FieldSpec; id: string }) {
         <span className="np-InfoPart" data-meaning={term.id}>
           <span className="np-InfoTerm">{term.name}</span>
           <br />
-          <Marked text={term.meaning} ids={field.help ? [] : others} />
+          <Sentence text={term.meaning} terms={field.help ? [] : others} />
         </span>
       )}
       {term?.page && (

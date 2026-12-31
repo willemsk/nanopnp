@@ -4,6 +4,7 @@
 import { beforeAll, beforeEach, expect, onTestFinished, test, vi } from "vitest";
 import { commands, userEvent, page as window_ } from "vitest/browser";
 import { onceReleased } from "../../src/frame/pointer";
+import { store } from "../../src/frame/store";
 import { aim, focus, frames, press } from "../browser";
 import { type OpenPage, openPage } from "../page";
 import { PATIENCE_MS } from "../patience";
@@ -104,6 +105,29 @@ test("test_ver142_m_a_label_that_names_a_term_explains_it_behind_the_symbol_with
   expect(input.getAttribute("aria-describedby")?.split(" ")).toContain(box.id);
   await press(() => one("panes.count", ".np-Label"));
   await expect.poll(() => document.activeElement).toBe(input);
+});
+
+test("test_ver142_m_a_terms_meaning_draws_its_mathematics_and_a_hover_title_has_no_signs", async () => {
+  // Its LaTeX between signs would stand as typed in the box, in the glossary or in the title.
+  const { glossary } = store.get();
+  onTestFinished(() => store.set({ glossary }));
+  const meanings: Record<string, string> = {
+    isolevel: "The queue at $x^2$ and the queue at $y$ cost 5 $ each.",
+    queue: "At $x^2$.",
+  };
+  store.set({ glossary: glossary.map((each) => ({ ...each, meaning: meanings[each.id] ?? each.meaning })) });
+  Object.assign(section(page).fields[0], { term: "isolevel", terms: ["queue"] });
+  page.changed("panes:form");
+  const meaning = await found(`${SERVED} [data-field='panes.count'] [data-meaning]`);
+  await expect.poll(() => meaning.querySelectorAll("math").length).toBe(2);
+  // The term is marked where it first stands alone, not again after a formula.
+  const marked = all("[data-term]", meaning);
+  expect(marked.map((each) => each.dataset.term)).toEqual(["queue"]);
+  expect(marked[0].title).toBe("At x^2.");
+  expect(meaning.textContent).toContain("cost 5 $ each.");
+  await page.execute("app:glossary");
+  const entry = await found("[data-glossary='isolevel'] dd");
+  await expect.poll(() => entry.querySelectorAll("math").length).toBe(2);
 });
 
 test("test_ver102_j_a_served_form_draws_each_of_its_parts", async () => {

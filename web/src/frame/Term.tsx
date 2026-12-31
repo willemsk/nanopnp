@@ -3,13 +3,16 @@
 // and the frame's test refuses an id the glossary does not list.
 
 import { Fragment, type ReactNode } from "react";
-import { broken } from "./breaks";
+import { broken, mathParts } from "./breaks";
 import { store, useFrame } from "./store";
 
 /** Open the help's glossary, at the term `id` where one is given. */
 export function openGlossary(id = ""): void {
   store.set({ dialog: "help", opening: `glossary#${id}` });
 }
+
+/** A meaning as a hover title says it, which draws no mathematics: without the `$` signs around each formula. */
+const titled = (meaning: string): string => mathParts(meaning).join("");
 
 /** Draw a marker for the term `id` as a plain-DOM element, for a plugin's view (`WorkbenchApi.term`). */
 export function termElement(id: string, text?: string): HTMLElement {
@@ -19,7 +22,7 @@ export function termElement(id: string, text?: string): HTMLElement {
   marker.dataset.term = id;
   const term = store.get().glossary.find((each) => each.id === id);
   marker.textContent = text ?? term?.name.toLowerCase() ?? id;
-  if (term) marker.title = term.meaning;
+  if (term) marker.title = titled(term.meaning);
   marker.addEventListener("click", (event) => {
     event.preventDefault();
     event.stopPropagation();
@@ -37,7 +40,7 @@ export function Term({ id, children }: { id: string; children?: ReactNode }) {
       type="button"
       className="np-Term"
       data-term={id}
-      title={term?.meaning}
+      title={term && titled(term.meaning)}
       onPointerDown={(event) => event.stopPropagation()}
       onClick={(event) => {
         event.preventDefault();
@@ -52,15 +55,17 @@ export function Term({ id, children }: { id: string; children?: ReactNode }) {
 
 /**
  * Text from the server with the terms `ids` marked: the first word of the text that starts with each term's name,
- * whatever its case, a settings' description naming its terms by id.
+ * whatever its case, a settings' description naming its terms by id. A term that a text of `after` names, which stands
+ * before this one, is marked there.
  */
-export function Marked({ text, ids }: { text: string; ids: readonly string[] }) {
+export function Marked({ text, ids, after = [] }: { text: string; ids: readonly string[]; after?: readonly string[] }) {
   const { glossary } = useFrame();
   const found: { at: number; end: number; id: string }[] = [];
   for (const id of ids) {
     const name = glossary.find((each) => each.id === id)?.name ?? id.replace(/-/g, " ");
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-    const match = new RegExp(`\\b${escaped}\\w*`, "i").exec(text);
+    const word = new RegExp(`\\b${escaped}\\w*`, "i");
+    const match = after.some((each) => word.test(each)) ? null : word.exec(text);
     if (match) found.push({ at: match.index, end: match.index + match[0].length, id });
   }
   found.sort((a, b) => a.at - b.at);
