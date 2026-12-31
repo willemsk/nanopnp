@@ -338,8 +338,9 @@ class Assistant:
     def _ended(self, held: _Running, words: str, *, forget: bool = False) -> None:
         held.turn.end(words, forget=forget)
         # After the turn's end, so that a thread that wakes finds it over.
-        if held.hands.waiting is not None:
-            held.hands.waiting.settled.set()
+        waiting = held.hands.waiting
+        if waiting is not None:
+            waiting.settled.set()
 
     def _continued(self, root: Path, service: Service) -> Conversation:
         found = self._found(root, service)
