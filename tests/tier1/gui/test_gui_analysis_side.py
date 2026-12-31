@@ -20,7 +20,7 @@ import pytest
 import yaml
 from scipy.interpolate import RegularGridInterpolator
 
-from nanopnp.api.project import Project
+from nanopnp.api.project import Project, ProjectError
 from nanopnp.api.project.results import ProjectResults
 from nanopnp.api.results import (
     QuantityDifference,
@@ -71,6 +71,7 @@ from nanopnp.gui.workbench.suites.analysis import (
 from nanopnp.io.project import _TURNS
 from nanopnp.io.results import (
     RESULTS_FILENAME,
+    ComparisonNode,
     Cut,
     GlobalGroup,
     MapGroup,
@@ -1776,6 +1777,10 @@ WRITES: dict[str, tuple[Prepare, Callable[[Bench], Call]]] = {
         None,
         lambda b: _act(b, f"analysis/data:run/{b.points()[0]}", "compare"),
     ),
+    "runs compared": (
+        None,
+        lambda b: lambda c: b.side._writes.compare_runs(c, b.root, *b.points()[:2]),
+    ),
     "label set": (
         None,
         lambda b: _set(
@@ -1835,6 +1840,49 @@ def test_ver112_h_each_write_of_the_tree_undone_and_redone_restores_the_file_byt
     assert bench.file.read_bytes() == after
 
 
+def test_ver153_j_a_comparison_of_two_runs_is_added_once_in_their_order_and_then_selected(
+    bench: Bench,
+) -> None:
+    compare = bench.side.writes()["compare-runs"]
+    first, second = bench.points()[:2]
+    answers: list[object] = []
+
+    def pressed(*runs: str) -> Step | None:
+        return bench.written(
+            lambda c: answers.append(compare(c, bench.root, first=runs[0], second=runs[1]))
+        )
+
+    made = pressed(second, first)
+    assert made is not None
+    nodes = [node for node in bench.results().data if isinstance(node, ComparisonNode)]
+    assert nodes[-1].runs == (second, first)
+    assert made.label == f"Comparison {nodes[-1].id} added"
+    held = bench.file.read_bytes()
+    # The same pair again, also as a model may write a folder, makes no step and writes nothing.
+    assert pressed(second, first) is None
+    assert pressed(f"{second}/", f"./{first}") is None
+    assert bench.file.read_bytes() == held
+    assert len(answers) == 3 and answers[0] == answers[1] == answers[2]
+    assert answers[0] == {"select": f"analysis/data:{nodes[-1].id}", "tool": "analysis:data"}
+    # The other order is another comparison, whose differences have the other sign.
+    assert pressed(first, second) is not None
+
+
+def test_ver153_j_one_run_twice_and_a_run_deleted_since_are_refused_with_the_file_unchanged(
+    bench: Bench,
+) -> None:
+    held, (first, second) = bench.file.read_bytes(), bench.points()[:2]
+    for pair, words in {
+        (first, first): "one run",
+        (first, f"{second[:-4]}gone"): "holds no run record",
+        (first, "../elsewhere"): "not a folder of the project",
+        (first, ""): "each by its folder",
+    }.items():
+        with pytest.raises((InvalidValueError, ProjectError), match=words):
+            bench.side._writes.compare_runs(bench.context(), bench.root, *pair)
+    assert bench.file.read_bytes() == held
+
+
 def test_ver112_h_no_action_of_the_tree_asks_first_as_undo_takes_each_back(bench: Bench) -> None:
     bench.side._writes.probe(bench.context(), bench.root, 0.5, 1.0)
     tree = bench.side.tree(bench.context())
@@ -1873,6 +1921,7 @@ CHANGED: dict[str, set[str]] = {
     "cut moved": {"marks", "line", "cuts"},
     "quantity reordered": {"tree", "quantities"},
     "shown run set": {"tree", "map", "line", "quantities"},
+    "runs compared": {"tree"},
     "measured file added": {"global"},
     "scrubbed": {"map", "form"},
 }
@@ -1915,6 +1964,7 @@ STEPS: dict[str, Callable[[Bench], str]] = {
     "quantity reordered": lambda b: "Quantity conductance moved up",
     "definition set": lambda b: "Definition d1 changed",
     "comparison made": lambda b: "Comparison comparison-1 added",
+    "runs compared": lambda b: "Comparison comparison-1 added",
     "label set": lambda b: f"Sweep {b.sweep().id} changed",
     "data chosen in its strip": lambda b: "Plot group potential changed",
     "shown run set": lambda b: (

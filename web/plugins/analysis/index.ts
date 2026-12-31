@@ -10,7 +10,8 @@
 // While Analysis is shown, the bottom panel lists its *Probes*, *Quantities* and *Cut values* after the frame's tabs.
 //
 // The command `analysis:show-run`, which a queue line's *Result* and Study's *Show result* run, shows Analysis with a
-// run's folder as the shown run (WB-61).
+// run's folder as the shown run (WB-61). `analysis:compare-runs`, which the assistant's line of a comparison runs, shows
+// it with the numbers of two runs side by side.
 //
 // A plot group as Python (WB-121, WB-122): `analysis:copy-python` puts the group's script on the clipboard and
 // `analysis:open-notebook` opens its notebook in Marimo, in a tab of its own. Each takes the group its form's action
@@ -201,15 +202,16 @@ async function layOutTiles(workbench: WorkbenchApi, shown: () => boolean): Promi
 }
 
 /**
- * Show Analysis with the run of folder `run` as the shown run: the suite shown, its tree read, which writes the
- * defaults where they are unwritten, then the shown run written and its node selected.
+ * Show Analysis with what a write of runs, named by their folders, selects: the suite shown, its tree read, which
+ * writes the defaults where they are unwritten, then the write and its node selected. `show` makes a run the shown one,
+ * and `compare-runs` adds the comparison of two where the results hold none.
  */
-async function showRun(workbench: WorkbenchApi, run: string): Promise<void> {
+async function showWritten(workbench: WorkbenchApi, write: string, runs: Record<string, string>): Promise<void> {
   await workbench.commands.execute("app:suite-analysis");
   const project = await workbench.server.read<{ root: string | null }>("frame/project");
   if (!project.root) throw new Error("No project is open. Open or create one first.");
   remember(await workbench.server.read<ReadTree>("tree"));
-  const answer = await workbench.server.write<{ select?: string } | null>("show", { root: project.root, run });
+  const answer = await workbench.server.write<{ select?: string } | null>(write, { root: project.root, ...runs });
   if (typeof answer?.select === "string") await workbench.commands.execute("app:show-item", { item: answer.select });
 }
 
@@ -407,7 +409,18 @@ const plugin: Plugin = {
       run: (args) => {
         const run = typeof args?.run === "string" ? args.run : "";
         if (run === "") throw new Error("analysis:show-run takes a run's folder");
-        return showRun(workbench, run);
+        return showWritten(workbench, "show", { run });
+      },
+    });
+    workbench.commands.register({
+      id: `${NAME}:compare-runs`,
+      label: "Compare two runs",
+      hidden: true,
+      run: (args) => {
+        const [first, second] = [args?.first, args?.second];
+        if (typeof first !== "string" || typeof second !== "string")
+          throw new Error("analysis:compare-runs takes the folders of two runs, first and second");
+        return showWritten(workbench, "compare-runs", { first, second });
       },
     });
     // The bottom panel's tables while Analysis is shown, each the views' own table of a read of the shown run.

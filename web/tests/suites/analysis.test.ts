@@ -336,6 +336,16 @@ test("test_ver142_k_a_comparison_selected_opens_the_table_of_its_numbers", async
   expect(table.scrollWidth).toBeLessThanOrEqual(table.clientWidth);
 });
 
+test("test_ver153_j_two_runs_compared_from_elsewhere_show_analysis_with_the_table_of_their_numbers", async () => {
+  await page.execute("app:suite-study");
+  page.answers["write/analysis/compare-runs"] = { select: TWO_RUNS, tool: "analysis:data" };
+  const [first, second] = ["runs/charged-tube/b", "runs/charged-tube/a"];
+  await page.execute("analysis:compare-runs", { first, second });
+  await eventually(() => written("compare-runs")).toEqual([{ root: "/project", first, second }]);
+  expect(page.state()).toMatchObject({ suite: "analysis" });
+  await viewOf(TWO_RUNS, "views:table");
+});
+
 interface Frame {
   rail_folded: boolean;
   properties_folded: boolean;
