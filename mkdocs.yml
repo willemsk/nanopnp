@@ -158,6 +158,7 @@ nav:
           - Study: guide/workbench/study.md
           - Analysis: guide/workbench/analysis.md
           - Python beside the workbench: guide/workbench/python.md
+          - Assistant: guide/workbench/assistant.md
   - Examples:
       - examples/index.md
       - 01 Quick start: _generated/examples/01-quickstart.md

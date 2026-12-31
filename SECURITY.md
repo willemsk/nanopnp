@@ -40,12 +40,11 @@ store credentials of its own, the security issues we care most about are:
   assistant. A program that is set to answer questions for you, for example with a hook, can also
   approve a solve, which the server cannot detect. An assistant with a terminal can run any command,
   the ones that solve included. See [AI assistants](docs/guide/assistants.md).
-- **Assistant in the workbench:** the assistant inside `nanopnp gui`, which has no screen yet, sending
-  anything before you switch it on for the project, or to any address but the one that you were shown;
-  sending a structure file, a whole field map, or the path of a folder; writing your key for the model
-  service into a file, a log, or an exported project, showing it on the page, or passing it to another
-  program; making an edit that *Undo* does not take back exactly; or deleting an item or starting a solve
-  without your yes.
+- **Assistant in the workbench:** the assistant inside `nanopnp gui` sending anything before you switch
+  it on for the project, or to any address but the one that you were shown; sending a structure file, a
+  whole field map, or the path of a folder; writing your key for the model service into a file, a log,
+  or an exported project, showing it on the page, or passing it to another program; making an edit that
+  *Undo* does not take back exactly; or deleting an item or starting a solve without your yes.
   Its reach is known and accepted: in a project where you switch it on, your messages and what its
   actions read go to the service that you named, and a list shows all of it. The conversations stay in
   your own settings folder until you delete them.
@@ -53,7 +52,8 @@ store credentials of its own, the security issues we care most about are:
   `NANOPNP_ASSISTANT_KEY` stays readable in the running server's `/proc/<pid>/environ`, for every program
   that runs as the same user. A key that you paste into the workbench is not there. And where you type
   the path of a folder without quotation marks, the last words of a folder's name that holds a space can
-  be sent. Put such a path in quotation marks, or leave it out.
+  be sent. Put such a path in quotation marks, or leave it out. See
+  [Assistant](docs/guide/workbench/assistant.md).
 - **CI workflow safety:** a GitHub Actions workflow under `.github/workflows/` executing untrusted
   pull-request code with repository credentials.
 - **Supply-chain issues:** a dependency on the installed end-user path with a known security

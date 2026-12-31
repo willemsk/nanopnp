@@ -20,6 +20,7 @@ structure to a pore conductance in eight steps.
 | [Physics](workbench/physics.md){#physics} | Choose the governing equations, electrolyte corrections, and boundary conditions |
 | [Study](workbench/study.md){#study} | Pair models into a study, run simulations, [set up sweeps](workbench/study.md#setting-up-a-sweep){#setting-up-a-sweep}, and [follow sweeps and compare runs](workbench/study.md#sweeps-manifests-and-differences-in-runs){#sweeps-manifests-and-differences-in-runs} |
 | [Analysis](workbench/analysis.md){#analysis} | Plot fields, cutlines, sections, and I–V curves, compare runs, and export figures |
+| [Assistant](workbench/assistant.md){#assistant} | Ask about the project, compare runs, and edit studies with a language model from a service that you choose |
 | [Python beside the workbench](workbench/python.md){#python-beside-the-workbench} | Continue in a [script or marimo notebook](workbench/python.md#copy-python-and-open-in-marimo){#copy-python-and-open-in-marimo} or the [console](workbench/python.md#the-console){#the-console}; the workbench also follows [changes from outside](workbench/python.md#changes-from-outside){#changes-from-outside} |
 
 ## Installation and self-test
@@ -116,7 +117,7 @@ The five regions stay in place in every suite, so changing suite changes what th
 { .np-caption }
 
 The top bar provides menus, the active project name, an *N changed* button counting the values
-changed from their defaults, and the command palette (`Ctrl+K`). Below it sit five coordinated
+changed from their defaults, the *Assistant* button, and the command palette (`Ctrl+K`). Below it sit five coordinated
 regions:
 
 - **Suite bar (far left):** switches between **Library**, the model-building suites (**Molecular**,
@@ -135,6 +136,9 @@ regions:
   [*Console*](workbench/python.md#the-console) tab. *Requests* lists the solves that an AI assistant
   [asks you to approve](assistants.md#requests-in-the-workbench). While the panel is folded, its
   line shows how many of them wait.
+
+The *Assistant* button (`Ctrl+Alt+A`) opens the [assistant](workbench/assistant.md) at the right of
+the view area. It is off until you set it up.
 
 Open **Settings** with `Ctrl+Alt+S` (all keyboard shortcuts can be rebound or unbound) and **Help**
 with `F1` (including a searchable glossary). In windows from 768 to 960 px wide, the project tree
