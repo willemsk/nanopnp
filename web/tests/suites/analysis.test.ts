@@ -1114,7 +1114,7 @@ test("test_a_section_plot_and_a_measured_file_sent_from_this_computer_show_with_
       marks: true,
       joined: false,
     });
-    notes.push("Measured, measured.csv, simulated less measured: RMSE 1.37 nA");
+    notes.push("Measured, measured.csv, simulated minus measured: RMSE 1.37 nA");
   });
   const sent = "bias,current,err\n-50,-30,3\n0,1,1\n50,35,2\n";
   const input = await found(`${field("group", "measured.file")} [data-file-input]`);

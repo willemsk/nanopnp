@@ -453,11 +453,19 @@ GLOSSARY: tuple[Term, ...] = (
 """Each term, in alphabetical order; a term's id is unique."""
 
 
+def _drawn(formula: re.Match[str]) -> str:
+    # The documentation's site draws no mathematics, so the few commands of a meaning's formulas
+    # are written in its Markdown, as `web/src/frame/Term.tsx` writes them in a hover title.
+    text = formula[1].replace(r"\gamma", "\u03b3")
+    text = re.sub(r"\\mathrm\{([^{}]*)\}", r"\1", text)
+    return re.sub(r"_\{([^{}]*)\}", r"<sub>\1</sub>", text)
+
+
 def markdown_table() -> str:
     """Return the glossary as the design document's table, each meaning with its sources."""
     rows = ["| Term | Meaning |", "|---|---|"]
     for term in GLOSSARY:
-        meaning = term.meaning.removesuffix(".")
+        meaning = re.sub(r"\$([^$]+)\$", _drawn, term.meaning.removesuffix("."))
         sources = f" ({term.sources})" if term.sources else ""
         rows.append(f"| {term.name} | {meaning}{sources} |")
     return "\n".join(rows)

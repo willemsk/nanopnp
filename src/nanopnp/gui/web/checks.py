@@ -372,8 +372,7 @@ CHECKS: tuple[tuple[str, str, _Check], ...] = (
                     f"After {f.count('iterations')} iterations, the estimated axis still rotated "
                     f"by {f.text(f['turn_rad'], 'rad')} and shifted by {f.nm('move_nm')}."
                 ),
-                "A check of the method itself failed, not of a value you typed. Report it with "
-                "the full message below.",
+                REPORT,
             ),
         ),
     ),

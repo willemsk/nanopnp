@@ -469,7 +469,7 @@ test("test_ver108_e_a_variable_stands_with_its_unit_and_an_unknown_unit_is_refus
   const reason = add.held;
   const boxes = ["variable-name", "variable-value", "variable-unit"];
   answering("study/set", ({ field: path = "", value, action: act }) => {
-    if (value === UNKNOWN) throw { refusal: `The units library does not know ${UNKNOWN}. Write a unit such as nm.` };
+    if (value === UNKNOWN) throw { refusal: `The unit ${UNKNOWN} is not known. Enter a unit such as nm.` };
     if (act === undefined) {
       fieldOf("setup", path).value = value;
       add.held = boxes.slice(0, 2).every((each) => fieldOf("setup", each).value) ? null : reason;
@@ -739,9 +739,9 @@ test("test_ver124_r_points_and_the_form_waiting_for_the_plan_fill_once_its_topic
   const builds = points.columns.indexOf("Builds");
   const filled = structuredClone({ rows: points.rows, notes: points.notes });
   const lines = structuredClone(noteOf("sweep", "plan").lines);
-  const checking = "The points are being checked.";
+  const checking = "Checking the points…";
   points.rows = points.rows.map((line) => (line as string[]).with(builds, "not known yet"));
-  points.notes = [`${checking} What each builds is not known yet.`];
+  points.notes = [checking];
   noteOf("sweep", "plan").lines = [checking];
   actionOf("sweep", "sweep").held = checking;
   await select("sweep");

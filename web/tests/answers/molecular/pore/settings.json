@@ -310,7 +310,7 @@
   "section": "network",
   "section_title": "Network",
   "title": "Fetch structures by PDB ID",
-  "description": "Prepare structure downloads an entry by its PDB ID from RCSB (files.rcsb.org) or OPM (biomembhub.org). When off, the workbench does not connect to any address outside this computer.",
+  "description": "Prepare structure downloads an entry by its PDB ID from RCSB (files.rcsb.org) or OPM (biomembhub.org). When off, no structure is downloaded.",
   "scope": "user",
   "applies": "at once",
   "default": false,
