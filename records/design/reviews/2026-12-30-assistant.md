@@ -22,6 +22,11 @@ of them on the page or before the merge. No `WB-` row rests on them yet: WP15.05
 | `sent` | keep | Each message is there in order and whole, and *Copy* gives the exact text | Nobody reading the raw text: a plainer reading would then come first |
 | `stopped` | keep | Each case says what happened and gives the next step | A case that the build finds and the board lacks |
 
+## The author's marks
+
+Read on 31 December 2026, at the end of the build: the page held no mark of the author's, so **no card was marked** and
+each verdict above stands as the session's own.
+
 ## What WP15.05 builds from it
 
 - **The column.** It is folded until the user opens it with the button *Assistant* in the title bar, by the menu *View* or
