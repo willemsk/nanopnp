@@ -647,6 +647,33 @@ def test_ver57_a_terminal_oxygen_turned_with_a_rebuilt_side_chain_is_refused(
         _run(tmp_path, cut)
 
 
+def test_ver57_an_oxygen_dragged_as_one_gamma_atom_takes_the_others_place_is_refused(
+    tmp_path: Path, fragment_2wcd: Fragment
+) -> None:
+    # VAL 202 holds one of its two gamma atoms, and the turn lays the rebuilt one on its place,
+    # so every atom of the ensemble has an atom of the PQR beside it.
+    ensemble = fragment_2wcd(198, 202)
+    keep = (ensemble.resid != 202) | (ensemble.name != "CG2")
+    atoms = {
+        key: getattr(ensemble, key)[keep]
+        for key in ("element", "name", "resname", "resid", "icode", "chain")
+    }
+    cut = dataclasses.replace(ensemble, positions_nm=ensemble.positions_nm[:, keep], **atoms)
+    exported, _ = _produced(tmp_path, cut)
+    (frame,) = read_pqr(exported)
+    turned = _turn_side_chain(frame, 202, 235.0, terminal=True)
+    rebuilt = turned.positions_A[(turned.resid == 202) & (turned.name == "CG2")][0]
+    row = np.flatnonzero((cut.resid == 202) & (cut.name == "CG1"))[0]
+    positions = cut.positions_nm.copy()
+    # 0.022 A apart on this backbone; on another the two can coincide.
+    assert np.linalg.norm(positions[0, row] * 10.0 - rebuilt) < 0.03
+    positions[0, row] = rebuilt / 10.0
+    laid = dataclasses.replace(cut, positions_nm=positions)
+    pqr = write_pqr(tmp_path / "turned.pqr", [turned])
+    with pytest.raises(PQRError, match=r"terminal oxygen of VAL 202 .*in the PQR"):
+        _supply(tmp_path, laid, pqr)
+
+
 @pytest.mark.parametrize(
     ("given", "added"), [((16, 20), "ALA 20"), (HISTIDINE, "HIS 292")], ids=["none", "unturned"]
 )

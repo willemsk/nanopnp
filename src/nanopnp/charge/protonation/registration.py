@@ -336,6 +336,7 @@ def _dragged_oxygens(
     frame: PQRFrame,
     positions: np.ndarray,
     own: Mapping[ResidueKey, Sequence[int]],
+    target_A: np.ndarray,
     reference: _Reference,
     turned: np.ndarray,
 ) -> list[ResidueKey]:
@@ -343,15 +344,18 @@ def _dragged_oxygens(
     # ensemble holds that oxygen it is among the turned rows. One the PQR adds has no
     # position to be compared with, so it is held to the shape of a carboxylate, but only
     # where the gamma atoms do not show that nothing turned it: PDB2PQR places it by the
-    # structure's own backbone, whose geometry need not be ideal.
+    # structure's own backbone, whose geometry need not be ideal. They are compared by name,
+    # because a turn can lay a rebuilt gamma atom where the ensemble holds the other one.
+    import numpy as np
+
     held: Counter[ResidueKey] = Counter()
-    gamma: dict[ResidueKey, set[bool]] = {}
-    for key, name, moved in zip(
-        reference.heavy_residue, reference.heavy_name, turned.tolist(), strict=True
+    gamma: dict[ResidueKey, dict[str, int]] = {}
+    for key, name, atom in zip(
+        reference.heavy_residue, reference.heavy_name, reference.heavy.tolist(), strict=True
     ):
         held[key] += name in BACKBONE_OXYGENS
         if name in GAMMA:
-            gamma.setdefault(key, set()).add(moved)
+            gamma.setdefault(key, {})[name] = atom
     dragged = [
         reference.heavy_residue[row]
         for row in turned.nonzero()[0].tolist()
@@ -360,11 +364,16 @@ def _dragged_oxygens(
     for key in reference.calpha:
         at = {str(frame.name[atom]): positions[atom] for atom in own.get(key, ())}
         oxygens = [at[name] for name in at if name in BACKBONE_OXYGENS]
+        given = gamma.get(key, {})
+        in_place = bool(given) and all(
+            name in at and np.linalg.norm(at[name] - target_A[atom]) <= REGISTRATION_TOLERANCE_A
+            for name, atom in given.items()
+        )
         if (
             len(oxygens) == 2
             and held[key] < 2
             and not GAMMA.isdisjoint(at)
-            and gamma.get(key) != {False}
+            and not in_place
             and {"CA", "C"} <= at.keys()
             and not _is_carboxylate(at["CA"], at["C"], *oxygens)
         ):
@@ -489,7 +498,7 @@ def _check(
                 "and turned. Complete the side chain in the structure"
             )
         return worst, failure, ()
-    dragged = _dragged_oxygens(frame, positions, own, reference, turned)
+    dragged = _dragged_oxygens(frame, positions, own, target_A, reference, turned)
     if dragged:
         chain, resid, icode = key = dragged[0]
         failure = (

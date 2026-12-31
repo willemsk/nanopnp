@@ -262,14 +262,16 @@ In a chain's last residue PDB2PQR's turn about Cα–Cβ moves the terminal oxyg
 carboxylate, whether or not the structure holds the atoms that turned. Such a residue SHALL be refused
 by name. An oxygen that the structure holds is compared with it. One that the PQR adds has nothing to be
 compared with, but no other turn moves it, and the Cα–Cβ turn always moves the γ atoms too. So where a γ
-atom turned, or the PQR holds γ atoms and the structure none, that oxygen SHALL have a C–O bond within
-0.07 Å of the other's, lie within 0.1 Å of the plane of Cα, `C` and the other, and stand more than 1.9 Å
-from the other. A turn that moves the oxygen by 0.2 Å or more, in a carboxylate of ideal geometry, breaks
-one of the three. Where the structure's γ atoms are in place, or the residue has none (alanine, glycine),
-no turn dragged the oxygen. It is then counted and not judged, because PDB2PQR places it by the
-structure's own backbone, whose geometry need not be ideal. A turned last residue whose carboxylate is
-whole is accepted. The record holds each turned residue with its frames, the count of atoms moved and the
-farthest, and the stage warns.
+atom of the structure is farther than 0.01 Å from the PQR's atom of the same name, or the PQR holds γ
+atoms and the structure none, that oxygen SHALL have a C–O bond within 0.07 Å of the other's, lie within
+0.1 Å of the plane of Cα, `C` and the other, and stand more than 1.9 Å from the other. A turn that moves
+the oxygen by 0.2 Å or more, in a carboxylate of ideal geometry, breaks one of the three. The names
+count here, because a turn by about 120° can lay a γ atom that the PQR adds to a valine or an isoleucine
+where the structure holds the other one. Where the structure's γ atoms are in place, or the residue has
+none (alanine, glycine), no turn dragged the oxygen. It is then counted and not judged, because PDB2PQR
+places it by the structure's own backbone, whose geometry need not be ideal. A turned last residue whose
+carboxylate is whole is accepted. The record holds each turned residue with its frames, the count of
+atoms moved and the farthest, and the stage warns.
 
 #### 5.2.1 Contour conditioning and its gate
 

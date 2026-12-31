@@ -32,6 +32,8 @@ verified:
   at: '2026-12-31T00:00:00Z'
 - by: process:tests/tier1/charge/test_protonation.py::test_ver57_a_terminal_oxygen_turned_with_a_rebuilt_side_chain_is_refused
   at: '2026-12-31T00:00:00Z'
+- by: process:tests/tier1/charge/test_protonation.py::test_ver57_an_oxygen_dragged_as_one_gamma_atom_takes_the_others_place_is_refused
+  at: '2026-12-31T00:00:00Z'
 - by: process:tests/tier1/charge/test_protonation.py::test_ver57_an_added_oxygen_is_not_judged_where_no_side_chain_turned
   at: '2026-12-31T00:00:00Z'
 - by: process:tests/tier2/pipeline/test_protonation_2wcd.py::test_ver57_q_net_of_the_prepared_dodecamer_is_its_golden
@@ -158,6 +160,9 @@ frame).
   No other turn moves it: a turn moves only the atoms that are more bonds from Cα than the far atom of the
   bond it turns about, and `OXT` is two bonds away, as the γ atoms are. So the γ atoms always move with it, and alanine and glycine, which
   have no torsion in `AA.xml`, never lose it **[verified][^pdb2pqr-debump]**.
+  The γ atoms must be compared by name: in a valine or an isoleucine that holds only one of them, a turn
+  by about 120° lays the rebuilt one near that place
+  **[tested: tests/tier1/charge/test_protonation.py::test_ver57_an_oxygen_dragged_as_one_gamma_atom_takes_the_others_place_is_refused]**.
 - **An added terminal oxygen need not make an ideal carboxylate.** PDB2PQR places a missing `OXT` by the
   atoms that the structure holds, so where the last residue's C–O bond is stretched, the two bonds differ
   though nothing turned
