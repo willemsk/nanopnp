@@ -81,6 +81,16 @@ a package count at Phase 8's measured rate (§8.3). Before `/np-plan phase 13` t
 model of one free energy with the ion friction, a buffer and further species together; buffers of several protons; and
 calcium chloride with the ion friction.
 
+The four ran, and the author confirmed their verdicts by merging them on 31 December 2026. Every number is the spike's own,
+on nanopnp `v0.10.0-alpha.10`, and none is compared with a measurement.
+
+| Spike | Question | Verdict, 31 December 2026 | Main number and limit | Caveat |
+|---|---|---|---|---|
+| [`fd-12`](https://github.com/willemsk/nanopnp-spikes/tree/main/spikes/spike-2026-12-fd-12-local-ph-charge) | Can a pore's charge follow the local pH inside the solve, and does it matter? | It matters on ClyA, and a definition changes the answer (class 5): by its brief, `FR-52` carries those definitions as a switch, its default the author's at Phase 13's round, and regulated runs are recorded as unmeasured until pH data exist | Against a charge fixed at the reservoir's pH, the cation's share of the salt's current moves by up to 0.055, over a limit of 0.015, at 2 of 18 states, both at 0.05 M; a Newton step costs at most 1.23 times as much (limit 1.5) | How PROPKA's pKa values join the local pH is open and moves far more, up to 45 % of the current, so that round puts the join to the author too. The buffer is at equilibrium, which does not hold for MES or acetate (`fd-7`) |
+| [`fd-13`](https://github.com/willemsk/nanopnp-spikes/tree/main/spikes/spike-2026-12-fd-13-real-rate-reactions) | Can reactions at real rates be solved inside the model of one free energy, with friction, a buffer and further species? | Realised, with no qualifier | A Newton step costs 1.07 times one without reactions (limit 1.5); 6 iterations at 1 to 10⁴ times the published rates (limit 12) | Equal reservoirs and a one-proton buffer only, two of the rates assumed. Rest is reached in the lumen's core: at the pore's sharp rims one reaction's affinity, in units of RT, is 0.40 and grows as the mesh is refined, against a limit of 0.01 in the core |
+| [`fd-14`](https://github.com/willemsk/nanopnp-spikes/tree/main/spikes/spike-2026-12-fd-14-polyprotic-buffers) | Do the two equations of a pH buffer, and their guard, serve buffers of several protons? | No: such a buffer is solved as reacting species (verdict 6) | The guard of `fd-7` admits 48 scored points, and 22 of them disagree (limit none) | They differ in a wall site's pH, not in the fluxes (at most 2.3 % apart, limit 5 %), and the choice of verdict 6 over 5 hangs on the site's assumed rates. **The check also found the guard wrong for one proton with an anionic acid** (phosphate as H₂PO₄⁻ and HPO₄²⁻: 7 of 8 admitted points disagree), which touches the one-proton guard of Phase 13's reactions; its script is not in the repository, so this cannot be reproduced from it |
+| [`fd-15`](https://github.com/willemsk/nanopnp-spikes/tree/main/spikes/spike-2026-12-fd-15-cacl2-friction) | Can the model with friction between the ions take calcium chloride? | Yes, only with the measured activity, and not with it added as a function of the ionic strength | With the steric term's activity instead, the friction between the ions turns negative from 0.9 mol/L (limit: positive up to 3 mol/L). With the measured one, friction raises the current on a charged pore by 8.7 % at 0.1 mol/L and 0.4 % at 1 mol/L | Both failures depend on the ions' size, which is NaCl's as a stand-in; an ionic-strength activity that replaces the steric term, instead of adding to it, does solve (the check's) |
+
 ## Phase 12 — validation of the published model (`v0.10`), first
 
 **Planned on 29 December 2026** ([the plan](../phase-12/phase-12-validation-of-the-published-model.md); RUL-P12.1-1 to
@@ -202,7 +212,7 @@ author's to start: the screen items (RUL-p1150-18), the development records (RUL
 | The paper's figure data and the ensemble archive under `NANOPNP_REFERENCE_DATA`, on the nightly runner too (D6; E1) | Phase 12, which is built first (RUL-p1150-3) | The gated legs cannot run and the phase does not close |
 | v1.0's content and gate (OPN-08) | **Given, 28 December 2026** (RUL-p1150-6, RUL-p1150-17, RUL-p1150-21) | — |
 | QR-10's observer | v1.0's release candidate, Phase 17's release (AW2; RUL-p1150-21) | No trial; v1.0 waits |
-| The four spikes' briefs approved, their runs started and their verdicts confirmed (RUL-p1150-14) | Before `/np-plan phase 13` | That round says what it plans without an outcome |
+| The four spikes' briefs approved, their runs started and their verdicts confirmed (RUL-p1150-14) | **Given, 31 December 2026** (the rows under *The order from Phase 9*) | — |
 | The pH series of PlyAB and FraC, with their buffers and concentrations | Phases 13 and 17 | The regulated charge rests on ClyA and synthetic tests and ships recorded as unmeasured (RUL-p1150-6) |
 | The signing certificates of the installers | Phase 17 | Its round rules what ships unsigned (RSK-23) |
 | The choice between pull requests 1144 and 1150 (RUL-p1150-1) | Before any phase is planned | Two re-plans stay open and no phase's round can start |
