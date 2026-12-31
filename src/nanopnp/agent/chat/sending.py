@@ -51,7 +51,7 @@ class ServiceError(NanopnpError):
 
     exit_code = EXIT_GATE
 
-    def __init__(self, reason: Failure, message: str) -> None:
+    def __init__(self, message: str, *, reason: Failure) -> None:
         super().__init__(message, rule=("FR-57",))
         self.reason: Failure = reason
 
@@ -149,11 +149,11 @@ def post(
         timer.cancel()
         connection.close()
     if line.ended == "stopped":
-        raise ServiceError("stopped", "You stopped the assistant before its answer came.")
+        raise ServiceError("You stopped the assistant before its answer came.", reason="stopped")
     raise ServiceError(
-        "unreached",
         f"{_host(endpoint)} gave no whole answer within {ANSWER_WAIT_S / 60:g} min, so the "
         "request was ended. Ask again, or use a smaller model.",
+        reason="unreached",
     )
 
 
@@ -172,13 +172,13 @@ def _asked(
     read = answer.read(ANSWER_MOST_BYTES + 1)
     if len(read) > ANSWER_MOST_BYTES:
         raise ServiceError(
-            "error",
             f"The answer of {_host(endpoint)} is over {ANSWER_MOST_BYTES >> 20} MB, so it was not "
             "read. Check that the address is a model service's.",
+            reason="error",
         )
     if answer.length:
         # A read of so many bytes at most does not say that the body ended before its length.
-        raise http.client.IncompleteRead(b"", answer.length)
+        raise _broken_off(endpoint)
     return Reply(answer.status, read)
 
 
@@ -203,9 +203,9 @@ def _connection(endpoint: str) -> http.client.HTTPConnection:
 def _proxy(named: str) -> tuple[str, int, dict[str, str]]:
     # The computer's proxy as its host, its port, and the header that its user and password make.
     refusal = ServiceError(
-        "unreached",
         "The proxy that this computer names for https is not one that the assistant can use. Name "
         "one as http://, its host and its port.",
+        reason="unreached",
     )
     try:
         parts = urlsplit(named if "://" in named else f"http://{named}")
@@ -231,9 +231,9 @@ def _connect(connection: http.client.HTTPConnection, endpoint: str) -> None:
         status = refused[1]
         wants = " It wants a user and a password." if status == "407" else ""
         raise ServiceError(
-            "unreached",
             f"The proxy that this computer names for https refused the way to {_host(endpoint)} "
             f"(status {status}).{wants} Check the proxy's settings of this computer.",
+            reason="unreached",
         ) from None
     assert connection.sock is not None
     connection.sock.settimeout(ANSWER_WAIT_S)
@@ -247,19 +247,23 @@ def _failed(error: Exception, endpoint: str) -> ServiceError:
         return error
     if isinstance(error, ssl.SSLCertVerificationError):
         return ServiceError(
-            "unreached",
             f"The certificate of {host} is not one that this computer trusts, so nothing was sent.",
+            reason="unreached",
         )
     if isinstance(error, (ConnectionRefusedError, socket.gaierror, UnicodeError)):
         return ServiceError(
-            "unreached",
             f"{host} was not reached, so nothing was sent. Check the address, and that the "
             "service runs.",
+            reason="unreached",
         )
+    return _broken_off(endpoint)
+
+
+def _broken_off(endpoint: str) -> ServiceError:
     return ServiceError(
-        "unreached",
-        f"The connection to {host} broke off, or its answer is not HTTP. The request was sent once "
-        "or not at all. Ask again.",
+        f"The connection to {_host(endpoint)} broke off, or its answer is not HTTP. The request "
+        "was sent once or not at all. Ask again.",
+        reason="unreached",
     )
 
 

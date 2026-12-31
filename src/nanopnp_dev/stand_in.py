@@ -142,11 +142,10 @@ class StandIn:
         """Let a held reply go, and each held one after it."""
         self._released.set()
 
-    def wait_for(self, requests: int) -> None:
-        """Wait until so many requests have come."""
+    def wait_for(self, requests: int) -> bool:
+        """Wait until so many requests have come, and return whether they came in time."""
         with self._changed:
-            if not self._changed.wait_for(lambda: len(self.asked) >= requests, WAIT_S):
-                raise TimeoutError(f"{len(self.asked)} of {requests} requests came.")
+            return self._changed.wait_for(lambda: len(self.asked) >= requests, WAIT_S)
 
     def _reply(self, asked: Asked) -> Play:
         with self._changed:
