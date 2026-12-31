@@ -7,12 +7,13 @@ what it tracks before and after each write and keeps the difference.
 
 from __future__ import annotations
 
+import secrets
 import threading
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from types import TracebackType
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 import yaml
 
@@ -55,6 +56,7 @@ __all__ = [
     "History",
     "Holder",
     "Recording",
+    "Standing",
     "Step",
     "forget",
 ]
@@ -75,7 +77,20 @@ UNSTEPPED: frozenset[str] = frozenset({"schema", "deleted"})
 """The project file's keys that no step holds: the list of deleted studies follows the studies that
 are there and their runs, so that a clean-up between two steps leaves both as they were."""
 
+Standing = Literal["last", "later", "undone", "gone"]
+"""How a step stands: the one an undo sets back next, one with an edit after it, one that was
+undone, or one of a history that has ended."""
+
 _SWEEP_SUFFIX = ".sweep.yaml"
+
+
+_NOT_LAST: Mapping[Standing, str] = {
+    "later": "Another edit was made after this one, so it is not undone alone. Undo the later one "
+    "first.",
+    "undone": "This edit is undone already.",
+    "gone": "The history of this edit has ended, so it cannot be undone. Change the value back.",
+}
+"""Why a step that is not the last is not undone."""
 
 
 class _Absent:
@@ -130,6 +145,8 @@ class Step:
         Each held value before and after, by holder and key; None where none is held.
     topics
         The topics the write named, which its undo and redo name again.
+    id
+        What names the step for as long as the server runs, and no other step after it.
     """
 
     label: str
@@ -139,6 +156,7 @@ class Step:
     keys: dict[str, tuple[object, object]]
     held: dict[str, dict[str, tuple[object | None, object | None]]]
     topics: tuple[str, ...] = ()
+    id: str = field(default_factory=lambda: secrets.token_hex(8), compare=False)
 
     @property
     def size(self) -> int:
@@ -167,11 +185,13 @@ class Recording:
         context: Context | None,
         values: Mapping[str, object] | None,
         label: str | None,
+        by: str | None = None,
     ) -> None:
         self.history = history
         self.context = context
         self.values = dict(values or {})
         self.label = label
+        self.by = by
         self.kept: Step | None = None
         self._before: _Snapshot | None = None
         self._turns = 0
@@ -209,7 +229,7 @@ class Recording:
         """Keep what changed as one step, unless an undo or a redo ran inside; free the lock.
 
         The step takes the recording's label, else the name the write gave it last, else the
-        name of what it changed.
+        name of what it changed, with whose edit it is before it where the recording says.
         """
         history = self.history
         try:
@@ -226,6 +246,8 @@ class Recording:
             step = history.step_of(self._before, after, self.values, label, topics)
             if step is None:
                 return
+            if self.by is not None:
+                step = replace(step, label=f"{self.by}: {step.label}")
             history.keep(step)
             self.kept = step
             if self.context is not None:
@@ -253,19 +275,24 @@ class History:
     undone: list[Step] = field(default_factory=list)
     turns: int = 0
     """How many undos and redos ran: a recording around one keeps nothing."""
+    dropped: set[str] = field(default_factory=set, repr=False)
+    """The ids of the steps that were undone and that no redo brings back any more."""
 
     def recording(
         self,
         context: Context | None,
         values: Mapping[str, object] | None = None,
         label: str | None = None,
+        by: str | None = None,
     ) -> Recording:
         """Return a recording of one write, called with ``values``; ``label`` names its step.
+
+        ``by`` is put before the name of a step that is not the user's own edit.
 
         With no ``context`` the step's topics are none, and the caller names :data:`TOPIC` where
         the recording's ``kept`` is a step.
         """
-        return Recording(self, context, values, label)
+        return Recording(self, context, values, label, by)
 
     def next_undo(self) -> Step | None:
         """Return the step an undo would set back, or None."""
@@ -277,11 +304,25 @@ class History:
         with self.lock:
             return self.undone[-1] if self.undone else None
 
+    def stands(self, step: str) -> Standing:
+        """Return how the step of an id stands."""
+        with self.lock:
+            if self.done and self.done[-1].id == step:
+                return "last"
+            if any(each.id == step for each in self.done):
+                return "later"
+            undone = step in self.dropped or any(each.id == step for each in self.undone)
+            return "undone" if undone else "gone"
+
     def clear(self) -> None:
         """Forget every step, done and undone."""
         with self.lock:
             self.done.clear()
-            self.undone.clear()
+            self._drop_undone()
+
+    def _drop_undone(self) -> None:
+        self.dropped.update(step.id for step in self.undone)
+        self.undone.clear()
 
     def keep(self, step: Step) -> None:
         """Keep a step as the last done: the steps undone go, and the oldest beyond a limit.
@@ -289,7 +330,7 @@ class History:
         The step itself stays, also where its files alone pass :data:`BYTES_LIMIT`.
         """
         with self.lock:
-            self.undone.clear()
+            self._drop_undone()
             self.done.append(step)
             del self.done[:-LIMIT]
             held = sum(each.size for each in self.done)
@@ -437,16 +478,26 @@ class History:
 
     # -- undo and redo --------------------------------------------------------------------------
 
-    def undo(self, opened: Opened, context: Context | None = None) -> Step | None:
+    def undo(
+        self, opened: Opened, context: Context | None = None, *, expected: str | None = None
+    ) -> Step | None:
         """Set the last step done back, and answer it; None where no step is done.
+
+        Parameters
+        ----------
+        expected
+            The id of the step that the caller means, or None for whichever is the last.
 
         Raises
         ------
         InvalidValueError
-            If a file or key of the step changed outside the history, which empties it, or the
-            undo would remove a model whose build has not ended, which keeps it.
+            If a file or key of the step changed outside the history, which empties it, the undo
+            would remove a model whose build has not ended, which keeps it, or another step than
+            the one expected is the last.
         """
         with self.lock:
+            if expected is not None and (stands := self.stands(expected)) != "last":
+                raise InvalidValueError(_NOT_LAST[stands])
             if not self.done:
                 return None
             step = self.done[-1]

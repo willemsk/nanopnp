@@ -17,6 +17,7 @@ from nanopnp.gui.web import settings
 from nanopnp.gui.web.queue import Queue
 from nanopnp.gui.web.settings import Settings
 from nanopnp.gui.web.turn import TURN
+from nanopnp.gui.workbench.assistant import Assistant
 from nanopnp.gui.workbench.console import Consoles
 from nanopnp.gui.workbench.events import Events
 from nanopnp.gui.workbench.follow import FOLLOW_S, Follow
@@ -91,6 +92,8 @@ class Opened:
         """The Python consoles of the bottom panel, one per project, which the server ends."""
         self.requests = Requests(self)
         """What an assistant asks for, and what the workbench solves of it on the user's budget."""
+        self.assistant = Assistant(self)
+        """The assistant in the page, whose turns the server ends."""
         if bench.project is not None:
             self.requests.opens(bench.project)
 
@@ -115,6 +118,7 @@ class Opened:
         A project opened before takes back its queue; the first opened after none takes the
         queue held without one.
         """
+        self.assistant.leave(project.root)
         with self._lock:
             held = self.bench
             queue = self.queues.get(project.root)
@@ -199,9 +203,10 @@ class Opened:
     def forget(self, root: Path) -> None:
         """Forget what is held here and by the suites for the project folder ``root``.
 
-        Its queue is stopped, and its console and its notebook server are ended. The project that
-        takes its place gets a mark of its own.
+        Its queue is stopped, its assistant is switched off, and its console and its notebook
+        server are ended. The project that takes its place gets a mark of its own.
         """
+        self.assistant.replaced(root)
         self.requests.forget(root)
         with self._lock:
             self.made[root] = uuid4().hex

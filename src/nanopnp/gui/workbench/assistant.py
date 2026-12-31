@@ -1,0 +1,527 @@
+"""The assistant's hands in the workbench: its turns, its edits as steps, and what waits for a yes.
+
+A turn runs in a thread of its own, because the queue's slots are for solves and an answer may take
+minutes. An edit is made as an outside program's is, on the files and under the follower's lock,
+inside the workbench's history, so that Undo takes it back.
+"""
+
+from __future__ import annotations
+
+import logging
+import secrets
+import threading
+import time
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+from pydantic import ValidationError
+
+from nanopnp.agent.actions import ACTIONS, Call, Outcome, begin, own_value, perform
+from nanopnp.agent.chat import service as services
+from nanopnp.agent.chat.conversation import (
+    Conversation,
+    Deletion,
+    Done,
+    Edit,
+    Turn,
+    forget_conversation,
+    listed_conversations,
+)
+from nanopnp.agent.chat.key import Keys
+from nanopnp.agent.chat.numbers import RESULTS, results_value
+from nanopnp.agent.chat.offered import NOT_IN_PAGE, OFFERED
+from nanopnp.agent.chat.outgoing import Outgoing
+from nanopnp.agent.chat.service import Service, read_service
+from nanopnp.agent.record import json_ready
+from nanopnp.api.project import Project, split_reference
+from nanopnp.core.errors import InvalidValueError, NanopnpError, listed
+from nanopnp.gui.web.turn import TURN
+from nanopnp.gui.workbench.interface import Context, Host
+
+if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from nanopnp.gui.workbench.history import Standing, Step
+    from nanopnp.gui.workbench.opened import Opened
+
+__all__ = [
+    "BY",
+    "CONVERSATION_TOPIC",
+    "PLUGIN",
+    "STATE_TOPIC",
+    "STOP_WAIT_S",
+    "Assistant",
+    "Waiting",
+]
+
+logger = logging.getLogger(__name__)
+
+PLUGIN = "assistant"
+"""The name of the plugin through which the page reaches the assistant."""
+
+STATE_TOPIC = f"{PLUGIN}:state"
+"""The topic named when the service, its switch, or what runs or waits changes."""
+
+CONVERSATION_TOPIC = f"{PLUGIN}:conversation"
+"""The topic named when the conversation changes."""
+
+BY = "Assistant"
+"""Whose edit a step of the history is, before the step's name."""
+
+STOP_WAIT_S = 2.0
+"""How long the workbench's end waits for an edit that is being made, in seconds."""
+
+_DECLINED = "The user declined. Nothing was deleted. Do not ask again until the user wants it."
+_LEFT = "The turn ended before this was done. Nothing was changed."
+
+
+@dataclass
+class Waiting:
+    """A deletion that waits for the user's press.
+
+    Parameters
+    ----------
+    items
+        What it deletes, each as ``<kind>/<name>``.
+    """
+
+    action: str
+    items: tuple[str, ...]
+    id: str = field(default_factory=lambda: secrets.token_hex(8))
+    at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    yes: bool = False
+    settled: threading.Event = field(default_factory=threading.Event, repr=False)
+
+
+@dataclass(frozen=True)
+class _Running:
+    turn: Turn
+    hands: _Hands
+    thread: threading.Thread
+
+
+class Assistant:
+    """The assistant of the projects that a workbench opens, one turn at a time for each.
+
+    Its lock is taken by a write of the page, which may hold the follower's, and by no turn.
+
+    Attributes
+    ----------
+    keys
+        The keys that the workbench holds until it stops.
+    """
+
+    def __init__(self, opened: Opened, keys: Keys | None = None) -> None:
+        self.keys = Keys() if keys is None else keys
+        self._opened = opened
+        self._lock = threading.RLock()
+        self._running: dict[Path, _Running] = {}
+        # None where the user began a new conversation, which has no words yet.
+        self._current: dict[Path, Conversation | None] = {}
+
+    # What the page asks for.
+
+    def send(self, project: Project, text: str) -> None:
+        """Begin a turn with the user's words, in the current conversation or a new one.
+
+        Raises
+        ------
+        InvalidValueError
+            If the assistant is off for the project or still at work, or the words may not be
+            sent.
+        OSError
+            If the conversation cannot be written. Nothing is sent then.
+        """
+        root = project.root
+        service = read_service(root)
+        if service is None or not service.on:
+            raise InvalidValueError(
+                "The assistant is off for this project, so nothing was sent. Set its service and "
+                "switch it on first.",
+                rule=("FR-57",),
+            )
+        with self._lock:
+            if self.running(root):
+                raise InvalidValueError(
+                    "The assistant is still at work on your last message. Wait for its answer, or "
+                    "stop it."
+                )
+            conversation = self._continued(root, service)
+            hands = _Hands(self._opened, root, f"the assistant in the workbench, {service.model}")
+            turn = Turn(
+                conversation,
+                hands,
+                keys=self.keys,
+                outgoing=Outgoing.of(project),
+                now=hands.now,
+                changed=hands.told,
+            )
+            hands.turn = turn
+            turn.say(text)
+            self._current[root] = conversation
+            thread = threading.Thread(target=turn.run, name=f"assistant {root.name}", daemon=True)
+            self._running[root] = _Running(turn, hands, thread)
+            thread.start()
+
+    def running(self, root: Path) -> bool:
+        """Return whether a turn of a project's assistant runs."""
+        with self._lock:
+            held = self._running.get(root)
+            return held is not None and not held.turn.over
+
+    def waiting(self, root: Path) -> Waiting | None:
+        """Return the deletion that waits for the user's press, or None."""
+        with self._lock:
+            held = self._running.get(root)
+            found = None if held is None or held.turn.over else held.hands.waiting
+            return None if found is None or found.settled.is_set() else found
+
+    def answer(self, root: Path, id_: str, yes: bool) -> None:
+        """Give the user's yes or no to the deletion that waits.
+
+        Raises
+        ------
+        InvalidValueError
+            If another deletion waits by now, or none.
+        """
+        with self._lock:
+            waiting = self.waiting(root)
+            if waiting is None or waiting.id != id_:
+                raise InvalidValueError(
+                    "This deletion no longer waits for an answer. Nothing was deleted."
+                )
+            waiting.yes = yes
+            waiting.settled.set()
+
+    def end(self, root: Path, words: str) -> None:
+        """End the turn that runs in a project, if any, without waiting for its thread.
+
+        Parameters
+        ----------
+        words
+            Why, for the user.
+        """
+        with self._lock:
+            held = self._running.get(root)
+            if held is not None:
+                self._ended(held, words)
+
+    def new(self, root: Path) -> None:
+        """Leave the current conversation, which is kept, so that the next words begin another."""
+        with self._lock:
+            self.end(root, "You began a new conversation.")
+            self._current[root] = None
+        self._told()
+
+    def forget(self, root: Path, id_: str) -> None:
+        """Delete a kept conversation; the turn that runs in it ends and writes nothing more.
+
+        Raises
+        ------
+        OSError
+            If its file cannot be deleted.
+        """
+        with self._lock:
+            held = self._running.get(root)
+            if held is not None and held.turn.conversation.id == id_:
+                self._ended(held, "You deleted the conversation.", forget=True)
+            forget_conversation(root, id_)
+            current = self._current.get(root)
+            if current is not None and current.id == id_:
+                self._current[root] = None
+        self._told()
+
+    def conversation(self, root: Path) -> Conversation | None:
+        """Return the conversation that the user's next words go on with, or None for a new one."""
+        with self._lock:
+            service = read_service(root)
+            return None if service is None else self._found(root, service)
+
+    def set_service(self, root: Path, *, address: str, format: str, model: str) -> Service:
+        """Set a project's service, and end the turn that runs with another one.
+
+        Raises
+        ------
+        InvalidValueError, OSError
+            As :func:`~nanopnp.agent.chat.service.set_service` does.
+        """
+        made = services.set_service(root, address=address, format=format, model=model)
+        with self._lock:
+            held = self._running.get(root)
+            if held is not None and not held.turn.conversation.with_service(made):
+                self._ended(held, "The assistant's service was changed.")
+        self._told()
+        return made
+
+    def switch_off(self, root: Path) -> None:
+        """Let no request of a project go out, and end the turn that runs.
+
+        Raises
+        ------
+        OSError
+            If the service's file cannot be written. The turn has ended also then.
+        """
+        try:
+            services.switch_off(root)
+        finally:
+            self.end(root, "You switched the assistant off.")
+            self._told()
+
+    def undo(self, context: Context, step: str) -> Step | None:
+        """Take back one edit of the assistant's, where it is the last step of the history.
+
+        Raises
+        ------
+        InvalidValueError
+            If it is not the last, or as :meth:`~nanopnp.gui.workbench.history.History.undo` does.
+        """
+        history = self._opened.history()
+        if history is None:
+            raise InvalidValueError("No project is open. Open or create one first.")
+        try:
+            return history.undo(self._opened, context, expected=step)
+        finally:
+            context.changed(CONVERSATION_TOPIC)
+
+    def stands(self, root: Path, step: str) -> Standing:
+        """Return how an edit's step stands in the history of its project."""
+        history = self._opened.histories.get(root)
+        return "gone" if history is None else history.stands(step)
+
+    # What the workbench calls.
+
+    def leave(self, root: Path) -> None:
+        """End the turn of every project but the one at ``root``, which is the one open now."""
+        with self._lock:
+            for each in tuple(self._running):
+                if each != root:
+                    self.end(each, "Another project was opened.")
+
+    def replaced(self, root: Path) -> None:
+        """Forget what is held for a folder in which another project is made, and switch it off.
+
+        The user switched the assistant on for the earlier project, and the service's file knows
+        a project by its folder alone.
+        """
+        self.end(root, "Another project was made in this folder.")
+        with self._lock:
+            self._running.pop(root, None)
+            self._current[root] = None
+        try:
+            services.switch_off(root)
+        except (OSError, NanopnpError) as error:
+            logger.warning("The assistant of %s cannot be switched off: %s", root, error)
+
+    def stop(self) -> None:
+        """End every turn as the workbench stops, and wait a moment for what is being written."""
+        with self._lock:
+            held = tuple(self._running.values())
+            for each in held:
+                self._ended(each, "The workbench was closed.")
+        until = time.monotonic() + STOP_WAIT_S
+        for each in held:
+            each.thread.join(max(0.0, until - time.monotonic()))
+
+    def _ended(self, held: _Running, words: str, *, forget: bool = False) -> None:
+        held.turn.end(words, forget=forget)
+        # After the turn's end, so that a thread that wakes finds it over.
+        if held.hands.waiting is not None:
+            held.hands.waiting.settled.set()
+
+    def _continued(self, root: Path, service: Service) -> Conversation:
+        found = self._found(root, service)
+        # Read again, since the user may have deleted it from the disk, or gone on with it in
+        # another workbench.
+        kept = None if found is None else Conversation.load(root, found.id)
+        return Conversation.begin(root, service) if kept is None else kept
+
+    def _found(self, root: Path, service: Service) -> Conversation | None:
+        # With the lock held.
+        if root not in self._current:
+            newest = next(iter(listed_conversations(root)), None)
+            self._current[root] = None if newest is None else Conversation.load(root, newest.id)
+        found = self._current[root]
+        return found if found is not None and found.with_service(service) else None
+
+    def _told(self) -> None:
+        _publish(self._opened, (STATE_TOPIC, CONVERSATION_TOPIC))
+
+
+class _Hands:
+    # What one turn does to its project, in the turn's thread.
+
+    def __init__(self, opened: Opened, root: Path, actor: str) -> None:
+        self.turn: Turn | None = None
+        self.waiting: Waiting | None = None
+        self._opened = opened
+        self._root = root
+        self._actor = actor
+
+    def told(self) -> None:
+        _publish(self._opened, (STATE_TOPIC, CONVERSATION_TOPIC))
+
+    def perform(self, name: str, arguments: Mapping[str, Any]) -> Done:
+        call = begin(self._root, name, arguments, actor=self._actor)
+        if isinstance(call, Outcome):
+            return Done(call)
+        if name not in OFFERED:
+            # Not performed, though the library would carry some of them out.
+            reason = NOT_IN_PAGE.get(name)
+            return _refused(
+                call,
+                f"There is no action {name}."
+                if reason is None
+                else f"The assistant in the workbench does not have the action {name}. {reason}",
+            )
+        kind = ACTIONS[name].kind
+        if kind == "change":
+            return self._changed(call)
+        if kind == "delete":
+            return self._deleted(call)
+        with TURN.beside():
+            return Done(call.perform())
+
+    def now(self, item: str, path: str, field: str) -> object:
+        """Return what the project's files hold for a number of an earlier answer."""
+        if item == RESULTS:
+            read = self._read("read_results", {})
+            return None if read is None else results_value(read["results"], path)
+        read = self._read("read_item", {"item": item, "path": path})
+        if read is None:
+            return None
+        if path.startswith("variables."):
+            return read["variables"][path.removeprefix("variables.")].get(field)
+        rows = read["values"] if "values" in read else read["changes"]
+        return rows[0].get(field) if rows else None
+
+    def _read(self, name: str, arguments: Mapping[str, object]) -> dict[str, Any] | None:
+        with TURN.beside():
+            outcome = perform(self._root, name, arguments, actor=self._actor, record=False)
+        return None if outcome.payload is None else json_ready(outcome.payload)
+
+    @property
+    def _left(self) -> bool:
+        project = self._opened.project
+        return self.turn is None or self.turn.over or project is None or project.root != self._root
+
+    def _changed(self, call: Call) -> Done:
+        opened, follow = self._opened, self._opened.follow
+        # As a write of the page: what another program changed before is no part of the step.
+        with follow.lock:
+            history = opened.history()
+            if self._left or history is None:
+                return _refused(call, _LEFT)
+            with TURN.beside():
+                _publish(opened, follow.catch_up(opened))
+                context = Context(project=opened.project, host=Host(opened, PLUGIN, opened.events))
+                with history.recording(context, _field_of(call), by=BY) as recording:
+                    outcome = call.perform()
+                    # The action opened the project for itself, so the server's own learns of it as
+                    # of another program's, and the step keeps the topics for its undo.
+                    for topic in follow.catch_up(opened):
+                        context.changed(topic)
+            _publish(opened, context.topics)
+            return self._done(call, outcome, recording.kept)
+
+    def _done(self, call: Call, outcome: Outcome, step: Step | None) -> Done:
+        answer = outcome.answer
+        if outcome.status != "done" or answer is None:
+            return Done(outcome)
+        if ACTIONS[call.name].kind == "delete":
+            label = f"{BY}: Deletion" if step is None else step.label
+            items = _deletes(call)
+            deleted = Deletion(
+                action=call.name, label=label, items=items, step=None if step is None else step.id
+            )
+            return Done(outcome, deleted)
+        if step is None and answer.before is None:
+            return Done(outcome)
+        problems = answer.payload.get("problems")
+        path = (call.arguments or {}).get("path")
+        edit = Edit(
+            action=call.name,
+            label=f"{BY}: No change" if step is None else step.label,
+            step=None if step is None else step.id,
+            item=answer.item or (None if step is None else step.item),
+            path=path if isinstance(path, str) else None,
+            before=None if answer.before is None else dict(answer.before),
+            after=self._after(answer.item, answer.before),
+            problems=tuple(
+                str(each["message"])
+                for each in (problems if isinstance(problems, list) else [])
+                if isinstance(each, dict)
+            ),
+        )
+        return Done(outcome, edit)
+
+    def _after(
+        self, item: str | None, before: Mapping[str, object] | None
+    ) -> dict[str, Any] | None:
+        project = self._opened.project
+        if item is None or before is None or project is None:
+            return None
+        kind, name = split_reference(item)
+        return {path: own_value(project, kind, name, path) for path in before}
+
+    def _deleted(self, call: Call) -> Done:
+        try:
+            ACTIONS[call.name].arguments.model_validate(dict(call.arguments or {}))
+        except ValidationError:
+            # Which the action refuses in its own words, before it looks at the project.
+            return Done(call.perform())
+        items = _deletes(call)
+        try:
+            project = Project.open(self._root, index=False)
+            missing = [each for each in items if not _holds(project, each)]
+        except (NanopnpError, OSError, ValueError) as error:
+            return _refused(call, str(error))
+        if missing:
+            return _refused(call, f"The project holds no {listed(missing, 'or')}.")
+        waiting = self.waiting = Waiting(call.name, items)
+        if self._left:
+            # The turn ended before what waits could be seen from outside.
+            waiting.settled.set()
+        self.told()
+        # No lock is held, so that the user goes on working meanwhile.
+        waiting.settled.wait()
+        self.waiting = None
+        self.told()
+        if not waiting.yes:
+            return _refused(call, _LEFT if self._left else _DECLINED)
+        return self._changed(call)
+
+
+def _refused(call: Call, words: str) -> Done:
+    return Done(call.end(Outcome("refused", message=words)))
+
+
+def _field_of(call: Call) -> dict[str, object]:
+    # What names the step: the item and the path of a value that is set, under the names that the
+    # history reads. Without a path the history names the step by the files that it changed.
+    given = call.arguments or {}
+    path, item = given.get("path"), given.get("item")
+    if path is None:
+        return {}
+    kind, name = given.get("kind"), given.get("name")
+    return {"item": f"{kind}/{name}" if item is None else item, "path": path}
+
+
+def _deletes(call: Call) -> tuple[str, ...]:
+    # The items of a deletion whose arguments read.
+    given: Mapping[str, Any] = call.arguments or {}
+    if call.name == "delete_study":
+        return (f"study/{given['study'].removeprefix('study/')}",)
+    if call.name == "delete_model":
+        return (f"{given['kind']}/{given['name']}",)
+    return tuple(dict.fromkeys(given["models"]))
+
+
+def _holds(project: Project, item: str) -> bool:
+    kind, name = split_reference(item)
+    return name in project.items(kind)
+
+
+def _publish(opened: Opened, topics: Sequence[str]) -> None:
+    if topics and opened.events is not None:
+        opened.events.publish(topics)

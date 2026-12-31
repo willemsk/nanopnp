@@ -254,8 +254,8 @@ refused (`SweepPlanError`; VER-121). An input the project cannot find, and two i
 refused, naming both, before anything is written. The copy is written beside the destination and moved
 into place whole, so a refused or failed export leaves nothing.
 `agent/actions.jsonl` is the **record of actions** (FR-56; RUL-15.02-2; WP15.02; VER-140), made at the first call of an
-action, and written by nothing else but a workbench, as the user approves or declines a request, below (WP15.03): one JSON object on a line for each call, UTF-8, each line ended by a line feed. A
-line holds `schema` (`nanopnp/actions/v0.11`), `at` (UTC, to the second), `actor` (the assistant's program, or *the user, in the workbench*), `action` (`approve-request` or
+action, and written by nothing else but a workbench, as the user approves or declines a request, below (WP15.03), and for each call of the assistant in its page, one of an action that the page does not offer among them (WP15.04): one JSON object on a line for each call, UTF-8, each line ended by a line feed. A
+line holds `schema` (`nanopnp/actions/v0.11`), `at` (UTC, to the second), `actor` (the assistant's program, *the user, in the workbench*, or, for the assistant in the page, *the assistant in the workbench* and its model's name), `action` (`approve-request` or
 `decline-request` for the user's own answer, whose `arguments` name what was asked for),
 `kind` (`read`, `change`, `delete` or `solve`, the last for an action that starts a solve, and null for a name that is
 no action), `arguments` and `outcome` (`done`, `refused`, `failed` or `asked`, the last for a call that ended with its
