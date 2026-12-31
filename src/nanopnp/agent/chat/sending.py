@@ -145,13 +145,15 @@ class _Awaited(io.RawIOBase):
         return True
 
     def readinto(self, buffer: Buffer, /) -> int:
-        while True:
+        # Before each read too, since a service that sends a little at a time lets none time out.
+        while self._line.ended is None:
             try:
                 return self._socket.recv_into(buffer)
             except TimeoutError as error:
                 # The system's own, of a connection that died, has a number.
-                if error.errno is not None or self._line.ended is not None:
+                if error.errno is not None:
                     raise
+        return 0
 
     def close(self) -> None:
         self._held.close()
