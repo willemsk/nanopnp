@@ -121,9 +121,8 @@ def pair_question(model: StudyModel) -> str:
     if not differs:
         return ""
     return (
-        f"The continuum model {continuum} is built over another molecular model. Its "
-        f"charge map is shown over {molecular}, the study's, and the model keeps that "
-        "pairing."
+        f"The continuum model {continuum} is built over another molecular model. To show its "
+        f"charge map for this study, it will be paired with {molecular} and stay paired with it."
     )
 
 

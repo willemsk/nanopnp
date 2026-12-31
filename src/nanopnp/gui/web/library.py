@@ -65,10 +65,10 @@ KINDS: Mapping[ModelKind, str] = {
 }
 """The heading of each kind of model."""
 
-NO_STUDY = "This project holds no study, so no model counts as unused."
+NO_STUDY = "This project has no study, so no model counts as unused."
 """Why nothing is counted as unused in a project of models alone."""
 
-UNREAD = "The file does not load"
+UNREAD = "The file cannot be loaded"
 """What a model whose file is refused is said to be."""
 
 _LONGEST = 64
@@ -329,8 +329,8 @@ def steps_without_ladder(project: Project, study: str) -> bool:
 def ladder_line(study: str, physics: str) -> str:
     """Return the log's line where a study's continuation was turned off for its physics model."""
     return (
-        f"turned continuation off for study {study}: {physics} is solved in one step and admits "
-        "no other way"
+        f"turned continuation off for study {study}, because {physics} can only be solved in one "
+        "step"
     )
 
 

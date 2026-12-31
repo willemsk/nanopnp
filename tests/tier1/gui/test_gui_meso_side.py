@@ -373,7 +373,7 @@ def test_ver126_j_with_outline_shown_a_button_leads_to_outline(pore_bench: Bench
         for read in (meso._shown.residues, meso._shown.vertices)
     ]
     assert notes == [
-        ["Edit the outline to list the residues the edit moves across it."],
+        ["Edit the outline to list the residues that it moves in or out of the protein."],
         ["Press Edit outline to list the vertices of the outline."],
     ]
     # Not built, the outline waits for the form's Build, which the button focuses.
@@ -1406,7 +1406,7 @@ def test_ver107_l_a_blocked_outline_is_said_with_its_numbers_linked_to_its_value
     words, numbers = " ".join(note["lines"]), dict(above.numbers)
     assert above.criterion == "loop topology"
     assert note["verdict"] is True
-    assert note["title"] == "Nothing of the map reaches the isolevel"
+    assert note["title"] == "No part of the map reaches the isolevel"
     for name in ("isolevel", "largest"):
         assert _text(dense, float(numbers[name]), exact=name == "isolevel") in words, name
     assert note["detail"] == [str(above).replace(f"{dense.root}/", "")]

@@ -60,8 +60,8 @@ UNBUILT_REGION = (
 UNMESHED = "The mesh of the shown study is not built. Build it in Continuum \u203a Mesh to see it."
 """What the Conditions view says where *Show mesh* is on and no mesh is stored."""
 NO_ROLES = (
-    "The shown study is blocked with this model, so no boundary is shown. The region is its "
-    "continuum model's."
+    "The shown study is blocked with this model, so no boundary is shown. The region is from its "
+    "continuum model."
 )
 """What the Conditions view says over the region of a study that refuses the model."""
 # The mesh a run deploys, by its stage-6 key and its case: its hash, elements and boundaries.
@@ -204,7 +204,7 @@ def _conditions_plane(
     try:
         mesh_hash, elements, _ = _deployed(resolved, held["mesh"], key)
     except REFUSED as error:
-        unread = (f"The mesh does not read: {error}",)
+        unread = (f"The mesh cannot be read: {error}",)
         return Plane("model", axes, extent, (*domains, *lines), unread)
     drawn = _mesh_layer(elements, mesh_hash, "material", None)
     names = _names_layer(elements, mesh_hash, extent)
@@ -223,7 +223,7 @@ def _supplied_conditions(
     try:
         mesh_hash, elements, edges = _deployed(resolved, None, None)
     except REFUSED as error:
-        return Plane("model", axes, _extent([], blank), (), (f"The mesh does not read: {error}",))
+        return Plane("model", axes, _extent([], blank), (), (f"The mesh cannot be read: {error}",))
     r_window, z_window = elements.lumen_nm
     extent = _extent([], (0.0, r_window, -z_window, z_window))
     drawn = _mesh_layer(elements, mesh_hash, "material", None)

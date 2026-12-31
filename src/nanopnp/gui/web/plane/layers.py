@@ -222,20 +222,16 @@ def deployed_layer(
 
 
 CHARGE_AXES = ("r (nm)", "z (nm)")
-NO_LATTICE = "The charge stores no lattice to draw: it is supplied on the mesh."
-NO_DEPLOYED = (
-    "The deployed charge is read from the charge's run record. Build the charge map to write one."
-)
-DRAWING_DEPLOYED = "Drawing the deployed charge: the map shows it when the drawing ends."
+NO_LATTICE = "The charge is supplied on the mesh, so there is no lattice to show."
+NO_DEPLOYED = "The deployed charge is not recorded yet. Build the charge map to record it."
+DRAWING_DEPLOYED = "Drawing deployed charge…"
 UNDRAWN_DEPLOYED = "The deployed charge is not drawn. Choose its layer again to draw it."
-NO_DIELECTRIC = (
-    "The dielectric is read from the charge's run record. Build the charge map to write one."
-)
+NO_DIELECTRIC = "The dielectric is not recorded yet. Build the charge map to record it."
 NO_SOLID_FRACTION = (
-    "The dielectric transition width is 0, so each material takes its constant permittivity "
-    "and there is no solid fraction to draw."
+    "The dielectric transition width is 0, so each material has its constant permittivity and "
+    "there is no solid fraction to show."
 )
-DRAWING_DIELECTRIC = "Drawing the dielectric: the map shows it when the drawing ends."
+DRAWING_DIELECTRIC = "Drawing dielectric…"
 UNDRAWN_DIELECTRIC = "The dielectric is not drawn. Choose its layer again to draw it."
 
 

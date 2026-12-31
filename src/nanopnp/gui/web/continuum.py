@@ -86,7 +86,7 @@ SUPPLIED = {
 }
 """What a model that draws its own pore says of it, by the value that declares it."""
 EDIT_HELD = (
-    "Save the edited outline or discard it first, in Meso \u203a Outline: a build reads the "
+    "Save or discard the edited outline in Meso \u203a Outline first, because a build uses the "
     "model's file."
 )
 """Why a build waits while a hand edit of the outline is held."""
@@ -157,10 +157,10 @@ class ContinuumModel(BuiltModel):
         """Return what the model is built over, in a sentence."""
         supplied = self.own_outline()
         if supplied is not None:
-            return f"This model {SUPPLIED[supplied]}, so it reads no molecular model."
+            return f"This model {SUPPLIED[supplied]}, so it uses no molecular model."
         if (molecular := self.molecular()) is not None:
             return f"Built over molecular model {molecular}, outside any study."
-        return "The project holds no molecular model for this model to be built over."
+        return "The project has no molecular model to build this model over."
 
     def build_held(self) -> str | None:
         """Return why the model's build waits, a hand edit of its outline held, or None."""
@@ -367,7 +367,7 @@ class ContinuumModel(BuiltModel):
         """
         editor = self.editor()
         if editor is None:
-            raise InvalidValueError(f"The continuum model {self.name} holds no edit to save.")
+            raise InvalidValueError(f"The continuum model {self.name} has no edits to save.")
         folder = self.project.root / INPUTS_FOLDER
         folder.mkdir(parents=True, exist_ok=True)
         held = {path.name for path in folder.iterdir()}

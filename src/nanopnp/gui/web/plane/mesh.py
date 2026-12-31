@@ -75,7 +75,7 @@ def _elements(artefact: Artefact) -> MeshElements:
         found = mesh_of(artefact, None)
         if found is None:
             raise ComputedValueError(
-                f"The mesh stage's artefact {artefact.hash[:12]} holds no mesh."
+                f"The mesh stage's artefact {artefact.hash[:12]} contains no mesh."
             )
         return found
 
@@ -153,7 +153,7 @@ def quality_chart(model: ContinuumModel) -> Chart:
     x_axis = Axis("Quality", range=(0.0, 1.0), exact=True)
     found = {measure: mesh_quality(model, measure) for measure in QUALITY_MEASURES}
     if any(quality is None for quality in found.values()):
-        note = "The mesh is not built yet: build it to see its quality."
+        note = "The mesh is not built yet. Build it to see its quality."
         empty = Panel(x_axis, Axis("Elements", range=(0.0, 1.0)))
         return Chart((empty,), notes=(note,), label="The elements' quality: nothing drawn")
     series: list[Series] = []

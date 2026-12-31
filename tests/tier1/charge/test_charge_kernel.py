@@ -240,7 +240,7 @@ def test_ver58_each_kernel_check_carries_its_numbers_and_the_workbench_words_it(
         "limit_nm": 0.0056,
     }
     assert {name: each.title for name, each in worded.items() if each is not None} == {
-        "no charge": "The structure carries no charge",
+        "no charge": "The structure has no charge",
         "zero spacing": "The charge's lattice spacing is not positive",
         "no width": "A charged atom has no radius",
         "coarse": "The charge's lattice is too coarse",

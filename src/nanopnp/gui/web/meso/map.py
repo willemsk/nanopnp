@@ -354,15 +354,15 @@ def dielectric(record: Mapping[str, object]) -> Dielectric:
             DOMAINS.get(str(name), str(name)).lower() for name in _listed(record, "held_at_one")
         ]
         source = (
-            f"Derived from the outline: the solid fraction falls from 1 to 0 across "
+            "Derived from the outline. The solid fraction falls from 1 to 0 over "
             f"{figures(float(width)) if isinstance(width, int | float) else width} nm at the "
             "protein's surface."
         )
         if held:
-            keeps = "keeps" if len(held) == 1 else "keep"
-            source += f" The {listed(held, 'and')} {keeps} a solid fraction of 1."
+            has = "has" if len(held) == 1 else "have"
+            source += f" The {listed(held, 'and')} {has} a solid fraction of 1."
     else:
-        source = "Read from the supplied solid fraction."
+        source = "Uses the supplied solid fraction."
     means = tuple(
         (
             DOMAINS.get(str(entry.get("material")), str(entry.get("material"))),
@@ -385,10 +385,10 @@ def plane_note(model: MesoModel | None, *, project: bool = True) -> str:
     if model is None:
         return "No continuum model is open." if project else "No project is open."
     if model.problem() is not None:
-        return f"{MODEL_BLOCKED}, so nothing is drawn. The pane says why."
+        return f"{MODEL_BLOCKED}, so nothing is drawn. The reason is in the properties pane."
     if model.running_stage() is not None:
-        return "A build is running: the view draws the model when it ends."
-    return "No charge is built: build the charge map to draw it."
+        return "A build is running. The model appears when it is ready."
+    return "The charge map is not built yet. Build it to see the charge."
 
 
 @dataclass(frozen=True)
@@ -432,8 +432,8 @@ def map_range(model: MesoModel, layer: str, span: float | None) -> MapRange | No
         unit=typed_in,
         typed=span is not None,
         hint=(
-            f"The scale opens on {figures(clip)} {unit}, the {CLIP_PERCENTILE:g}th percentile of "
-            f"the charge's size. The largest is {figures(largest)} {unit}."
+            f"Default: {figures(clip)} {unit} ({CLIP_PERCENTILE:g}th percentile). Maximum: "
+            f"{figures(largest)} {unit}."
         ),
     )
 
@@ -541,7 +541,7 @@ def conservation_figures(view: ConservationView) -> list[Figure]:
     share = found.get("solid_share")
     held = _finite(share.get("solid_share")) if isinstance(share, Mapping) else None
     if held is not None:
-        shown.append(Figure("Charge whose atoms lie in the solid", 100.0 * held, "%"))
+        shown.append(Figure("Charge of atoms in the solid", 100.0 * held, "%"))
     return shown
 
 

@@ -399,7 +399,7 @@ def check_points(count: int) -> None:
     """Refuse a sweep of more points than the workbench plans while its user waits."""
     if count > MOST_POINTS:
         raise InvalidValueError(
-            f"This makes {count:,} points. A sweep set up here holds {MOST_POINTS:,} at most."
+            f"This makes {count:,} points. A sweep set up here can have at most {MOST_POINTS:,}."
         )
 
 
@@ -430,7 +430,7 @@ def in_mode(found: SweepRows, mode: SweepMode, labels: Mapping[str, str]) -> Swe
         for row in found.rows:
             if not all(is_number(value) for value in row.values):
                 raise InvalidValueError(
-                    "A sample draws numbers between two ends. "
+                    "A sample draws numbers between a minimum and a maximum. "
                     f"{labels.get(row.path, row.path)} takes other values, so remove its axis "
                     "first.",
                     case_paths=(row.path,),

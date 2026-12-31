@@ -98,10 +98,11 @@ EDIT_KINDS = {
     "radius_scale": "Radius scale",
 }
 """What an edit sets, by its key in ``charge.edits``, and the words a form names it by."""
-PQR_REASON = "reads its atoms and charges from a PQR file"
+PQR_REASON = "takes its atoms and charges from a PQR file"
 """Why a model that reads a PQR file builds no stage: the building tools' rows say it."""
 STAGED_HELD = (
-    "Save the staged edits as a variant, or remove them, first: a build reads the model's file."
+    "Save the staged edits as a variant or remove them first, because a build uses the model's "
+    "file."
 )
 """Why a build waits while edits are staged on a model that is no variant."""
 
@@ -500,7 +501,7 @@ class MolecularModel(BuiltModel):
                     rows.append(
                         (
                             "Straightness",
-                            f"{text(measured.get('measured_nm'), 'nm')}, warned above "
+                            f"{text(measured.get('measured_nm'), 'nm')}, warning above "
                             f"{text(measured.get('limit_nm'), 'nm', exact=True)}",
                             None,
                         )
@@ -575,19 +576,19 @@ class MolecularModel(BuiltModel):
             if abs(membrane.centre_z_nm) <= MEMBRANE_OFF_NM:
                 return []
             said = (
-                f"The pore keeps its place in the OPM file, whose membrane is centred at z = 0, "
-                f"and {whose} is centred at {centre}. Centre the membrane at 0 in the continuum "
-                "model, or type a height in Centre, z and save."
+                "The pore keeps its position from the OPM file. The membrane there is centred at "
+                f"z = 0, but {whose} is centred at {centre}. Centre the membrane at 0 in the "
+                "continuum model, or enter a height in Centre, z and save."
             )
             return [(f"membrane-file-{membrane.centre_z_nm}", said)]
         off = record.off_membrane_nm(membrane.centre_z_nm)
         if off is None:
             return []
         said = (
-            f"The registration residues' centre is at z = {text(record.centroid_z_nm, 'nm')}"
-            f" and {whose} is centred at {centre}, so the pore sits {text(abs(off), 'nm')} "
-            f"off it. Set Centre, z to {centre} and save, or move the membrane in the continuum "
-            "model."
+            f"The registration residues are centred at z = {text(record.centroid_z_nm, 'nm')}, "
+            f"but {whose} is centred at {centre}. The pore is {text(abs(off), 'nm')} away from "
+            f"the membrane's centre. Set Centre, z to {centre} and save, or move the membrane in "
+            "the continuum model."
         )
         return [(f"membrane-{record.centroid_z_nm}-{membrane.centre_z_nm}", said)]
 
@@ -607,12 +608,10 @@ class MolecularModel(BuiltModel):
         )
         if study is not None:
             return (
-                f"The leaflets drawn are study {study}'s membrane, {shape}, set in its continuum "
-                "model."
+                f"The leaflets show the membrane of study {study}, {shape}. It is set in the "
+                "study's continuum model."
             )
-        return (
-            f"No study names this model yet: the leaflets drawn are the default membrane, {shape}."
-        )
+        return f"No study uses this model yet, so the leaflets show the default membrane, {shape}."
 
 
 def draft(model: MolecularModel | None) -> Draft:
@@ -699,7 +698,7 @@ def estimate(model: MolecularModel, held: Draft) -> tuple[float, float, str]:
     source = model.raw_source()
     if source is None:
         raise InvalidValueError(
-            "The model names no structure file to estimate its axis from.",
+            "The model has no structure file, so its axis cannot be estimated.",
             case_paths=("structure.source.path",),
         )
     chosen = prepare_choices(model, held, typed=False)
@@ -746,7 +745,7 @@ def draft_placement(
     source = model.raw_source()
     if source is None or not source.is_file():
         raise InvalidValueError(
-            "The model names no structure file to prepare.",
+            "The model has no structure file to prepare.",
             case_paths=("structure.source.path",),
         )
     chosen = prepare_choices(model, held, typed=True)
@@ -792,7 +791,7 @@ def save_prepared(model: MolecularModel, held: Draft) -> Path:
     source = model.raw_source()
     if source is None:
         raise InvalidValueError(
-            "The model names no structure file to prepare.",
+            "The model has no structure file to prepare.",
             case_paths=("structure.source.path",),
         )
     chosen = prepare_choices(model, held, typed=True)
@@ -855,7 +854,8 @@ def _registration(text: str) -> tuple[int, int] | None:
         return int(first), int(last)
     except ValueError:
         raise InvalidValueError(
-            f"The registration residues are {text}. Give the first and the last, as 164:186."
+            f"The registration residues are {text}. Enter the first and the last residue, such as "
+            "164:186."
         ) from None
 
 

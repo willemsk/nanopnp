@@ -467,8 +467,8 @@ def queue_points(
         plan = read_plan(plan_file)
     except (AttributeError, KeyError, OSError, TypeError, ValueError) as error:
         raise SweepPlanError(
-            "The sweep's plan is not there or does not read, so none of its points can run. "
-            "Run the sweep again from Sweep.",
+            "The sweep's plan is missing or cannot be read, so none of its points can run. Run "
+            "the sweep again from Sweep.",
             file=plan_file.relative_to(project.root).as_posix(),
         ) from error
     # A mesh check's plan alone names its study, because its base case is a copy of it.
@@ -537,7 +537,7 @@ def _silence(band: Band) -> str:
     return "converged on entry" if band.closed else ""
 
 
-SERVED_NOTE = "The solve was read from the store. These are the steps of the solve that made it."
+SERVED_NOTE = "This solve was already stored. These are its original steps."
 """The note a replayed record adds when its run took its solve from the store."""
 
 
@@ -607,7 +607,7 @@ def recorded_convergence(
     return model
 
 
-OTHER_SOLVE_NOTE = "These steps are of another solve. They differ from this run's record."
+OTHER_SOLVE_NOTE = "These steps are from another solve and differ from this run's record."
 """The note a replayed record adds when the stored history differs from the run's manifest."""
 
 

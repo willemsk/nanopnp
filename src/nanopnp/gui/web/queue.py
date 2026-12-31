@@ -332,7 +332,8 @@ class Queue:
             again = entry.again
             if entry.status != "failed" or again is None:
                 raise InvalidValueError(
-                    f"{entry.label} cannot be queued again. Only a failed build or run can, once."
+                    f"{entry.label} cannot be queued again. Only a failed build or run can be "
+                    "queued again, and only once."
                 )
             # Taken before the work is queued: a second press, or a press before the page reads
             # the queue again, queues nothing more.

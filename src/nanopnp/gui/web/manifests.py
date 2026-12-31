@@ -75,7 +75,7 @@ def manifest_rows(directory: Path, root: Path) -> list[tuple[str, str, str]]:
     """
     document = decode_floats(read(directory / MANIFEST_FILENAME))
     if not isinstance(document, Mapping):
-        raise ManifestHashError(f"{MANIFEST_FILENAME} is not a run's manifest. It holds no groups.")
+        raise ManifestHashError(f"{MANIFEST_FILENAME} is not a run's manifest. It has no groups.")
     rows: list[tuple[str, str, str]] = []
     for group, title in GROUP_TITLES.items():
         held = document.get(group)
@@ -210,4 +210,4 @@ def _switched(value: object) -> str:
 def _counted(mine: object, other: object) -> str:
     one, two = _entries(mine), _entries(other)
     apart = sum(a != b for a, b in zip_longest(one, two))
-    return f"{len(one)} {'entry' if len(one) == 1 else 'entries'}, {apart} not alike"
+    return f"{len(one)} {'entry' if len(one) == 1 else 'entries'}, {apart} different"

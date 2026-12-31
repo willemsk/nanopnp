@@ -593,17 +593,17 @@ def test_ver51_each_outline_check_carries_its_numbers_and_the_workbench_words_it
     assert titles == {
         "on the axis": "The outline closes on the axis",
         "off the map": "The outline runs off the map",
-        "nothing above": "Nothing of the map reaches the isolevel",
-        "nothing kept": "Nothing of the map reaches the isolevel",
+        "nothing above": "No part of the map reaches the isolevel",
+        "nothing kept": "No part of the map reaches the isolevel",
         "in pieces": "The outline is in pieces",
         "simplified": "Simplifying broke the outline",
         "crossing": "The outline crosses itself",
         "near the axis": "The outline comes too close to the axis",
         "spacing": "Two vertices are too close together",
-        "pinch": "The outline pinches too thin",
-        "no plane": "The outline spans no plane of the map",
+        "pinch": "The outline is too narrow in one place",
+        "no plane": "The outline crosses no plane of the map",
         "inside": "The outline cuts into the atoms",
-        "outside": "The outline stands off the atoms",
+        "outside": "The outline is too far from the atoms",
     }
     assert all(len(each.lines) == 2 for each in worded.values())
     assert {name for name, each in worded.items() if each.field != "geometry.contour.isolevel"} == {

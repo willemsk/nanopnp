@@ -78,10 +78,10 @@ def _outline_layers(
     elif supplied is not None:
         if outlined:
             layers.append(_polygon("contour", "contour", supplied, "Outline, supplied"))
-        notes.append("The model supplies its outline, so Density and Outline do not run.")
+        notes.append("The model supplies its outline, so Density and Outline are not used.")
     if not layers and supplied is None:
         built_by = "the outline" if outlined else "the density"
-        notes.append(_unbuilt(model, f"Nothing is built yet: build {built_by} to draw it."))
+        notes.append(_unbuilt(model, f"Nothing is built yet. Build {built_by} to see it."))
     return layers, notes, axis, loop
 
 
@@ -89,7 +89,7 @@ def _unbuilt(model: ContinuumModel, note: str) -> str:
     # The view is drawn once a build starts, so it names no stage: the pane's button does.
     if model.running_stage() is None:
         return note
-    return "A build is running: the view draws the model when it ends."
+    return "A build is running. The model appears when it is ready."
 
 
 def _arc(radius_nm: float, mouth_nm: float = 0.0) -> list[tuple[float, float]]:
@@ -229,7 +229,7 @@ CENTRE = "geometry.membrane.centre_z_nm"
 HANDLE_DECIMALS = 2
 """A grip's value is rounded to 0.01 nm, as a typed value would be."""
 UNBUILT_PREVIEW = (
-    "The region is not built yet. Its lines are drawn from the values: build it to see its domains."
+    "The region is not built yet. The lines show the current values. Build it to see its domains."
 )
 """What Region says over the lines it draws from the values before a build ends."""
 SUPPLIED_MESH = "The model supplies its mesh, so it has no region to draw."

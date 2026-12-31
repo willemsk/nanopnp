@@ -427,19 +427,19 @@ class PhysicsModel(BuiltModel):
                     DENSITY_CORRECTION.startswith(leaf) for leaf in declared.unread
                 ):
                     # A density no correction moves is constant, whatever the switch says.
-                    return f"{name} reads no density correction, so the density is constant."
+                    return f"{name} uses no density correction, so the density is constant."
                 equation = switch_equation(record)
                 if honoured[0] and equation not in {term.name for term in declared.terms}:
                     # On, yet of an equation the model lacks: "keeps it on" would say it solves it.
-                    return f"{name} has no {equation} equation, so this switch changes nothing."
-                return f"{name} keeps {_label(path).lower()} {state}. It cannot change."
+                    return f"{name} has no {equation} equation, so this switch has no effect."
+                return f"{name} always has {_label(path).lower()} {state}."
             if len(honoured) > 1 and not self.shown(path):
                 conflict = _conflict_on(record, self)
                 if conflict is not None:
                     return _conflict_text(record, conflict)
             return None
         if self.unread(path):
-            return f"{name} does not read this value. Choose another model {where}."
+            return f"{name} does not use this value. Choose another model {where}."
         return None
 
     def unread(self, path: str) -> bool:
@@ -679,7 +679,7 @@ class PhysicsModel(BuiltModel):
         if own is not None and own not in given and not self.shown(own):
             return f"{_label(own)} is off."
         if control is not None and term.name not in self.held_terms():
-            return "Not among this model's terms."
+            return "Not part of this model."
         if term.correction is not None and self.shown(term.correction) == "none":
             return f"{FIELDS[term.correction].label} is set to none."
         return None
