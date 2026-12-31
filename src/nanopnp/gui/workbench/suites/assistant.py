@@ -523,9 +523,12 @@ def _quantity(key: str) -> str:
     if key.startswith("variables."):
         return key.removeprefix("variables.")
     group, _, last = key.rpartition(".")
-    if group == "currents_A":
-        return f"{ion_label(last)} current"
-    words = label_of(key) if group else recorded_name(key)
+    if group.endswith("currents_A"):
+        # Also the part of a current that the stabilisation adds, ``stabilisation_currents_A``.
+        return f"{ion_label(last)} {group.removesuffix('currents_A').replace('_', ' ')}current"
+    if group:
+        return label_of(key)
+    words = recorded_name(key)
     return f"{words[:1].upper()}{words[1:]}"
 
 

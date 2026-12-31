@@ -1154,8 +1154,10 @@ def test_ver153_d_a_linked_numbers_name_is_the_one_that_the_forms_and_tables_giv
     names = {
         "conductance_S": "Conductance",
         "currents_A.Cl-": "Cl⁻ current",
+        "stabilisation_currents_A.Cl-": "Cl⁻ stabilisation current",
         "transport_number": "Transport number",
         BIAS: "Bias",
+        "charge.ph": "pH",
         "variables.gap": "gap",
     }
     assert {key: _quantity(key) for key in names} == names

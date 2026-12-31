@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "react-aria-components";
 import { workspace } from "../../platform/workspace";
+import { endedWords } from "../asked";
 import { Icon } from "../icons";
 import { PendingButton } from "../PendingButton";
 import { Refusal } from "../Requests";
@@ -40,7 +41,8 @@ function Drawn({ entry, at, entries, goOn }: { entry: Entry; at: number; entries
       return <RefusalLine entry={entry} />;
     case "solve": {
       // Once the user has let it go on after this solve, it is not offered again.
-      const since = entries.slice(at + 1).some((each) => wordsOf(each)?.endsWith("has ended. Go on."));
+      const words = endedWords(entry);
+      const since = entries.slice(at + 1).some((each) => wordsOf(each) === words);
       return <SolveCard entry={entry} goOn={since ? null : goOn} />;
     }
     case "ended": {
@@ -228,8 +230,22 @@ export function TalkPage({ state, talk }: { state: AssistantState; talk: Talk | 
   const waiting = state.waiting ?? null;
   const running = state.running === true;
   useBrought(waiting?.id ?? null);
-  const goOn = (words: string): void => void send("send", { text: words }).then(setRefusal);
+  const sending = useRef(false);
+  const goOn = (words: string): void => {
+    // A second press would be refused, as the first one's turn runs.
+    if (sending.current) return;
+    sending.current = true;
+    setRefusal(null);
+    void send("send", { text: words })
+      .then(setRefusal)
+      .finally(() => {
+        sending.current = false;
+      });
+  };
   const shown = talk ?? NONE;
+  // Why words were refused is over once a turn runs, or another conversation is current.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the two are what ends it
+  useEffect(() => setRefusal(null), [running, shown.id]);
   return (
     <>
       <Entries talk={shown} goOn={running ? null : goOn} live>

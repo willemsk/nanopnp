@@ -461,7 +461,7 @@ def named_by(reference: str, had: Mapping[str, Had]) -> str | None:
     """Return the quantity or the case path of a linked number, by its text; None where unknown.
 
     A row that names its quantity or its path beside the number gives that name, and any other
-    number the last name on the way to it.
+    number the last name on the way to it, an ion's current as ``currents_A.<ion>``.
     """
     found = _REFERENCE.fullmatch(reference)
     if found is None:
@@ -476,7 +476,12 @@ def named_by(reference: str, had: Mapping[str, Had]) -> str | None:
             of = next((each for each in beside if isinstance(each, str)), None)
             if of is not None:
                 return of
-    return next((key for key in reversed(keys) if not key.isdigit() and key not in _HELD), None)
+    names = [key for key in keys if not key.isdigit() and key not in _HELD]
+    if not names:
+        return None
+    return (
+        ".".join(names[-2:]) if len(names) > 1 and names[-2].endswith("currents_A") else names[-1]
+    )
 
 
 def _linked(found: re.Match[str], had: Mapping[str, Had], now: Now) -> Part:

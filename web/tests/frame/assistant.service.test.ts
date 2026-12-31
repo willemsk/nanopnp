@@ -141,6 +141,29 @@ test.each([
   expect(sent(page).map(([name]) => name)).toHaveLength(writes);
   expect(state().on).toBe(false);
   expect(all(SETUP)).toHaveLength(1);
+  // It is said at the box that it is about, and hides no address.
+  const wrong = inSetup("input[aria-invalid='true']");
+  expect(wrong).toEqual([refused === "key" ? keyBox() : await box("Address")]);
+  expect(shownAddress()).toBe(refused === "key" ? ADDRESS : "");
+});
+
+test("test_ver153_c_a_service_whose_save_failed_is_sent_again_as_its_boxes_are_left_again", async () => {
+  stated(page, OFF);
+  await settingUp(page);
+  const save = page.answers["write/assistant/service"];
+  page.answers["write/assistant/service"] = () => {
+    throw { refusal: "The project is locked." };
+  };
+  await typed("Address", "https://models.example.org/v1");
+  await typed("Model", "large-chat");
+  await userEvent.tab();
+  await eventually(() => inSetup("[role='alert']")).toHaveLength(1);
+  page.answers["write/assistant/service"] = save;
+  (await box("Model")).focus();
+  await userEvent.tab();
+  await eventually(shownAddress).toBe(ADDRESS);
+  await eventually(() => held(SWITCH)).toBe(false);
+  expect(inSetup("[role='alert']")).toEqual([]);
 });
 
 test("test_ver153_c_the_page_before_the_switch_says_what_goes_where_what_stays_and_what_it_may_cost", async () => {
@@ -290,6 +313,36 @@ test("test_ver153_e_a_conversation_is_deleted_only_after_a_question_that_no_sett
   await eventually(listed).not.toContain(OLDER);
   expect(sent(page)).toEqual([["forget", { conversation: OLDER }]]);
   expect(listed()).toContain(CURRENT);
+});
+
+test("test_ver153_e_the_question_before_a_deletion_cuts_a_long_first_message", async () => {
+  const list = page.answers["assistant/conversations"] as KeptList;
+  const words = `First line\n${"word ".repeat(2000)}`;
+  page.answers["assistant/conversations"] = {
+    conversations: list.conversations.map((each) => (each.id === OLDER ? { ...each, words } : each)),
+  };
+  await opened(page);
+  await inColumn("Conversations");
+  await pressed(`${COLUMN} [data-conversation='${OLDER}'] [aria-label^='Delete conversation']`);
+  const asked = (await found(ASKED)).textContent ?? "";
+  expect(asked).toContain("“First line word");
+  expect(asked).toContain("…” and its list of sent data will be deleted.");
+  expect(asked.length).toBeLessThan(250);
+  await button("Cancel", ASKED);
+});
+
+test("test_ver153_e_the_kept_conversations_are_read_on_the_pages_that_show_them_alone", async () => {
+  await opened(page);
+  page.asked.length = 0;
+  page.changed("assistant:conversation");
+  await eventually(() => page.asked).toContain("assistant/conversation");
+  await settled(page);
+  expect(page.asked).not.toContain("assistant/conversations");
+  await inColumn("Conversations");
+  await eventually(listed).toContain(OLDER);
+  page.asked.length = 0;
+  page.changed("assistant:conversation");
+  await eventually(() => page.asked).toContain("assistant/conversations");
 });
 
 test("test_ver153_e_an_earlier_conversation_names_its_own_model_and_its_day", async () => {

@@ -6,20 +6,7 @@ import { userEvent, page as window_ } from "vitest/browser";
 import type { RequestsView } from "../../src/frame/asked";
 import type { Entry, Solving, Standing, Talk } from "../../src/frame/assistant/held";
 import { type OpenPage, openPage } from "../page";
-import {
-  COLUMN,
-  CURRENT,
-  OLDER,
-  opened,
-  SETUP,
-  said,
-  sent,
-  serving,
-  stated,
-  taking,
-  talked,
-  within,
-} from "./assistant";
+import { COLUMN, OLDER, opened, SETUP, said, sent, serving, stated, taking, talked, within } from "./assistant";
 import { all, button, eventually, first, found, named, pressed, settled } from "./frame";
 
 let page: OpenPage;
@@ -197,6 +184,68 @@ test.each([
   await eventually(() => can("Continue")).toEqual([true]);
   stated(page, { running: true });
   await eventually(() => can("Continue")).toEqual([]);
+});
+
+test("test_ver153_e_of_two_solved_ones_continue_on_the_first_leaves_the_seconds", async () => {
+  await opened(page);
+  const stands: Solving = { state: "finished", said: "Solved.", request: null, budget: null, run: null, sweep: null };
+  const [one, other]: Of<"solve">[] = ["tube-a", "tube-b"].map((study) => ({ ...recorded("solve"), study, stands }));
+  talked(page, () => [one, other, { kind: "words", at, text: "The run of tube-a has ended. Go on." }]);
+  await eventually(() => can("Continue")).toEqual([true]);
+  await press("Continue");
+  await eventually(() => sent(page)).toEqual([["send", { text: "The run of tube-b has ended. Go on." }]]);
+});
+
+test("test_ver153_e_continue_pressed_twice_sends_once_and_its_refusal_goes_as_a_turn_runs", async () => {
+  await opened(page);
+  let refuse: () => void = () => undefined;
+  page.answers["write/assistant/send"] = () =>
+    new Promise((_, fail) => {
+      refuse = () => fail({ refusal: "The project is locked." });
+    });
+  talked(page, () => [{ kind: "ended", at, reason: "limit", text: "The limit." }]);
+  const again = await named(`${COLUMN} .np-TalkLine button`, "Continue");
+  again.click();
+  again.click();
+  await eventually(() => sent(page)).toEqual([["send", { text: "Go on." }]]);
+  refuse();
+  const alerts = (): (string | null)[] => within("[role='alert']").map((each) => each.textContent);
+  await eventually(alerts).toEqual(["The project is locked."]);
+  expect(sent(page)).toHaveLength(1);
+  stated(page, { running: true });
+  await eventually(alerts).toEqual([]);
+});
+
+test("test_ver153_e_an_action_that_changed_nothing_and_a_read_that_failed_are_said_as_such", async () => {
+  await opened(page);
+  const same = { path: "a", label: "Bias", before: "10 mV", after: "10 mV" };
+  const refused = {
+    ...recorded("refusal"),
+    item: "study/tube",
+    label: "Gap",
+    value: null,
+    message: "None is defined.",
+  };
+  talked(page, () => [
+    { ...recorded("edit"), title: "No change", step: null, stands: null, values: [same] },
+    { ...refused, action: "read_item" },
+    { ...refused, action: "reset_value" },
+  ]);
+  await eventually(() => within("[data-state]").map((each) => each.textContent)).toEqual(["Not changed"]);
+  expect(first(`${COLUMN} .np-Card`).dataset.tone).toBeUndefined();
+  expect(within(".np-TalkLine").map((each) => each.textContent)).toEqual([
+    "Could not read the gap of study tube. None is defined.",
+    "Could not change the gap of study tube. None is defined.",
+  ]);
+});
+
+test("test_ver153_e_a_new_conversation_that_is_refused_says_why", async () => {
+  await opened(page);
+  page.answers["write/assistant/new"] = () => {
+    throw { refusal: "The project is locked." };
+  };
+  await press("New conversation");
+  await eventually(notices).toEqual(["The project is locked."]);
 });
 
 test("test_ver153_e_approve_and_decline_send_what_the_dialog_sends_and_bring_no_notice", async () => {
@@ -398,7 +447,6 @@ test("test_ver153_f_a_request_that_comes_before_its_card_brings_no_notice_while_
   // One whose card never comes is told of once the turn has ended.
   stated(page, { running: false });
   await eventually(notices).toEqual([ASKS]);
-  expect(CURRENT).not.toBe(OLDER);
 });
 
 test("test_ver153_f_a_card_that_waits_and_is_scrolled_away_is_told_of_under_the_talk_and_reached", async () => {
@@ -430,6 +478,26 @@ test("test_ver153_h_under_the_views_a_long_talk_adds_no_ground_under_the_page", 
   await eventually(() => document.documentElement.scrollHeight).toBe(
     Math.round(first(".np-Frame").getBoundingClientRect().bottom + window.scrollY),
   );
+});
+
+test("test_ver153_f_where_the_talk_cannot_be_read_its_column_says_why_and_a_request_brings_its_notice", async () => {
+  const { requests, ...more } = structuredClone(page.answers["frame/requests"]) as RequestsView;
+  page.answers["frame/requests"] = { ...more, requests: [] };
+  page.changed("frame:requests");
+  await eventually(notices).toEqual([]);
+  const talk = page.answers["assistant/conversation"];
+  page.answers["assistant/conversation"] = () => {
+    throw { refusal: "The project is locked." };
+  };
+  page.answers["frame/requests"] = { ...more, requests };
+  await opened(page);
+  page.changed("frame:requests");
+  await eventually(said).toContain("The assistant cannot be read. The project is locked.");
+  await eventually(notices).toEqual([ASKS]);
+  page.answers["assistant/conversation"] = talk;
+  await press("Try again");
+  await eventually(() => within("[data-solve]").length).toBe(1);
+  expect(said()).not.toContain("cannot be read");
 });
 
 // -- (g) The dot ---------------------------------------------------------------------------------------------------
@@ -468,6 +536,31 @@ test("test_ver153_g_the_dot_stands_for_a_deletion_that_waits", async () => {
   await eventually(told).toEqual(SILENT);
   stated(page, { running: true, waiting: WAITING });
   await eventually(told).toEqual(WAITS);
+});
+
+test("test_ver153_g_on_another_page_of_the_open_column_the_dot_stands_for_what_waits_and_an_answer_stays_unseen", async () => {
+  answeredAll();
+  await opened(page);
+  await press("Conversations");
+  await settled(page);
+  expect(told()).toEqual(SILENT);
+  stated(page, { running: true, waiting: WAITING });
+  await eventually(told).toEqual(WAITS);
+  await press("Back to the conversation");
+  await eventually(told).toEqual(SILENT);
+  // An answer that comes there is news once the column folds, until the talk has shown it.
+  await press("Conversations");
+  const { entries = 0 } = page.answers["assistant/state"] as { entries?: number };
+  stated(page, { running: false, waiting: null, entries: entries + 1 });
+  await settled(page);
+  expect(told()).toEqual(SILENT);
+  await page.execute("app:toggle-assistant");
+  await eventually(told).toEqual(ANSWERED);
+  await opened(page);
+  await press("Back to the conversation");
+  await page.execute("app:toggle-assistant");
+  await settled(page);
+  expect(told()).toEqual(SILENT);
 });
 
 test("test_ver153_g_the_dot_stands_for_an_answer_that_came_since_until_the_column_is_opened", async () => {

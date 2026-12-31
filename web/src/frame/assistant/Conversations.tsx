@@ -6,7 +6,7 @@ import { Button } from "react-aria-components";
 import { workspace } from "../../platform/workspace";
 import { Icon } from "../icons";
 import { store, useFrame } from "../store";
-import { type AssistantState, dated, type KeptTalk, readKept, send, show } from "./held";
+import { type AssistantState, dated, type KeptTalk, nameOf, readKept, send, show } from "./held";
 import { setUp } from "./open";
 import { Tip } from "./Tip";
 
@@ -16,7 +16,7 @@ function forget(talk: KeptTalk, failed: (refusal: string) => void): void {
     dialog: "confirm",
     asking: {
       title: "Delete this conversation?",
-      text: `“${talk.words}” and its list of sent data will be deleted. This cannot be undone.`,
+      text: `“${nameOf(talk.words)}” and its list of sent data will be deleted. This cannot be undone.`,
       action: "Delete",
       always: true,
       run: async () => {
@@ -57,7 +57,7 @@ function Conversations({ empty = false }: { empty?: boolean }) {
             <span className="np-KeptDoes">
               <Button
                 className="np-Link"
-                aria-label={`Sent data of ${talk.words}`}
+                aria-label={`Sent data of ${nameOf(talk.words)}`}
                 onPress={() => workspace.open("assistant:sent", { conversation: talk.id })}
               >
                 Sent data
@@ -65,7 +65,7 @@ function Conversations({ empty = false }: { empty?: boolean }) {
               <Tip says="Delete conversation">
                 <Button
                   className="np-Button np-Quiet np-IconButton"
-                  aria-label={`Delete conversation ${talk.words}`}
+                  aria-label={`Delete conversation ${nameOf(talk.words)}`}
                   onPress={() => forget(talk, setRefusal)}
                 >
                   <Icon name="delete" size={14} />

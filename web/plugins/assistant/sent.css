@@ -36,7 +36,12 @@
   overflow-wrap: anywhere;
 }
 
+/* A first message may be pages long, and the list of the requests stands under it. */
 .np-sent-summary > strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
   font-weight: 600;
 }
 
