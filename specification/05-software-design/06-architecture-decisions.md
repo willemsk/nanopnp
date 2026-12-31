@@ -277,7 +277,9 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
   off. From WP15.05 they also give the words that the page shows and does not make: what each call did, with the two
   runs of a comparison, the plain name of each action, and the question before a deletion with the runs that stay. The
   state names the current conversation, how much it shows and its own requests to solve, by which the page tells of an
-  answer not yet seen and of no other assistant's request. No read or refusal holds the key, and the state says only where the key comes from. The write that switches the
+  answer not yet seen and of no other assistant's request. The two runs go to Analysis, whose write `compare-runs` adds
+  their comparison to the results as one step of the history, or selects the one that the results hold with nothing
+  written. No read or refusal holds the key, and the state says only where the key comes from. The write that switches the
   assistant on and the one that hands over a key each name the complete address that the page showed, and are refused
   where it is another by then. None of these writes is a step of the history. Two programs that change one project both keep their changes (RUL-p957-3; §5.3.5): each change holds the
   project's lock, which works between processes, and is made to the project as it then is. A served write or read that

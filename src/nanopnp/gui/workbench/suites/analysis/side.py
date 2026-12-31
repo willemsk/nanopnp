@@ -139,6 +139,7 @@ class AnalysisSide:
             "ends": self._writes.ends,
             "edit": self._writes.edit,
             "show": self._writes.show,
+            "compare-runs": self._writes.compare_runs,
             "picked": self._writes.picked,
             "scrub": self._writes.scrub,
             "choose": self._writes.choose,

@@ -1,6 +1,7 @@
 {
  "analysis/act": {"required": ["root", "node", "action"], "optional": [], "others": false},
  "analysis/choose": {"required": ["root", "group", "data"], "optional": [], "others": false},
+ "analysis/compare-runs": {"required": ["root", "first", "second"], "optional": [], "others": false},
  "analysis/cut": {"required": ["root", "axis", "at_nm"], "optional": ["id"], "others": true},
  "analysis/dataset": {"required": ["root", "group"], "optional": ["file", "path"], "others": true},
  "analysis/edit": {"required": ["root", "key", "field", "value"], "optional": [], "others": false},

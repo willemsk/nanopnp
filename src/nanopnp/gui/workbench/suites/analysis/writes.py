@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, cast
 
 from pydantic import ValidationError
 
+from nanopnp.agent.named import held_folder
 from nanopnp.api.project.results import SHOWN
 from nanopnp.core.errors import InvalidValueError, NanopnpError, UnknownNameError
 from nanopnp.gui.web.analysis import AnalysisModel, recorded_name
@@ -382,9 +383,37 @@ class _AnalysisWrites:
                 said=f"Set {overlaid.id} added",
             )
             return _selected("data", overlaid.id)
+        runs = (_relative(project, shown[0]), _relative(project, other))
+        return self._compared(context, project, results, runs)
+
+    @_results_held
+    def compare_runs(self, context: Context, root: str, first: object, second: object) -> object:
+        """Select the comparison of two runs, by their folders in this order; add it where none is.
+
+        A comparison that the results hold is selected with nothing written.
+        """
+        project = project_of(context, root)
+        results = self._read.results(project, context.look)
+        pair: list[str] = []
+        for run in (first, second):
+            if not isinstance(run, str) or not run:
+                raise InvalidValueError("Compare two runs, each by its folder.")
+            folder = held_folder(project, run)
+            if held_record(folder) is None:
+                raise InvalidValueError(f"{_relative(project, folder)} holds no run record.")
+            pair.append(_relative(project, folder))
+        if pair[0] == pair[1]:
+            raise InvalidValueError("This is one run. Compare it with another run.")
+        for node in results.data:
+            if isinstance(node, ComparisonNode) and list(node.runs) == pair:
+                return _selected("data", node.id)
+        return self._compared(context, project, results, (pair[0], pair[1]))
+
+    def _compared(
+        self, context: Context, project: Project, results: ResultsFile, runs: tuple[str, str]
+    ) -> object:
         made = ComparisonNode(
-            id=_free("comparison-", [node.id for node in results.data]),
-            runs=(_relative(project, shown[0]), _relative(project, other)),
+            id=_free("comparison-", [node.id for node in results.data]), runs=runs
         )
         self._write(
             context,
