@@ -184,7 +184,7 @@ _TERMS = {
     "numerics.stabilisation": "stabilisation",
     "numerics.log_variables": "log-concentrations",
     "numerics.continuation": "continuation",
-    "numerics.wall_distance.max_distance_nm": "distance-cap",
+    "numerics.wall_distance.max_distance_nm": "distance-limit",
     "electrolyte.driver": "concentration-driver",
     **{f"electrolyte.corrections.{name}.model": "correction" for name in CORRECTED},
     "electrolyte.corrections.steric.model": "steric-flux",
