@@ -78,6 +78,8 @@ RESIDUES = (100, 130)
 """The residues of chains A to L the tests' pore project holds."""
 ASKED = "asked"
 """The project in which three requests of an assistant wait, on a budget (``asked.py``)."""
+ASSISTED = "assisted"
+"""The project with an assistant's conversations and a request that waits (``assisted.py``)."""
 EMPTY_PROJECT = "empty-project"
 """A server of a project ``Project.create`` makes, holding no item, given to the command line."""
 
@@ -152,6 +154,11 @@ def pore() -> ModuleType:
 def asked() -> ModuleType:
     """Return the kept script of an assistant's requests, loaded from its file."""
     return script(SCRIPTS / "asked.py", "asked_fixture")
+
+
+def assisted() -> ModuleType:
+    """Return the kept script of the assistant's conversations, loaded from its file."""
+    return script(SCRIPTS / "assisted.py", "assisted_fixture")
 
 
 def require_front_end() -> None:
@@ -617,6 +624,9 @@ class Servers:
             # Built where it is served: a budget's file is named by its project's path.
             given = ["--project", str(asked().build(self._factory.mktemp("project-asked") / "p"))]
             entry = MODULE
+        elif state == ASSISTED:
+            made_at = self._factory.mktemp("project-assisted") / "p"
+            given, entry = ["--project", str(assisted().build(made_at))], MODULE
         elif state == EMPTY_PROJECT:
             made = Project.create(self._factory.mktemp(f"project-{state}") / "project", "empty")
             given, entry = [str(made.root)], CLI
@@ -629,9 +639,10 @@ class Servers:
             patch.setenv("PYTHONPATH", os.pathsep.join(paths))
             # A test's save to the library of the user goes to a folder of its own.
             patch.setenv("NANOPNP_LIBRARY", str(config / "library"))
-            if state == ASKED:
+            if state in {ASKED, ASSISTED}:
                 patch.setenv("NANOPNP_CONFIG", str(config))
-                asked().plant_budget(given[1])
+                planted = asked().plant_budget if state == ASKED else assisted().converse
+                planted(given[1])
             process, found = _start(*given, entry=entry, config=config)
         try:
             return process, served_at(found.group(1), config)

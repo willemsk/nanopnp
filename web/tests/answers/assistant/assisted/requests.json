@@ -1,0 +1,23 @@
+{
+ "budget": {"time_limit": "2h", "limit": "2 h", "solves": 10, "spent": "20 min 10 s", "spent_solves": 3, "left": "1 h 39 min 50 s", "left_solves": 7, "solving": false},
+ "requests": [
+  {
+   "id": "0000000000000001",
+   "at": "2026-12-31T08:19:48.359219Z",
+   "actor": "the assistant in the workbench, large-chat",
+   "study": "tube-iv",
+   "what": "study",
+   "run": null,
+   "points": 1,
+   "builds": {"case": 1, "solve": 1, "qoi": 1, "report": 1},
+   "reuses": {"protonation": 1, "region": 1, "mesh": 1, "charge": 1, "materials": 1},
+   "forecast": "It builds case, solve, qoi and report, and reuses protonation, region, mesh, charge and materials.",
+   "time": "under 1 s",
+   "key": "0000000000000000000000000000000000000000000000000000000000000001",
+   "blocked": null,
+   "over": null,
+   "working": false
+  }
+ ],
+ "stopped": []
+}

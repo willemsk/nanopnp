@@ -1,0 +1,13 @@
+{
+ "root": "/project",
+ "service": null,
+ "address": null,
+ "on": false,
+ "before": null,
+ "key": null,
+ "running": false,
+ "waiting": null,
+ "conversation": null,
+ "entries": 0,
+ "solves": []
+}

@@ -13,6 +13,7 @@
   "frame/theme": {"like": "project/charged-tube:frame/theme", "type": "json", "model": "gui.workbench.frame.ThemeView"},
   "frame/glossary": {"like": "project/charged-tube:frame/glossary", "type": "json", "model": "gui.workbench.frame.Term[]"},
   "frame/requests": {"file": "requests.json", "type": "json", "model": "gui.workbench.requests.RequestsView"},
+  "assistant/state": {"like": "panes/charged-tube:assistant/state", "type": "json", "model": null},
   "frame/history": {"file": "history.json", "type": "json", "model": null},
   "frame/route?study=": {"file": "route.json", "type": "json", "model": "gui.web.route.RouteView"},
   "frame/route?study=charged-tube": {"file": "route-charged-tube.json", "type": "json", "model": "gui.web.route.RouteView"},

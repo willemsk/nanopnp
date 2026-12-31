@@ -1,0 +1,42 @@
+{
+ "project": "asked",
+ "studies": [
+  {
+   "name": "charged-tube",
+   "refused": false,
+   "models": {
+    "molecular": {"name": "charged-tube", "item": "molecular/charged-tube", "fork": false, "users": 3},
+    "continuum": {"name": "charged-tube", "item": "continuum/charged-tube", "fork": false, "users": 3},
+    "physics": {"name": "charged-tube", "item": "physics/charged-tube", "fork": false, "users": 3}
+   },
+   "paired": true,
+   "runs": 1,
+   "sweep": false
+  },
+  {
+   "name": "tube-100mV",
+   "refused": true,
+   "models": {
+    "molecular": {"name": "charged-tube", "item": "molecular/charged-tube", "fork": false, "users": 3},
+    "continuum": {"name": "charged-tube", "item": "continuum/charged-tube", "fork": false, "users": 3},
+    "physics": {"name": "charged-tube", "item": "physics/charged-tube", "fork": false, "users": 3}
+   },
+   "paired": true,
+   "runs": 1,
+   "sweep": false
+  },
+  {
+   "name": "tube-iv",
+   "refused": false,
+   "models": {
+    "molecular": {"name": "charged-tube", "item": "molecular/charged-tube", "fork": false, "users": 3},
+    "continuum": {"name": "charged-tube", "item": "continuum/charged-tube", "fork": false, "users": 3},
+    "physics": {"name": "charged-tube", "item": "physics/charged-tube", "fork": false, "users": 3}
+   },
+   "paired": true,
+   "runs": 1,
+   "sweep": true
+  }
+ ],
+ "unused": 0
+}

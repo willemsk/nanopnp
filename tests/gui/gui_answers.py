@@ -40,6 +40,7 @@ from tests import REPOSITORY
 from tests.gui.gui_frame import PANES_SITE
 from tests.gui.gui_server import (
     ASKED,
+    ASSISTED,
     EMPTY_PROJECT,
     GALLERY_SITE,
     PORE,
@@ -56,7 +57,7 @@ WRITES = REPOSITORY / "web" / "tests" / "writes.json"
 """The arguments of each write, by which the component tests refuse one the server would."""
 SITES: dict[str, Site] = {site.name: site for site in (GALLERY_SITE, PANES_SITE)}
 """The fixture plugins. A component test sends the writes of these and of the workbench alone."""
-FOLDER_STATES = (*STATES, SOLVED, SHARED, PORE, ASKED, EMPTY_PROJECT)
+FOLDER_STATES = (*STATES, SOLVED, SHARED, PORE, ASKED, ASSISTED, EMPTY_PROJECT)
 """The states a folder may be named after."""
 
 ROOT = "/project"
