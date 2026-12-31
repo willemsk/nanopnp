@@ -208,7 +208,7 @@ function QueueActions() {
         onPress={() =>
           store.askFirst({
             title: "Cancel every entry?",
-            text: "Removes waiting entries and stops running ones.",
+            text: "Cancels waiting entries and stops running ones.",
             action: "Cancel all",
             run: () => quietly(store.write("cancel-all")),
           })
