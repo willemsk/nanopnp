@@ -401,7 +401,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-30T23:38:41+00:00"],
+       "lines": ["2026-12-31T18:29:04+00:00"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -550,6 +550,24 @@
       },
       {
        "id": "38",
+       "label": "registration, turned atoms",
+       "lines": ["0"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "39",
+       "label": "registration, turned residues",
+       "lines": ["none"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {
+       "id": "40",
        "label": "registration, worst flipped",
        "lines": ["72.27 fm"],
        "fields": [],
@@ -558,7 +576,7 @@
        "group": null
       },
       {
-       "id": "39",
+       "id": "41",
        "label": "registration, worst residual",
        "lines": ["81.00 fm"],
        "fields": [],
@@ -566,13 +584,22 @@
        "actions": [],
        "group": null
       },
-      {"id": "40", "label": "residues", "lines": ["372"], "fields": [], "pressed": null, "actions": [], "group": null},
-      {"id": "41", "label": "source", "lines": ["pdb2pqr"], "fields": [], "pressed": null, "actions": [], "group": null},
-      {"id": "42", "label": "titration", "lines": ["propka"], "fields": [], "pressed": null, "actions": [], "group": null},
-      {"id": "43", "label": "unapplied", "lines": ["none"], "fields": [], "pressed": null, "actions": [], "group": null},
-      {"id": "44", "label": "variant", "lines": ["not set"], "fields": [], "pressed": null, "actions": [], "group": null},
       {
-       "id": "45",
+       "id": "42",
+       "label": "registration, worst turned",
+       "lines": ["0 m"],
+       "fields": [],
+       "pressed": null,
+       "actions": [],
+       "group": null
+      },
+      {"id": "43", "label": "residues", "lines": ["372"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "44", "label": "source", "lines": ["pdb2pqr"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "45", "label": "titration", "lines": ["propka"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "46", "label": "unapplied", "lines": ["none"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {"id": "47", "label": "variant", "lines": ["not set"], "fields": [], "pressed": null, "actions": [], "group": null},
+      {
+       "id": "48",
        "label": "versions, pdb2pqr",
        "lines": ["3.8.0"],
        "fields": [],
@@ -581,7 +608,7 @@
        "group": null
       },
       {
-       "id": "46",
+       "id": "49",
        "label": "versions, propka",
        "lines": ["3.5.1"],
        "fields": [],
@@ -590,7 +617,7 @@
        "group": null
       },
       {
-       "id": "47",
+       "id": "50",
        "label": "warnings, Ignoring 545 header lines in output.",
        "lines": ["1"],
        "fields": [],
@@ -599,7 +626,7 @@
        "group": null
       },
       {
-       "id": "48",
+       "id": "51",
        "label": "warnings, Missing atom OXT in residue ALA A 130",
        "lines": ["3"],
        "fields": [],
@@ -608,7 +635,7 @@
        "group": null
       },
       {
-       "id": "49",
+       "id": "52",
        "label": "warnings, Missing atom OXT in residue ALA B 130",
        "lines": ["3"],
        "fields": [],
@@ -617,7 +644,7 @@
        "group": null
       },
       {
-       "id": "50",
+       "id": "53",
        "label": "warnings, Missing atom OXT in residue ALA C 130",
        "lines": ["3"],
        "fields": [],
@@ -626,7 +653,7 @@
        "group": null
       },
       {
-       "id": "51",
+       "id": "54",
        "label": "warnings, Missing atom OXT in residue ALA D 130",
        "lines": ["3"],
        "fields": [],
@@ -635,7 +662,7 @@
        "group": null
       },
       {
-       "id": "52",
+       "id": "55",
        "label": "warnings, Missing atom OXT in residue ALA E 130",
        "lines": ["3"],
        "fields": [],
@@ -644,7 +671,7 @@
        "group": null
       },
       {
-       "id": "53",
+       "id": "56",
        "label": "warnings, Missing atom OXT in residue ALA F 130",
        "lines": ["3"],
        "fields": [],
@@ -653,7 +680,7 @@
        "group": null
       },
       {
-       "id": "54",
+       "id": "57",
        "label": "warnings, Missing atom OXT in residue ALA G 130",
        "lines": ["3"],
        "fields": [],
@@ -662,7 +689,7 @@
        "group": null
       },
       {
-       "id": "55",
+       "id": "58",
        "label": "warnings, Missing atom OXT in residue ALA H 130",
        "lines": ["3"],
        "fields": [],
@@ -671,7 +698,7 @@
        "group": null
       },
       {
-       "id": "56",
+       "id": "59",
        "label": "warnings, Missing atom OXT in residue ALA I 130",
        "lines": ["3"],
        "fields": [],
@@ -680,7 +707,7 @@
        "group": null
       },
       {
-       "id": "57",
+       "id": "60",
        "label": "warnings, Missing atom OXT in residue ALA J 130",
        "lines": ["3"],
        "fields": [],
@@ -689,7 +716,7 @@
        "group": null
       },
       {
-       "id": "58",
+       "id": "61",
        "label": "warnings, Missing atom OXT in residue ALA K 130",
        "lines": ["3"],
        "fields": [],
@@ -698,7 +725,7 @@
        "group": null
       },
       {
-       "id": "59",
+       "id": "62",
        "label": "warnings, Missing atom OXT in residue ALA L 130",
        "lines": ["3"],
        "fields": [],
