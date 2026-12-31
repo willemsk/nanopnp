@@ -167,6 +167,10 @@ export function hostOf(address: string | null | undefined): string {
   }
 }
 
+const AT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+/** When something was: `30 December, 14:02`. */
+export const dated = (at: string): string => AT.format(new Date(at)).replace(" at ", ", ");
+
 const readState = (): Promise<void> =>
   latest<AssistantState>("state", (assistant) => store.set({ assistant }), { owner: OWNER, key: "assistant/state" });
 

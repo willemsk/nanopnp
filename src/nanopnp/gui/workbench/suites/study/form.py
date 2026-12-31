@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING, cast
 
 from nanopnp.core.errors import NanopnpError
 from nanopnp.core.paths import without_root
+from nanopnp.core.stages import STAGE_WORDS
 from nanopnp.gui.web.blocked import study_blocked
 from nanopnp.gui.web.builds import REFUSED
 from nanopnp.gui.web.fields import label_of, output_label, plain, term_of
@@ -13,7 +14,6 @@ from nanopnp.gui.web.physics import field_tex
 from nanopnp.gui.web.plane import ROLE_TITLES
 from nanopnp.gui.web.study import (
     KIND_TITLES,
-    STAGE_WORDS,
     Listed,
     ListedSweep,
     StudyModel,

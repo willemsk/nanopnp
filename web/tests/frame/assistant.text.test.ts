@@ -196,8 +196,11 @@ test("test_ver153_d_each_marked_number_has_its_words_and_the_line_under_the_answ
   expect(first(".np-SaidCount", drawn).textContent).toBe(
     "1 number is not from a run or a setting. Check it before you use it.",
   );
-  const three = await answered(marked("1"), text(" "), marked("2"), text(" "), marked("3"));
+  const three = await answered(marked("1"), text(" "), marked("2"), text(" "), marked("3"), text(" "), NUMBER);
   expect(first(".np-SaidCount", three).textContent).toMatch(/^3 numbers are not from a run or a setting\./);
+  // An answer with no number of the project's says so.
+  const alone = await answered(marked("1"), text(" "), marked("2"));
+  expect(first(".np-SaidCount", alone).textContent).toMatch(/^None of the 2 numbers is from a run or a setting\./);
   const none = await answered(text("No number, and "), NUMBER);
   expect(all(".np-SaidCount, .np-Marked", none)).toEqual([]);
 });

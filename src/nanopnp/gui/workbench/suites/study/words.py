@@ -15,6 +15,7 @@ from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.core.errors import listed as listed_words
 from nanopnp.core.paths import without_root
 from nanopnp.core.quantities import unit_of
+from nanopnp.core.stages import STAGE_WORDS
 from nanopnp.gui.convergence import ConvergenceModel
 from nanopnp.gui.web.blocked import blocked_by
 from nanopnp.gui.web.builds import REFUSED
@@ -24,7 +25,6 @@ from nanopnp.gui.web.physics import corrections_listed
 from nanopnp.gui.web.screens import SUITES
 from nanopnp.gui.web.study import (
     MODEL_PATHS,
-    STAGE_WORDS,
     AxisRow,
     LinkedCsv,
     Listed,

@@ -32,6 +32,7 @@ from nanopnp.api.processes import own_group
 from nanopnp.api.project import Project
 from nanopnp.api.solver import Finished, RunEvent, RunRequest, SolverProcess, Stage, Started
 from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.stages import STAGE_WORDS
 from nanopnp.gui.run_model import RunModel
 from nanopnp.gui.web.queue import Entry, Queue
 from nanopnp.gui.web.runs import queue_planned, queue_run
@@ -239,7 +240,10 @@ def test_ver145_a_a_request_shows_the_workbenchs_own_forecast(desk: Desk, what: 
     _limits(desk)
     [view] = desk.shown().values()
     own = propose(desk.project, what, TUBE)
-    assert (view["builds"], view["reuses"]) == (own.builds, own.reuses)
+    for shown, counted in ((view["builds"], own.builds), (view["reuses"], own.reuses)):
+        assert shown == {STAGE_WORDS[stage]: count for stage, count in counted.items()}
+    assert "quantities" in view["builds"]
+    assert "qoi" not in view["forecast"]
     assert (view["points"], view["key"]) == (own.points, own.key)
     assert (view["forecast"], view["time"], view["blocked"]) == (own.forecast(), None, None)
     assert (view["actor"], view["study"], view["what"]) == (request.actor, TUBE, what)

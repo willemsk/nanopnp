@@ -3,7 +3,7 @@
 
 import { beforeAll, beforeEach, expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
-import type { AssistantState, KeptList } from "../../src/frame/assistant/held";
+import type { AssistantState, KeptList, Talk } from "../../src/frame/assistant/held";
 import { type OpenPage, openPage } from "../page";
 import {
   ADDRESS,
@@ -195,13 +195,17 @@ test("test_ver153_c_a_changed_address_shows_both_and_asks_again_with_no_box_for_
 test("test_ver153_c_a_service_that_is_on_changes_at_a_press_alone_and_cancel_gives_it_back", {
   tags: ["ci"],
 }, async () => {
-  stated(page, { running: true });
+  stated(page, { running: true, key: "pasted" });
   await opened(page);
   await press("Service and conversations");
   await press("Change…");
   const address = await box("Address");
   await eventually(() => document.activeElement === address).toBe(true);
+  // The key held for the old address is said to stay behind before the press that changes it.
   await typed("Address", "https://other.example.org/v1");
+  expect(shownAddress()).toBe("");
+  expect(said()).toContain("Next, you see the complete address and switch the assistant on for it.");
+  expect(said()).toContain("The key held is for the address before.");
   for (let count = 0; count < 9; count += 1) await userEvent.tab();
   await settled(page);
   expect(sent(page)).toEqual([]);
@@ -285,6 +289,23 @@ test("test_ver153_e_a_conversation_is_deleted_only_after_a_question_that_no_sett
   await eventually(listed).not.toContain(OLDER);
   expect(sent(page)).toEqual([["forget", { conversation: OLDER }]]);
   expect(listed()).toContain(CURRENT);
+});
+
+test("test_ver153_e_an_earlier_conversation_names_its_own_model_and_its_day", async () => {
+  const key = Object.keys(page.answers).find((each) => /^assistant\/conversation\?/.test(each) && each.includes(OLDER));
+  const talk = page.answers[key ?? ""] as Talk;
+  page.answers[key ?? ""] = { ...talk, model: "older-chat" };
+  await opened(page);
+  await press("Service and conversations");
+  // The list says which of them goes on.
+  await eventually(() =>
+    within("[data-conversation]:has(.np-KeptAt)")
+      .filter((each) => first(".np-KeptAt", each).textContent?.endsWith("(goes on)"))
+      .map((each) => each.dataset.conversation),
+  ).toEqual([CURRENT]);
+  await pressed(() => found(`${COLUMN} [data-conversation='${OLDER}'] .np-KeptName`));
+  await eventually(() => within(".np-AssistantModel").map((each) => each.textContent)).toEqual(["older-chat"]);
+  expect(first(`${COLUMN} .np-SayFoot`).textContent).toMatch(/^\d+ \w+, \d\d:\d\d\. Read only\./);
 });
 
 test("test_ver153_h_each_page_of_the_column_calls_the_assistant_a_preview", async () => {

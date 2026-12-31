@@ -1,8 +1,8 @@
 // VER-153 (e), (f) and (g), on the page's side: the assistant's talk with its cards, the one telling of a request, and
 // the dot of a column that is folded, over the recorded project `assistant/assisted`.
 
-import { beforeAll, beforeEach, expect, test } from "vitest";
-import { userEvent } from "vitest/browser";
+import { beforeAll, beforeEach, expect, onTestFinished, test } from "vitest";
+import { userEvent, page as window_ } from "vitest/browser";
 import type { RequestsView } from "../../src/frame/asked";
 import type { Entry, Solving, Standing, Talk } from "../../src/frame/assistant/held";
 import { type OpenPage, openPage } from "../page";
@@ -48,10 +48,12 @@ const words = (): HTMLTextAreaElement => first<HTMLTextAreaElement>(`${COLUMN} [
 test("test_ver153_e_undo_is_offered_for_the_last_edit_alone_and_sends_the_step_that_its_card_shows", async () => {
   await opened(page);
   const edit = recorded("edit");
+  page.answers["frame/history"] = { undo: "Comparison comparison-1 added", redo: null };
+  page.changed("frame:history");
   const cases: [Standing, boolean[], string][] = [
     ["last", [true], "Changed"],
-    ["later", [false], "Undo the later edit first."],
-    ["gone", [false], "The workbench was started again since, or many edits followed"],
+    ["later", [false], "Undo “Comparison comparison-1 added” first."],
+    ["gone", [false], "Can no longer be undone. Change the value back."],
     ["undone", [], "Undone"],
     [null, [false], "Changed"],
   ];
@@ -121,6 +123,13 @@ test.each([
   expect(sent(page)).toHaveLength(1);
 });
 
+test("test_ver153_e_a_refused_value_is_said_once_with_the_values_that_its_setting_takes", async () => {
+  await opened(page);
+  await eventually(said).toContain(
+    "The model of study tube-100mV was not set to npp. Use epnp-ns, pb, pb-linear, pnp, pnp-ns or poisson.",
+  );
+});
+
 const STATES: [Solving["state"], string, string[]][] = [
   ["waiting", "Waits for you", ["Details…", "Decline", "Approve"]],
   ["queued", "In the queue", []],
@@ -153,6 +162,12 @@ test("test_ver153_e_a_solve_says_how_it_stands_and_continue_stands_on_a_solved_o
     expect(buttons()).toEqual(offered);
     if (["finished", "failed", "stopped", "gone"].includes(state)) expect(said()).toContain(stands.said);
   }
+  // That it is solved is in the title, so the card says only what *Continue* does.
+  talked(page, () => [
+    { ...solve, stands: { ...(solve.stands as Solving), state: "finished", said: "It is solved.", request: null } },
+  ]);
+  await eventually(said).toContain("Continue sends one more request, so that the assistant reads the run.");
+  expect(said()).not.toContain("It is solved.");
 });
 
 test.each([
@@ -384,6 +399,37 @@ test("test_ver153_f_a_request_that_comes_before_its_card_brings_no_notice_while_
   stated(page, { running: false });
   await eventually(notices).toEqual([ASKS]);
   expect(CURRENT).not.toBe(OLDER);
+});
+
+test("test_ver153_f_a_card_that_waits_and_is_scrolled_away_is_told_of_under_the_talk_and_reached", async () => {
+  await opened(page);
+  const away = (): (string | null)[] => within("[data-away]").map((each) => each.textContent);
+  const solve = recorded("solve");
+  const many: Entry[] = Array.from({ length: 60 }, (_, line) => ({ kind: "words", at, text: `Line ${line}` }));
+  talked(page, () => [solve, ...many]);
+  await eventually(away).toEqual(["Run of tube-iv waits for you.Show"]);
+  expect(notices()).toEqual([]);
+  await press("Show");
+  await eventually(away).toEqual([]);
+  expect(document.activeElement).toBe(first(`${COLUMN} [data-solve]`));
+  first(`${COLUMN} .np-Talk`).scrollTop = 1e6;
+  await eventually(away).toHaveLength(1);
+  // One that waits for nothing any more is not told of.
+  talked(page, () => [{ ...solve, stands: { ...(solve.stands as Solving), state: "queued", request: null } }, ...many]);
+  await eventually(away).toEqual([]);
+});
+
+test("test_ver153_h_under_the_views_a_long_talk_adds_no_ground_under_the_page", async () => {
+  onTestFinished(() => window_.viewport(1280, 800));
+  await window_.viewport(700, 800);
+  await opened(page);
+  const talk = first(`${COLUMN} .np-Talk`);
+  await eventually(() => talk.scrollHeight).toBeGreaterThan(1.5 * talk.clientHeight);
+  talk.scrollTop = 0;
+  // Its words for a screen reader scroll with it, and the page ends at the frame's last line.
+  await eventually(() => document.documentElement.scrollHeight).toBe(
+    Math.round(first(".np-Frame").getBoundingClientRect().bottom + window.scrollY),
+  );
 });
 
 // -- (g) The dot ---------------------------------------------------------------------------------------------------

@@ -21,6 +21,7 @@ from nanopnp.core.registry import Registry
 __all__ = [
     "FIGURE_FREE",
     "STAGES",
+    "STAGE_WORDS",
     "ArtefactHook",
     "CancelFlag",
     "CancelToken",
@@ -87,6 +88,23 @@ StageNameLiteral: TypeAlias = Literal[
     "report",
 ]
 StageIdentifier: TypeAlias = StageName | StageNameLiteral
+
+STAGE_WORDS: Mapping[str, str] = {
+    "case": "case",
+    "structure": "ensemble",
+    "density": "density",
+    "symmetry": "reduction to (r, z)",
+    "contour": "outline",
+    "region": "region",
+    "mesh": "mesh",
+    "protonation": "protonation",
+    "charge": "charge map",
+    "materials": "materials",
+    "solve": "solve",
+    "qoi": "quantities",
+    "report": "report",
+}
+"""Each stage's name in words, as a user reads what a run builds."""
 
 StageOption: TypeAlias = Any
 

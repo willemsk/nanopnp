@@ -1107,7 +1107,10 @@ def test_ver153_k_the_question_before_a_studys_deletion_counts_the_runs_that_sta
         assert (len(kept.runs), kept.sweeps) == (many, ())
         asked = _asked_about(desk, "delete_study", {"study": TUBE})
         assert asked["title"] == f"Delete the study {TUBE}?"
-        assert asked["said"] == f"Its file and its sweep's setup are removed. {words}"
+        assert asked["said"] == (
+            "Its file and its sweep's setup are removed. Undo brings them back until the workbench "
+            f"stops. {words}"
+        )
 
 
 def test_ver153_k_the_question_before_a_models_deletion_names_each_and_no_run(desk: Desk) -> None:
@@ -1116,7 +1119,8 @@ def test_ver153_k_the_question_before_a_models_deletion_names_each_and_no_run(de
         models.new(kind, name)
     one = {
         "title": "Delete the continuum model one?",
-        "said": "Its file is removed from the project. Nothing in the project uses one.",
+        "said": "Its file is removed from the project. Undo brings it back until the workbench "
+        "stops. Nothing in the project uses one.",
     }
     for asked in (
         _asked_about(desk, "delete_model", {"kind": "continuum", "name": "one"}),
@@ -1128,7 +1132,8 @@ def test_ver153_k_the_question_before_a_models_deletion_names_each_and_no_run(de
     assert asked["title"] == "Delete 3 models?"
     assert asked["said"] == (
         "Their files are removed from the project: continuum model one, physics model two and "
-        "physics model three. Nothing that stays in the project uses them."
+        "physics model three. Undo brings them back until the workbench stops. Nothing that "
+        "stays in the project uses them."
     )
 
 
@@ -1163,7 +1168,7 @@ def test_ver153_k_a_refused_value_is_said_without_the_count_and_the_file_of_its_
     assert desk.call("set_value", model)["status"] == "refused"
     [refusal] = [each for each in desk.entries() if each["kind"] == "refusal"]
     assert (refusal["label"], refusal["item"]) == ("Model", STUDY)
-    assert refusal["message"].startswith("Model 'npp' is not a registered physics model.")
+    assert refusal["message"] == "Use epnp-ns, pb, pb-linear, pnp, pnp-ns or poisson."
     assert not {"<", "\n", "yaml"} & set(refusal["message"].split())
 
 

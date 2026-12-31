@@ -23,7 +23,7 @@ from nanopnp.core.errors import (
 )
 from nanopnp.core.paths import without_root
 from nanopnp.core.quantities import UNITS, Unit, unit_of
-from nanopnp.core.stages import describe, walk_order
+from nanopnp.core.stages import STAGE_WORDS, describe, walk_order
 from nanopnp.gui.web.misread import Misread, misread_at, written_body
 from nanopnp.gui.web.queue import LOCK, Entry, Queue, cause_of
 from nanopnp.gui.web.screens import Tool
@@ -102,14 +102,17 @@ _ANGSTROM_NM = 0.1
 """One ångström in nanometres, exact."""
 
 STAGE_TITLES = {
-    "structure": "Ensemble",
-    "protonation": "Protonation",
-    "density": "Density",
-    "symmetry": "Reduction to (r, z)",
-    "contour": "Outline",
-    "region": "Region",
-    "mesh": "Mesh",
-    "charge": "Charge map",
+    stage: f"{STAGE_WORDS[stage][0].upper()}{STAGE_WORDS[stage][1:]}"
+    for stage in (
+        "structure",
+        "protonation",
+        "density",
+        "symmetry",
+        "contour",
+        "region",
+        "mesh",
+        "charge",
+    )
 }
 """Each stage a tool builds, as a build's progress and a refusal's title name it."""
 

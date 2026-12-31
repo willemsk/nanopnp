@@ -48,6 +48,7 @@ from nanopnp.api.project import project_lock
 from nanopnp.api.project.runs import remove_folder
 from nanopnp.core.errors import InvalidValueError, NanopnpError
 from nanopnp.core.paths import without_root
+from nanopnp.core.stages import STAGE_WORDS
 from nanopnp.gui.web.behind import Behind, SupersededError
 from nanopnp.gui.web.fields import plain
 from nanopnp.gui.web.queue import LOCK, Entry, Queue
@@ -134,7 +135,7 @@ class RequestView(BaseModel):
     points
         How many solves it counts; None until it is worked out, as ``builds`` to ``key`` are.
     builds, reuses
-        How many of the points build each stage, or find it in the store.
+        How many of the points build each stage, by its name in words, or find it in the store.
     forecast
         The two in words.
     time
@@ -454,7 +455,7 @@ class Requests:
             view.working = True
             return view
         view.points = found.points
-        view.builds, view.reuses = dict(found.builds), dict(found.reuses)
+        view.builds, view.reuses = _worded(found.builds), _worded(found.reuses)
         view.forecast = found.forecast()
         view.time = None if found.seconds is None else time_words(found.seconds)
         view.key = found.key
@@ -899,6 +900,10 @@ def _say(root: Path, states: Iterable[tuple[_Approved, tuple[AnswerState, str | 
             continue
         each.said = state
     return told
+
+
+def _worded(stages: Mapping[str, int]) -> dict[str, int]:
+    return {STAGE_WORDS.get(stage, stage): count for stage, count in stages.items()}
 
 
 def _uncount(hold: Hold, points: int, fresh: bool) -> None:

@@ -18,6 +18,11 @@
   background: var(--warn);
 }
 
+.np-AssistantButton[aria-expanded="true"] {
+  background: var(--sel);
+  border-color: var(--accent);
+}
+
 /* The assistant's column (WB-103): its head, a page that scrolls and its foot, at the right of the views. */
 .np-Assistant {
   grid-area: assistant;
@@ -64,8 +69,10 @@
   font-size: var(--text-xs);
 }
 
-/* The talk, which scrolls between the head and the box for words. */
+/* The talk, which scrolls between the head and the box for words. The words for a screen reader alone are placed in it
+   and scroll with it, where in a stacked frame they would lengthen the page under its last line. */
 .np-Talk {
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -115,6 +122,33 @@
 
 .np-TalkLine[data-tone="err"] {
   --mark: var(--err);
+}
+
+/* A step with a button beside its words, or under them at the right where they leave no room for it. */
+.np-TalkStep {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px var(--gap);
+}
+
+.np-TalkStep > .np-TalkLine {
+  margin-right: auto;
+}
+
+/* Under the talk: what waits for a press in a card that is scrolled away. */
+.np-TalkAway {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pad);
+  margin: 0;
+  padding: 3px calc(var(--pad) + 4px);
+  border-top: 1px solid var(--line);
+  color: var(--warn);
+  font-size: var(--text-sm);
 }
 
 /* A card: what was done, or what waits for a press. */
@@ -173,8 +207,17 @@
   color: var(--err);
 }
 
+/* What an edit set and its buttons, on one line where both fit. */
+.np-CardLow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 2px;
+}
+
 .np-CardValues {
-  margin: 0;
+  margin: 0 auto 0 0;
 }
 
 .np-CardValues > div {
@@ -204,11 +247,6 @@
   flex-wrap: wrap;
   justify-content: flex-end;
   gap: 4px;
-}
-
-.np-CardActions > p {
-  flex: 1 0 100%;
-  margin: 0;
 }
 
 .np-CardWhy {
@@ -366,6 +404,18 @@
   cursor: pointer;
 }
 
+/* The number whose box is open, which lies over the ones after it. */
+.np-Linked[aria-expanded="true"] {
+  outline: var(--focus-width) solid var(--focus);
+  outline-offset: 1px;
+  border-radius: 2px;
+}
+
+/* In a sentence it takes no height of its own, so that the lines stay even. */
+.np-SaidText :is(p, li) .np-Linked {
+  margin-block: -3px;
+}
+
 .np-Marked {
   border-bottom: 1.5px dashed var(--muted);
   font-variant-numeric: tabular-nums;
@@ -509,6 +559,11 @@
   gap: var(--gap);
 }
 
+/* Where requests go: the room of its two lines, whatever it says. */
+.np-GoesTo {
+  min-height: 2lh;
+}
+
 .np-ServicePair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -574,7 +629,7 @@
   border-top: 1px solid var(--line);
 }
 
-.np-KeptTalks time {
+.np-KeptAt {
   color: var(--muted);
   font-size: var(--text-xs);
 }

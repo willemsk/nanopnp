@@ -435,6 +435,11 @@ code {
   min-width: 0;
 }
 
+.np-Input::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
 /* Numbers and their units in Inter with tabular figures (WB-21); a case path stays in the monospace. */
 .np-Num,
 .np-Number > .np-Input {
@@ -1384,6 +1389,7 @@ code {
 .np-Tooltip kbd {
   color: inherit;
   border-color: currentcolor;
+  white-space: nowrap;
 }
 
 /* The active view's area: its current tab's accent edge and an outline; another area's current tab grey. */

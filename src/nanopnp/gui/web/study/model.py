@@ -12,7 +12,7 @@ from nanopnp.api.solver import RunRequest
 from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import MissingFileError, Refusal, refusal_of
 from nanopnp.core.stages import walk_order
-from nanopnp.gui.web.builds import REFUSED, STAGE_TITLES, BuiltModel, relative
+from nanopnp.gui.web.builds import REFUSED, BuiltModel, relative
 from nanopnp.io.models import MODEL_KINDS
 from nanopnp.io.project import RUNS_FOLDER, STORE_FOLDER, ItemKind
 from nanopnp.io.runs import RunRecordError, read_record, record_stamp
@@ -159,16 +159,6 @@ PHYSICS_SHOWN: tuple[tuple[str, str], ...] = (
     ("numerics.stabilisation", "Stabilisation"),
 )
 """The physics a study's Overview lists, by case path, each with its name."""
-
-STAGE_WORDS = {
-    **{stage: title[0].lower() + title[1:] for stage, title in STAGE_TITLES.items()},
-    "case": "case",
-    "materials": "materials",
-    "solve": "solve",
-    "qoi": "quantities",
-    "report": "report",
-}
-"""Each stage's name in words, as a sweep's table of points lists what a point builds."""
 
 SweepMode = Literal["every", "stepped", "sampled"]
 SWEEP_MODES: dict[SweepMode, str] = {

@@ -43,7 +43,7 @@ from nanopnp.core.errors import (
 from nanopnp.core.hashing import decode_floats
 from nanopnp.core.plugins import WORKBENCH_PLUGINS
 from nanopnp.core.quantities import unit_of
-from nanopnp.core.stages import walk_order
+from nanopnp.core.stages import STAGE_WORDS, walk_order
 from nanopnp.gui.run_model import RunModel
 from nanopnp.gui.web import study as study_logic
 from nanopnp.gui.web.blocked import blocked_by
@@ -3360,7 +3360,7 @@ def _before(mapped: Mapped, study: str = TUBE) -> dict[str, Any]:
 
 
 def _in_words(stages: tuple[str, ...]) -> str:
-    words = [study_logic.STAGE_WORDS[stage] for stage in stages]
+    words = [STAGE_WORDS[stage] for stage in stages]
     return words[0] if len(words) == 1 else f"{', '.join(words[:-1])} and {words[-1]}"
 
 
