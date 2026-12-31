@@ -89,6 +89,7 @@ def test_ver147_a_the_address_shown_is_the_whole_one_that_a_request_goes_to(
         "https://models.example.org:99999/v1",
         "https://models.example.org:0/v1",
         "https://m\u043edels.example.org/v1",
+        "https://model\u017f.example.org/v1",
         "ftp://localhost/v1",
         "file:///etc/passwd",
         "models.example.org/v1",

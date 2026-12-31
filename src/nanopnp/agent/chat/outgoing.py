@@ -56,6 +56,8 @@ _SUFFIXES = (
     *(".svg", ".png", ".pdf", ".zip"),
 )
 
+_SUFFIX_MOST = 16
+
 _SEP = r"[\\/]+"
 
 # Words that no folder's name is likely to hold, which end a path that a sentence goes on after.
@@ -64,20 +66,23 @@ _SENTENCE = re.compile(
     re.IGNORECASE,
 )
 
-# The start of an absolute path: a drive's, a server's, a file address, the home folder's sign or a
-# single slash. No address of the web begins so, nor a unit such as mol/L.
+# The start of an absolute path: a drive's, a server's with slashes of either kind, a file address,
+# the home folder's sign or a single slash. No address of the web begins so, nor a unit such as
+# mol/L, nor about two thirds as ~2/3.
 _ABSOLUTE = (
-    r"(?<![A-Za-z0-9])[A-Za-z]:(?:\\+|/(?!/))"
+    r"(?<![A-Za-z0-9])[A-Za-z]:[\\/]+"
     r"|(?<![\w\\])\\\\(?=[\w.-]+\\+[\w$])"
     r"|file:/+(?=\w)"
-    r"|(?<![\w~/\\])~[\w.-]*[\\/]+"
+    r"|(?<![\w~/\\])~(?:[^\W\d][\w.-]*)?[\\/]+"
+    r"|(?<![\w.…~)\]}:/\\<%°⁻])/{2,}(?=[\w.-]+/+[\w$])"
     r"|(?<![\w.…~)\]}/\\<%°⁻])/(?=[^\W\d]|\.\w|\d+[\w.-]*/)"
 )
 
 # A relative path that climbs, from its first part on.
 _CLIMBING = r"(?<![\w.…\\/-])(?:[\w.-]+[\\/]+)*\.\.[\\/]+(?=[\w.])"
 
-_INPUTS = re.compile(r"(?:\.\.[\\/]+)+inputs(?:[\\/]+(?!\.\.(?:[\\/]|$))[^\\/]+)*[\\/]*")
+# As a study names a file of the project's inputs, and as a model does.
+_INPUTS = re.compile(r"(?:\.\.[\\/]+){1,2}inputs(?:[\\/]+(?!\.\.(?:[\\/]|$))[^\\/]+)*[\\/]*")
 
 _SEGMENT = re.compile(r"[^\s\\/\"<>|'`\u201c\u201d\u2018\u2019]+")
 
@@ -118,6 +123,9 @@ class Outgoing:
         named = _spelled(folders)
         listed = roots | named
         listed |= {names[:end] for names in listed for end in range(1, len(names))}
+        # A drive alone names nobody, and `C:` in a text can be a chain's.
+        listed = {names for names in listed if len(names) > 1 or not names[0].endswith(":")}
+        self._listed = {_folded(names) for names in listed}
         self._roots = sorted({_folded(names) for names in roots}, key=len, reverse=True)
         self._names = {name for names in listed for name in _folded(names)}
         known = "|".join(
@@ -208,7 +216,15 @@ class Outgoing:
             count = sum(number for _, (_, number) in held)
             if count > NUMBERS_MOST:
                 return _no_numbers(count), 0
-            return {key: each for key, (each, _) in held}, count
+            sent: dict[str, object] = {}
+            for key, (each, _) in held:
+                # Two folders are the same words, and neither's entry may go without a sign.
+                name, number = key, 1
+                while name in sent:
+                    number += 1
+                    name = f"{key} ({number})"
+                sent[name] = each
+            return sent, count
         if isinstance(value, (list, tuple)):
             # Its lines one by one; a text of many lines is looked at by itself.
             lines = [each for each in value if isinstance(each, str) and "\n" not in each]
@@ -223,11 +239,27 @@ class Outgoing:
         return self._whole(str(value)), 0
 
     def _whole(self, text: str) -> str:
-        # A value that is a path, with the spaces that its names may hold.
+        # A value that is a path, or that begins with one.
+        end = self._leading(text)
+        rest = self.words(text[end:]) if end < len(text) else ""
+        return f"{self._shown(text[:end])}{rest}" if end else rest
+
+    def _leading(self, text: str) -> int:
+        # The end of the path that a value or a quoted text begins with, 0 where it begins with
+        # none. The names of its folders may hold any word, so that a sentence goes on only after a
+        # file's name or after the last separator.
         found = self._start.match(text)
-        if found is not None and "\n" not in text and _SENTENCE.search(text) is None:
-            return self._shown(text)
-        return self.words(text)
+        if found is None or "\n" in text:
+            return 0
+        place = found.end()
+        if found["known"] is not None and text[place : place + 1] not in ("\\", "/"):
+            return place
+        last = max(text.rfind("/"), text.rfind("\\")) + 1
+        for cut in _SENTENCE.finditer(text, place):
+            before = text[max(place, cut.start() - _SUFFIX_MOST) : cut.start()]
+            if cut.start() >= last or _a_file(before):
+                return cut.start()
+        return len(text)
 
     def _without_folders(self, text: str) -> str:
         text = _QUOTED.sub(self._unquoted, text)
@@ -241,10 +273,11 @@ class Outgoing:
 
     def _unquoted(self, found: re.Match[str]) -> str:
         inside = next(group for group in found.groups() if group is not None)
-        start = self._start.match(inside)
-        if start is None or _SENTENCE.search(inside) is not None:
+        end = self._leading(inside)
+        if not end:
             return found[0]
-        return f"{found[0][0]}{self._shown(inside)}{found[0][-1]}"
+        # What goes on after the path is looked at with the rest of the text.
+        return f"{found[0][0]}{self._shown(inside[:end])}{inside[end:]}{found[0][-1]}"
 
     def _end(self, text: str, found: re.Match[str]) -> int:
         # Where a path in a text ends: a name with spaces goes on to the next separator, unless a
@@ -283,10 +316,10 @@ class Outgoing:
 
     def _shown(self, path: str) -> str:
         # What stands in the place of a path that is absolute or that climbs.
-        if _INPUTS.fullmatch(path):
-            return path
         names = _names(path)
         folded = _folded(names)
+        if _INPUTS.fullmatch(path) and not self._outside(folded):
+            return path
         for root in self._roots:
             below = names[len(root) :]
             if folded[: len(root)] == root and ".." not in below:
@@ -296,6 +329,15 @@ class Outgoing:
         if names and _a_file(names[-1]) and not own & self._names:
             return f"{SHORT}{names[-1]}"
         return FOLDER
+
+    def _outside(self, names: tuple[str, ...]) -> bool:
+        # Whether a path to `../../inputs`, which a model has for the project's own, is a study's to
+        # a folder beside the project that holds a linked input.
+        return names[:2] == ("..", "..") and any(
+            (*root[:-1], *names[2:end]) in self._listed
+            for root in self._roots
+            for end in (len(names) - 1, len(names))
+        )
 
 
 def _home() -> Path | None:

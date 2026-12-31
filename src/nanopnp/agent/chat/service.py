@@ -44,7 +44,7 @@ _MODEL_MOST = 200
 # and no letter that looks like another one.
 _ADDRESS = re.compile(
     r"https?://(?:[a-z0-9.-]+|\[[0-9a-f:.]+\])(?::[0-9]{1,5})?(?:/[A-Za-z0-9._~!$&'()*+,;=:%/-]*)?",
-    re.IGNORECASE,
+    re.ASCII | re.IGNORECASE,
 )
 
 _RULE = ("FR-57", "CON-15")

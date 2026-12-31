@@ -86,7 +86,11 @@ class Said(_Frozen):
     text: str
     calls: tuple[Asked, ...]
     message: dict[str, Any] | None
-    """The answer as it came, to go back in the next request; None where it says nothing."""
+    """The answer to go back in the next request; None where it says nothing.
+
+    It is as it came, less what a service refuses there: an empty text, and arguments that do not
+    read, in whose place an empty object stands.
+    """
     ended: Ending
     tokens_read: int | None = None
     """How many tokens the service counted in the request, where it says so."""
@@ -220,9 +224,9 @@ class _OpenAI(ChatFormat):
         # The answer as it came, with what this class does not read.
         came: dict[str, Any] = {"role": "assistant"} | payload["choices"][0]["message"]
         for call, sent in zip(message.tool_calls or [], came.get("tool_calls") or [], strict=True):
-            arguments, struck = _arguments(call.function.arguments, strike)
-            if struck is not None:
-                sent["function"]["arguments"] = struck
+            arguments, instead = _arguments(call.function.arguments, strike)
+            if instead is not None:
+                sent["function"]["arguments"] = instead
             calls.append(_asked(call.id, call.function.name, arguments))
         text = message.content or message.refusal or ""
         ended: Ending = "calls" if calls else "end"
@@ -310,13 +314,16 @@ class _Anthropic(ChatFormat):
             for block in used
         )
         usage = answer.usage or _Usage()
+        # A thinking block has to go back unmodified and in its place.
+        kept = [
+            sent
+            for block, sent in zip(answer.content, payload["content"], strict=True)
+            if block.type != "text" or block.text.strip()
+        ]
         return Said(
             text="".join(block.text for block in answer.content if block.type == "text"),
             calls=calls,
-            # A thinking block has to go back unmodified and in its place.
-            message={"role": "assistant", "content": payload["content"]}
-            if payload["content"]
-            else None,
+            message={"role": "assistant", "content": kept} if kept else None,
             ended=self._ENDINGS.get(answer.stop_reason, "calls" if calls else "end"),
             tokens_read=usage.input_tokens,
             tokens_written=usage.output_tokens,
@@ -351,16 +358,19 @@ def _struck(value: object, strike: Words) -> object:
 
 
 def _arguments(sent: object, strike: Words) -> tuple[object, str | None]:
-    # The arguments, and the text to keep in their place where an escape in it hid the key.
+    # The arguments, and the text to keep in their place: where an escape in it hid the key, and
+    # where it is no object, since a service that reads it again would refuse each later request.
+    if sent is None or (isinstance(sent, str) and not sent.strip()):
+        return {}, "{}"
     if not isinstance(sent, str):
-        return ({} if sent is None else sent), None
-    if not sent.strip():
-        return {}, None
+        return sent, None
     try:
         came = json.loads(sent, **_STRICT)
         struck = _struck(came, strike)
     except (ValueError, RecursionError, InvalidValueError):
-        return sent, None
+        return sent, "{}"
+    if not isinstance(struck, dict):
+        return struck, "{}"
     return struck, None if struck == came else json.dumps(struck, ensure_ascii=False)
 
 
