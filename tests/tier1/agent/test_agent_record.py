@@ -217,6 +217,9 @@ def test_ver140_a_what_json_has_no_form_for_is_still_recorded(root: Path) -> Non
     odd = {"kind": "physics", "name": "a\udc80\nb\u2028c", "more": [float("nan"), Path("x")]}
     line = _ask(root, "new_model", odd)
     assert line["arguments"] == {**odd, "more": ["nan", "x"]}
+    # A key keeps the half of a letter as its escape, so that no two of them become one.
+    line = _ask(root, "new_model", {"\ud800": 1, "more": [{"\udfff": 2}]})
+    assert line["arguments"] == {"\\ud800": 1, "more": [{"\\udfff": 2}]}
 
 
 def _own(kind: str, name: str, *paths: str) -> Callable[[Project], dict[str, object]]:

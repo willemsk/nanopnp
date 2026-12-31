@@ -1,7 +1,7 @@
 # Phase 15 (The agent interface): an assistant works on a project, and each solve and each number can be checked
 
-**Status: in progress. Delivered: WP15.01, WP15.02, WP15.03. Six packages, WP15.01 to WP15.06, planned on 29 December 2026 by Opus 5.6 at `xhigh`
-effort, the author's choice for this session (RUL-P15.1-1 to RUL-P15.1-12). Release: v0.11, or the next minor version if
+**Status: in progress. Delivered: WP15.01, WP15.02, WP15.03, WP15.04. Six packages, WP15.01 to WP15.06, planned on
+29 December 2026 by Opus 5.6 at `xhigh` effort, the author's choice for this session (RUL-P15.1-1 to RUL-P15.1-12). Release: v0.11, or the next minor version if
 Phase 12 closes later (§2.7).**
 
 ## In brief
@@ -160,20 +160,30 @@ its assistant as another. Under the protocol of 28 July 2026 a program that fail
 the call again leaves neither an answer nor a request, which WP15.06's trial should watch for. The budget is to be judged again once the author has
 used it ([REV-15.03-1](../../project/review/REV-15.03-1.md)).
 
-### WP15.04 — The assistant's design round and its workings (FR-57, CON-15; RUL-P15.1-6 to RUL-P15.1-9, RUL-P15.1-11)
+### WP15.04 — delivered
 
-- **Scope:** [The plan](wp15.04-the-assistants-design-round-and-its-workings.md). A design round on where the assistant
-  sits, how an edit, a question, a linked number and a marked one look, and what the list of what was sent shows. The
-  session gives its verdicts under the author's delegation of 30 December 2026, and the page stays published for the
-  author. Then the server's side: the plugin, its settings, the switch for each project, the key in memory, the two
-  formats, the conversation, each edit as one step of the history, a deletion that waits for a press, a solve as a
-  request in the project, and the check of each number. A stand-in service serves the tests.
-- **Tests, Tier 1:** VER-147 to VER-152, and VER-137 (c) as amended. An edit is undone byte for byte, and no action
-  offered is one that undo cannot take back, a request for a solve and its withdrawal apart. No solve starts without the
-  user's yes, beyond either limit or with one unset. Nothing is sent before the switch, nor after the address changes
-  until it is confirmed. A key, pasted or set as a variable, is found in no file, log, export or answer, nor in the
-  environment of a process that the workbench starts. On a set of made texts every number is linked or marked. A
-  structure file, a whole field and a folder's path never appear in what was sent.
+*Delivered 31 December 2026.* [The plan](wp15.04-the-assistants-design-round-and-its-workings.md) (FR-57, CON-15; VER-147
+to VER-152, and VER-137 as amended; the session's choices under the author's delegation, and no ruling). Live:
+
+- **WP15.05 starts from** [the design round's record](../../design/reviews/2026-12-30-assistant.md): its verdicts, the
+  author's marks if there are any by then, and *What WP15.05 builds from it*. It adds the `WB-` rows.
+- **The page's way in** is `gui/workbench/suites/assistant.py`, whose reads and writes that plan lists at item 15, *as
+  built* included; `web/plugins/assistant/index.ts` registers nothing yet. A page reads `assistant/conversation` again on
+  the topics `assistant:conversation`, `frame:history` and `frame:requests`, and `assistant/state` on `assistant:state`.
+  An answer to `conversation` can wait 1 s for a forecast.
+- **What an answer holds:** `state.before` names the address that the switch was on for. A linked part has `shown`, its
+  text, and `stored`, every figure. An edit has `values` with `label`, `before` and `after`, where null is a value that
+  the item did not set itself. `sent-body` gives the exact text and its pieces, and names the words that stand for what
+  was left out.
+- **The page draws no image and no link** that the assistant's text names, because fetching one would send what its
+  address holds to another host.
+- **A key typed into the page's box** has to be kept out of Comment Mode's bundle, which holds a picture and the page's
+  requests. That is not checked. It is a development tool and in no wheel.
+- **A new action** of `agent/actions/` fails VER-150 (b) until `agent/chat/offered.py` offers it or gives the reason why
+  not. An offered change needs a row in `ROWS` of `tests/tier1/agent/test_agent_changes.py` that undo takes back.
+- **WP15.06 holds** the known gaps in the marking and in what is cut
+  ([REV-15.04-1](../../project/review/REV-15.04-1.md), [REV-15.04-2](../../project/review/REV-15.04-2.md)), the actions
+  left out, and an answer shown as it is written (open decision 9). No real service has been asked yet.
 
 ### WP15.05 — The assistant's screens (FR-57, QR-16)
 

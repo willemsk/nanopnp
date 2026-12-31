@@ -852,6 +852,18 @@ def test_ver151_c_the_page_reads_a_linked_number_as_the_library_holds_it(desk: D
     assert (marked["kind"], "shown" in marked) == ("marked", False)
 
 
+def test_ver150_d_a_name_with_half_a_letter_ends_neither_the_turn_nor_its_record(
+    desk: Desk,
+) -> None:
+    # A model's JSON can escape one half of a pair, in an argument's name as in its value.
+    halves = json.loads(r'{"\ud800": 1, "\udfff": [{"\ud800": 2}]}')
+    assert desk.call("set_value", {"item": STUDY, **halves})["status"] == "refused"
+    assert not [each for each in desk.shown if isinstance(each, Ended)]
+    (line,) = read(desk.root)
+    assert line["outcome"] == "refused"
+    assert line["arguments"] == {"item": STUDY, "\\ud800": 1, "\\udfff": [{"\\ud800": 2}]}
+
+
 def test_ver151_c_a_linked_number_is_read_with_its_units_symbol_and_not_its_name(
     desk: Desk,
 ) -> None:

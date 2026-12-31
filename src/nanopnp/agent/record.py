@@ -138,8 +138,12 @@ def read(root: Path) -> tuple[dict[str, Any], ...]:
 
 
 def json_ready(value: Mapping[str, object]) -> dict[str, Any]:
-    """Return data in JSON's own forms, a number that is not finite as a word."""
-    ready = _finite(to_jsonable_python(value, serialize_unknown=True))
+    """Return data in JSON's own forms, a number that is not finite as a word.
+
+    A lone surrogate in a key, which a model or a project's file may give, is written as its
+    escape, so that two such keys stay two.
+    """
+    ready = _finite(to_jsonable_python(_keyed(value), serialize_unknown=True))
     assert isinstance(ready, dict)
     return ready
 
@@ -149,6 +153,17 @@ def sendable(words: str) -> str:
     # A file name that is not UTF-8 reads as a lone surrogate, which the protocol has no form for:
     # the library would end the server on it. Two that pair are one letter.
     return words.encode("utf-16-le", "surrogatepass").decode("utf-16-le", "replace")
+
+
+def _escaped(key: object) -> object:
+    return key.encode("utf-8", "backslashreplace").decode() if isinstance(key, str) else key
+
+
+def _keyed(value: object) -> object:
+    # The library takes a lone surrogate in a value and refuses it in a key.
+    if isinstance(value, Mapping):
+        return {_escaped(key): _keyed(held) for key, held in value.items()}
+    return [_keyed(held) for held in value] if isinstance(value, (list, tuple)) else value
 
 
 def _finite(value: object) -> object:
