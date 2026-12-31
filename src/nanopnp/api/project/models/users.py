@@ -181,7 +181,7 @@ class _ModelUse:
         return tuple(model for model in users if model not in used)
 
     @_changing
-    def tidy(self, models: Sequence[tuple[ModelKind, str]]) -> None:
+    def tidy(self, models: Sequence[tuple[ModelKind, str]], *, check: bool = False) -> None:
         listed = list(dict.fromkeys(models))
         for kind, name in listed:
             self._reads._held(kind, name)
@@ -204,6 +204,8 @@ class _ModelUse:
                 f"{' '.join(refused)} No model was deleted. Choose another model there first, or "
                 "leave the used models out."
             )
+        if check:
+            return
         # A model goes before the one it reads, so a stop between two leaves none without it.
         listed.sort(key=lambda model: (model[0] == "molecular", model not in forks))
         self._writing._remove(listed, namings)

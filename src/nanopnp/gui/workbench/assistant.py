@@ -29,6 +29,7 @@ from nanopnp.agent.chat.conversation import (
     Solve,
     Turn,
     forget_conversation,
+    leave_conversations,
     listed_conversations,
 )
 from nanopnp.agent.chat.key import Keys
@@ -38,9 +39,10 @@ from nanopnp.agent.chat.outgoing import Outgoing
 from nanopnp.agent.chat.requesting import PageSolves, request
 from nanopnp.agent.chat.service import Service, read_service
 from nanopnp.agent.record import json_ready
-from nanopnp.api.project import Project, split_reference
+from nanopnp.api.project import ModelKind, Project, split_reference
 from nanopnp.core.errors import InvalidValueError, NanopnpError, listed
 from nanopnp.gui.web.turn import TURN
+from nanopnp.gui.workbench.held import disown_runs, refuse_busy
 from nanopnp.gui.workbench.interface import Context, Host
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -216,7 +218,7 @@ class Assistant:
         """Leave the current conversation, which is kept, so that the next words begin another."""
         with self._lock:
             self.end(root, "You began a new conversation.")
-            self._current[root] = None
+            self._leave(root)
         self._told()
 
     def forget(self, root: Path, id_: str) -> None:
@@ -227,20 +229,23 @@ class Assistant:
         OSError
             If its file cannot be deleted.
         """
-        with self._lock:
-            held = self._running.get(root)
-            if held is not None and held.turn.conversation.id == id_:
-                self._ended(held, "You deleted the conversation.", forget=True)
-            forget_conversation(root, id_)
-            current = self._current.get(root)
-            if current is not None and current.id == id_:
-                self._current[root] = None
-        self._told()
+        try:
+            with self._lock:
+                held = self._running.get(root)
+                if held is not None and held.turn.conversation.id == id_:
+                    self._ended(held, "You deleted the conversation.", forget=True)
+                forget_conversation(root, id_)
+                current = self._current.get(root)
+                if current is not None and current.id == id_:
+                    self._leave(root)
+        finally:
+            self._told()
 
     def conversation(self, root: Path) -> Conversation | None:
         """Return the conversation that the user's next words go on with, or None for a new one."""
+        # Before the lock, since the file may wait for another program.
+        service = read_service(root)
         with self._lock:
-            service = read_service(root)
             return None if service is None else self._found(root, service)
 
     def kept(self, root: Path, id_: str) -> Conversation | None:
@@ -299,12 +304,15 @@ class Assistant:
         OSError
             If the service's file cannot be written. The turn has ended also then.
         """
+        words = "You switched the assistant off."
+        # Before the file, which may wait for another program, and again for a turn begun since.
+        self.end(root, words)
         try:
             services.switch_off(root)
         finally:
             with self._lock:
                 self._before.pop(root, None)
-                self.end(root, "You switched the assistant off.")
+                self.end(root, words)
             self._told()
 
     def undo(self, context: Context, step: str) -> Step | None:
@@ -361,7 +369,7 @@ class Assistant:
         with self._lock:
             self._running.pop(root, None)
             self._before.pop(root, None)
-            self._current[root] = None
+            self._leave(root)
         try:
             services.switch_off(root)
         except (OSError, NanopnpError) as error:
@@ -378,11 +386,22 @@ class Assistant:
             each.thread.join(max(0.0, until - time.monotonic()))
 
     def _ended(self, held: _Running, words: str, *, forget: bool = False) -> None:
-        held.turn.end(words, forget=forget)
-        # After the turn's end, so that a thread that wakes finds it over.
-        waiting = held.hands.waiting
-        if waiting is not None:
-            waiting.settled.set()
+        try:
+            held.turn.end(words, forget=forget)
+        finally:
+            # After the turn's end, so that a thread that wakes finds it over, and also where the
+            # conversation's file cannot be deleted.
+            waiting = held.hands.waiting
+            if waiting is not None:
+                waiting.settled.set()
+
+    def _leave(self, root: Path) -> None:
+        # With the lock held. The next words begin a new conversation, also after a restart.
+        self._current[root] = None
+        try:
+            leave_conversations(root)
+        except OSError as error:
+            logger.warning("A conversation of %s cannot be marked as left: %s", root, error)
 
     def _continued(self, root: Path, service: Service) -> Conversation:
         found = self._found(root, service)
@@ -397,7 +416,9 @@ class Assistant:
             newest = next(iter(listed_conversations(root)), None)
             self._current[root] = None if newest is None else Conversation.load(root, newest.id)
         found = self._current[root]
-        return found if found is not None and found.with_service(service) else None
+        if found is None or found.left or not found.with_service(service):
+            return None
+        return found
 
     def _told(self) -> None:
         _publish(self._opened, (STATE_TOPIC, CONVERSATION_TOPIC))
@@ -469,6 +490,11 @@ class _Hands:
             history = opened.history()
             if self._left or history is None:
                 return _refused(call, _LEFT)
+            if ACTIONS[call.name].kind == "delete":
+                try:
+                    self._refuse_busy(_deletes(call))
+                except InvalidValueError as error:
+                    return _refused(call, str(error))
             with TURN.beside():
                 _publish(opened, follow.catch_up(opened))
                 context = Context(project=opened.project, host=Host(opened, PLUGIN, opened.events))
@@ -478,37 +504,51 @@ class _Hands:
                     # of another program's, and the step keeps the topics for its undo.
                     for topic in follow.catch_up(opened):
                         context.changed(topic)
+            step = recording.kept
+            if call.name in ("new_study", "clone_study") and step is not None and step.item:
+                # An earlier study's runs that failed are not the new one's.
+                disown_runs(opened.queues_for(self._root), split_reference(step.item)[1])
             _publish(opened, context.topics)
-            return self._done(call, outcome, recording.kept)
+            return self._done(call, outcome, step)
 
     def _done(self, call: Call, outcome: Outcome, step: Step | None) -> Done:
         answer = outcome.answer
-        if outcome.status != "done" or answer is None:
+        if step is None and (outcome.status != "done" or answer is None):
             return Done(outcome)
+        # A change may stand though its call failed, such as one whose line was not recorded.
+        failed = None if outcome.status == "done" else outcome.message
         if ACTIONS[call.name].kind == "delete":
             label = f"{BY}: Deletion" if step is None else step.label
             items = _deletes(call)
             deleted = Deletion(
-                action=call.name, label=label, items=items, step=None if step is None else step.id
+                action=call.name,
+                label=label,
+                items=items,
+                step=None if step is None else step.id,
+                message=failed,
             )
             return Done(outcome, deleted)
-        if step is None and answer.before is None:
+        before = None if answer is None or answer.before is None else dict(answer.before)
+        if step is None and before is None:
             return Done(outcome)
-        problems = answer.payload.get("problems")
+        problems = None if answer is None else answer.payload.get("problems")
+        made = None if answer is None else answer.item
         path = (call.arguments or {}).get("path")
         edit = Edit(
             action=call.name,
             label=f"{BY}: No change" if step is None else step.label,
             step=None if step is None else step.id,
-            item=answer.item or (None if step is None else step.item),
+            item=made or (None if step is None else step.item),
             path=path if isinstance(path, str) else None,
-            before=None if answer.before is None else dict(answer.before),
-            after=self._after(answer.item, answer.before),
+            # In JSON's own forms, since a file of a project may hold a date.
+            before=None if before is None else json_ready(before),
+            after=self._after(made, before),
             problems=tuple(
                 str(each["message"])
                 for each in (problems if isinstance(problems, list) else [])
                 if isinstance(each, dict)
             ),
+            message=failed,
         )
         return Done(outcome, edit)
 
@@ -519,7 +559,7 @@ class _Hands:
         if item is None or before is None or project is None:
             return None
         kind, name = split_reference(item)
-        return {path: own_value(project, kind, name, path) for path in before}
+        return json_ready({path: own_value(project, kind, name, path) for path in before})
 
     def _deleted(self, call: Call) -> Done:
         try:
@@ -531,6 +571,9 @@ class _Hands:
         try:
             project = Project.open(self._root, index=False)
             missing = [each for each in items if not _holds(project, each)]
+            if not missing:
+                self._refuse_busy(items)
+                _check_deletion(call.name, project, items)
         except (NanopnpError, OSError, ValueError) as error:
             return _refused(call, str(error))
         if missing:
@@ -547,6 +590,11 @@ class _Hands:
         if not waiting.yes:
             return _refused(call, _LEFT if self._left else _DECLINED)
         return self._changed(call)
+
+    def _refuse_busy(self, items: Sequence[str]) -> None:
+        # As the page's own deletions are refused, since the library knows nothing of the queue.
+        for each in items:
+            refuse_busy(self._opened.queues_for(self._root), each, "delete")
 
     def _asked(self, call: Call) -> Done:
         # What it would build takes seconds to work out, so the page's writes go on meanwhile.
@@ -573,10 +621,11 @@ def _refused(call: Call, words: str) -> Done:
 
 def _field_of(call: Call) -> dict[str, object]:
     # What names the step: the item and the path of a value that is set, under the names that the
-    # history reads. Without a path the history names the step by the files that it changed.
+    # history reads. Any other action has the history name the step by the files that it changed,
+    # among them expose_value, which sets no value at its path.
     given = call.arguments or {}
     path, item = given.get("path"), given.get("item")
-    if path is None:
+    if path is None or call.name not in ("set_value", "reset_value"):
         return {}
     kind, name = given.get("kind"), given.get("name")
     return {"item": f"{kind}/{name}" if item is None else item, "path": path}
@@ -590,6 +639,23 @@ def _deletes(call: Call) -> tuple[str, ...]:
     if call.name == "delete_model":
         return (f"{given['kind']}/{given['name']}",)
     return tuple(dict.fromkeys(given["models"]))
+
+
+def _check_deletion(name: str, project: Project, items: Sequence[str]) -> None:
+    # Refuses what the deletion would be refused for, so that the user is not asked for nothing.
+    if name == "delete_study":
+        project.studies.delete(split_reference(items[0])[1], check=True)
+        return
+    models: list[tuple[ModelKind, str]] = []
+    for each in items:
+        kind, named = split_reference(each)
+        if kind == "study":
+            raise InvalidValueError(f"{each} is a study. This action deletes models alone.")
+        models.append((kind, named))
+    if name == "delete_model":
+        project.models.delete(*models[0], check=True)
+    else:
+        project.models.tidy(models, check=True)
 
 
 def _holds(project: Project, item: str) -> bool:

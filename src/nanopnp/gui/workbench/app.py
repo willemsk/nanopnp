@@ -30,7 +30,7 @@ from nanopnp.core.public import __version__
 from nanopnp.gui.web import settings
 from nanopnp.gui.web.fields import plain
 from nanopnp.gui.web.turn import TURN
-from nanopnp.gui.workbench import console, frame
+from nanopnp.gui.workbench import assistant, console, frame
 from nanopnp.gui.workbench.events import Events, Message
 from nanopnp.gui.workbench.history import TOPIC as HISTORY_TOPIC
 from nanopnp.gui.workbench.history import Holder
@@ -461,6 +461,11 @@ def _recording(
     return None if history is None else history.recording(context, values)
 
 
+# The writes that wait on no other write, beside the console's: a press that ends the assistant's
+# turn has to end it while another write downloads a structure. None writes a file of a project.
+_AT_ONCE = frozenset({(assistant.PLUGIN, name) for name in ("stop", "disable", "forget-key")})
+
+
 def _write_followed(
     opened: Opened,
     events: Events,
@@ -472,7 +477,7 @@ def _write_followed(
 ) -> Response:
     # A change another process made is named before the write, so that the step holds the
     # write's alone; what the write wrote is then taken silently.
-    if called[0] == console.PLUGIN:
+    if called[0] == console.PLUGIN or called in _AT_ONCE:
         # The console's writes write none of the project's files, and an interrupt waits on no
         # other write: its source's changes are another process's, which the follower finds.
         if _replaced(opened, values, mark):

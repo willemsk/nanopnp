@@ -57,6 +57,7 @@ __all__ = [
     "Words",
     "conversations_folder",
     "forget_conversation",
+    "leave_conversations",
     "listed_conversations",
 ]
 
@@ -80,6 +81,10 @@ UNREAD = "arguments_that_are_no_JSON_object"
 _UNREAD_MOST = 500
 
 _ID = re.compile(r"[0-9a-f]{16}")
+
+_FILES = threading.Lock()
+"""Held for one reading or one replacing of a conversation's file, and for nothing else: Windows
+refuses to replace a file that another thread reads."""
 
 _NAME = re.compile(r"[^\W\d][\w.-]*(?:/[\w.-]+)*")
 """A name that a text may hold within backticks: it opens with a letter and has no space."""
@@ -163,6 +168,8 @@ class Edit(_OfCall):
         Each value that it replaced and what stands there now, by its path.
     problems
         What the project is refused for since, such as a value out of its range.
+    message
+        What went wrong with the call beside the change, which stands; None for nothing.
     """
 
     kind: Literal["edit"] = "edit"
@@ -173,15 +180,23 @@ class Edit(_OfCall):
     before: dict[str, Any] | None = None
     after: dict[str, Any] | None = None
     problems: tuple[str, ...] = ()
+    message: str | None = None
 
 
 class Deletion(_OfCall):
-    """A deletion that the user said yes to, with its step of the history."""
+    """A deletion that the user said yes to, with its step of the history.
+
+    Parameters
+    ----------
+    message
+        What went wrong with the call beside the deletion, which stands; None for nothing.
+    """
 
     kind: Literal["deletion"] = "deletion"
     label: str
     step: str | None = None
     items: tuple[str, ...] = ()
+    message: str | None = None
 
 
 class Solve(_OfCall):
@@ -259,6 +274,8 @@ class _File(BaseModel):
     messages: tuple[dict[str, Any], ...] = ()
     sent: tuple[Sent, ...] = ()
     shown: tuple[Entry, ...] = ()
+    left: bool = False
+    """Whether the user left it, so that no words go on in it by themselves."""
 
 
 @dataclass(frozen=True)
@@ -326,11 +343,6 @@ def listed_conversations(root: str | Path) -> tuple[Listed, ...]:
 
     A file that does not read is passed over and logged.
     """
-    found = [
-        held
-        for path in conversations_folder(root).glob("*.json")
-        if (held := _read(root, path)) is not None
-    ]
     return tuple(
         Listed(
             id=held.id,
@@ -340,12 +352,37 @@ def listed_conversations(root: str | Path) -> tuple[Listed, ...]:
             format=held.format,
             model=held.model,
         )
-        for held in sorted(found, key=lambda held: (held.at, held.id), reverse=True)
+        for held in _kept(root)
     )
 
 
+def _kept(root: str | Path) -> list[_File]:
+    # Those that read, the newest first.
+    found = [
+        held
+        for path in conversations_folder(root).glob("*.json")
+        if (held := _read(root, path)) is not None
+    ]
+    return sorted(found, key=lambda held: (held.at, held.id), reverse=True)
+
+
+def leave_conversations(root: Path) -> None:
+    """Mark the newest kept conversation as left, also for a workbench that is started later.
+
+    Raises
+    ------
+    OSError
+        If its file cannot be written.
+    """
+    newest = next(iter(_kept(root)), None)
+    if newest is not None and not newest.left:
+        _write(root, newest.model_copy(update={"left": True}))
+
+
 def forget_conversation(root: str | Path, id_: str) -> None:
-    """Delete a kept conversation; one that is gone already is no error.
+    """Delete a kept conversation, with what a write that was broken off left of it.
+
+    One that is gone already is no error.
 
     Raises
     ------
@@ -354,12 +391,16 @@ def forget_conversation(root: str | Path, id_: str) -> None:
     """
     path = _file(root, id_)
     if path is not None:
-        path.unlink(missing_ok=True)
+        with _FILES:
+            for each in (path, *path.parent.glob(f".{path.name}.*.tmp")):
+                each.unlink(missing_ok=True)
 
 
 def _read(root: str | Path, path: Path) -> _File | None:
     try:
-        held = _File.model_validate(json.loads(path.read_bytes()))
+        with _FILES:
+            data = path.read_bytes()
+        held = _File.model_validate(json.loads(data))
     except FileNotFoundError:
         return None
     except (OSError, ValueError, RecursionError) as error:
@@ -425,6 +466,11 @@ class Conversation:
     def sent(self) -> tuple[Sent, ...]:
         """Each request that went to the service, in order."""
         return self._held.sent
+
+    @property
+    def left(self) -> bool:
+        """Whether the user left it, so that no words go on in it by themselves."""
+        return self._held.left
 
     def with_service(self, service: Service) -> bool:
         """Return whether the conversation is one with this address, format and model."""
@@ -611,6 +657,7 @@ class Turn:
                     update={
                         "messages": (*held.messages, conversation._format.words(words)),
                         "shown": (*held.shown, Words(text=words)),
+                        "left": False,
                     }
                 )
             )
@@ -791,7 +838,7 @@ class Turn:
         try:
             _write(conversation._root, conversation._held)
         except OSError as error:
-            # The page still shows it, and the next message writes it.
+            # The page still shows it, until the user's next message goes on from the file.
             logger.warning("The end of a turn of the assistant was not written: %s", error)
 
 
@@ -803,7 +850,8 @@ def _plain(name: str, arguments: Mapping[str, Any], outcome: Outcome) -> Step | 
             message=sendable(outcome.message or ""),
             item=item,
             path=path,
-            value=arguments.get("value"),
+            # In JSON's own forms, since a model may give a key that no text can hold.
+            value=json_ready({"value": arguments.get("value")})["value"],
         )
     return Step(action=name, item=item)
 
@@ -892,7 +940,8 @@ def _write(root: Path, held: _File) -> None:
         descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
         with os.fdopen(descriptor, "w", encoding="ascii") as handle:
             handle.write(text)
-        temporary.replace(path)
+        with _FILES:
+            temporary.replace(path)
     finally:
         temporary.unlink(missing_ok=True)
 

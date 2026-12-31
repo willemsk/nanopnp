@@ -5,12 +5,14 @@ from __future__ import annotations
 import ast
 import json
 import shutil
+import threading
 import time
 from collections.abc import Callable, Iterator, Mapping
 from pathlib import Path
 from typing import Any
 
 import pytest
+from starlette.responses import Response
 
 from nanopnp import Project
 from nanopnp.agent import chat
@@ -31,13 +33,16 @@ from nanopnp.agent.record import RECORD, read
 from nanopnp.agent.requests import (
     REQUESTS_FOLDER,
     answer_request,
+    leave_request,
     move_answer,
     read_requests,
+    shown_call,
     withdraw_request,
 )
 from nanopnp.api.solver import SolverProcess
 from nanopnp.core.errors import InvalidValueError
-from nanopnp.gui.web.queue import Queue
+from nanopnp.gui.web.queue import Entry, Queue
+from nanopnp.gui.workbench import app
 from nanopnp.gui.workbench.assistant import CONVERSATION_TOPIC, STATE_TOPIC
 from nanopnp.gui.workbench.events import Events
 from nanopnp.gui.workbench.follow import TOPICS_OF
@@ -263,6 +268,51 @@ def test_ver150_a_an_edit_that_the_project_is_refused_for_keeps_its_problem(desk
     assert (refusal.item, refusal.path, refusal.value) == (STUDY, "no.such", 3)
 
 
+def test_ver150_a_a_change_whose_call_failed_keeps_its_step_on_the_card(
+    desk: Desk, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # The disk is full as the record's line is written, and the change stands.
+    before = desk.files()
+    monkeypatch.setattr("nanopnp.agent.actions._recorded", lambda *_: "The disk is full.")
+    assert desk.set(0.1)["status"] == "failed"
+    assert desk.call("delete_study", {"study": TUBE})["status"] == "failed"
+    edit, deletion = [each for each in desk.entries() if each["kind"] in ("edit", "deletion")]
+    assert (edit["stands"], deletion["stands"]) == ("later", "last")
+    assert "The disk is full." in edit["message"] and "The disk is full." in deletion["message"]
+    desk.assistant.undo(desk.context(), deletion["step"])
+    desk.assistant.undo(desk.context(), edit["step"])
+    assert {path: held for path, held in desk.files().items() if path in before} == before
+
+
+def test_ver150_a_a_date_that_a_file_holds_does_not_end_the_turn_of_its_edit(desk: Desk) -> None:
+    file = desk.project.path("physics", TUBE)
+    desk.project.models.set_value("physics", TUBE, WARM, 310.0)
+    text = file.read_text(encoding="utf-8")
+    assert "310.0" in text
+    file.write_text(text.replace("310.0", "2026-12-31"), encoding="utf-8")
+    given = {"item": f"physics/{TUBE}", "path": WARM, "value": 300}
+    assert desk.call("set_value", given)["status"] == "done"
+    (card,) = desk.edited()
+    assert (card.before, card.after) == ({WARM: "2026-12-31"}, {WARM: 300})
+    assert not [each for each in desk.shown if isinstance(each, Ended)]
+
+
+def test_ver150_a_a_value_that_is_exposed_is_not_named_as_a_value_that_changed(desk: Desk) -> None:
+    given = {"kind": "physics", "name": TUBE, "path": WARM, "on": True}
+    assert desk.call("expose_value", given)["status"] == "done"
+    (card,) = desk.edited()
+    assert card.label == f"Assistant: Change of physics model {TUBE}"
+
+
+def test_ver150_a_a_study_that_the_assistant_makes_has_no_run_of_an_earlier_one(
+    desk: Desk,
+) -> None:
+    failed = Entry(0, "again to report", status="failed", study="again", counted=True)
+    desk.opened.bench.queue.entries.append(failed)
+    assert desk.call("clone_study", {"study": TUBE, "name": "again"})["status"] == "done"
+    assert (failed.study, failed.counted) == ("", False)
+
+
 def test_ver150_b_an_action_that_the_page_lacks_is_refused_before_it_is_performed(
     desk: Desk, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -330,6 +380,55 @@ def test_ver150_c_a_yes_among_a_deletions_arguments_is_refused_and_asks_nobody(
         Play("So."),
     )
     assert [each["status"] for each in desk.results(-1)] == ["refused", "refused"]
+    assert desk.files() == before
+
+
+def test_ver150_c_a_deletion_that_would_be_refused_asks_nobody(desk: Desk) -> None:
+    entry = desk.opened.bench.queue.add("a run", start=lambda: None)
+    entry.item = STUDY
+    before, model = desk.files(), {"kind": "physics", "name": TUBE}
+    calls = (
+        ("delete_study", {"study": TUBE}),
+        ("delete_model", model),
+        ("tidy_models", {"models": [f"physics/{TUBE}"]}),
+        ("tidy_models", {"models": [STUDY]}),
+    )
+    # A question would wait for a press that never comes.
+    desk.ask(Play(calls=calls), Play("So."))
+    says = ("waits or runs", "is used by", "is used by", "waits or runs")
+    for answer, words in zip(desk.results(-1), says, strict=True):
+        assert answer["status"] == "refused"
+        assert words in answer["message"]
+    assert desk.files() == before
+
+
+def test_ver150_c_a_yes_deletes_no_study_whose_run_was_queued_meanwhile(desk: Desk) -> None:
+    before = desk.files()
+    desk.send(Play(calls=(("delete_study", {"study": TUBE}),)), Play("So."))
+    until(lambda: desk.assistant.waiting(desk.root) is not None, "no deletion waited")
+    desk.opened.bench.queue.add("a run", start=lambda: None).item = STUDY
+    desk.press(True)
+    desk.over()
+    assert "waits or runs" in desk.results(-1)[0]["message"]
+    assert desk.files() == before
+
+
+def test_ver150_c_a_conversation_that_cannot_be_deleted_leaves_no_call_waiting(
+    desk: Desk, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refused(*_: object) -> None:
+        raise PermissionError(13, "Permission denied")
+
+    before = desk.files()
+    desk.send(Play(calls=(("delete_study", {"study": TUBE}),)))
+    until(lambda: desk.assistant.waiting(desk.root) is not None, "no deletion waited")
+    thread = desk.assistant._running[desk.root].thread
+    monkeypatch.setattr("nanopnp.agent.chat.conversation.forget_conversation", refused)
+    with pytest.raises(InvalidValueError, match="cannot be read or written"):
+        desk.write("forget", conversation=desk.read("conversation")["id"])
+    thread.join(30.0)
+    assert not thread.is_alive()
+    assert [line["outcome"] for line in read(desk.root)] == ["refused"]
     assert desk.files() == before
 
 
@@ -457,6 +556,49 @@ def test_ver147_a_an_edit_that_waits_for_the_page_is_not_made_once_the_turn_has_
     until(lambda: len(read(desk.root)) == 1, "the call left no line")
     assert desk.files() == before
     assert "Nothing was changed" in read(desk.root)[0]["message"]
+
+
+@pytest.mark.parametrize("name", ["stop", "disable"])
+def test_ver147_a_a_press_that_ends_the_turn_waits_for_no_other_write(
+    name: str, desk: Desk, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def called(_: str, plugin: str, name: str, context: Context, values: Any, *__: Any) -> Response:  # noqa: ANN401
+        assert plugin == NAME
+        desk.side.writes()[name](context, **values)
+        return Response()
+
+    monkeypatch.setattr(app, "_call", called)
+    desk.send(Play(held=True))
+    assert desk.stand_in.wait_for(1)
+    given: Any = (desk.opened, desk.pages, (NAME, name), desk.context(), {"root": str(desk.root)})
+    # Another write holds the lock for as long as its download takes.
+    with desk.opened.follow.lock:
+        press = threading.Thread(target=app._write_followed, args=(*given, None, None))
+        press.start()
+        press.join(30.0)
+        assert not press.is_alive()
+        assert not desk.assistant.running(desk.root)
+    desk.stand_in.release()
+
+
+@pytest.mark.parametrize("left", ["new", "replaced"])
+def test_ver149_c_a_conversation_that_was_left_does_not_go_on_after_a_restart(
+    left: str, desk: Desk
+) -> None:
+    desk.ask(Play("One."), text="A planted word.")
+    if left == "new":
+        desk.write("new")
+    else:
+        desk.opened.forget(desk.root)
+    again = Desk(Project.open(desk.root), desk.stand_in)
+    assert again.entries() == []
+    again.ask(Play("Two."))
+    assert b"planted word" not in desk.stand_in.asked[-1].body
+    # The one that was begun goes on after the next.
+    last = Desk(Project.open(desk.root), desk.stand_in)
+    last.ask(Play("Three."), text="And now?")
+    assert len(desk.stand_in.asked[-1].json["messages"]) == 4
+    assert len(last.read("conversations")["conversations"]) == 2
 
 
 def test_ver149_c_new_words_go_on_in_the_newest_conversation_until_a_new_one_is_begun(
@@ -636,6 +778,16 @@ def test_ver152_the_card_says_how_a_solve_ended(
         move_answer(desk.root, request.id, state, message=message)
     assert _card(desk).state == state
     assert said in _card(desk).said
+
+
+def test_ver152_a_conversation_shows_no_request_but_its_own(desk: Desk) -> None:
+    desk.call(*ASKS["study"])
+    [own] = read_requests(desk.root)
+    # The program that left it waits to learn that the user has seen it.
+    other = leave_request(desk.root, actor="another program", study=TUBE, what="sweep")
+    assert _card(desk).state == "waiting"
+    assert shown_call(desk.root, own.id) == own.call
+    assert shown_call(desk.root, other.id) is None
 
 
 def test_ver150_a_a_withdrawn_request_takes_its_own_files_alone_and_makes_no_step(
@@ -886,7 +1038,7 @@ def test_ver151_c_a_linked_number_is_read_with_its_units_symbol_and_not_its_name
 
 
 def test_ver149_a_the_page_reads_a_conversation_whatever_the_model_sent(desk: Desk) -> None:
-    wild = [10**400, "\ud800", {"a": ["\udfff", 1e308]}, "x" * 5000]
+    wild = [10**400, "\ud800", {"a": ["\udfff", 1e308]}, "x" * 5000, {"\ud800": 1}]
     calls = tuple(
         ("set_value", {"item": STUDY, "path": path, "value": value})
         for value in wild

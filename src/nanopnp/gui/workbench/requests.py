@@ -281,7 +281,7 @@ class Requests:
         """Return how each of these requests stands, in the words that :meth:`read` has for it."""
         if context.project is None or not ids:
             return {}
-        root, view = context.project.root, self._read(context)
+        root, view = context.project.root, self._read(context, ids)
         waits = {each.id: each for each in view.requests}
         stopped = {each.id: each.said for each in view.stopped}
         found = {}
@@ -302,7 +302,9 @@ class Requests:
                 )
         return found
 
-    def _read(self, context: Context) -> RequestsView:
+    def _read(self, context: Context, ids: Sequence[str] | None = None) -> RequestsView:
+        # Of the requests with these ids alone, where they are given: each one read is marked as
+        # shown, which the program that left it takes for the user's having seen it.
         project = context.project
         if project is None:
             return RequestsView(budget=None, requests=[])
@@ -313,6 +315,8 @@ class Requests:
         until = time.monotonic() + WAIT_S
         views = []
         for request in read_requests(root):
+            if ids is not None and request.id not in ids:
+                continue
             views.append(self._view(project, request, budget, context.look, until))
             try:
                 show_request(root, request)

@@ -281,11 +281,12 @@ class ProjectModels:
         """
         return self._uses.unused()
 
-    def tidy(self, models: Sequence[tuple[ModelKind, str]]) -> None:
+    def tidy(self, models: Sequence[tuple[ModelKind, str]], *, check: bool = False) -> None:
         """Delete the listed models in one step, or refuse them all.
 
         A model may be listed with the forks that follow it and the continuum models paired
-        with it, as :meth:`unused` lists them.
+        with it, as :meth:`unused` lists them. With ``check``, they are refused as their deletion
+        would be, and nothing is deleted.
 
         Raises
         ------
@@ -294,7 +295,7 @@ class ProjectModels:
             pairing of a model not listed names one; the refusal names each, and nothing is
             written.
         """
-        self._uses.tidy(models)
+        self._uses.tidy(models, check=check)
 
     def set_value(self, kind: ModelKind, name: str, path: str, value: FieldValue) -> None:
         """Set one value of a model, or with ``None`` remove it; nothing is written if refused.

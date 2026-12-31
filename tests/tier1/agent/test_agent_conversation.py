@@ -382,9 +382,47 @@ def test_ver149_c_a_kept_conversation_that_is_deleted_leaves_no_file(desk: Desk)
     desk.ask(conversation := desk.begin())
     forget_conversation(desk.root, f"../{conversations_folder(desk.root).name}/{conversation.id}")
     assert len(listed_conversations(desk.root)) == 1
+    # A write that was broken off leaves its copy, which holds as much.
+    folder = conversations_folder(desk.root)
+    (folder / f".{conversation.id}.json.1.0a.tmp").write_text("What was sent.", encoding="utf-8")
     forget_conversation(desk.root, conversation.id)
-    assert list(conversations_folder(desk.root).iterdir()) == []
+    assert list(folder.iterdir()) == []
     assert Conversation.load(desk.root, conversation.id) is None
+
+
+def test_ver149_a_a_page_that_reads_a_conversation_does_not_cost_the_turn_its_answer(
+    desk: Desk, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # As Windows has it: no file is replaced while another thread holds it open.
+    reading, begun, go_on = threading.Event(), threading.Event(), threading.Event()
+    read, replace = Path.read_bytes, Path.replace
+
+    def slowly(path: Path) -> bytes:
+        if path.suffix != ".json" or threading.current_thread() is threading.main_thread():
+            return read(path)
+        reading.set()
+        begun.set()
+        # Not a wait for time: the turn's write either waits for this reader or is refused.
+        go_on.wait(0.5)
+        reading.clear()
+        return read(path)
+
+    def replaced(path: Path, target: Path) -> Path:
+        if reading.is_set():
+            go_on.set()
+            raise PermissionError(13, "The file is open in another program")
+        return replace(path, target)
+
+    desk.stand_in.play(Play("The answer."))
+    turn = desk.turn(conversation := desk.begin())
+    turn.say("Go on.")
+    monkeypatch.setattr(Path, "read_bytes", slowly)
+    monkeypatch.setattr(Path, "replace", replaced)
+    page = _in_thread(lambda: str(listed_conversations(desk.root)))
+    assert begun.wait(WAIT_S)
+    turn.run()
+    page.join(WAIT_S)
+    assert isinstance(conversation.shown[-1], Spoken)
 
 
 def test_ver148_a_message_or_an_answer_that_holds_the_key_does_not_keep_it(desk: Desk) -> None:
