@@ -3,12 +3,13 @@
 // trial (RUL-15.05-3). While the assistant is off its service's page takes the talk's place, so that no box for words
 // stands where nothing may be sent.
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Button, Tooltip, TooltipTrigger } from "react-aria-components";
 import { Icon } from "../icons";
 import { SizeMenu } from "../PaneHead";
 import { useFrame } from "../store";
 import { begin, readShown, type Showing, show } from "./held";
+import { keepFocus } from "./open";
 import { ServicePage } from "./Service";
 import { KeptPage, TalkPage } from "./Talk";
 
@@ -54,13 +55,22 @@ function Head({ page, model }: { page: Showing["page"]; model: string | null }) 
 
 export function AssistantColumn() {
   const { assistant, showing, talk, page: kept } = useFrame();
+  const column = useRef<HTMLElement>(null);
+  useEffect(() => (column.current === null ? undefined : keepFocus(column.current)), []);
   useEffect(() => {
     void readShown().catch((error: unknown) => console.error("the assistant was not read", error));
   }, []);
   const on = assistant?.on === true;
   const page = showing.page === "talk" && !on ? "service" : showing.page;
   return (
-    <section className="np-Assistant" data-region="assistant" data-page={page} aria-label="Assistant" tabIndex={-1}>
+    <section
+      className="np-Assistant"
+      data-region="assistant"
+      data-page={page}
+      aria-label="Assistant"
+      tabIndex={-1}
+      ref={column}
+    >
       <Head page={page} model={on ? (assistant?.service?.model ?? "") : null} />
       {assistant !== null && page === "service" && (
         <ServicePage key={showing.page === "service" && showing.change ? "change" : "service"} state={assistant} />

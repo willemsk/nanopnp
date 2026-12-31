@@ -247,7 +247,9 @@ test("test_ver153_h_at_1280_the_properties_fold_for_the_column_and_come_back_as_
   await seen().toEqual(["rail", "views"]);
 });
 
-test("test_ver153_h_at_1024_the_tree_gives_way_to_properties_unfolded_beside_the_column", async () => {
+test("test_ver153_h_at_1024_the_tree_gives_way_to_properties_unfolded_beside_the_column", {
+  tags: ["ci"],
+}, async () => {
   await window_.viewport(1024, 768);
   await page.execute("app:toggle-assistant");
   await seen().toEqual(["rail", "views", "assistant"]);
@@ -285,7 +287,9 @@ test("test_ver153_h_at_800_the_column_stands_beside_the_views_and_at_700_under_t
   expect(visible(all("[data-separator='assistant_px']")[0])).toBe(false);
 });
 
-test("test_ver153_h_focus_folds_the_column_and_the_tree_unfolded_from_it_is_the_one_pane_shown", async () => {
+test("test_ver153_h_focus_folds_the_column_and_the_tree_unfolded_from_it_is_the_one_pane_shown", {
+  tags: ["ci"],
+}, async () => {
   await page.execute("app:toggle-assistant");
   await page.execute("app:focus");
   await seen().toEqual(["views"]);

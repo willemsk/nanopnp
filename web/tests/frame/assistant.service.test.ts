@@ -89,6 +89,8 @@ test("test_ver153_c_the_switch_is_held_until_the_complete_address_stands_and_sen
     ["enable", { address: ADDRESS }],
   ]);
   await eventually(pageShown).toBe("talk");
+  // The button that was pressed is gone, and the focus stays in the column.
+  await eventually(() => within("[data-words]")[0] === document.activeElement).toBe(true);
 });
 
 test("test_ver153_c_an_address_changed_again_holds_the_switch_until_its_own_answer", async () => {
@@ -190,11 +192,15 @@ test("test_ver153_c_a_changed_address_shows_both_and_asks_again_with_no_box_for_
   ]);
 });
 
-test("test_ver153_c_a_service_that_is_on_changes_at_a_press_alone_and_cancel_gives_it_back", async () => {
+test("test_ver153_c_a_service_that_is_on_changes_at_a_press_alone_and_cancel_gives_it_back", {
+  tags: ["ci"],
+}, async () => {
   stated(page, { running: true });
   await opened(page);
   await press("Service and conversations");
   await press("Change…");
+  const address = await box("Address");
+  await eventually(() => document.activeElement === address).toBe(true);
   await typed("Address", "https://other.example.org/v1");
   for (let count = 0; count < 9; count += 1) await userEvent.tab();
   await settled(page);
