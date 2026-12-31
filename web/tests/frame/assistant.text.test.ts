@@ -142,7 +142,9 @@ test("test_ver153_d_html_a_link_and_an_image_are_shown_as_typed_and_draw_no_elem
   expect(all("img, a, b, svg, iframe", drawn)).toEqual([]);
 });
 
-test("test_ver153_d_a_linked_number_shows_its_text_and_opens_its_whole_value_and_each_source", async () => {
+test("test_ver153_d_a_linked_number_shows_its_text_and_opens_its_whole_value_and_each_source", {
+  tags: ["ci"],
+}, async () => {
   const LEADS = ["analysis:show-run", "app:show-field", "app:show-tool", "app:suite-analysis"];
   await taking(LEADS, (id, args) => ran.push([id, args]));
   const other = "runs/tube-iv/000000000003";

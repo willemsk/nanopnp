@@ -1063,6 +1063,8 @@ def test_ver149_c_a_conversation_is_read_while_the_assistant_is_off_and_until_it
     assert solve["stands"]["state"] == "waiting"
     (kept,) = desk.read("conversations")["conversations"]
     assert (kept["words"], kept["current"]) == ("Do it.", True)
+    sent = desk.read("sent", id=kept["id"])
+    assert (sent["words"], sent["model"]) == ("Do it.", "small")
     desk.write("service", address=desk.stand_in.address, format="openai", model="other")
     desk.write("disable")
     (kept,) = desk.read("conversations")["conversations"]

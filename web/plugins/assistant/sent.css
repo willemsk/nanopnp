@@ -1,0 +1,169 @@
+/* The view *Sent data*: the requests of a conversation at the left, and the pieces of the open one beside them. */
+
+.np-sent-view {
+  container: np-sent / inline-size;
+  height: 100%;
+  overflow: auto;
+}
+
+.np-sent {
+  display: grid;
+  grid-template-columns: 286px minmax(0, 1fr);
+  height: 100%;
+  color: var(--ink);
+  background: var(--panel);
+  font-size: var(--text-sm);
+}
+
+.np-sent:empty {
+  display: none;
+}
+
+.np-sent-list,
+.np-sent-body {
+  min-width: 0;
+  overflow: auto;
+}
+
+.np-sent-list {
+  border-right: 1px solid var(--line);
+}
+
+.np-sent-summary {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.np-sent-summary > strong {
+  font-weight: 600;
+}
+
+.np-sent-summary > p,
+.np-sent-exact > p {
+  margin: 0;
+}
+
+.np-sent-list table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.np-sent-list :is(th, td) {
+  padding: 2px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.np-sent-list th {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.np-sent-list .np-sent-number {
+  text-align: right;
+}
+
+.np-sent-list tr:has([aria-current]) {
+  background: var(--sel);
+}
+
+.np-sent-list [aria-current] {
+  font-weight: 600;
+}
+
+.np-sent-exact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pad);
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+
+.np-sent u {
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+}
+
+.np-sent-piece {
+  padding: 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+.np-sent-piece > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  min-height: calc(var(--row) + 2px);
+  cursor: pointer;
+}
+
+/* The marker goes with the summary's own display, so the turn is drawn again. */
+.np-sent-piece > summary::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin: 0 3px;
+  border-right: 1.5px solid var(--muted);
+  border-bottom: 1.5px solid var(--muted);
+  transform: rotate(-45deg);
+}
+
+.np-sent-piece[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+.np-sent-name {
+  font-weight: 500;
+}
+
+.np-sent-piece code {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.np-sent-size {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.np-sent-piece > pre {
+  margin: 0 0 var(--pad);
+  padding: 7px 9px;
+  border-radius: 4px;
+  background: var(--bg);
+  font-family: var(--font-num);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.np-sent-piece u {
+  font-weight: 600;
+}
+
+/* In a narrow view the pieces stand under the list, and the view scrolls as one. */
+@container np-sent (width < 560px) {
+  .np-sent {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+
+  .np-sent-list {
+    border-right: 0;
+  }
+
+  .np-sent-list,
+  .np-sent-body {
+    overflow: visible;
+  }
+}

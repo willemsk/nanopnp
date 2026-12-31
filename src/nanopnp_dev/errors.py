@@ -673,6 +673,8 @@ _PAYLOAD_NAME = (
 
 _SOURCE = "a term's source lists the clauses it comes from, which no screen shows"
 
+_QUESTION = "a sentence of the question before a deletion, as the page's own dialog says it"
+
 STYLE_EXEMPT: dict[str, str] = {
     "gui/workbench/background.py:<module>: semicolon": "a line of Python that is run, no message",
     "gui/web/fields.py:<module>: code": "a pattern that takes the identifiers out of a message",
@@ -681,6 +683,8 @@ STYLE_EXEMPT: dict[str, str] = {
     "gui/web/glossary.py:<module>: semicolon": _SOURCE,
     "gui/workbench/server.py:with_cookie: semicolon": "an HTTP header, parted by semicolons",
     "gui/web/study/sweeps.py:_unread_words: repr": "the library's own words, found to be taken out",
+    "gui/workbench/suites/assistant.py:_question: possessive": _QUESTION,
+    "gui/workbench/suites/assistant.py:_stays: possessive": _QUESTION,
     "gui/workbench/selftest.py:_exercise_mesh: capital": _PAYLOAD_NAME,
     "gui/workbench/selftest.py:_exercise_mesh: stop": _PAYLOAD_NAME,
     "io/expressions.py:_admit: capital": _REFUSE_FRAGMENT,
