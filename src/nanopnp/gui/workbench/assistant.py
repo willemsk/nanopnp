@@ -26,6 +26,7 @@ from nanopnp.agent.chat.conversation import (
     Deletion,
     Done,
     Edit,
+    Solve,
     Turn,
     forget_conversation,
     listed_conversations,
@@ -34,6 +35,7 @@ from nanopnp.agent.chat.key import Keys
 from nanopnp.agent.chat.numbers import RESULTS, results_value
 from nanopnp.agent.chat.offered import NOT_IN_PAGE, OFFERED
 from nanopnp.agent.chat.outgoing import Outgoing
+from nanopnp.agent.chat.requesting import PageSolves, request
 from nanopnp.agent.chat.service import Service, read_service
 from nanopnp.agent.record import json_ready
 from nanopnp.api.project import Project, split_reference
@@ -44,6 +46,7 @@ from nanopnp.gui.workbench.interface import Context, Host
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.workbench.history import Standing, Step
     from nanopnp.gui.workbench.opened import Opened
+    from nanopnp.gui.workbench.requests import SolveView
 
 __all__ = [
     "BY",
@@ -289,6 +292,15 @@ class Assistant:
         history = self._opened.histories.get(root)
         return "gone" if history is None else history.stands(step)
 
+    def solves(self, context: Context) -> dict[str, SolveView]:
+        """Return how each solve that the conversation asked for stands, by its request's id."""
+        project = context.project
+        conversation = None if project is None else self.conversation(project.root)
+        if conversation is None:
+            return {}
+        asked = [each.request for each in conversation.shown if isinstance(each, Solve)]
+        return self._opened.requests.stands(context, tuple(dict.fromkeys(asked)))
+
     # What the workbench calls.
 
     def leave(self, root: Path) -> None:
@@ -379,8 +391,10 @@ class _Hands:
             return self._changed(call)
         if kind == "delete":
             return self._deleted(call)
+        if kind == "solve":
+            return self._asked(call)
         with TURN.beside():
-            return Done(call.perform())
+            return Done(call.perform(PageSolves()))
 
     def now(self, item: str, path: str, field: str) -> object:
         """Return what the project's files hold for a number of an earlier answer."""
@@ -416,7 +430,7 @@ class _Hands:
                 _publish(opened, follow.catch_up(opened))
                 context = Context(project=opened.project, host=Host(opened, PLUGIN, opened.events))
                 with history.recording(context, _field_of(call), by=BY) as recording:
-                    outcome = call.perform()
+                    outcome = call.perform(PageSolves())
                     # The action opened the project for itself, so the server's own learns of it as
                     # of another program's, and the step keeps the topics for its undo.
                     for topic in follow.catch_up(opened):
@@ -490,6 +504,24 @@ class _Hands:
         if not waiting.yes:
             return _refused(call, _LEFT if self._left else _DECLINED)
         return self._changed(call)
+
+    def _asked(self, call: Call) -> Done:
+        # What it would build takes seconds to work out, so the page's writes go on meanwhile.
+        with TURN.beside():
+            found = call.propose(funded=False)
+        if isinstance(found, Outcome):
+            return Done(call.end(found))
+        with self._opened.follow.lock:
+            if self._left:
+                return _refused(call, _LEFT)
+            outcome, left = request(call, *found)
+            _publish(self._opened, self._opened.follow.catch_up(self._opened))
+        if left is None:
+            return Done(outcome)
+        waits = Solve(
+            action=call.name, request=left.id, study=left.study, what=left.what, run=left.run
+        )
+        return Done(outcome, waits)
 
 
 def _refused(call: Call, words: str) -> Done:
