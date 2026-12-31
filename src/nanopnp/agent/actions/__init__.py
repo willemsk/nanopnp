@@ -247,7 +247,7 @@ def _read(name: str, arguments: Mapping[str, object] | None) -> tuple[Action, An
 def _tried(name: str, work: Callable[[], Answer]) -> tuple[Outcome, Answer | None]:
     try:
         answer = work()
-        return Outcome("done", answer.payload), answer
+        return Outcome("done", answer.payload, answer=answer), answer
     except NanopnpError as error:
         return Outcome("refused", message=str(error)), done_by(error)
     except ValidationError as error:

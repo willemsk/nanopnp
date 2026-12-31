@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Iterator, Mapping
 from contextlib import contextmanager, suppress
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
@@ -111,11 +111,14 @@ class Outcome:
         The answer of a call that is done, or that left its request in the project; else None.
     message
         Why a call was refused or failed, or what a question still waits for; else None.
+    answer
+        All that a call that is done gave back, for a caller that shows what it changed.
     """
 
     status: Status
     payload: dict[str, Canonicalisable] | None = None
     message: str | None = None
+    answer: Answer | None = field(default=None, compare=False, repr=False)
 
 
 _DONE = "nanopnp_done"

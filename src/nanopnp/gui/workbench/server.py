@@ -201,7 +201,9 @@ def build_app(token: str, bench: Workbench, events: Events | None = None) -> Gua
         pumping.cancel()
         with suppress(asyncio.CancelledError):
             await pumping
-        # The consoles first: what a source started is in its console's group, ended whole.
+        # The assistant first, so that it begins nothing that the lines below would have ended.
+        await asyncio.to_thread(opened.assistant.stop)
+        # Then the consoles: what a source started is in its console's group, ended whole.
         opened.consoles.stop()
         # Before the queues, whose stop would read as the user's.
         opened.requests.stop()

@@ -263,7 +263,11 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
   go, and name the requests then. A change no served call made sets the server's project to the files, forgetting what it held of an
   item whose file went or changed as an undo does, and is named once by the topics of its kind; what a served write
   or read wrote itself is taken silently. The history records none of it, and its undo of a file changed so is
-  refused. Two programs that change one project both keep their changes (RUL-p957-3; §5.3.5): each change holds the
+  refused. The assistant in the page (FR-57; WP15.04) is no other program: each of its turns runs in a thread of the
+  server's own, outside the queue, and each edit that it makes holds the lock of a served write, names first what another
+  program changed, and is one step of the history, *Assistant: …*, with the topics of what it changed. A step has an id
+  that no later one takes, and an undo asked for one step is refused, with no file changed, where another is the last.
+  An edit whose turn has ended, or whose project is no longer the one open, is not made. Two programs that change one project both keep their changes (RUL-p957-3; §5.3.5): each change holds the
   project's lock, which works between processes, and is made to the project as it then is. A served write or read that
   takes in what another program saved, or runs while another program saves, leaves it to the next catch-up, which names
   it, save where the write's own topics hold all those of the file's kind and so name it: what the server held of a
