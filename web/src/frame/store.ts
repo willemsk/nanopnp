@@ -9,7 +9,7 @@ import { Refused, server } from "../platform/server";
 import { reasonOf } from "../platform/words";
 import type { Sending } from "../workbench-api";
 import type { RequestsView } from "./asked";
-import type { AssistantState, KeptList, Showing, Talk } from "./assistant/held";
+import type { AssistantState, KeptList, Seen, Showing, Talk } from "./assistant/held";
 
 export interface Item {
   name: string;
@@ -330,6 +330,8 @@ export interface FrameState {
   page: Talk | null;
   /** Which page the assistant's column shows. */
   showing: Showing;
+  /** How much of the current conversation the open column last showed, kept by the tab; null before the first read. */
+  seen: Seen | null;
   /** What the user has written to the assistant and not sent, which stays as the column folds. */
   draft: string;
   log: Line[];
@@ -503,6 +505,7 @@ let current: FrameState = {
   kept: null,
   page: null,
   showing: { page: "talk" },
+  seen: null,
   draft: "",
   log: [],
   settings: [],

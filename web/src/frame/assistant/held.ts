@@ -3,9 +3,10 @@
 // here is the server's.
 
 import { server } from "../../platform/server";
+import { state as tab } from "../../platform/state";
 import { reasonOf } from "../../platform/words";
 import { type BudgetView, type RequestView, tellOf } from "../asked";
-import { folds, latest, ofLaidOut, Stale, store } from "../store";
+import { type FrameState, folds, latest, ofLaidOut, Stale, store } from "../store";
 
 const OWNER = "assistant";
 
@@ -148,6 +149,12 @@ export interface KeptList {
   conversations: KeptTalk[];
 }
 
+/** A conversation, and how much of it was shown. */
+export interface Seen {
+  conversation: string | null;
+  entries: number;
+}
+
 /** The page that the column shows: the talk, the service with the kept conversations, or one of these. */
 export type Showing = { page: "talk" } | { page: "service"; change?: boolean } | { page: "kept"; id: string };
 
@@ -229,6 +236,41 @@ function tellAsTheyMove(): void {
     told = now;
     tellOf(requests, inSight);
   });
+}
+
+/** The tab's own value that holds what of the conversation its open column last showed. */
+const SEEN = "assistant-seen";
+
+/**
+ * Keep how much of the conversation the open column shows. A tab that kept nothing takes what it finds, so that an old
+ * answer is not told of as a new one.
+ */
+export function keepSeen(): void {
+  store.set({ seen: (tab.get("frame", SEEN) as Seen | undefined) ?? null });
+  const keep = (): void => {
+    const { assistant, seen, frame } = store.get();
+    if (assistant === null || (seen !== null && folds(frame).assistant)) return;
+    const { conversation = null, entries = 0 } = assistant;
+    if (seen !== null && seen.conversation === conversation && seen.entries === entries) return;
+    const now = { conversation, entries };
+    tab.set("frame", SEEN, now);
+    store.set({ seen: now });
+  };
+  keep();
+  store.subscribe(keep);
+}
+
+/**
+ * What the button of the folded column tells of: `waits`, a deletion or a request of this conversation that waits for
+ * the user's press; `answered`, an answer that came since the column was open; null for neither (RUL-15.05-5).
+ */
+export function toldOnButton({ assistant, requests, seen, frame }: FrameState): "waits" | "answered" | null {
+  if (assistant === null || !folds(frame).assistant) return null;
+  const { waiting = null, solves = [], running = false, conversation = null, entries = 0 } = assistant;
+  if (waiting !== null || requests?.requests.some(({ id }) => solves.includes(id))) return "waits";
+  if (running || conversation === null || seen === null) return null;
+  const shown = seen.conversation === conversation ? seen.entries : 0;
+  return entries > shown ? "answered" : null;
 }
 
 const logged = (work: Promise<unknown>, what: string): void =>

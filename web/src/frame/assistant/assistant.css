@@ -1,6 +1,23 @@
 /* The assistant's column (FR-57), after the frame's own styles, whose tokens and controls it uses. The grid's areas for
    it stand in frame.css. */
 
+/* The dot on the column's button, while it is folded: something waits, or an answer came. */
+.np-AssistantButton {
+  position: relative;
+}
+
+.np-AssistantButton[data-told]::after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--panel);
+  border-radius: 50%;
+  background: var(--warn);
+}
+
 /* The assistant's column (WB-103): its head, a page that scrolls and its foot, at the right of the views. */
 .np-Assistant {
   grid-area: assistant;
