@@ -1,4 +1,4 @@
-# The assistant's screens, built: the author's verdicts, round 1
+# The assistant's screens, built: the author's verdicts, rounds 1 and 2
 
 WP15.05's screens of the assistant, the render of the `assistant-` states of `frame.states.json`
 ([the round](../assistant-screens/round-1/picks.json)), published as fifteen cards as round 1 of the digest
@@ -37,8 +37,18 @@ questions that these raised the same day, with no free text (RUL-15.05-7 to RUL-
 
 The change to the service's place came with the promise of one more picture. [Round 2](../assistant-screens/round-2/picks.json)
 has four cards: the setup in the settings (`setup`), the column before it is set up (`off`), the new words beside the
-former ones (`talk`), and the cards of the conversations beside the former list (`conversations`). It is published at
-the same address. Its marks are not collected yet.
+former ones (`talk`), and the cards of the conversations beside the former list (`conversations`). It was published at
+the same address.
+
+**The verdicts.** Collected on 31 December 2026, round 2: four cards, all marked. All four are `keep`, with no note and no
+pin, so nothing is left to build.
+
+| Card | Question | Stands for | Verdict | Direction | Pins | For the record | Disposition |
+|---|---|---|---|---|---|---|---|
+| `setup`, feel | Can you set up the assistant here, and see what will be sent before you switch it on? | 10 | keep | — | — | WP15.05's D5, D14; RUL-15.05-9, RUL-15.05-3; the mark on switch, round 1. | |
+| `off`, detail | Is it clear here how to start? | 4 | keep | — | — | WP15.05's D14; RUL-15.05-9. | |
+| `talk`, detail | Do these texts read naturally now? | 2 | keep | — | — | WP15.05's D15; RUL-15.05-7; the marks on talk and width, round 1; REV-15.05-3. | |
+| `conversations`, detail | Are the conversations clearer as cards? | 2 | keep | — | — | WP15.05's D14; the mark on service, round 1. | |
 
 ## The new words
 
