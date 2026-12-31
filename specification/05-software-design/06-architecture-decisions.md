@@ -267,7 +267,13 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
   server's own, outside the queue, and each edit that it makes holds the lock of a served write, names first what another
   program changed, and is one step of the history, *Assistant: …*, with the topics of what it changed. A step has an id
   that no later one takes, and an undo asked for one step is refused, with no file changed, where another is the last.
-  An edit whose turn has ended, or whose project is no longer the one open, is not made. Two programs that change one project both keep their changes (RUL-p957-3; §5.3.5): each change holds the
+  An edit whose turn has ended, or whose project is no longer the one open, is not made. The page reaches the assistant
+  through the named reads and writes of the workbench's own plugin `assistant`, and no route is added for it. Its reads
+  give the service with the complete address that a request goes to, what runs and what waits, each conversation as it
+  stands, and the exact text of each request sent; the list and the conversations are read also while the assistant is
+  off. No read or refusal holds the key, and the state says only where the key comes from. The write that switches the
+  assistant on and the one that hands over a key each name the complete address that the page showed, and are refused
+  where it is another by then. None of these writes is a step of the history. Two programs that change one project both keep their changes (RUL-p957-3; §5.3.5): each change holds the
   project's lock, which works between processes, and is made to the project as it then is. A served write or read that
   takes in what another program saved, or runs while another program saves, leaves it to the next catch-up, which names
   it, save where the write's own topics hold all those of the file's kind and so name it: what the server held of a

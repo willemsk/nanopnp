@@ -47,6 +47,7 @@ __all__ = [
     "Entry",
     "Hands",
     "Listed",
+    "Piece",
     "Refusal",
     "Sent",
     "Solve",
@@ -273,6 +274,24 @@ class Listed:
 
 
 @dataclass(frozen=True)
+class Piece:
+    """One piece of a request, in the order in which it was sent.
+
+    Parameters
+    ----------
+    who
+        The instructions, the forms of the actions, the user's words, the model's answer as it
+        went back, or what an action answered.
+    actions
+        The actions that the forms describe, that the model called, or that answered.
+    """
+
+    who: Literal["instructions", "actions", "user", "model", "answer"]
+    text: str
+    actions: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
 class Done:
     """How a call ended, and what the page draws of it.
 
@@ -423,6 +442,37 @@ class Conversation:
     def messages(self, request: int) -> tuple[Mapping[str, Any], ...]:
         """Return the messages of a request, in order and as its format writes them."""
         return self._held.messages[: self._held.sent[request].messages]
+
+    def pieces(self, request: int) -> tuple[Piece, ...]:
+        """Return a request in pieces, each with its whole text."""
+        held, format = self._held, self._format
+        body = format.body(held.model, held.system, held.tools, ())
+        found = [
+            Piece("instructions", held.system),
+            Piece("actions", _json(body["tools"]), tuple(each.name for each in held.tools)),
+        ]
+        waiting: list[tuple[str, str]] = []
+        for message in held.messages[: held.sent[request].messages]:
+            given, called = format.given(message), format.called(message)
+            if given:
+                found += [Piece("answer", each.text, (waiting.pop(0)[1],)) for each in given]
+            elif message["role"] == "user":
+                found.append(Piece("user", message["content"]))
+            else:
+                # Whole, since a model's thinking goes back beside its words and its calls.
+                found.append(Piece("model", _json(message), tuple(name for _, name in called)))
+            waiting += called
+        return tuple(found)
+
+    @property
+    def endpoint(self) -> str:
+        """The complete address that its requests went to."""
+        return self._held.endpoint
+
+    @property
+    def model(self) -> str:
+        """The model that it is with."""
+        return self._held.model
 
     def _body(self, messages: int) -> bytes:
         held = self._held
@@ -845,6 +895,10 @@ def _write(root: Path, held: _File) -> None:
         temporary.replace(path)
     finally:
         temporary.unlink(missing_ok=True)
+
+
+def _json(value: object) -> str:
+    return json.dumps(value, ensure_ascii=False)
 
 
 def _instant(value: object) -> str:

@@ -122,6 +122,8 @@ class Assistant:
         self._running: dict[Path, _Running] = {}
         # None where the user began a new conversation, which has no words yet.
         self._current: dict[Path, Conversation | None] = {}
+        # The complete address that a project's assistant was on for before its service changed.
+        self._before: dict[Path, str] = {}
 
     # What the page asks for.
 
@@ -241,6 +243,22 @@ class Assistant:
             service = read_service(root)
             return None if service is None else self._found(root, service)
 
+    def kept(self, root: Path, id_: str) -> Conversation | None:
+        """Return a kept conversation, the one that a turn runs in as it stands; None for none."""
+        with self._lock:
+            held = self._running.get(root)
+            if held is not None and not held.turn.over and held.turn.conversation.id == id_:
+                return held.turn.conversation
+            current = self._current.get(root)
+            if current is not None and current.id == id_:
+                return current
+            return Conversation.load(root, id_)
+
+    def switched_on_before(self, root: Path) -> str | None:
+        """Return the complete address that a changed service took the switch from, if any did."""
+        with self._lock:
+            return self._before.get(root)
+
     def set_service(self, root: Path, *, address: str, format: str, model: str) -> Service:
         """Set a project's service, and end the turn that runs with another one.
 
@@ -249,13 +267,29 @@ class Assistant:
         InvalidValueError, OSError
             As :func:`~nanopnp.agent.chat.service.set_service` does.
         """
+        stood = read_service(root)
         made = services.set_service(root, address=address, format=format, model=model)
         with self._lock:
+            if stood is not None and stood.on and not made.on:
+                self._before[root] = stood.endpoint
             held = self._running.get(root)
             if held is not None and not held.turn.conversation.with_service(made):
                 self._ended(held, "The assistant's service was changed.")
         self._told()
         return made
+
+    def switch_on(self, root: Path, endpoint: str) -> None:
+        """Let a project's requests go to the complete address that the user was shown.
+
+        Raises
+        ------
+        InvalidValueError, OSError
+            As :func:`~nanopnp.agent.chat.service.switch_on` does.
+        """
+        services.switch_on(root, endpoint)
+        with self._lock:
+            self._before.pop(root, None)
+        self._told()
 
     def switch_off(self, root: Path) -> None:
         """Let no request of a project go out, and end the turn that runs.
@@ -268,7 +302,9 @@ class Assistant:
         try:
             services.switch_off(root)
         finally:
-            self.end(root, "You switched the assistant off.")
+            with self._lock:
+                self._before.pop(root, None)
+                self.end(root, "You switched the assistant off.")
             self._told()
 
     def undo(self, context: Context, step: str) -> Step | None:
@@ -292,10 +328,15 @@ class Assistant:
         history = self._opened.histories.get(root)
         return "gone" if history is None else history.stands(step)
 
-    def solves(self, context: Context) -> dict[str, SolveView]:
-        """Return how each solve that the conversation asked for stands, by its request's id."""
-        project = context.project
-        conversation = None if project is None else self.conversation(project.root)
+    def solves(
+        self, context: Context, conversation: Conversation | None = None
+    ) -> dict[str, SolveView]:
+        """Return how each solve that a conversation asked for stands, by its request's id.
+
+        The conversation is the current one where none is given.
+        """
+        if conversation is None and context.project is not None:
+            conversation = self.conversation(context.project.root)
         if conversation is None:
             return {}
         asked = [each.request for each in conversation.shown if isinstance(each, Solve)]
@@ -319,6 +360,7 @@ class Assistant:
         self.end(root, "Another project was made in this folder.")
         with self._lock:
             self._running.pop(root, None)
+            self._before.pop(root, None)
             self._current[root] = None
         try:
             services.switch_off(root)

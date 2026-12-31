@@ -38,12 +38,16 @@ from nanopnp.agent.requests import (
 from nanopnp.api.solver import SolverProcess
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.gui.web.queue import Queue
+from nanopnp.gui.workbench.assistant import CONVERSATION_TOPIC, STATE_TOPIC
 from nanopnp.gui.workbench.events import Events
 from nanopnp.gui.workbench.follow import TOPICS_OF
+from nanopnp.gui.workbench.frame import UNRECORDED
+from nanopnp.gui.workbench.history import TOPIC as HISTORY
 from nanopnp.gui.workbench.interface import Context
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.requests import SolveView
 from nanopnp.gui.workbench.states import Workbench
+from nanopnp.gui.workbench.suites.assistant import NAME, AssistantSide
 from nanopnp_dev.stand_in import Asked, Play, StandIn
 from tests.gui.gui_server import until
 from tests.tier1.agent.test_agent_actions import tree
@@ -82,6 +86,7 @@ class Desk:
         self.opened = Opened(Workbench(project.name, project=project, queue=Queue()))
         self.pages = self.opened.events = Pages()
         self.assistant = self.opened.assistant
+        self.side = AssistantSide(self.opened)
         self.on(format)
 
     def on(self, format: str = "openai", model: str = "small") -> None:
@@ -148,6 +153,22 @@ class Desk:
 
     def files(self) -> dict[str, str]:
         return _files(self.root)
+
+    def read(self, name: str, **values: object) -> dict[str, Any]:
+        """Return what the page reads, as it would arrive there."""
+        answer = self.side.reads()[name](self.context(), **values)
+        # As the server writes an answer: a lone surrogate or a number that is not finite fails.
+        text = json.dumps(answer, ensure_ascii=False, allow_nan=False).encode()
+        return dict(json.loads(text))
+
+    def write(self, name: str, **values: object) -> list[str]:
+        """Do one of the page's writes, and return the topics that it named."""
+        context = self.context()
+        self.side.writes()[name](context, root=str(self.root), **values)
+        return context.topics
+
+    def entries(self) -> list[dict[str, Any]]:
+        return list(self.read("conversation")["entries"])
 
 
 @pytest.fixture
@@ -703,8 +724,193 @@ def test_ver149_every_offered_action_is_sent_as_it_is_kept_and_names_no_folder(
         # Not compared by pytest, which would look for the differences of two long texts.
         same = [conversation.body(place) for place in range(3)] == bodies
         assert same
+        listed = held.read("sent", id=conversation.id)["requests"]
+        assert [each["bytes"] for each in listed] == [len(body) for body in bodies]
+        for place, body in enumerate(bodies):
+            read_back = held.read("sent-body", id=conversation.id, request=str(place))
+            same = read_back["text"].encode() == body
+            assert same
+            pieces = read_back["pieces"]
+            assert [each["who"] for each in pieces[:3]] == ["instructions", "actions", "user"]
+            answered = [each["actions"][0] for each in pieces if each["who"] == "answer"]
+            assert answered == list(OFFERED)[: len(answered)]
     for body in bodies:
         text = body.decode("utf-8")
         found = text.find("planted")
         assert found < 0, text[max(0, found - 200) : found + 200]
         assert str(tmp_path) not in text
+
+
+def test_ver147_a_the_page_sees_the_complete_address_before_and_after_each_change(
+    desk: Desk,
+) -> None:
+    here = desk.stand_in.address
+    address = f"{here}/chat/completions"
+    state = desk.read("state")
+    assert (state["on"], state["address"], state["before"]) == (True, address, None)
+    desk.write("service", address=f"{here}/b", format="openai", model="small")
+    state = desk.read("state")
+    assert (state["on"], state["before"]) == (False, address)
+    assert state["address"] == f"{here}/b/chat/completions"
+    # A page left open shows the earlier address, and confirms nothing else.
+    with pytest.raises(InvalidValueError, match="by now"):
+        desk.write("enable", address=address)
+    with pytest.raises(InvalidValueError, match="off for this project"):
+        desk.write("send", text="Do it.")
+    assert not desk.read("state")["on"]
+    desk.write("enable", address=state["address"])
+    state = desk.read("state")
+    assert (state["on"], state["before"]) == (True, None)
+    # Another model at the same address asks nothing again.
+    desk.write("service", address=f"{here}/b", format="openai", model="large")
+    assert desk.read("state")["on"]
+    desk.write("disable")
+    state = desk.read("state")
+    assert (state["on"], state["before"]) == (False, None)
+    assert desk.stand_in.asked == []
+
+
+def test_ver148_the_key_of_one_address_is_shown_nowhere_and_held_for_no_other(desk: Desk) -> None:
+    key, address = "sk-planted-0123456789abcdef", desk.read("state")["address"]
+    with pytest.raises(InvalidValueError, match="not held"):
+        desk.write("key", address=f"{address}/b", key=key)
+    desk.write("key", address=address, key=key)
+    assert desk.read("state")["key"] == "pasted"
+    # Pasted into the wrong box, it would go into the service's file.
+    here = desk.stand_in.address
+    with pytest.raises(InvalidValueError, match="holds the key") as refusal:
+        desk.write("service", address=here, format="openai", model=key)
+    assert key not in str(refusal.value)
+    desk.ask(Play(f"Your key is {key}."))
+    assert desk.stand_in.asked[0].headers["authorization"] == f"Bearer {key}"
+    reads = {name: {} for name in desk.side.reads()} | {"sent-body": {"id": "", "request": "0"}}
+    for name, given in reads.items():
+        assert key not in json.dumps(desk.read(name, **given))
+    desk.on("anthropic")
+    assert desk.read("state")["key"] is None
+    desk.ask(Play("So."))
+    assert key not in str(desk.stand_in.asked[1].headers)
+
+
+def test_ver150_c_a_text_that_says_no_is_not_taken_for_a_yes(desk: Desk) -> None:
+    before = desk.files()
+    desk.send(Play(calls=(("delete_study", {"study": TUBE}),)), Play("So."))
+    until(lambda: desk.read("state")["waiting"] is not None, "no deletion waited")
+    waiting = desk.read("state")["waiting"]
+    assert waiting["items"] == [STUDY]
+    with pytest.raises(InvalidValueError, match="yes or no"):
+        desk.write("answer", id=waiting["id"], yes="no")
+    assert desk.files() == before
+    desk.write("answer", id=waiting["id"], yes=False)
+    desk.over()
+    assert desk.files() == before
+
+
+def test_ver150_d_no_write_of_the_page_assistant_is_a_step_and_each_names_what_it_changes(
+    desk: Desk,
+) -> None:
+    assert {(NAME, name) for name in desk.side.writes()} <= UNRECORDED
+    address = desk.read("state")["address"]
+    here = {"address": desk.stand_in.address, "format": "openai"}
+
+    def heard(name: str, **values: object) -> set[str]:
+        desk.pages.named.clear()
+        return {*desk.write(name, **values), *desk.pages.named}
+
+    assert STATE_TOPIC in heard("service", model="large", **here)
+    assert STATE_TOPIC in heard("enable", address=address)
+    assert STATE_TOPIC in heard("key", address=address, key="sk-planted-0123456789abcdef")
+    assert STATE_TOPIC in heard("forget-key")
+    desk.set(0.1)
+    (card,) = desk.edited()
+    assert {CONVERSATION_TOPIC, HISTORY} <= heard("undo", step=card.step)
+    assert CONVERSATION_TOPIC in heard("new")
+    (kept,) = desk.read("conversations")["conversations"]
+    assert CONVERSATION_TOPIC in heard("forget", conversation=kept["id"])
+    assert desk.read("conversations")["conversations"] == []
+    asked = len(desk.stand_in.asked)
+    desk.send(Play(held=True))
+    assert desk.stand_in.wait_for(asked + 1)
+    assert STATE_TOPIC in heard("stop")
+    assert not desk.read("state")["running"]
+    assert STATE_TOPIC in heard("disable")
+
+
+def test_ver151_c_the_page_reads_a_linked_number_as_the_library_holds_it(desk: Desk) -> None:
+    desk.set(0.1)
+    desk.ask(
+        Play(calls=(("read_item", {"item": STUDY, "path": BIAS}),)),
+        Play("[[a2/values/0/value]] and 0.1 V"),
+    )
+    linked, _, marked = desk.entries()[-1]["parts"]
+    assert (linked["value"], linked["shown"], linked["stored"]) == (
+        0.1,
+        "100\u202fmV",
+        "0.1\u202fV",
+    )
+    assert linked["of"] == {"kind": "item", "names": [STUDY], "path": BIAS}
+    assert (marked["kind"], "shown" in marked) == ("marked", False)
+
+
+def test_ver149_a_the_page_reads_a_conversation_whatever_the_model_sent(desk: Desk) -> None:
+    wild = [10**400, "\ud800", {"a": ["\udfff", 1e308]}, "x" * 5000]
+    calls = tuple(
+        ("set_value", {"item": STUDY, "path": path, "value": value})
+        for value in wild
+        for path in (BIAS, "no.such", "\ud800")
+    )
+    desk.ask(Play(calls=calls), Play("So."))
+    refused = [each for each in desk.entries() if each["kind"] == "refusal"]
+    assert len(refused) == len(calls)
+    assert all(len(each["value"]) <= 201 for each in refused)
+
+
+def test_ver149_c_a_conversation_is_read_while_the_assistant_is_off_and_until_it_is_deleted(
+    desk: Desk,
+) -> None:
+    desk.set(0.1)
+    desk.call(*ASKS["study"])
+    before = desk.entries()
+    (edit,) = [each for each in before if each["kind"] == "edit"]
+    (solve,) = [each for each in before if each["kind"] == "solve"]
+    assert edit["stands"] == "last"
+    assert [(each["path"], each["after"]) for each in edit["values"]] == [(BIAS, "100\u202fmV")]
+    assert solve["stands"]["state"] == "waiting"
+    (kept,) = desk.read("conversations")["conversations"]
+    assert (kept["words"], kept["current"]) == ("Do it.", True)
+    desk.write("service", address=desk.stand_in.address, format="openai", model="other")
+    desk.write("disable")
+    (kept,) = desk.read("conversations")["conversations"]
+    assert (kept["current"], desk.entries()) == (False, [])
+    # What it says of an edit and of a solve is of this moment, for an earlier conversation too.
+    assert desk.read("conversation", id=kept["id"])["entries"] == before
+    withdraw_request(desk.root, solve["request"])
+    after = desk.read("conversation", id=kept["id"])["entries"]
+    assert [each["stands"]["state"] for each in after if each["kind"] == "solve"] == ["gone"]
+    desk.write("forget", conversation=kept["id"])
+    for name in ("conversation", "sent"):
+        with pytest.raises(InvalidValueError, match="no longer kept"):
+            desk.read(name, id=kept["id"])
+
+
+def test_ver149_c_a_conversation_deleted_as_it_runs_is_not_read_from_memory(desk: Desk) -> None:
+    desk.send(Play(held=True), text="A planted word.")
+    assert desk.stand_in.wait_for(1)
+    id_ = desk.read("conversation")["id"]
+    assert desk.read("conversation", id=id_)["entries"]
+    desk.write("forget", conversation=id_)
+    with pytest.raises(InvalidValueError, match="no longer kept"):
+        desk.read("conversation", id=id_)
+    desk.stand_in.release()
+
+
+def test_ver147_c_a_page_that_shows_another_project_changes_nothing(
+    desk: Desk, tmp_path: Path
+) -> None:
+    address = desk.read("state")["address"]
+    desk.write("disable")
+    desk.opened.switch(Project.create(tmp_path / "other"))
+    with pytest.raises(InvalidValueError, match="another project"):
+        desk.write("enable", address=address)
+    assert desk.read("state")["service"] is None
+    assert desk.read("conversations")["conversations"] == []
