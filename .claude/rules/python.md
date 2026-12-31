@@ -76,11 +76,12 @@ paths:
     `InvalidValueError` (or a class-level `rule`), via `raise RuledValueError("…", rule=…)` inside
     Pydantic validators (collected by schema refusals), via `extra={"rule": ("NUM-16",)}` on log
     records, or in a code comment on the line constructing the message. VER-88 (e) verifies this.
-  - Write messages in plain words (FR-35's NOTEs): a text that the workbench shows takes the voice
-    of `.claude/skills/np-voice/SKILL.md`, and any other follows ASD-STE100. Never interpolate raw `{…}`, `[…]`,
-    or `!r` representations of lists, tuples, mappings, or quoted keys. Join list items in words and
-    express constraints as short formulas such as `Value > 0.` or `0 < r ≤ R.`, while still naming
-    the rule, actual value, case path, and remedy.
+  - Write messages in plain words (FR-35's NOTEs): a text built under `src/nanopnp/gui/` takes the
+    voice of `.claude/skills/np-voice/SKILL.md`, and any other follows ASD-STE100, even where the
+    workbench shows it. Never interpolate raw `{…}`, `[…]`, or `!r` representations of lists,
+    tuples, mappings, or quoted keys. Join list items in words and express constraints as short
+    formulas such as `Value > 0.` or `0 < r ≤ R.`, while still naming the rule, actual value, case
+    path, and remedy.
 - **Units and spelling.** Use SI units internally and include unit suffixes in boundary parameter
   names (`radius_nm`, `bias_V`); never pass bare floats across interfaces. Use British spelling in
   prose and identifiers (`normalise`, `analyse`).

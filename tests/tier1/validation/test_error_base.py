@@ -222,7 +222,7 @@ def logged(value):
 
 
 def warned():
-    warnings.warn("Use the new name")
+    warnings.warn("Use the new name…")
 
 
 def bracketed(name, value):
@@ -328,6 +328,7 @@ def sentences(busy, held, value):
         FormNote(id="g", lines=[f"{each} is wrong" for each in held] + ["It is; so."]),
         dict(lines=["no note's lines"], hint="the table's"),
         FormField(id="h", help="viridis", held=f"{value}", refusal=value),
+        FormField(id="i", held="Drawing dielectric…"),
     ]
 
 

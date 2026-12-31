@@ -711,12 +711,12 @@ FORM_SENTENCES: frozenset[str] = frozenset(
 FORM_NAMES: frozenset[str] = frozenset({"label", "title"})
 """The keyword arguments whose texts the workbench shows as names, which hold ``NAME_RULES``."""
 
-LITERAL_RULES: frozenset[str] = frozenset({"semicolon", "modal", "code", "possessive"})
+LITERAL_RULES: frozenset[str] = frozenset({"semicolon", "code", "possessive"})
 """The rules every other literal text of two words or more under ``gui/`` holds, whichever way it
 reaches a form: through a constant, a variable or a position. One that ends as a sentence holds
 ``length`` too, and any other, which may be a name, ``clause``."""
 
-NAME_RULES: frozenset[str] = frozenset({"semicolon", "modal", "code", "possessive", "clause"})
+NAME_RULES: frozenset[str] = frozenset({"semicolon", "code", "possessive", "clause"})
 """The rules a name holds: a noun phrase, neither a clause nor named by its owner."""
 
 WORD_RULES: frozenset[str] = frozenset({"code"})
@@ -973,8 +973,8 @@ def text_findings(
     ``gui/``, a keyword of ``FORM_SENTENCES`` and a note's ``lines`` are sentences, one of
     ``FORM_NAMES`` holds ``NAME_RULES``, and a text of one word there ``WORD_RULES`` alone; each
     text of a list and of a conditional is read. Every other literal text of two words or more
-    there, outside a docstring, holds ``LITERAL_RULES``, so that one that reaches a form through a
-    constant, a variable or a position is read too. No text there uses ``!r`` or counts a modal.
+    there, outside a docstring, holds ``LITERAL_RULES``, however it reaches a form. No text there
+    uses ``!r`` or counts a modal, and an ellipsis at the end of one stands for its full stop.
     """
     table = STYLE_EXEMPT if exempt is None else exempt
     index = _index_of(root, sources, tools)
@@ -987,7 +987,7 @@ def text_findings(
             continue
         if site.path.startswith("gui/"):
             held |= {"repr"}
-            held -= {"modal"}  # the workbench's voice allows one
+            held -= {"modal", "stop" if text.endswith("…") else "modal"}  # its voice allows them
         for rule, detail in (*_style_breaks(text), *_quoted(node)):
             if rule not in held:
                 continue

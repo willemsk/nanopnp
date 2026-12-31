@@ -517,11 +517,11 @@ twice, a refusal of their disagreement SHALL name both keys. The rule for a fiel
 charge is the §5.3.1 NOTE on `inputs.charge`.
 
 NOTE (FR-35, QR-12, the words; WB-42): a refusal's text, a gate's diagnostic and the workbench's own
-messages SHALL follow the writing rules of ASD-STE100, Issue 9, except in the workbench, whose texts the
-next NOTE governs: an instruction in the imperative of at
+messages SHALL follow the writing rules of ASD-STE100, Issue 9: an instruction in the imperative of at
 most 20 words, a description of at most 25, one topic to a sentence, the active voice and the simple
 tenses, *must* for an obligation and *can* for an ability, and no noun cluster of more than three
-words. The rule, the value, the case path and the remedy that FR-35 and QR-12 ask for stay in the text,
+words. The next NOTE replaces these writing rules for the texts that the workbench's own code builds.
+The rule, the value, the case path and the remedy that FR-35 and QR-12 ask for stay in the text,
 each case path and value as the case writes it. The rule is stated in words, and no text a user reads names a
 requirement, ruling or finding identifier or a section number: the identifier moves to the error's `rule`
 field, a comment at the line that builds the text or the documentation, so a test and an agent still match a
@@ -534,9 +534,9 @@ what can be counted (RUL-7.14-3). (§8.2.47 AW1; §8.2.49 AY1; §8.2.50 AZ3; §8
 NOTE (FR-35, the workbench's voice; REV-15.05-3; RUL-p1264-1, RUL-p1264-2): a text that the workbench
 shows SHALL be written in one of three voices, chosen by what its reader is doing: *Short* by default,
 *Plain* where the reader has to act before the work goes on, and *Explained* where the reader meets
-something that they may not know or is about to change more than they see. The skill
-`.claude/skills/np-voice/SKILL.md` holds how each is written and the pairs that the author marked. This
-voice replaces ASD-STE100 for these texts, the refusals and gate diagnostics built under `gui/` among
+something that they may not know, or is about to change more than what is in front of them without
+having asked to. The skill `.claude/skills/np-voice/SKILL.md` holds how each is written and the pairs
+that the author marked. This voice replaces ASD-STE100 for these texts, the refusals and gate diagnostics built under `gui/` among
 them: a sentence holds at most 25 words and no semicolon, and the passive voice and modal verbs are
 allowed. The NOTE above keeps the rest of its requirements, the rule, value, case path and remedy and
 the ban on identifiers and Python representations, for these texts too. A text that the library
