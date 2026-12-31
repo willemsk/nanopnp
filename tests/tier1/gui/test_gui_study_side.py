@@ -2707,7 +2707,7 @@ def test_ver124_r_a_small_sweep_is_answered_whole_and_names_no_topic(bench: Benc
     table = bench.side._shown.points(bench.context(), bench.name)
     assert isinstance(table, dict)
     assert NOT_KNOWN not in _builds(table)
-    assert not any("being" in line for line in (*table["notes"], *_plan_said(bench)))
+    assert not any("…" in line for line in (*table["notes"], *_plan_said(bench)))
     assert PLAN_TOPIC not in bench.due()
 
 

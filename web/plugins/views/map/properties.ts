@@ -129,7 +129,7 @@ export const properties = (on: MapState, source: MapSource): Form => {
         hint: "Blank: a thousandth of the larger end's magnitude.",
         set: (value) => {
           const width = plainNumber(value);
-          if (!(width > 0)) throw new Error("The linear width is above zero: write a number > 0.");
+          if (!(width > 0)) throw new Error("The linear width must be above zero. Enter a larger number.");
           setBar({ ...own, width, unit: bar.unit });
         },
         reset: () => setBar({ ...own, width: undefined }),

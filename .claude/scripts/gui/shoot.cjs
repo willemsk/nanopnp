@@ -716,7 +716,7 @@ async function shootOne(seat, entry, out) {
       await settle(page, CLICK_SETTLE_MS, entry);
     }
     // A window that lost its server shows the frame's notice and holds a stale state: not a shot.
-    if (await page.getByText("The connection to the workbench's server is lost.").first().isVisible().catch(() => false)) {
+    if (await page.getByText("Connection lost. Reconnecting…").first().isVisible().catch(() => false)) {
       pageErrors.push("the window lost its server: the frame's reconnect notice is shown");
     }
   } catch (error) {

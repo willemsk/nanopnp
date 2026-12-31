@@ -407,7 +407,7 @@ function CloneStudy() {
       title={`Clone the study ${opening}`}
       action="Clone"
       ready={name !== "" && name !== opening}
-      why={name === "" ? "Name the study." : "Type a new name."}
+      why={name === "" ? "Name the study." : "Enter a new name."}
       act={async () => {
         const answer = await store.write<{ select: string; tool: string }>("clone-study", { study: opening, name });
         await commands
@@ -447,7 +447,7 @@ function NameModel({ dialog, opening }: { dialog: Which; opening: string }) {
       title={title}
       action={action}
       ready={name !== "" && name !== model}
-      why={name === "" ? `Name the ${words}.` : "Type a new name."}
+      why={name === "" ? `Name the ${words}.` : "Enter a new name."}
       act={async () => {
         const answer = making
           ? await store.write<{ select: string }>("new-model", { kind, name })

@@ -1380,9 +1380,9 @@ test("test_ver103_ab_a_saved_picture_holds_the_key_under_the_plot_and_the_bars_t
 /** The notes of a relative difference with its arrows and its streamlines on, the most that a map holds. */
 const FIVE = [
   "First: charged-tube, +50 mV, 05:35:24. Second: charged-tube, −50 mV, 05:36:02.",
-  "Colours to ±212.4 %, the 98th percentile of |values| near the pore.",
+  "Colour range: ±212.4 %, the 98th percentile of |values| near the pore.",
   "Grey where |first| is under 0.1 % of its largest.",
-  "Arrows and streamlines of the first run, near the pore only.",
+  "Arrows and streamlines of the first run, only near the pore.",
   "The mesh is mirrored at r = 0.",
 ];
 function noted(): void {

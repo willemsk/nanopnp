@@ -467,7 +467,7 @@ test("test_ver129_f_a_terms_chip_writes_the_models_list_and_the_block_is_drawn_w
     () => {
       const now = structuredClone(recorded);
       for (const each of now.blocks) each.terms = each.terms?.filter(({ name }) => name !== "Advection");
-      const out = { ...advection, state: "off" as const, mark: null, why: "Not among this model's terms." };
+      const out = { ...advection, state: "off" as const, mark: null, why: "Not part of this model." };
       now.offers = [{ term: out, latex: "x", goes: "Goes to Nernst–Planck.", package: "nanopnp" }];
       page.answers[`physics/equations?model=${NAME}`] = now;
     },

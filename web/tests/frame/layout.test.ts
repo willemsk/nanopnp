@@ -619,7 +619,7 @@ test("test_ver115_l_the_consoles_empty_box_is_as_high_as_the_words_it_shows", as
 });
 
 test("test_ver102_q_a_long_choice_stands_whole_in_its_box_on_as_many_lines_as_it_needs", async () => {
-  const label = "As in the settings (Positive blue, negative red)";
+  const label = "Same as in Settings (Positive blue, negative red)";
   const form = structuredClone(page.answers[FORM]) as Form;
   const mode = form.sections.flatMap((each) => each.fields).find((each) => each.id === "panes.mode");
   Object.assign(mode ?? {}, { choices: [{ value: "a", label, held: null }] });

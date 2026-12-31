@@ -55,8 +55,9 @@ Most texts are Short.
 - Name the thing in physical terms before nanopnp's name for it carries any weight.
 - Give a formula as an equation, in LaTeX between `$` signs, where the place can draw one: the title
   or a line of a form's note, a table's line, a field's hint or aside, and the meaning of a term. A
-  term's hover title draws none, and writes `\gamma`, `\mathrm{…}` and a subscript as plain text: keep a
-  meaning's formula to those, or teach `web/src/frame/Term.tsx` the command you add.
+  term's hover title and the documentation's table of terms draw none, and write `\gamma`, `\mathrm{…}`
+  and a subscript as plain text. Keep a meaning's formula to those, or teach the command you add to
+  `web/src/frame/Term.tsx` and to `markdown_table` in `src/nanopnp/gui/web/glossary.py`.
 
 ## In every voice
 

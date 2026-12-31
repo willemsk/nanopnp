@@ -177,7 +177,7 @@ test("test_ver106_b_the_deposited_build_is_blocked_by_the_orientation_check_in_p
   // The words are the server's: what the page must not do is drop one, or its detail, or link another tool's field.
   const title = "The structure is tilted from the z axis";
   const lines = [
-    "The pore's axis is 22.89° from the file's z axis. At most 10° is allowed, so that +z names the cis end.",
+    "The pore's axis is tilted 22.89° from the file's z axis. The limit is 10°.",
     "Open Prepare structure, estimate the tilt, save the prepared structure and build again.",
   ];
   const detail = ["Orientation gate: the detected axis is 22.89 degrees from the file's z, against a limit of 10."];
@@ -407,7 +407,7 @@ test("test_ver106_h_an_edit_saved_as_a_linked_variant_is_selected_and_moves_the_
           adding.fields = [...adding.fields.filter(({ id }) => id !== "edit.state"), number as Field];
         }
       } else if (done === "add-edit") {
-        adding.notes.push(note("staged", "", ["Not saved yet: save them as a variant."], { tone: "warning" }));
+        adding.notes.push(note("staged", "", ["Not saved yet. Save the edits as a variant."], { tone: "warning" }));
         const [like] = tableOf("edit", "built").rows;
         const lines = ["12 copies: +12 e, the net charge from −24 e to −12 e."];
         tableOf("edit", "edits").rows.push({

@@ -46,7 +46,7 @@ def robust(servers: Servers) -> Served:
     return served
 
 
-LOST = "The connection to the workbench's server is lost."
+LOST = "Connection lost. Reconnecting…"
 COUNT = f"{field('panes.count')} input"
 
 

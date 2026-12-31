@@ -352,7 +352,7 @@ test("test_ver107_d_one_subunit_draws_the_first_chain_and_cuts_the_overlay_to_it
     for (const each of scene().switches ?? []) each.on = on;
     return on;
   });
-  const WEDGE = "The overlay shows the charge in this subunit's wedge, a neighbour's share included.";
+  const WEDGE = "Shows the charge in this subunit's wedge, including the share of its neighbours.";
   answering("meso/set", ({ action: done }) => {
     if (done !== "overlay:full") return;
     sections("charge").push({
@@ -406,7 +406,7 @@ test("test_ver107_e_a_point_probed_by_keys_lists_its_five_nearest_and_enter_pick
     return [key, [`A:${each}`, `${at + 1}.5`]];
   });
   answering("meso/probe", ({ r_nm, z_nm }) => {
-    probed(r_nm, z_nm, "the residues nearest it are listed in Residues");
+    probed(r_nm, z_nm, "the nearest residues are listed in Residues");
     listed(`Residues, ${MODEL}`, residues().columns, near);
     hold("A:114");
     return "A:114";
@@ -861,7 +861,7 @@ function held(): void {
           step: 0.01,
         }));
   editing.notes = [
-    note("state", "", [`Editing the built outline: ${loop.length} vertices, edited, not saved.`], { title: null }),
+    note("state", "", [`Editing the built outline: ${loop.length} vertices, not saved.`], { title: null }),
   ];
   const [like] = editing.actions;
   editing.actions = [
@@ -983,7 +983,7 @@ const selected = (wanted: number[]) => eventually(() => map().selected).toEqual(
 /** Wait until the map draws `loop`, and the form counts its vertices and shows the one chosen, to the box's step. */
 async function agree(loop: Point[], at: number | null): Promise<void> {
   await loopDrawn(loop);
-  await eventually(() => lines("outline", "state")[0]).toContain(`${loop.length} vertices, edited, not saved.`);
+  await eventually(() => lines("outline", "state")[0]).toContain(`${loop.length} vertices, not saved.`);
   const boxes = (): number[] =>
     ["r", "z"].flatMap((axis) =>
       all<HTMLInputElement>(field("outline", `vertex.${axis}`, "input")).map((each) =>
@@ -1364,7 +1364,7 @@ test("test_ver107_j_an_edit_on_the_axis_measured_lists_each_failed_check_marked_
   const measure = form("outline", "[data-note='measure']");
   await found(measure);
   // The measure runs off the queue, and its answer comes with the topics of its end.
-  const sentences = [...FAILED.map(([title]) => `${title}: at the mark.`), "Move the outline at the mark."];
+  const sentences = [...FAILED.map(([title]) => `${title}: at the mark.`), "Move the outline at the marked point."];
   const { notes } = editSection();
   notes.pop();
   notes.push(note("measure", `${FAILED.length} failed checks`, sentences, { tone: "error", verdict: true }));
@@ -1396,17 +1396,14 @@ test("test_ver107_l_a_blocked_outline_is_said_in_the_workbenchs_words_linked_and
   // The words are the server's: what the page must not do is drop one, its detail or its mark.
   const REFUSALS = [
     {
-      title: "Nothing of the map reaches the isolevel",
-      lines: [
-        "The isolevel is 0.9, and the map's largest value is 0.8469.",
-        "Make the isolevel smaller, and build again.",
-      ],
+      title: "No part of the map reaches the isolevel",
+      lines: ["The isolevel is 0.9, and the map's largest value is 0.8469.", "Reduce the isolevel and build again."],
       detail: ["Stage 4 contour gate, loop topology: the map has no closed contour at isolevel 0.9."],
       at: [] as [string, Point][],
     },
     {
       title: "The outline cuts into the atoms",
-      lines: ["At (r, z) = (2.805 nm, −0.375 nm) the outline lies 0.1231 nm inside the probe radius of 2.928 nm."],
+      lines: ["At (r, z) = (2.805 nm, −0.375 nm), the outline is 0.1231 nm inside the probe radius of 2.928 nm."],
       detail: ["Stage 4 contour gate, radius profile: the lumen lies 0.1231 nm inside the probe radius."],
       at: [["The outline cuts into the atoms", [2.805, -0.375]]] as [string, Point][],
     },

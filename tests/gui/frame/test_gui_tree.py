@@ -173,7 +173,7 @@ def test_ver120_m_an_edit_marks_the_finished_runs_out_of_date_with_no_reload(
     execute(page, "app:show-item", {"item": item})
     # An edit leaves out of date no run that is so already.
     expect(page.locator(SHARED_NOTE)).to_contain_text("Shared by 3 studies", timeout=WAIT_MS)
-    expect(page.locator(SHARED_NOTE)).not_to_contain_text("out of date")
+    expect(page.locator(SHARED_NOTE)).not_to_contain_text("finished run")
 
     execute(page, "app:undo")
     expect(state).to_have_attribute("data-state", "built", timeout=WAIT_MS)

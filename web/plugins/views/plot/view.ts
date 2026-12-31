@@ -492,7 +492,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     const [, name, unit] = /^(.+) \(([^()]+)\)$/.exec(each.axis.label) ?? [undefined, each.axis.label, undefined];
     const range = rangeOf(each);
     const setEnd = (end: 0 | 1, value: number): void => {
-      if (each.axis.scale === "log" && value <= 0) throw new Error("A log axis holds values above zero: value > 0.");
+      if (each.axis.scale === "log" && value <= 0)
+        throw new Error("A log axis can only show values above zero. Enter a larger number.");
       const now = rangeOf(each);
       if (now === null) return;
       const next: [number, number] = end === 0 ? [value, now[1]] : [now[0], value];
