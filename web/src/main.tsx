@@ -7,6 +7,7 @@ import "./frame/frame.css";
 import "./frame/assistant/assistant.css";
 import { createRoot } from "react-dom/client";
 import { App } from "./frame/App";
+import { startAssistant } from "./frame/assistant/held";
 import { keptRoute, registerHostCommands } from "./frame/commands";
 import { layOutDefault } from "./frame/layouts";
 import { takeKept, takeValues, trackPlaces } from "./frame/places";
@@ -147,7 +148,7 @@ async function start(): Promise<void> {
   if (root === null) throw new Error("the page has no #workbench");
   const host = await new Promise<HTMLElement>((resolve) => createRoot(root).render(<App onWorkspace={resolve} />));
   workspace.attach(host);
-  await store.start();
+  await Promise.all([store.start(), startAssistant()]);
   applySettings();
   // The look and the keys are set again only as the settings change, not at every change of the frame's state.
   let applied = [store.get().settings, store.get().theme];

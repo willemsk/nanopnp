@@ -4,6 +4,7 @@
 // assistive technology: the button that holds one is named by its label. Only the icons named here are bundled.
 
 import {
+  ArrowLeft,
   Atom,
   ChartLine,
   ChartScatter,
@@ -37,6 +38,7 @@ import {
   Rotate3d,
   RotateCcw,
   Ruler,
+  Settings,
   Sigma,
   Spline,
   Square,
@@ -106,6 +108,8 @@ const CONTROL_ICONS: Record<string, string> = {
   fork: GitFork,
   info: Info,
   assistant: MessageSquare,
+  settings: Settings,
+  back: ArrowLeft,
 };
 
 /** The icons a suite's tree may name for its nodes, by name (WB-54): a node names none of the others. */
