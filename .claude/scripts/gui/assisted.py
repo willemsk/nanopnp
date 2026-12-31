@@ -204,7 +204,7 @@ def _grows(step: int, results: list[dict[str, Any]]) -> Play:
         since = f" The bias of `study/{SWEPT}` was [[{held['answer']}/values/0/value]]."
     return Play(
         "| Study | Bias | Current |\n|---|---:|---:|\n"
-        f"| {TUBE} | {zero} | {first} |\n| {OTHER} | {one} | **{second}** |\n\n"
+        f"| `{TUBE}` | {zero} | {first} |\n| `{OTHER}` | {one} | **{second}** |\n\n"
         f"The current grows by a factor of 2.0.{since}\n\n"
         "- Both runs use the model `pnp-ns`.\n- *Neither* is a check of the mesh."
     )

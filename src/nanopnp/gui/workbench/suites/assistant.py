@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+import re
+from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from typing import TYPE_CHECKING, Any
 
@@ -18,12 +19,15 @@ from nanopnp.agent.chat.conversation import (
     listed_conversations,
 )
 from nanopnp.agent.chat.named import done, item_words, named
+from nanopnp.agent.chat.numbers import named_by
 from nanopnp.agent.chat.outgoing import FOLDER, LEFT_OUT, PROJECT, SHORT
 from nanopnp.agent.chat.service import read_service
 from nanopnp.agent.record import sendable
 from nanopnp.api.project import split_reference
 from nanopnp.core.errors import InvalidValueError, listed
 from nanopnp.core.paths import without_root
+from nanopnp.core.quantities import ion_label
+from nanopnp.gui.web.analysis import recorded_name
 from nanopnp.gui.web.fields import label_of, plain
 from nanopnp.gui.web.library import value_words
 from nanopnp.gui.web.numbers import known, typeset, with_unit
@@ -35,7 +39,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from pathlib import Path
 
     from nanopnp.agent.chat.conversation import Entry
-    from nanopnp.agent.chat.numbers import Part
+    from nanopnp.agent.chat.numbers import Had, Part
     from nanopnp.api.project import Project
     from nanopnp.core.plugins import Handler
     from nanopnp.gui.workbench.assistant import Assistant, Waiting
@@ -47,6 +51,8 @@ __all__ = ["NAME", "AssistantSide"]
 
 NAME = PLUGIN
 """The plugin the page reaches the assistant through."""
+
+_COUNTED = re.compile(r".*\b\d+ problems? in the case document")
 
 _VALUE_MOST = 200
 """The most characters of a value that a card shows; a model may have sent a longer one."""
@@ -113,7 +119,8 @@ class AssistantSide:
     def conversation(self, context: Context, id: object = "") -> object:
         """Return what the page draws of a conversation: the current one, or a kept one by its id.
 
-        A linked number has its text in ``shown`` and in ``stored`` with all its figures. An edit
+        A linked number has its text in ``shown``, in ``stored`` with all its figures, and the
+        quantity's or the setting's ``name``. An edit
         and a deletion say how their step ``stands``, and a solve how its request does. A step
         has its words in ``said``, and a comparison the folders of its two ``runs``. ``sent``
         counts the requests that went to the service.
@@ -326,14 +333,20 @@ class AssistantSide:
     ) -> list[dict[str, Any]]:
         root, look = project.root, context.look
         solves = self._assistant.solves(context, conversation)
-        return [self._entry(each, root, look, solves) for each in conversation.shown]
+        had = conversation.answers()
+        return [self._entry(each, root, look, solves, had) for each in conversation.shown]
 
     def _entry(
-        self, entry: Entry, root: Path, look: Look, solves: dict[str, SolveView]
+        self,
+        entry: Entry,
+        root: Path,
+        look: Look,
+        solves: dict[str, SolveView],
+        had: dict[str, Had],
     ) -> dict[str, Any]:
         drawn = entry.model_dump(mode="json")
         if isinstance(entry, Spoken):
-            drawn["parts"] = [_part(each, look) for each in entry.parts]
+            drawn["parts"] = [_part(each, look, had) for each in entry.parts]
         elif isinstance(entry, Step):
             drawn["said"] = done(entry.action, entry.items)
             compared = entry.action == "compare_runs" and len(entry.items) == 2
@@ -342,7 +355,7 @@ class AssistantSide:
             stands = solves.get(entry.request)
             drawn["stands"] = None if stands is None else stands.model_dump(mode="json")
         elif isinstance(entry, Refusal):
-            drawn["message"] = _said(entry.message, root, look)
+            drawn["message"] = _said(_problems(entry.message), root, look)
             drawn["label"] = None if entry.path is None else label_of(entry.path)
             drawn["value"] = _value(look, entry.path or "", entry.value)
         elif isinstance(entry, Ended):
@@ -452,11 +465,17 @@ def _whole(value: object) -> int | None:
     return int(text) if text.isascii() and text.isdigit() and len(text) < 10 else None
 
 
+def _problems(message: str) -> str:
+    # A refused document's problems as sentences, without the line that counts them over its file.
+    lines = [line for line in message.splitlines() if _COUNTED.fullmatch(line) is None]
+    return " ".join(line.strip().removeprefix("<document>: ") for line in lines) or message
+
+
 def _said(words: str, root: Path, look: Look) -> str:
     return plain(without_root(words, root), look)
 
 
-def _part(part: Part, look: Look) -> dict[str, Any]:
+def _part(part: Part, look: Look, had: Mapping[str, Had]) -> dict[str, Any]:
     drawn = part.model_dump(mode="json")
     if part.kind == "linked" and part.value is not None and part.of is not None:
         # A setting is as the user typed it, with no precision to show; a run's number has one.
@@ -466,7 +485,21 @@ def _part(part: Part, look: Look) -> dict[str, Any]:
         unit = part.unit if part.unit is not None and known(part.unit) else symbol
         drawn["shown"] = look.words(part.value, unit, exact=typed)
         drawn["stored"] = with_unit(typeset(repr(part.value)), symbol)
+        key = part.of.path if part.of.kind == "item" else named_by(part.text, had)
+        drawn["name"] = None if key is None else _quantity(key)
     return drawn
+
+
+def _quantity(key: str) -> str:
+    # A case path by its field's label, a variable by its own name, and a run's quantity as the
+    # tables of Analysis name it.
+    if key.startswith("variables."):
+        return key.removeprefix("variables.")
+    group, _, last = key.rpartition(".")
+    if group == "currents_A":
+        return f"{ion_label(last)} current"
+    words = label_of(key) if group else recorded_name(key)
+    return f"{words[:1].upper()}{words[1:]}"
 
 
 def _value(look: Look, path: str, value: object) -> str | None:
