@@ -10,6 +10,9 @@ sources:
 - id: cpython
   resource: https://github.com/python/cpython/blob/v3.14.6/Lib/http/client.py
   title: CPython 3.14.6, http/client.py and ssl.py, read from the installed interpreter
+- id: closesocket
+  resource: https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-closesocket
+  title: Microsoft, closesocket function (winsock2.h)
 generated:
   by: claude-code/2.1.358
   at: '2026-12-31T00:00:00Z'
@@ -21,6 +24,8 @@ verified:
 - by: process:tests/tier1/agent/test_agent_formats.py::test_ver147_b_a_host_that_the_computer_exempts_goes_past_the_proxy
   at: '2026-12-31T00:00:00Z'
 - by: process:tests/tier1/agent/test_agent_formats.py::test_ver147_b_an_address_of_ipv6_is_not_read_as_another_host_and_port
+  at: '2026-12-31T00:00:00Z'
+- by: process:tests/tier1/agent/test_agent_formats.py::test_ver147_a_a_cut_line_ends_the_wait_for_an_answer
   at: '2026-12-31T00:00:00Z'
 - by: process:tests/tier1/agent/test_agent_formats.py::test_ver147_a_a_cut_line_ends_an_answer_whose_connection_the_service_closes
   at: '2026-12-31T00:00:00Z'
@@ -102,9 +107,14 @@ of nanopnp's.
   **[tested: tests/tier1/agent/test_agent_formats.py::test_ver147_b_a_proxy_learns_the_services_host_and_nothing_that_is_sent]** **[tested: tests/tier1/agent/test_agent_formats.py::test_ver147_b_a_host_that_the_computer_exempts_goes_past_the_proxy]**.
 - **It reads a port out of an IPv6 address** that is given without brackets and without a port of its own
   **[tested: tests/tier1/agent/test_agent_formats.py::test_ver147_b_an_address_of_ipv6_is_not_read_as_another_host_and_port]**.
-- **Another thread can end the wait for an answer** by shutting the socket down. The connection drops its
-  `sock` once it has the headers of an answer whose connection the service will close, so the caller
-  keeps the socket from the start **[tested: tests/tier1/agent/test_agent_formats.py::test_ver147_a_a_cut_line_ends_an_answer_whose_connection_the_service_closes]**.
+- **On Windows a shutdown of the socket does not end another thread's wait for an answer,** as it does on
+  Linux and on macOS. Nor may the socket be closed there while another thread uses it
+  **[verified]**[^closesocket]. The read therefore times out every half second and looks whether the
+  request was ended **[tested: tests/tier1/agent/test_agent_formats.py::test_ver147_a_a_cut_line_ends_the_wait_for_an_answer]**. The library's own file of a socket
+  refuses every read after a timeout, so `sending.py` reads the socket itself. CI showed the wait on
+  Windows on 31 December 2026; on Linux the test imitates it with a shutdown that does nothing.
+- **The connection lets go of its socket early:** it drops its `sock` once it has the headers of an
+  answer whose connection the service will close, so the caller keeps the socket from the start **[tested: tests/tier1/agent/test_agent_formats.py::test_ver147_a_a_cut_line_ends_an_answer_whose_connection_the_service_closes]**.
 - **`SSLSocket.shutdown` drops the encryption first:** it sets `_sslobj` to None, after which a write that
   still goes on would send its bytes in the clear **[verified]**[^cpython]. `socket.socket.shutdown`,
   called on the same object, ends the connection and leaves the encryption.
@@ -115,3 +125,6 @@ of nanopnp's.
 
 [^cpython]: CPython 3.14.6, [`Lib/http/client.py`](https://github.com/python/cpython/blob/v3.14.6/Lib/http/client.py)
     and [`Lib/ssl.py`](https://github.com/python/cpython/blob/v3.14.6/Lib/ssl.py), read on 31 December 2026.
+[^closesocket]: Microsoft, [closesocket function](https://learn.microsoft.com/en-us/windows/win32/api/winsock2/nf-winsock2-closesocket),
+    read on 31 December 2026: "A Winsock client must never issue closesocket on s concurrently with
+    another Winsock function call."

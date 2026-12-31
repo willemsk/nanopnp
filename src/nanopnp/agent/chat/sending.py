@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import http.client
+import io
 import re
 import socket
 import ssl
@@ -12,13 +13,16 @@ import urllib.request
 from collections.abc import Mapping
 from contextlib import suppress
 from dataclasses import dataclass
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 from urllib.parse import unquote, urlsplit
 
 from pydantic import SecretStr
 
 from nanopnp.agent.chat.service import address_of
 from nanopnp.core.errors import EXIT_UNEXPECTED, NanopnpError
+
+if TYPE_CHECKING:
+    from collections.abc import Buffer
 
 __all__ = [
     "ANSWER_MOST_BYTES",
@@ -37,6 +41,9 @@ for minutes."""
 
 CONNECT_WAIT_S = 30.0
 """How long a request waits for each step of its connection, in seconds."""
+
+_LOOK_S = 0.5
+"""How often a wait for an answer looks whether its line was ended, in seconds."""
 
 ANSWER_MOST_BYTES = 8 << 20
 """The longest answer that is read, 8 MB, so that a wrong address fills no memory."""
@@ -110,10 +117,45 @@ class Line:
             if opened is None and self._connection is not None:
                 opened = self._connection.sock
         if opened is not None:
-            with suppress(OSError):
-                # Not the shutdown of an encrypted socket's own class, which first drops the
-                # encryption: a request still being written would go on in the clear.
-                socket.socket.shutdown(opened, socket.SHUT_RDWR)
+            _shut_down(opened)
+
+
+def _shut_down(opened: socket.socket) -> None:
+    with suppress(OSError):
+        # Not the shutdown of an encrypted socket's own class, which first drops the encryption:
+        # a request still being written would go on in the clear.
+        socket.socket.shutdown(opened, socket.SHUT_RDWR)
+
+
+class _Awaited(io.RawIOBase):
+    """What a service sends, read until its line is ended.
+
+    The shutdown of a socket wakes another thread's read of it on Linux and on macOS, and not on
+    Windows, so the wait looks at the line itself.
+    """
+
+    def __init__(self, connected: socket.socket, held: io.RawIOBase, line: Line) -> None:
+        # The library's own file of the socket, which keeps it open for an answer's body where the
+        # connection has let go of it.
+        self._held = held
+        self._socket = connected
+        self._line = line
+
+    def readable(self) -> bool:
+        return True
+
+    def readinto(self, buffer: Buffer, /) -> int:
+        while True:
+            try:
+                return self._socket.recv_into(buffer)
+            except TimeoutError as error:
+                # The system's own, of a connection that died, has a number.
+                if error.errno is not None or self._line.ended is not None:
+                    raise
+
+    def close(self) -> None:
+        self._held.close()
+        super().close()
 
 
 def post(
@@ -162,7 +204,7 @@ def post(
         timer.start()
         line._connected(_connect(connection, endpoint))
         if line.ended is None:
-            reply = _asked(connection, endpoint, body, _sent_with(key, headers))
+            reply = _asked(connection, endpoint, body, _sent_with(key, headers), line)
             # Where an answer gives no length, one that was cut off reads as a whole one.
             if line.ended is None:
                 return reply
@@ -189,9 +231,23 @@ def _sent_with(key: SecretStr | None, headers: Mapping[str, str] | None) -> dict
 
 
 def _asked(
-    connection: http.client.HTTPConnection, endpoint: str, body: bytes, headers: Mapping[str, str]
+    connection: http.client.HTTPConnection,
+    endpoint: str,
+    body: bytes,
+    headers: Mapping[str, str],
+    line: Line,
 ) -> Reply:
+    def awaited(
+        connected: socket.socket, debuglevel: int = 0, method: str | None = None
+    ) -> http.client.HTTPResponse:
+        answer = http.client.HTTPResponse(connected, debuglevel, method)
+        answer.fp = io.BufferedReader(_Awaited(connected, answer.fp.detach(), line))
+        return answer
+
     connection.request("POST", urlsplit(endpoint).path, body=body, headers=dict(headers))
+    assert connection.sock is not None
+    connection.sock.settimeout(_LOOK_S)
+    connection.response_class = awaited  # type: ignore[assignment]
     answer = connection.getresponse()
     read = answer.read(ANSWER_MOST_BYTES + 1)
     if len(read) > ANSWER_MOST_BYTES:
