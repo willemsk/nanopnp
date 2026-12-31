@@ -321,7 +321,8 @@ function cutBoxes() {
 // identifier or a section number, by the pattern of nanopnp_dev/errors.py's `_CODE`, and `minus`, a hyphen-minus that
 // signs a number, outside a box the user types in and a piece of code. The text of a file shown in a text area is the
 // file's own, and is not read. Each heading, tab, button, column's head and form's label is read for `possessive` and
-// `clause`, a name that opens as no noun phrase does.
+// `clause`, a name that opens as no noun phrase does. A button whose text is the user's own words, marked
+// `data-user-words`, names nothing.
 function wordsOf() {
   const CODE = /\b(?:FR|QR|CON|PHY|NUM|VER|VAL|IF|WB|ADR|RSK|OPN|REV|RUL|MOD)-[Pp]?\d+|\b[Ss]ection \d|\u00a7|\bWP\d+(?:\.\d+)? D\d+\b|\(D\d+\)/;
   // A hyphen inside a word, a date or a range signs nothing; an exponent's does.
@@ -351,7 +352,7 @@ function wordsOf() {
       if (!element.matches("textarea") && CODE.test(text)) list(element, "code", text);
       if (!typed && MINUS.test(text)) list(element, "minus", text);
     }
-    if (!element.matches(NAMES)) continue;
+    if (!element.matches(NAMES) || element.closest("[data-user-words]") !== null) continue;
     for (const text of [element.textContent ?? "", element.getAttribute("aria-label") ?? ""]) {
       if (POSSESSIVE.test(text)) list(element, "possessive", text);
       if (CLAUSE.test(text)) list(element, "clause", text);

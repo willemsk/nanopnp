@@ -1,0 +1,287 @@
+{
+  "about": "WP15.05's screens of the assistant, measured on 31 December 2026 against the plan's item 12, at 1440 x 900 but where a state names another size, in Playwright's Chromium 159.0.8154.112 on SwiftShader, four cores, on 6a895e34a with this item's changes. frame.states.json holds 23 `assistant-` states on eight servers, seven over the project of assisted.py. Four of them go on with a service that render_workbench.py plays on this computer. K3 walks the frame's keys with the column open.",
+  "marks": {
+    "K1": {
+      "met": true,
+      "runs": 46,
+      "failing": 0,
+      "states": "the 23 states in both themes"
+    },
+    "K2": {
+      "met": true,
+      "runs": 92,
+      "failing": 0,
+      "states": "the 23 states in both themes and both densities; assistant-sent measured again after its fix, 8 runs with assistant-kept"
+    },
+    "cut": {
+      "met": true,
+      "runs": 92,
+      "failing": 0,
+      "listed": 0
+    },
+    "words": {
+      "met": true,
+      "runs": 23,
+      "failing": 0,
+      "listed": 0,
+      "note": "A button whose text is the user's own words, an offered question or a kept conversation's first words, is marked data-user-words and read as no name."
+    },
+    "K3": {
+      "met": true,
+      "good": {
+        "light": 32,
+        "dark": 32,
+        "of": 32
+      },
+      "regions": {
+        "light": {
+          "forward": {
+            "reached": [
+              "views",
+              "assistant",
+              "bottom",
+              "title",
+              "suites",
+              "rail",
+              "properties"
+            ],
+            "presses": 35,
+            "unringed": []
+          },
+          "backward": {
+            "reached": [
+              "rail",
+              "suites",
+              "title",
+              "bottom",
+              "assistant",
+              "views",
+              "properties"
+            ],
+            "presses": 36,
+            "unringed": []
+          }
+        },
+        "dark": {
+          "forward": {
+            "reached": [
+              "views",
+              "assistant",
+              "bottom",
+              "title",
+              "suites",
+              "rail",
+              "properties"
+            ],
+            "presses": 35,
+            "unringed": []
+          },
+          "backward": {
+            "reached": [
+              "rail",
+              "suites",
+              "title",
+              "bottom",
+              "assistant",
+              "views",
+              "properties"
+            ],
+            "presses": 36,
+            "unringed": []
+          }
+        }
+      }
+    },
+    "K11": {
+      "dock": {
+        "tabs": 2,
+        "tabsWired": 2,
+        "separators": 1,
+        "separatorsGood": 1,
+        "closes": 2,
+        "closesGood": 2,
+        "tabsWithNestedControl": 0
+      },
+      "keys": {
+        "found": true,
+        "orientation": "vertical",
+        "moved": true,
+        "valueBefore": "50",
+        "valueAfter": "57"
+      },
+      "met": true
+    }
+  },
+  "view_area_px": {
+    "assistant-off": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "width": 642
+    },
+    "assistant-address": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "width": 642
+    },
+    "assistant-talk": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "width": 642
+    },
+    "assistant-number": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "width": 642
+    },
+    "assistant-marks": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "width": 642
+    },
+    "assistant-service": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "width": 642
+    },
+    "assistant-change": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "width": 642
+    },
+    "assistant-kept": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "width": 642
+    },
+    "assistant-sent": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "width": 642
+    },
+    "assistant-forget": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "width": 642
+    },
+    "assistant-1280": {
+      "viewport": [
+        1280,
+        800
+      ],
+      "width": 716
+    },
+    "assistant-1024": {
+      "viewport": [
+        1024,
+        768
+      ],
+      "width": 420
+    },
+    "assistant-800": {
+      "viewport": [
+        800,
+        800
+      ],
+      "width": 428
+    },
+    "assistant-700": {
+      "viewport": [
+        700,
+        800
+      ],
+      "width": 700
+    },
+    "assistant-empty": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "width": 642
+    },
+    "assistant-moved": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "width": 642
+    },
+    "assistant-waits": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "width": 642
+    },
+    "assistant-edits": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "width": 642
+    },
+    "assistant-failed": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "width": 642
+    },
+    "assistant-deletion": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "width": 642
+    },
+    "assistant-dot": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "width": 962
+    },
+    "assistant-solved": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "width": 642
+    },
+    "assistant-comparison": {
+      "viewport": [
+        1440,
+        900
+      ],
+      "width": 642
+    }
+  },
+  "page_errors": 0,
+  "faults_fixed": [
+    "A comparison that the assistant's button added to Analysis was selected, and its table of numbers stayed shut, because the tree was read before the write alone (web/plugins/analysis/index.ts).",
+    "At 800 px the title bar broke '10 changed' and 'Ctrl K' over two lines beside the new button. No text of its end wraps now, and the palette's chord is left out from 768 to 960 px.",
+    "A linked number was 23.5 px high, under the 24 px of a target.",
+    "A chord in a tooltip stood at 2.4:1 in the light theme and 1.8:1 in the dark one, in every tooltip that holds one.",
+    "The open request of Sent data was told apart by its row's fill and its weight alone. It has a bar at its left now.",
+    "A number and its unit could break over two lines in the cards of a solve and of an edit."
+  ]
+}

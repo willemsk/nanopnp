@@ -179,6 +179,7 @@ export function TalkPage({ state, talk }: { state: AssistantState; talk: Talk | 
                 <li key={question}>
                   <Button
                     className="np-Link"
+                    data-user-words=""
                     onPress={() => {
                       store.set({ draft: question });
                       toBox();

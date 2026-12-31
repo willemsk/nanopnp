@@ -212,6 +212,8 @@ async function showWritten(workbench: WorkbenchApi, write: string, runs: Record<
   if (!project.root) throw new Error("No project is open. Open or create one first.");
   remember(await workbench.server.read<ReadTree>("tree"));
   const answer = await workbench.server.write<{ select?: string } | null>(write, { root: project.root, ...runs });
+  // A node that the write made says in the tree alone what it draws, which opens its views.
+  remember(await workbench.server.read<ReadTree>("tree"));
   if (typeof answer?.select === "string") await workbench.commands.execute("app:show-item", { item: answer.select });
 }
 
