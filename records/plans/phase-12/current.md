@@ -1,27 +1,25 @@
 # Phase 12: where the stream stands
 
-**Status: WP12.02 is being built, 31 December 2026; its plan is merged. WP12.01 is merged.**
+**Status: WP12.02 built, 31 December 2026; its review and its merge are waited for. WP12.01 is merged.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 12's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The next package prepares the comparison with your paper. The program will compute the averages that
-the paper reports inside the pore, such as each ion's mean concentration and the potential's peaks. Your tables, the
-measured currents and one small file of the pore's charge go into the repository, so that the check can run on GitHub.
-As you ruled, any charge map that a user supplies can be read the way that small file is, and the water now keeps its
-mass as it flows.
+**What changes.** The next package compares the program with your paper and with your measured currents. It first fixes
+how close a match must be, from a few points, and only then solves the others. The classical model and the three models
+with one correction left out are compared too. A smaller check then runs on GitHub every night, from the files that are
+now in the repository.
 
-**Cost.** The package takes about 2 sessions, 13 agent hours and 14 times you act, of the phase's 14, 71 and 93.
+**Cost.** The phase as a whole is about 14 sessions, 71 agent hours and 93 times you act. The package's own plan will
+give its share.
 
-**What could go wrong.** The stored check numbers move once more, by about 0.03 % at most in the water flow, and you
-approve them. The small charge file may miss its limits against your 50 frames, and the work then stops and comes to you.
-Until the package merges, three stored checks go on failing on macOS and Windows after each merge; no pull request is
-stopped by that.
+**What could go wrong.** The match may miss its mark, which holds the release and comes to you. A measured current may
+be missed, which narrows the range called validated and holds nothing. One solve at full size takes about ten minutes or
+more, so the nightly check must stay small.
 
-**Your call.** Will you merge the plan? Please put a compressed copy of each of the six potential tables, below 10 MB a
-file, into your Google Drive folder, and ask whoever else has a say in the measured currents. During the work: your word
-on those currents before they become public, and your approval of the moved numbers.
+**Your call.** The merge of the second package, once it is reviewed. It makes the water keep its mass, reports the
+averages inside the pore and publishes your files. For the one after, nothing yet.
 
 ## Position
 
@@ -29,11 +27,10 @@ on those currents before they become public, and your approval of the moved numb
   RUL-P12.1-12](../../../specification/history/phase-12.1-validation-of-the-published-model-planned.md)), `v0.10`.
 - **Merged:** [WP12.01](wp12.01-the-water-at-rest.md), the water at rest (VER-138; [RUL-12.01-1 to
   RUL-12.01-11](../../../specification/history/wp12.01-the-water-at-rest.md)), as #1226.
-- **Being built:** [WP12.02](wp12.02-the-pores-averages-and-the-reference-files.md) (FR-61, VER-154 to VER-157; [RUL-12.02-1 to
-  RUL-12.02-4](../../../specification/history/wp12.02-the-pores-averages-and-the-reference-files.md)).
-- **Next:** `/np-implement wp 12.02` goes on from its [hand-off note](wp12.02-handoff.md).
+- **Built:** [WP12.02](wp12.02-the-pores-averages-and-the-reference-files.md) (FR-61, VER-154 to VER-157; [RUL-12.02-1 to
+  RUL-12.02-7](../../../specification/history/wp12.02-the-pores-averages-and-the-reference-files.md)).
+- **Next:** `/np-ship wp 12.02`. After its merge, `/np-plan wp 12.03`.
 - **From another stream:** nothing is waited for. WP15.05 also records answers under `web/tests/answers/`; the later merge
   records them again. Phase 15's trust summary shows a run's class once WP12.06 has merged.
-- **Waiting on the author:** for WP12.02, the approval of the check numbers that the switch-over moves, with a session
-  on their computer only if the check's solves do not fit the cloud machine; for WP12.04, one session on the computer
-  that holds the trajectory; before WP12.05, the two salts of a PlyAB measurement.
+- **Waiting on the author:** for WP12.04, one session on the computer that holds the trajectory; before WP12.05, the two
+  salts of a PlyAB measurement.
