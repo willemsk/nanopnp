@@ -7,7 +7,7 @@ import re
 from collections.abc import Mapping
 from typing import Literal
 
-from nanopnp.core.quantities import in_si
+from nanopnp.core.quantities import UNITS, in_si
 
 __all__ = [
     "MINUS",
@@ -34,10 +34,10 @@ _BASE: dict[str, tuple[str, float]] = {
     "ampere": ("A", 1.0),
     "siemens": ("S", 1.0),
 }
-# A unit shown as it is, never prefixed.
+# A unit shown as it is, never prefixed: a time that the program took, and each of the catalogue.
 _SYMBOL: dict[str, str] = {
-    "kelvin": "K",
-    "elementary_charge": "e",
+    **{unit.pint: unit.symbol for unit in UNITS.values() if unit.pint not in _BASE},
+    "second": "s",
     "coulomb / meter ** 2": "C m⁻²",
     "dimensionless": "",
 }
@@ -149,7 +149,7 @@ def si_unit(unit: str) -> tuple[str, float] | None:
 
 
 def known(unit: str) -> bool:
-    """Return whether ``shown`` has a symbol for a unit named as the case schema names it."""
+    """Return whether ``shown`` has a symbol for a unit, named as the units library names it."""
     return unit in _BASE or unit in _SYMBOL
 
 
@@ -165,10 +165,11 @@ def shown(
     """Return ``value`` as the workbench shows it, its unit after it where it has one.
 
     ``unit`` is a field's unit as the case schema names it (``io.variables.field_unit``), or None
-    for a value that is not a number. A number's minus is U+2212 and its power of ten is raised;
-    a whole number is shown with its minus so, and a value that is not a number as it is; None
-    reads "not set". A mapping lists each key with its value, a list its values, and an empty
-    one reads "none". Under ``si`` a concentration is written in mol m⁻³ and a charge in C.
+    for a value that is not a number; one that is not :func:`known` is written as given. A number's
+    minus is U+2212 and its power of ten is raised; a whole number is shown with its minus so, and
+    a value that is not a number as it is; None reads "not set". A mapping lists each key with its
+    value, a list its values, and an empty one reads "none". Under ``si`` a concentration is
+    written in mol m⁻³ and a charge in C.
 
     A computed or a recorded number keeps its trailing zeros, so that 48.00 pA stands beside
     47.99 pA. An ``exact`` one is written without them: a value that the user typed, a limit, and

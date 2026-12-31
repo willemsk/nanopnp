@@ -852,6 +852,27 @@ def test_ver151_c_the_page_reads_a_linked_number_as_the_library_holds_it(desk: D
     assert (marked["kind"], "shown" in marked) == ("marked", False)
 
 
+def test_ver151_c_a_linked_number_is_read_with_its_units_symbol_and_not_its_name(
+    desk: Desk,
+) -> None:
+    gap = {"item": STUDY, "path": "variables.gap"}
+    run = desk.project.session().run(desk.project.studies.case(TUBE)).directory
+    desk.ask(
+        Play(
+            calls=(
+                ("set_value", {**gap, "value": 5, "unit": "angstrom"}),
+                ("read_item", gap),
+                ("read_run", {"run": run.relative_to(desk.root).as_posix()}),
+            )
+        ),
+        Play("[[a2/variables/gap/value]] [[a3/record/stages/0/seconds]]"),
+    )
+    parts = [part for part in desk.entries()[-1]["parts"] if part["kind"] == "linked"]
+    assert [part["unit"] for part in parts] == ["angstrom", "second"]
+    assert (parts[0]["shown"], parts[0]["stored"]) == ("5\u202fÅ", "5.0\u202fÅ")
+    assert [parts[1][text].split("\u202f")[-1] for text in ("shown", "stored")] == ["s", "s"]
+
+
 def test_ver149_a_the_page_reads_a_conversation_whatever_the_model_sent(desk: Desk) -> None:
     wild = [10**400, "\ud800", {"a": ["\udfff", 1e308]}, "x" * 5000]
     calls = tuple(
