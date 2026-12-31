@@ -37,6 +37,10 @@ cases' electrolyte, physics and numerics, stabilisation `none`.[^plan] The 27 po
 ±150, ±100, ±50 and +10 mV. `python -m nanopnp_dev.paper` writes the cases and reads the paper's table and the
 measured currents in SI and in the program's sign [tested: test_the_papers_and_the_measured_columns_read_in_si_and_our_sign].
 
+That comparison read the two tables in the author's archive. Since WP12.02 the tool reads the committed copies,
+`currents-epnp-ns.csv` and `measured-currents.csv` in `data/reference/clya-as/`, whose rows are the author's byte for byte
+[tested: test_ver156_a_row_of_each_table_of_currents_is_the_authors].
+
 ### Against the paper's COMSOL values
 
 Every point converged. Relative to the paper's values (`fluxes_v8_NaCl_ePNP-NS_…csv`, COMSOL 5.4) [verified]:[^record]

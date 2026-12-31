@@ -60,11 +60,19 @@ Citation keys: T = `chapters/transport/transport.tex`, TA = `chapters/transport_
   issue, and the [§6.3](06-validation-targets.md#63-conductance-rectification-ion-populations) pore
   averages are regression targets. `<Q_ion>_PS` and `<Q_ion>_PB` are quoted in units of `e` (counts,
   hence volume integrals), not averages, despite the `< >` notation.
-- **G7 — radial potential at 0.15 M is internally inconsistent.** T L1117-1118 **[verified][^thesis]** states the lumen value
-  as "approx -14 mV" (and that it is below 1 kT/e) and the constriction as "approx -47 mV", but
-  `tab:radial_potential` gives **-29 mV** and **-57 mV** at 0.15 M. -29 mV is *above* 1 kT/e, so the
-  prose claim fails against its own table. The prose lumen value, −14 mV, matches the 0.5 M row; its
-  −47 mV matches no row. Unresolved (ruling 7, OPN-01): neither pair is a regression target.
+- **G7 — closed: the text and the table print two quantities of one profile.** At 0.15 M, T L1115-1118 gives the
+  averaged potential as about -14 mV in the lumen, below 1 kT/e, and about -47 mV in the constriction, and does not say
+  how the two were taken; `tab:radial_potential` gives the peaks, **-29 mV** and **-57 mV** **[verified][^thesis]**. The
+  reference model's own profile at 0.15 M and 0 mV gives both pairs, over the thesis's own ranges, the constriction from
+  -1.85 to 1.6 nm and the lumen above it (T L881-883). Its peaks are −29.2 mV at z = 4.67 nm and −58.7 mV at
+  −1.04 nm. Its means over the height are −14.4 and −47.2 mV, within half a millivolt of the text's, and no other salt's
+  means are
+  [tested: test_opn01_the_reference_at_150_mM_gives_the_tables_peaks_and_the_texts_means].
+  So the lumen is below 1 kT/e on average and above it at its peak. That the text means a mean over the height is
+  inferred from the numbers, and the paper's own wording was not read. The lumen's peak at 0.5 M is also −14.4 mV, which
+  is a coincidence. The text's pair is not the potential on the axis, which is −5.5 and −30.0 mV at the heights of the
+  two peaks. The profile is the regression target in place of both printed pairs (OPN-01, closed;
+  [§6.2](06-validation-targets.md#62-peak-radially-averaged-equilibrium-potential-v_bias-0-ta-tabradial_potential-mv)).
 - **G8 — constriction z-range sign typo.** T L1043 prints "1.85 < z < 1.6 nm" **[verified][^thesis]**; everywhere else it is
   **-1.85 < z < 1.6 nm** (T L881, L1076, TA) **[verified][^thesis]**. Use -1.85.
 - **G9 — closed: `centre_z_nm` = 0 in the MD frame.** The thesis gives the bilayer's thickness, 2.8 nm,

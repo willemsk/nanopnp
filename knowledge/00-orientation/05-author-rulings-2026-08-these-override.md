@@ -25,7 +25,7 @@ Given directly by the author; where they conflict with a printed source, **these
 | 4 | Analyte boundary conditions | **No-flux, no-slip, dielectric jump:** a hard dielectric body, like the pore wall. |
 | 5 | `ε_protein` | **A calibration parameter, not a constant.** Default 20 for ePNP-NS; in the case file, reported as fitted. APBS's 10 belongs to that workflow. |
 | 6 | Pore-averaging convention | **True volume average, with the `2πr` Jacobian**; the omission is a transcription issue. Published pore averages are usable as regression targets. |
-| 7 | Radial potential at 0.15 M (−14/−47 vs −29/−57 mV) | **Unresolved**; excluded from regression targets. |
+| 7 | Radial potential at 0.15 M (−14/−47 vs −29/−57 mV) | Left unresolved, and excluded from regression targets. **Settled 31 December 2026** (OPN-01, closed): the table prints the profile's peaks and the text's pair matches its means over the height; the reference model's own profile is the target. → `knowledge/04-clya-geometry-and-charge/08-gaps-and-ambiguities-questions-for-the.md`, G7. |
 | 8 | Net charge (−72.9 / −72 / −60 e) | **Different constructs**; a run records which construct and PDB it started from. −72.9 and −72 are one construct: `rhoq_pore` integrates to −72 e, and −72.9 is COMSOL's mesh-quadrature aliasing. → `knowledge/04-clya-geometry-and-charge/03-fixed-charge-pipeline.md#32-the-references-125-is-the-consumers-and-it-is-aliasing`. |
 | 9 | Analyte force chain | **Forces + PMF** (`ΔU = −∫F dz`); Brownian dynamics out of scope. |
 | 10 | PlyAB as a second reference case | **Yes, after v1.0.** |

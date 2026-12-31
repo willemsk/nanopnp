@@ -67,7 +67,11 @@ and it gates nothing. Every published number compared SHALL be declared with its
 convention. A current SHALL also declare the boundary it was evaluated on (`knowledge/04-clya-geometry-and-charge/06-validation-targets.md#66-auxiliary-formulas-needed-to-compute-the-targets`),
 and an average its weight. The published pore averages may omit the `2πr` Jacobian
 (`knowledge/04-clya-geometry-and-charge/08-gaps-and-ambiguities-questions-for-the.md` G6), so the declaration settles G6 and the comparison does not guess it: the author's tables give
-the pore's volume as 384.0 nm³, so their averages carry it. A
+the pore's volume as 384.0 nm³, so their averages carry it. The averaged potential is compared with the reference
+model's own profile, `radial-potential.csv` of §7.1's committed files, at every salt, and not with the paper's printed
+values. At 0.15 M the table prints that profile's peaks, and the text's pair matches its means over the height
+(OPN-01). That profile leaves out the 0.1 nm beside the wall, and a
+comparison SHALL average alike. A
 reference value missing its declaration is refused, as VAL-03 refuses a golden. The tolerances are
 not QR-02's 1 % and 0.5 %. The published values carry no discretisation error bar, were solved with
 streamline and crosswind stabilisation on, and are quoted to two or three significant figures. Each tolerance is

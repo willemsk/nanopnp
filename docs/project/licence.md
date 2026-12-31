@@ -19,5 +19,10 @@ Every installation ships with
 which lists all third-party components, their licences, and your rights to replace dynamically
 linked LGPL components.
 
+The tables of the published ClyA model and the measured currents in
+[`data/reference/clya-as/`](https://github.com/willemsk/nanopnp/tree/main/data/reference/clya-as) are
+also covered by the BSD-3-Clause licence. If you use them, please
+[cite the paper](citing.md#the-epnp-ns-model) they come from.
+
 The optional Gmsh mesher backend (`nanopnp[gmsh]`) is also GPL-2+; it is never imported on the
 default code path, and `nanopnp` works completely without it.

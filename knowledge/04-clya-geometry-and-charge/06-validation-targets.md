@@ -50,7 +50,24 @@ Derived claims: cation-selective (`t_Na > 0.5`) for all voltages up to **c_bulk 
 
 Cell values are those of TA `tab:radial_potential`, TA L170-174 **[verified][^thesis]**.
 
-The 0.15 M row is excluded from regression targets (ruling 7, OPN-01; [G7](08-gaps-and-ambiguities-questions-for-the.md)).
+These printed values are not the regression target. The reference model's own profile is, at every salt
+(`data/reference/clya-as/radial-potential.csv`; OPN-01, closed; [G7](08-gaps-and-ambiguities-questions-for-the.md)). Its
+minima at 0 mV, in mV, each with its height in nm **[verified][^profile]**:
+
+| c_bulk [M] | cis, upper dip | cis, lower dip | lumen | trans |
+|---|---|---|---|---|
+| 0.005 | -81.9 (10.91) | -82.4 (9.82) | -107.6 (4.67) | -146.6 (-1.00) |
+| 0.05 | -37.5 (10.94) | -32.6 (9.82) | -51.1 (4.67) | -87.6 (-1.00) |
+| 0.15 | -22.6 (10.94) | -16.2 (9.82) | -29.2 (4.67) | -58.7 (-1.04) |
+| 0.5 | -12.6 (10.94) | -7.3 (9.82) | -14.4 (4.48) | -31.3 (-1.44) |
+| 5 | -3.2 (10.94) | -1.8 (9.79) | -2.0 (4.97) | -4.8 (-1.44) |
+
+The printed lumen and *trans* values follow the profile's, within 1.1 mV and 2.6 mV. The thesis's text gives -14 and -47
+mV at 0.15 M, which match the profile's means over the height of the lumen and of the constriction, -14.4 and -47.2 mV,
+and not its peaks (G7). The profile has two dips near the *cis* entry and the table prints one number, which lies
+between the two at every salt but 0.005 M, so how it was taken is not known and it is no target. The profile leaves out
+the 0.1 nm beside the wall. Averaged to the wall, as the thesis's formula has it (§6.6), the maps give deeper minima,
+-32.7 and -63.6 mV at 0.15 M in the lumen and the constriction.
 
 Thermal voltage used for kT/e conversions: **25.7 mV** (-86 mV = -3.35 kT/e, checked).
 
@@ -107,6 +124,7 @@ Cell values are those of T `sec:transport:comparison_corrections`, T L1534-1560 
 ---
 
 [^thesis]: Willems, PhD thesis, LaTeX source, `github.com/willemsk/phdthesis-text` at `43d0f0f`. T = `chapters/transport/transport.tex`, TA = `chapters/transport_appendix/transport_appendix.tex`, E = `chapters/electrostatics/electrostatics.tex`; `Lnnn` is the line in that commit.
+[^profile]: `radial-potential.csv`, made from the author's `figure_data/potential/ra-V-all_on.csv` (`npgrid_clya_v6_NaCl_clean.mph`, COMSOL 5.3), and `radial-potential-maps.csv` for the averages to the wall; both in `data/reference/clya-as/`, whose `index.yaml` holds their digests. Each minimum is the lowest within its dip.
 [^eof-arithmetic]: By arithmetic from the table above (T L1400-1405, L1372-1374): Q/V = 11.3 nm³ ns⁻¹ V⁻¹ at 0.5 M and −150 mV, taken as the same at −100 mV, gives Q = 1.13 nm³/ns; 1.13 / (π × 1.65²) = 0.132 nm/ns = 0.132 m/s, and a parabola's peak is twice its mean.
 
 <!-- bibliography-refs:start -->
