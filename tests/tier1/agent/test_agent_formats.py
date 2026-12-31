@@ -11,7 +11,7 @@ import threading
 import urllib.request
 from collections.abc import Callable, Iterator
 from contextlib import suppress
-from typing import Any, Literal
+from typing import Any, Literal, cast
 
 import pytest
 from pydantic import SecretStr
@@ -514,9 +514,11 @@ def test_ver147_a_a_cut_line_ends_an_answer_whose_connection_the_service_closes(
 def test_ver147_a_a_cut_line_ends_an_answer_that_goes_on_and_on() -> None:
     line, going, over = Line(), threading.Event(), threading.Event()
     with socket.create_server(("127.0.0.1", 0)) as listening:
+        listening.settimeout(20.0)
         thread, ended = _in_thread(f"http://127.0.0.1:{listening.getsockname()[1]}/v1", line)
         taken, _ = listening.accept()
         with taken:
+            taken.settimeout(20.0)
             assert taken.recv(1)
             taken.sendall(b"HTTP/1.1 200 OK\r\n\r\n")
 
@@ -541,15 +543,26 @@ def test_ver147_a_a_cut_line_ends_an_answer_that_goes_on_and_on() -> None:
 
 
 def test_ver147_a_a_cut_line_ends_a_request_that_the_service_does_not_take() -> None:
-    line = Line()
+    line, written_on = Line(), threading.Event()
+
+    def pieces() -> Iterator[bytes]:
+        while True:
+            written_on.set()
+            yield b" " * (64 << 10)
+
     with socket.create_server(("127.0.0.1", 0)) as listening:
+        listening.settimeout(20.0)
         endpoint = f"http://127.0.0.1:{listening.getsockname()[1]}/v1"
-        # More than the two sockets hold between them, so that the rest waits to be written.
-        thread, ended = _in_thread(endpoint, line, b" " * (64 << 20))
+        # Without an end, so that the request never comes to wait for its answer, and in pieces,
+        # since Windows can take one write whole, whatever its size.
+        thread, ended = _in_thread(endpoint, line, cast("bytes", pieces()))
         taken, _ = listening.accept()
         with taken:
+            taken.settimeout(20.0)
             assert taken.recv(1)
-            thread.join(1.0)
+            # The sockets are full once no further piece is asked for.
+            while written_on.wait(1.0):
+                written_on.clear()
             assert thread.is_alive()
             line.cut()
             thread.join(20.0)
