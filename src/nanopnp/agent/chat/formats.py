@@ -123,6 +123,14 @@ class ChatFormat(ABC):
     def results(self, given: Sequence[Given]) -> list[dict[str, Any]]:
         """Return the messages that give the results of an answer's calls, in their order."""
 
+    @abstractmethod
+    def called(self, message: Mapping[str, Any]) -> list[tuple[str, str]]:
+        """Return the id and the action of each call in a message of a conversation."""
+
+    @abstractmethod
+    def given(self, message: Mapping[str, Any]) -> list[Given]:
+        """Return the results in a message, as :meth:`results` wrote them."""
+
     def words(self, text: str) -> dict[str, Any]:
         """Return the message that holds the user's words."""
         return {"role": "user", "content": text}
@@ -216,6 +224,14 @@ class _OpenAI(ChatFormat):
     def results(self, given: Sequence[Given]) -> list[dict[str, Any]]:
         return [{"role": "tool", "tool_call_id": each.id, "content": each.text} for each in given]
 
+    def called(self, message: Mapping[str, Any]) -> list[tuple[str, str]]:
+        return [(call["id"], call["function"]["name"]) for call in message.get("tool_calls") or []]
+
+    def given(self, message: Mapping[str, Any]) -> list[Given]:
+        if message["role"] != "tool":
+            return []
+        return [Given(id=message["tool_call_id"], text=message["content"])]
+
     def _said(self, payload: object, strike: Words) -> Said | None:
         completion = _Completion.model_validate(payload)
         choice, usage = completion.choices[0], completion.usage or _Usage()
@@ -303,6 +319,19 @@ class _Anthropic(ChatFormat):
         ]
         return [{"role": "user", "content": blocks}]
 
+    def called(self, message: Mapping[str, Any]) -> list[tuple[str, str]]:
+        return [(block["id"], block["name"]) for block in _blocks(message, "tool_use")]
+
+    def given(self, message: Mapping[str, Any]) -> list[Given]:
+        return [
+            Given(
+                id=block["tool_use_id"],
+                text=block["content"],
+                refused=block.get("is_error", False),
+            )
+            for block in _blocks(message, "tool_result")
+        ]
+
     def _said(self, payload: object, strike: Words) -> Said | None:
         answer = _MessageAnswer.model_validate(payload)
         assert isinstance(payload, dict)
@@ -332,6 +361,14 @@ class _Anthropic(ChatFormat):
 
 FORMATS: Mapping[service.Format, ChatFormat] = {"openai": _OpenAI(), "anthropic": _Anthropic()}
 """Each format by the name that a service is set with."""
+
+
+def _blocks(message: Mapping[str, Any], type_: str) -> list[dict[str, Any]]:
+    content = message["content"]
+    # The user's words are a text and no list of blocks.
+    return [
+        block for block in (content if isinstance(content, list) else []) if block["type"] == type_
+    ]
 
 
 def _no_number(text: str) -> NoReturn:
