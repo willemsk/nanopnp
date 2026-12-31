@@ -3,13 +3,14 @@ id: REV-15.03-1
 title: "The budget for an assistant's solves is to be judged again once the author has used it"
 area: interface
 severity: low
-status: open
+status: deferred
 ruling: 'none; the author''s note on the card `no-budget` of WP15.03''s design round, 30 December 2026'
 ---
 
 # REV-15.03-1: revisit the budget for an assistant's solves after some use
 
-Owner: the author, by the close of Phase 15 (WP15.06).
+Owner: Phase 16. The author, asked at WP15.06's plan on 31 December 2026 whether they had used the budget, answered "I
+have not", so the item is carried as it recommends.
 
 An assistant's solve starts only under a budget that the user has set for the project: a total time and a number of
 solves, kept until they are used up or set again (FR-56; RUL-P15.1-6, RUL-15.03-1, RUL-15.03-2). The author kept the
