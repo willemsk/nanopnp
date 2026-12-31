@@ -459,7 +459,7 @@ and a change to either changes both in one commit.
   it. The hook sees the `Agent` tool alone, and a call goes through where the hook is missing or fails.
   `knowledge/07-software-stack/26-what-a-claude-code-helper-can-do.md` holds what was measured. (§8.2.54 BD2; §8.2.56 BF1, BF2, BF6, BF11; RUL-8.06-4, RUL-8.06-5; RUL-p808-1; RUL-p1058-1,
   RUL-p1058-4)
-* Ten agents are kept. `np-planner`, `np-builder` and `np-shipper` are `/np-carry`'s helpers; `np-builder`
+* Eleven agents are kept. `np-planner`, `np-builder` and `np-shipper` are `/np-carry`'s helpers; `np-builder`
   also builds each lane and its join and fixes a red CI. `np-reviewer` makes one pass over standards, the
   specification and the physics and numerics, and fixes and commits what it confirms; at `/np-adopt` it only
   reads and replies. The physics reviewer and the GUI reviewer are read-only, on Opus at high effort. The screens' reader
@@ -472,7 +472,7 @@ and a change to either changes both in one commit.
   run no command. A plugin of the author's
   account is the author's to disable, and a helper's tool list keeps its tools out.
   (§8.2.38 AN9; §8.2.56 BF4, BF6, BF8; §8.2.61 BK1; §8.2.67 BQ2; RUL-p722-1; RUL-p941-1, RUL-p941-3;
-  RUL-p1058-1, RUL-p1058-4)
+  RUL-p1058-1, RUL-p1058-4; RUL-15.05-8)
 * Fourteen scripts are kept in `.claude/scripts/`, beside `/np-gui`'s own in `.claude/scripts/gui/`, and each
   states its use in its header: `bibliography.py`, `clause.py`, `decisions.py`, `duplicates.py`,
   `group_commits.py`, `index_records.py`, `keep_both.py`, `land.sh`, `links.py`, `same_tree.py`,

@@ -10,6 +10,10 @@ Write what a well-made scientific program would write in the same place. The aut
 pairs at the end of this file in two rounds on 31 December 2026 (`REV-15.05-3`). When a rule and a
 pair seem to disagree, follow the pair.
 
+This voice holds for each text built in `src/nanopnp/gui/` or `web/`. A text that the library raises
+keeps ASD-STE100, even where the workbench shows it, because the command line shows it too (FR-35's
+NOTE on the workbench's voice).
+
 ## Choose the voice
 
 Ask these questions in order about the text's reader. The first *yes* decides.
@@ -49,7 +53,10 @@ Most texts are Short.
 - Start from what the reader already knows, then say what happens, then say what it means for
   them: what stays as it was, what they can do instead, or that the defaults are fine.
 - Name the thing in physical terms before nanopnp's name for it carries any weight.
-- Give a formula as an equation, not in words: $\gamma = 2r_{\mathrm{in}}/r_{\mathrm{circ}}$.
+- Give a formula as an equation, in LaTeX between `$` signs, where the place can draw one: the title
+  or a line of a form's note, a table's line, and a field's hint or aside. The meaning of a term cannot
+  draw one yet: its (i) text, its hover title and the help's glossary would show the signs, so give
+  the formula in words there.
 
 ## In every voice
 
@@ -99,7 +106,7 @@ Most texts are Short.
 | Dialog that removes unused results (Short) | Removes the results nothing uses and frees about 1.2 GB. | Deletes unused results. Frees about 1.2 GB. |
 | Dialog that removes every result (Short) | Removes every stored result and frees about 3.4 GB. They are solved again when needed. | Kept as it was. A longer text that explained the store was not wanted. |
 | (i) text of a term (Explained) | The distance over which the permittivity goes from the protein's to the water's. At 0 it steps at the outline. | The protein and the water have different permittivities. The transition width is the distance over which the permittivity goes from one value to the other. At 0, it changes in one step at the protein's outline. |
-| (i) text of a term (Explained) | A mesh triangle's quality: twice its inscribed circle's radius over its circumscribed circle's, 1 for an equilateral triangle and near 0 for a flat one. | The equations are solved on small triangles, and their shape affects the accuracy of the result. Gamma rates that shape: $\gamma = 2r_{\mathrm{in}}/r_{\mathrm{circ}}$, the radii of the inscribed and circumscribed circles. It is 1 for an equilateral triangle and near 0 for a flat one, so higher is better. |
+| (i) text of a term (Explained) | A mesh triangle's quality: twice its inscribed circle's radius over its circumscribed circle's, 1 for an equilateral triangle and near 0 for a flat one. | The equations are solved on small triangles, and their shape affects the accuracy of the result. Gamma rates that shape as twice the radius of the inscribed circle divided by the radius of the circumscribed circle. It is 1 for an equilateral triangle and near 0 for a flat one, so higher is better. *(The author's note: "Consider using an equation here.")* |
 | Note under the assistant's answer (Short) | All 3 numbers were written by the model, not read from a run or a setting. Check them before you use them. | All 3 numbers were written by the AI model, not read from a run or setting. Check them before use. |
 | Note under the key field (Plain) | Your key was for the previous address. Paste a key if the new service needs one. | Your key was for the previous address. If the new service needs a key, paste one. |
 | Old value on a card (Short) | The value in the project has changed since. | Project value has since changed. |
