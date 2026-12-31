@@ -2602,10 +2602,9 @@ def test_ver124_r_a_checked_sweep_may_run_before_what_it_builds_is_known(
     bench: Bench, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     held = Held(bench, monkeypatch, "_forecasted")
-    held.points()
-    held.told()
-    held.points()
-    until(lambda: bool(held.began), "the points checked")
+    # Read until the forecast begins, and not on the plan's topic: a check that ends before the
+    # first read returns is known to it, and names none.
+    until(lambda: bool(held.points()) and bool(held.began), "the points checked")
     form = bench.pane("sweep")
     assert _builds(held.points()) == [NOT_KNOWN] * 2
     assert "The points are being checked." not in _notes(form)["plan"]["lines"]

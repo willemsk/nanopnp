@@ -1,0 +1,1 @@
+* **Update**: On Windows, importing marimo makes the selector event loop the process's own, which starts no subprocess and so breaks Playwright after it ([IPython and marimo driven headless from the workbench](../07-software-stack/ipython-and-marimo-driven-headless-from-the-workbench.md))
