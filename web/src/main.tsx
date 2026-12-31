@@ -4,6 +4,7 @@
 import "@lumino/widgets/style/index.css";
 import "./host.css";
 import "./frame/frame.css";
+import "./frame/assistant/assistant.css";
 import { createRoot } from "react-dom/client";
 import { App } from "./frame/App";
 import { keptRoute, registerHostCommands } from "./frame/commands";

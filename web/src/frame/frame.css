@@ -43,24 +43,26 @@ code {
   font-size: var(--text-sm);
 }
 
-/* The grid (WB-65, WB-103): the suites' bar down the left; the tree, the properties and the views side by side; the
-   bottom panel under the three. A separator is a column or a row of its own; a folded pane and its separator take
+/* The grid (WB-65, WB-103): the suites' bar down the left; the tree, the properties, the views and the assistant side by
+   side; the bottom panel under them. A separator is a column or a row of its own; a folded pane and its separator take
    no width, as `App.tsx` sets them. */
 .np-Frame {
   height: 100%;
   display: grid;
-  grid-template-columns: 52px var(--np-rail) var(--np-rsep) var(--np-properties) var(--np-psep) minmax(0, 1fr);
+  grid-template-columns:
+    52px var(--np-rail) var(--np-rsep) var(--np-properties) var(--np-psep) minmax(0, 1fr)
+    var(--np-asep) var(--np-assistant);
   grid-template-rows: auto minmax(0, 1fr) 4px var(--np-bottom);
   grid-template-areas:
-    "title title title title title title"
-    "suites rail rsep properties psep views"
-    "suites bsep bsep bsep bsep bsep"
-    "suites bottom bottom bottom bottom bottom";
+    "title title title title title title title title"
+    "suites rail rsep properties psep views asep assistant"
+    "suites bsep bsep bsep bsep bsep bsep bsep"
+    "suites bottom bottom bottom bottom bottom bottom bottom";
 }
 
 /* A properties pane with nothing to set folds away; the views take its width. */
 .np-Frame:has(> [data-region="properties"][data-empty]) {
-  grid-template-columns: 52px var(--np-rail) var(--np-rsep) 0 0 minmax(0, 1fr);
+  grid-template-columns: 52px var(--np-rail) var(--np-rsep) 0 0 minmax(0, 1fr) var(--np-asep) var(--np-assistant);
 }
 
 .np-Frame > [data-region][hidden],
@@ -337,6 +339,10 @@ code {
 
 .np-Separator[data-separator="properties_px"] {
   grid-area: psep;
+}
+
+.np-Separator[data-separator="assistant_px"] {
+  grid-area: asep;
 }
 
 .np-Separator[data-separator="bottom_px"] {
@@ -2310,12 +2316,12 @@ code {
 @media (768px <= width < 960px) {
   .np-Frame,
   .np-Frame:has(> [data-region="properties"][data-empty]) {
-    grid-template-columns: 52px minmax(0, 1fr);
+    grid-template-columns: 52px minmax(0, 1fr) var(--np-asep) var(--np-assistant);
     grid-template-areas:
-      "title title"
-      "suites views"
-      "suites bsep"
-      "suites bottom";
+      "title title title title"
+      "suites views asep assistant"
+      "suites bsep bsep bsep"
+      "suites bottom bottom bottom";
   }
 }
 
@@ -2457,12 +2463,13 @@ code {
     grid-template-rows:
       auto auto auto auto
       max(480px * var(--np-view-rows, 1) + 16px * (var(--np-view-rows, 1) - 1), 85vh)
-      4px var(--np-bottom);
-    grid-template-areas: "title" "suites" "rail" "properties" "views" "bsep" "bottom";
+      auto 4px var(--np-bottom);
+    grid-template-areas: "title" "suites" "rail" "properties" "views" "assistant" "bsep" "bottom";
   }
 
   .np-Separator[data-separator="rail_px"],
-  .np-Separator[data-separator="properties_px"] {
+  .np-Separator[data-separator="properties_px"],
+  .np-Separator[data-separator="assistant_px"] {
     display: none;
   }
 

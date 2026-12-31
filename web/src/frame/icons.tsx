@@ -28,6 +28,7 @@ import {
   Layers,
   Library,
   Link2,
+  MessageSquare,
   NotebookPen,
   PanelLeftOpen,
   Play,
@@ -104,6 +105,7 @@ const CONTROL_ICONS: Record<string, string> = {
   shared: Link2,
   fork: GitFork,
   info: Info,
+  assistant: MessageSquare,
 };
 
 /** The icons a suite's tree may name for its nodes, by name (WB-54): a node names none of the others. */

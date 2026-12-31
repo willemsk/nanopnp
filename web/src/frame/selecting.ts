@@ -154,6 +154,8 @@ export async function focusField(path: string, tool?: string, item?: string): Pr
     [...document.querySelectorAll<HTMLElement>(inView)].find((each) => each.offsetParent !== null) ??
     null;
   const until = performance.now() + FIELD_WAIT_MS;
+  // In a pane that is only just unfolded, the field takes no focus until the pane is drawn.
+  const from = document.activeElement;
   while (performance.now() < until) {
     const field = find();
     // A field in a folded table unfolds it first, and is focused once the table shows it.
@@ -178,7 +180,8 @@ export async function focusField(path: string, tool?: string, item?: string): Pr
       await settled(() => {
         const now = find();
         if (now === null) return;
-        const lost = !now.contains(document.activeElement) && document.activeElement === document.body;
+        const at = document.activeElement;
+        const lost = !now.contains(at) && (at === document.body || at === from);
         if (now !== field || lost || !inSight(now)) show(now);
       });
       return true;

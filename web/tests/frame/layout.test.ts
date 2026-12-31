@@ -1,4 +1,5 @@
-// VER-102 (q), on the page's side: the frame's regions at each width, its folds, its footer, and its dock's areas.
+// VER-102 (q), on the page's side: the frame's regions at each width, its folds, its footer, and its dock's areas; and
+// VER-153 (h): the assistant's column beside them.
 
 import { beforeAll, beforeEach, expect, onTestFinished, test } from "vitest";
 import { userEvent, page as window_ } from "vitest/browser";
@@ -53,6 +54,8 @@ interface Frame {
   focus: boolean;
   rail_folded: boolean;
   properties_folded: boolean;
+  assistant_open: boolean;
+  assistant_px: number;
 }
 const frame = (): Frame => (page.state().workspace as { frame: Frame }).frame;
 const suites = () =>
@@ -189,6 +192,109 @@ test("test_ver102_q_an_action_marked_beside_stands_plain_in_the_footer_after_the
 });
 
 /** Set the settings' density and spacing, and wait for the page to take them. */
+// -- The assistant's column -----------------------------------------------------------------------------------------
+
+const ASSISTANT_BUTTON = "[data-assistant-button]";
+const shownPanes = (): string[] => ["rail", "properties", "views", "assistant"].filter((name) => visible(region(name)));
+const seen = () => eventually(shownPanes);
+/** The page's right edge is the window's: nothing makes it wider. */
+const within = (): boolean => document.documentElement.scrollWidth <= window.innerWidth;
+
+test("test_ver153_h_at_1440_the_column_opens_at_316_px_and_two_views_still_fit_beside_both_panes", async () => {
+  await window_.viewport(1440, 900);
+  await seen().toEqual(["rail", "properties", "views"]);
+  expect(first(ASSISTANT_BUTTON).getAttribute("aria-expanded")).toBe("false");
+  await pressed(ASSISTANT_BUTTON);
+  await seen().toEqual(["rail", "properties", "views", "assistant"]);
+  expect(width("assistant")).toBe(316);
+  expect(width("views")).toBeGreaterThanOrEqual(640);
+  expect(first(".np-Preview", region("assistant")).textContent).toBe("Preview");
+  expect(first(ASSISTANT_BUTTON).getAttribute("aria-expanded")).toBe("true");
+  // The focus goes in with it, and back to the button.
+  await eventually(() => region("assistant")?.contains(document.activeElement)).toBe(true);
+  await button("Size or hide assistant");
+  await pressed(() => found("[role='menuitem'][data-key='wider']"));
+  await eventually(() => width("assistant")).toBe(380);
+  expect(frame()).toMatchObject({ assistant_open: true, assistant_px: 380 });
+  await userEvent.keyboard("{Escape}");
+  await page.execute("app:toggle-assistant");
+  await seen().toEqual(["rail", "properties", "views"]);
+  await eventually(() => document.activeElement).toBe(first(ASSISTANT_BUTTON));
+  expect(frame().assistant_open).toBe(false);
+});
+
+test("test_ver153_h_at_1280_the_properties_fold_for_the_column_and_come_back_as_it_closes", async () => {
+  const set = (patch: Partial<Frame>) => page.execute("app:toggle-properties", { folded: patch.properties_folded });
+  await page.execute("app:toggle-assistant");
+  await seen().toEqual(["rail", "views", "assistant"]);
+  expect(width("views")).toBeGreaterThanOrEqual(640);
+  expect(frame().properties_folded).toBe(false);
+  // *Show value* unfolds them, and both stay.
+  await page.execute("app:show-field", { item: STUDY, path: "panes.count", tool: "panes:served" });
+  await seen().toEqual(["rail", "properties", "views", "assistant"]);
+  await eventually(focusedField).toBe("panes.count");
+  await eventually(() => width("views")).toBeGreaterThanOrEqual(420);
+  await page.execute("app:toggle-assistant");
+  await seen().toEqual(["rail", "properties", "views"]);
+  // Opened again, it folds them again, and one that the user folds stays folded.
+  await page.execute("app:toggle-assistant");
+  await seen().toEqual(["rail", "views", "assistant"]);
+  await set({ properties_folded: false });
+  await set({ properties_folded: true });
+  await page.execute("app:toggle-assistant");
+  await seen().toEqual(["rail", "views"]);
+});
+
+test("test_ver153_h_at_1024_the_tree_gives_way_to_properties_unfolded_beside_the_column", async () => {
+  await window_.viewport(1024, 768);
+  await page.execute("app:toggle-assistant");
+  await seen().toEqual(["rail", "views", "assistant"]);
+  await page.execute("app:toggle-properties");
+  await seen().toEqual(["properties", "views", "assistant"]);
+  await eventually(() => width("views")).toBeGreaterThanOrEqual(420);
+  await page.execute("app:toggle-rail");
+  await seen().toEqual(["rail", "views", "assistant"]);
+  await eventually(() => width("views")).toBeGreaterThanOrEqual(420);
+  await page.execute("app:toggle-properties");
+  await page.execute("app:toggle-assistant");
+  await seen().toEqual(["rail", "properties", "views"]);
+  expect(frame()).toMatchObject({ rail_folded: false, properties_folded: false });
+});
+
+test.each([1124, 960, 768])("test_ver153_h_at_%i_the_views_keep_420_px_beside_the_column", async (at) => {
+  await window_.viewport(at, 800);
+  await page.execute("app:toggle-assistant");
+  if (at >= 960) await page.execute("app:toggle-properties");
+  await eventually(() => width("assistant")).toBeGreaterThanOrEqual(280);
+  await eventually(() => width("views")).toBeGreaterThanOrEqual(420);
+  expect(within()).toBe(true);
+});
+
+test("test_ver153_h_at_800_the_column_stands_beside_the_views_and_at_700_under_them", async () => {
+  await window_.viewport(800, 800);
+  await page.execute("app:toggle-assistant");
+  await seen().toEqual(["views", "assistant"]);
+  await eventually(() => width("views")).toBeGreaterThanOrEqual(420);
+  await window_.viewport(700, 800);
+  const box = (name: string): DOMRect => (region(name) as HTMLElement).getBoundingClientRect();
+  await eventually(() => box("assistant").top >= box("views").bottom).toBe(true);
+  expect(box("assistant").height).toBeGreaterThanOrEqual(480);
+  expect(within()).toBe(true);
+  expect(visible(all("[data-separator='assistant_px']")[0])).toBe(false);
+});
+
+test("test_ver153_h_focus_folds_the_column_and_the_tree_unfolded_from_it_is_the_one_pane_shown", async () => {
+  await page.execute("app:toggle-assistant");
+  await page.execute("app:focus");
+  await seen().toEqual(["views"]);
+  await page.execute("app:focus");
+  await seen().toEqual(["rail", "views", "assistant"]);
+  await page.execute("app:focus");
+  await page.execute("app:toggle-rail");
+  await seen().toEqual(["rail", "views"]);
+  expect(frame().assistant_open).toBe(false);
+});
+
 async function look(density: string, spacing: string): Promise<void> {
   for (const each of page.answers["frame/settings"] as { id: string; value: unknown }[])
     if (each.id === "density" || each.id === "spacing") each.value = each.id === "density" ? density : spacing;

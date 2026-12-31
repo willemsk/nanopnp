@@ -10,6 +10,7 @@ import { isNode, treebox } from "../platform/trees";
 import { reasonOf } from "../platform/words";
 import { workspace } from "../platform/workspace";
 import type { Command } from "../workbench-api";
+import { showAssistant } from "./assistant/open";
 import { setChangedOnly } from "./ChangedOnly";
 import { layOutDefault, syncLayoutCommands } from "./layouts";
 import { LIMITS } from "./PaneHead";
@@ -427,6 +428,14 @@ const APP: Command[] = [
     label: "Show or hide bottom panel",
     keys: ["Accel J"],
     run: () => frame({ bottom_folded: !folds(store.get().frame).bottom }),
+  },
+  {
+    id: "app:toggle-assistant",
+    label: "Show or hide assistant",
+    // On a keyboard whose AltGr types a letter with A, a text box keeps the chord.
+    keys: ["Accel Alt A"],
+    enabled: hasProject,
+    run: (args) => showAssistant(typeof args?.folded === "boolean" ? !args.folded : folds(store.get().frame).assistant),
   },
   {
     id: "app:focus",

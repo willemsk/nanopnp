@@ -119,6 +119,17 @@ test.each([
   }
 });
 
+test("test_ver153_h_a_step_finds_its_control_in_the_properties_with_the_assistants_column_open", async () => {
+  await window_.viewport(1280, 800);
+  await page.execute("app:toggle-assistant");
+  await eventually(() => all(LIT.bias).some((each) => each.checkVisibility())).toBe(false);
+  standing("bias");
+  await opened();
+  const ring = await lit();
+  expect(within(ring, box(LIT.bias))).toBe(true);
+  expect(first("[data-region='assistant']").checkVisibility()).toBe(true);
+});
+
 test("test_ver126_l_every_control_of_the_page_stays_usable_by_the_pointer_and_the_keyboard", async () => {
   await opened();
   await lit();

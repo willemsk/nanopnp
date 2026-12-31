@@ -271,7 +271,10 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
   would be refused for, since a run or a build of the item waits or runs or another item uses it, is refused before the
   user is asked, and the queue is looked at again after the yes. The writes that stop the assistant, switch it off or
   drop its key wait on no other write, as those of the console do. The page reaches the assistant
-  through the named reads and writes of the workbench's own plugin `assistant`, and no route is added for it. Its reads
+  through the named reads and writes of the workbench's own plugin `assistant`, and no route is added for it. From
+  WP15.05 the frame itself draws the assistant's column beside the views, since the column takes part in the frame's
+  folds, its narrow layouts and its focus, and the plugin registers its view *Sent data* alone. The plugin interface
+  offers no such column to other plugins. Its reads
   give the service with the complete address that a request goes to, what runs and what waits, each conversation as it
   stands, and the exact text of each request sent; the list and the conversations are read also while the assistant is
   off. From WP15.05 they also give the words that the page shows and does not make: what each call did, with the two
