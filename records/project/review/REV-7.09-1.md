@@ -25,3 +25,5 @@ RUL-7.09-1's contract or an extension record, so neither is a small edit.
 **Accepted** at WP7.17's item 6 (RUL-7.17-4): placed in Phase 12, the validation, as its reviewer recommends.
 
 **Placed** (RUL-P12.1-8, 29 December 2026): WP12.03, which solves in NUM-14's `reference` mode for its marks. It binds only where `physics.density_continuity` is on.
+
+**Placed again** (RUL-12.02-3, 31 December 2026): WP12.02, which makes the density continuity the default, so that the item binds in every run of that mode.
