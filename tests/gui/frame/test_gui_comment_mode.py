@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -15,9 +16,12 @@ from urllib.parse import parse_qs, urlsplit
 import pytest
 
 from tests import REPOSITORY
-from tests.gui.gui_server import CLI, _start, _stop, require_front_end, require_views
+from tests.gui.gui_frame import execute, ready
+from tests.gui.gui_server import CLI, _start, _stop, quiet, require_front_end, require_views
 
 if TYPE_CHECKING:
+    from collections.abc import Iterator
+
     from playwright.sync_api import Browser, Page
 
 TOOL = REPOSITORY / "tools" / "comment-mode"
@@ -159,8 +163,10 @@ def _wheel() -> Path:
     pytest.skip(message)
 
 
-@pytest.fixture(scope="module")
-def saved(tmp_path_factory: pytest.TempPathFactory, browser: Browser) -> Saved:
+# A server with Comment Mode installed, for its caller alone: its page's address, and the folder
+# that the saved comments go to.
+@contextlib.contextmanager
+def _commented(tmp_path_factory: pytest.TempPathFactory) -> Iterator[tuple[str, Path]]:
     require_front_end()
     require_views()
     # Installed for this server alone, as `just comment-mode` runs it beside the environment.
@@ -175,12 +181,20 @@ def saved(tmp_path_factory: pytest.TempPathFactory, browser: Browser) -> Saved:
         patch.setenv("NANOPNP_FEEDBACK", str(feedback))
         config = tmp_path_factory.mktemp("config")
         process, found = _start("--state", "charged-tube", entry=CLI, config=config)
-    page = browser.new_page(viewport={"width": WIDTH, "height": HEIGHT})
     try:
-        return _drive(page, found.group(1), feedback)
+        yield found.group(1), feedback
     finally:
-        page.close()
         _stop(process)
+
+
+@pytest.fixture(scope="module")
+def saved(tmp_path_factory: pytest.TempPathFactory, browser: Browser) -> Iterator[Saved]:
+    with _commented(tmp_path_factory) as (url, feedback):
+        page = browser.new_page(viewport={"width": WIDTH, "height": HEIGHT})
+        try:
+            yield _drive(page, url, feedback)
+        finally:
+            page.close()
 
 
 def _annotations(saved: Saved, capture: int = 0) -> list[dict[str, Any]]:
@@ -243,3 +257,52 @@ def test_the_bundle_holds_the_session_the_telemetry_and_no_launch_token(saved: S
 def test_a_refused_save_keeps_the_frozen_window_and_its_retry_saves(saved: Saved) -> None:
     assert "cannot be read" in saved.retried
     assert any("saved capture 2" in each for each in saved.notices), saved.notices
+
+
+# Captures the assistant's page with `key` typed in the key's box and not sent; returns the
+# picture and the folder of the bundle.
+def _typed(page: Page, url: str, feedback: Path, key: str) -> tuple[bytes, Path]:
+    before = set(feedback.iterdir())
+    page.goto(url)
+    ready(page)
+    box = page.locator("[data-region='assistant'] [data-key-box]")
+    box.fill(key)
+    quiet(page)
+    _freeze(page)
+    page.mouse.click(WIDTH / 2, HEIGHT / 2)
+    page.locator("[data-title]").fill("The key")
+    page.locator("[data-save]").click()
+    page.wait_for_selector("[data-comments]", state="detached", timeout=WAIT_MS)
+    (folder,) = set(feedback.iterdir()) - before
+    (raw,) = folder.rglob("*-raw.png")
+    return raw.read_bytes(), folder
+
+
+def test_ver153_b_a_key_typed_in_the_assistants_box_is_in_no_picture_and_no_file_of_a_bundle(
+    tmp_path_factory: pytest.TempPathFactory, browser: Browser
+) -> None:
+    # A picture that draws the box's letters, or a file that keeps its value, gives the key to
+    # whoever reads the comments.
+    narrow, wide = "sk-illiilliilliilli", "sk-WWMMWWMMWWMMWWMM"
+    with _commented(tmp_path_factory) as (url, feedback):
+        pictures = []
+        page = browser.new_page(viewport={"width": WIDTH, "height": HEIGHT})
+        page.goto(url)
+        ready(page)
+        execute(page, "app:toggle-assistant")
+        quiet(page)
+        page.close()
+        for key in (narrow, wide, narrow + "i"):
+            # Each in a tab of its own, so that a bundle holds one capture and no notice of another.
+            page = browser.new_page(viewport={"width": WIDTH, "height": HEIGHT})
+            try:
+                picture, folder = _typed(page, url, feedback, key)
+            finally:
+                page.close()
+            pictures.append(picture)
+            files = [path for path in folder.rglob("*") if path.is_file()]
+            assert len(files) >= 4
+            assert [path.name for path in files if key.encode() in path.read_bytes()] == []
+        assert pictures[0] == pictures[1]
+        # One dot more shows, so the box is in the picture.
+        assert pictures[2] != pictures[0]

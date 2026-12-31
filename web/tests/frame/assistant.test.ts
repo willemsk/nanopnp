@@ -70,6 +70,9 @@ test("test_ver153_e_undo_is_offered_for_the_last_edit_alone_and_sends_the_step_t
   await eventually(() => can("Undo")).toEqual([true]);
   await press("Undo");
   await eventually(() => sent(page)).toEqual([["undo", { step: "step-of-the-card" }]]);
+  // Its button goes, and the card has the focus that the button had.
+  talked(page, () => [{ ...edit, step: "step-of-the-card", stands: "undone" }]);
+  await eventually(() => document.activeElement === first(`${COLUMN} .np-Card`)).toBe(true);
 });
 
 test("test_ver153_e_an_undo_that_is_refused_says_why_on_its_card", async () => {
