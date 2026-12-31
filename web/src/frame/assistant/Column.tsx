@@ -10,6 +10,7 @@ import { SizeMenu } from "../PaneHead";
 import { useFrame } from "../store";
 import { readShown, type Showing, show } from "./held";
 import { ServicePage } from "./Service";
+import { Entries } from "./Talk";
 
 function HeadButton({ name, icon, press }: { name: string; icon: string; press: () => void }) {
   return (
@@ -49,7 +50,7 @@ function Head({ page, model }: { page: Showing["page"]; model: string | null }) 
 }
 
 export function AssistantColumn() {
-  const { assistant, showing } = useFrame();
+  const { assistant, showing, talk, page: kept } = useFrame();
   useEffect(() => {
     void readShown().catch((error: unknown) => console.error("the assistant was not read", error));
   }, []);
@@ -61,6 +62,8 @@ export function AssistantColumn() {
       {assistant !== null && page === "service" && (
         <ServicePage key={showing.page === "service" && showing.change ? "change" : "service"} state={assistant} />
       )}
+      {page === "talk" && <Entries talk={talk} />}
+      {page === "kept" && <Entries talk={kept} />}
     </section>
   );
 }

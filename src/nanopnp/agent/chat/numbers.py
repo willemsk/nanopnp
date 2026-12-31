@@ -13,7 +13,17 @@ from pydantic import BaseModel, ConfigDict
 
 from nanopnp.core.quantities import unit_of
 
-__all__ = ["RESULTS", "SOURCES", "Had", "Now", "Part", "Source", "checked", "results_value"]
+__all__ = [
+    "RESULTS",
+    "SOURCES",
+    "Had",
+    "Now",
+    "Part",
+    "Source",
+    "checked",
+    "named_by",
+    "results_value",
+]
 
 RESULTS = "results"
 """What names the project's results file as the holder of a number."""
@@ -441,6 +451,32 @@ def _held(
 
 def _opens_with_a_letter(name: str) -> bool:
     return next((each.isalpha() for each in name if each.isalnum()), False)
+
+
+# What a row of an answer holds of the quantity or the path that it names beside it.
+_HELD = _ESTIMATED | {"left", "right", "model", "study", "relative_difference"}
+
+
+def named_by(reference: str, had: Mapping[str, Had]) -> str | None:
+    """Return the quantity or the case path of a linked number, by its text; None where unknown.
+
+    A row that names its quantity or its path beside the number gives that name, and any other
+    number the last name on the way to it.
+    """
+    found = _REFERENCE.fullmatch(reference)
+    if found is None:
+        return None
+    name, *path = found["of"].strip().split("/")
+    keys = [key.replace("~1", "/").replace("~0", "~") for key in path]
+    data = had[name].data if name in had else None
+    for end in range(len(keys) - 1, 0, -1):
+        if keys[end] in _HELD:
+            row = _below(data, keys[:end])
+            beside = (_below(row, (key,)) for key in ("name", "quantity", "path"))
+            of = next((each for each in beside if isinstance(each, str)), None)
+            if of is not None:
+                return of
+    return next((key for key in reversed(keys) if not key.isdigit() and key not in _HELD), None)
 
 
 def _linked(found: re.Match[str], had: Mapping[str, Had], now: Now) -> Part:

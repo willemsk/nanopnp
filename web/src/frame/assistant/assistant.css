@@ -47,6 +47,182 @@
   font-size: var(--text-xs);
 }
 
+/* The talk, which scrolls between the head and the box for words. */
+.np-Talk {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--pad) + 2px);
+  padding: calc(var(--pad) + 4px);
+  font-size: var(--text-sm);
+}
+
+.np-Talk > * {
+  flex: none;
+}
+
+.np-TalkYou {
+  align-self: flex-end;
+  max-width: 88%;
+  margin: 0;
+  padding: 6px 10px;
+  background: var(--sel);
+  border-radius: var(--radius);
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* What the assistant said: a line that was broken as typed stays broken, and a wide table scrolls by itself. */
+.np-SaidText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pad);
+  min-width: 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.np-SaidText p,
+.np-SaidText ul,
+.np-SaidText pre,
+.np-SaidText blockquote {
+  margin: 0;
+}
+
+.np-SaidText > p {
+  white-space: pre-line;
+}
+
+.np-SaidText ul {
+  padding-left: 18px;
+}
+
+.np-SaidHead {
+  font-weight: 600;
+}
+
+.np-SaidText blockquote {
+  padding: 0 var(--pad);
+  color: var(--muted);
+}
+
+.np-SaidText pre {
+  padding: var(--gap) var(--pad);
+  background: var(--bg);
+  border-radius: var(--radius);
+  font-family: var(--font-num);
+  font-size: var(--text-xs);
+  overflow: auto;
+}
+
+.np-SaidTable {
+  overflow: auto;
+}
+
+.np-SaidTable table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.np-SaidTable :is(th, td) {
+  padding: 3px 14px 3px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  overflow-wrap: normal;
+}
+
+.np-SaidTable [data-align="right"] {
+  text-align: right;
+}
+
+.np-SaidTable [data-align="center"] {
+  text-align: center;
+}
+
+/* A number that the workbench wrote is underlined, and one that the model wrote is dashed, with a question mark. */
+.np-Linked {
+  display: inline;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.np-Marked {
+  border-bottom: 1.5px dashed var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.np-Marked > [aria-hidden] {
+  margin-left: 1px;
+  color: var(--muted);
+  font-size: 0.8em;
+  font-weight: 700;
+  vertical-align: 0.3em;
+}
+
+.np-Since {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.np-SaidCount {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--gap);
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.np-SaidCount > .np-Icon {
+  color: var(--warn);
+}
+
+.np-LinkedDialog {
+  max-width: 300px;
+  padding: var(--pad) calc(var(--pad) + 4px);
+  outline: none;
+  font-size: var(--text-sm);
+}
+
+.np-LinkedDialog > dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 3px var(--pad);
+  margin: 0;
+}
+
+.np-LinkedDialog dt {
+  color: var(--muted);
+}
+
+.np-LinkedDialog dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.np-LinkedDialog > p {
+  margin: var(--gap) 0 0;
+}
+
+.np-LinkedWays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 calc(var(--pad) + 4px);
+  margin-top: 3px;
+}
+
 /* The page of the service: it scrolls between the head and its foot, which keeps the switch and the bill in sight. */
 .np-ServicePage {
   flex: 1;

@@ -22,6 +22,7 @@ from nanopnp.agent.chat.numbers import (
     Part,
     Source,
     checked,
+    named_by,
     results_value,
 )
 from nanopnp.api.results import RunData, compare_runs
@@ -404,3 +405,24 @@ def test_ver151_c_a_settings_number_changed_since_its_answer_says_so(tube: Tube)
     studies.delete(TUBE)
     gone = _one(root, had, "a1/values/0/value")
     assert (gone.kind, gone.value, gone.changed) == ("linked", 0.1, True)
+
+
+def test_ver153_d_a_linked_number_is_named_by_its_row_or_by_the_way_to_it() -> None:
+    had = {
+        "a1": Had(
+            "compare_runs",
+            {
+                "quantities": [{"name": "currents_A.Cl-", "left": 1.0, "right": 2.0}],
+                "case": [{"path": "boundary_conditions.bias_V", "left": 0.05, "right": 0.1}],
+            },
+        ),
+        "a2": Had("read_run", {"record": {"quantities": {"current_A": 1.0}}}),
+    }
+    named = {
+        "[[a1/quantities/0/left]]": "currents_A.Cl-",
+        "`[[a1/case/0/right]]`": "boundary_conditions.bias_V",
+        "[[a2/record/quantities/current_A]]": "current_A",
+        "[[a9/gone/current_A]]": "current_A",
+        "1.0": None,
+    }
+    assert {text: named_by(text, had) for text in named} == named

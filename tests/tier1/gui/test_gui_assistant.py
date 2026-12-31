@@ -52,7 +52,7 @@ from nanopnp.gui.workbench.interface import Context
 from nanopnp.gui.workbench.opened import Opened
 from nanopnp.gui.workbench.requests import SolveView
 from nanopnp.gui.workbench.states import Workbench
-from nanopnp.gui.workbench.suites.assistant import NAME, AssistantSide
+from nanopnp.gui.workbench.suites.assistant import NAME, AssistantSide, _quantity
 from nanopnp_dev.stand_in import Asked, Play, StandIn
 from tests.gui.gui_server import until
 from tests.tier1.agent.test_agent_actions import tree
@@ -1143,6 +1143,28 @@ def test_ver153_k_the_state_counts_the_conversation_and_names_its_solves_alone(d
     assert drawn["sent"] == len(desk.stand_in.asked) == 2
 
 
+def test_ver153_d_a_linked_numbers_name_is_the_one_that_the_forms_and_tables_give() -> None:
+    names = {
+        "conductance_S": "Conductance",
+        "currents_A.Cl-": "Cl⁻ current",
+        "transport_number": "Transport number",
+        BIAS: "Bias",
+        "variables.gap": "gap",
+    }
+    assert {key: _quantity(key) for key in names} == names
+
+
+def test_ver153_k_a_refused_value_is_said_without_the_count_and_the_file_of_its_problems(
+    desk: Desk,
+) -> None:
+    model = {"item": STUDY, "path": "physics.model", "value": "npp"}
+    assert desk.call("set_value", model)["status"] == "refused"
+    [refusal] = [each for each in desk.entries() if each["kind"] == "refusal"]
+    assert (refusal["label"], refusal["item"]) == ("Model", STUDY)
+    assert refusal["message"].startswith("Model 'npp' is not a registered physics model.")
+    assert not {"<", "\n", "yaml"} & set(refusal["message"].split())
+
+
 def test_ver153_k_what_was_done_is_said_in_words_and_an_action_unknown_by_its_raw_name(
     desk: Desk,
 ) -> None:
@@ -1161,8 +1183,9 @@ def test_ver153_k_what_was_done_is_said_in_words_and_an_action_unknown_by_its_ra
                 ("make_coffee", {}),
             )
         ),
-        Play("So."),
+        Play("[[a1/case/0/left]]"),
     )
+    assert [part.get("name") for part in desk.entries()[-1]["parts"]] == ["Bias"]
     compared, read_one = [each for each in desk.entries() if each["kind"] == "step"]
     names = [run.rsplit("/", 1)[1] for run in runs]
     assert compared["said"] == f"Compared the runs {names[1]} and {names[0]} of {TUBE}"

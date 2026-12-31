@@ -58,6 +58,8 @@ export interface Part {
   /** The number with its unit, and with every figure that is stored. */
   shown?: string;
   stored?: string;
+  /** What the number is, such as *Current*; null where the server cannot say. */
+  name?: string | null;
 }
 
 /** How a solve stands that the assistant asked for. */
