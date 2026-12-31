@@ -65,7 +65,7 @@ function packageCell(row: HTMLTableRowElement, name: string): void {
     void Promise.resolve()
       .then(() => navigator.clipboard.writeText(name))
       .then(() => awhile("Copied", Check))
-      .catch(() => awhile("The browser did not let the page copy. Select the name and copy it.", Copy));
+      .catch(() => awhile("The browser blocked copying. Select the name and copy it yourself.", Copy));
   });
   line.append(text, copy);
   element.append(line);

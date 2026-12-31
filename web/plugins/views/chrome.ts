@@ -484,7 +484,7 @@ export function nextHeld(holder: Element): () => void {
 const COPIED_MS = 2000;
 
 /** What a copy button says where the browser does not let the page copy. */
-const NOT_COPIED = "The browser did not let the page copy. Select the text and copy it.";
+const NOT_COPIED = "The browser blocked copying. Select the text and copy it yourself.";
 
 // Each button's own tooltip, put back once it has said *Copied* for a while.
 const saying = new WeakMap<HTMLElement, number>();

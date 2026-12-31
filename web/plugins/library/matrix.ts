@@ -25,11 +25,11 @@ interface Matrix {
   groups: { kind: string; title: string; one: string; models: Line[] }[];
 }
 
-const NONE = "This project holds no study yet.";
+const NONE = "This project has no studies yet.";
 
 export function mountMatrix(element: HTMLElement, context: ViewContext, workbench: WorkbenchApi): ViewHandle {
   const root = made("div", "np-library-matrix");
-  const hint = made("p", "np-library-hint", "A dot marks the model a study uses. Press another place to change it.");
+  const hint = made("p", "np-library-hint", "A dot marks the model a study uses. Press another cell to change it.");
   const table = made("table", "np-library-grid");
   root.append(hint, table);
   element.replaceChildren(root);
@@ -71,7 +71,7 @@ export function mountMatrix(element: HTMLElement, context: ViewContext, workbenc
     scene = read;
     const focused = table.contains(document.activeElement);
     hint.textContent =
-      read.studies.length === 0 ? NONE : "A dot marks the model a study uses. Press another place to change it.";
+      read.studies.length === 0 ? NONE : "A dot marks the model a study uses. Press another cell to change it.";
     const focus = nextHeld(root);
     root.querySelector("[data-next]")?.remove();
     const next = nextButton(

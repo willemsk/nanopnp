@@ -71,7 +71,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   const hint = document.createElement("p");
   hint.id = `np-views-table-hint-${tables}`;
   hint.hidden = true;
-  hint.textContent = "Enter writes the number typed. Escape gives back the number read.";
+  hint.textContent = "Enter saves the number. Escape restores the previous one.";
   const refusal = document.createElement("p");
   refusal.id = `np-views-table-refusal-${tables}`;
   refusal.hidden = true;
@@ -123,7 +123,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
         id: "copy-csv",
         icon: "copy-csv",
         label: "Copy CSV",
-        hint: "the rows shown, their mathematics as written",
+        hint: "the rows shown, with formulas as LaTeX source",
         run: (button) =>
           void copyText(
             sheet === null
@@ -613,11 +613,11 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     const text = event.clipboardData?.getData("text/plain") ?? "";
     event.preventDefault();
     if (text.trim() === "") {
-      line.set("The clipboard holds no text to paste.");
+      line.set("The clipboard has no text to paste.");
       return;
     }
     void workbench.server.write(name, { ...(sheet?.scene.context ?? {}), text }).then(
-      () => line.set("The pasted rows are placed."),
+      () => line.set("Rows pasted."),
       (error: unknown) => line.set(`Refused: ${reasonOf(error)}`),
     );
   };

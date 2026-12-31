@@ -62,7 +62,7 @@ export const refreshStrip = (on: MapState): void => {
     icon: "ruler",
     label: "Ruler",
     keys: "R",
-    hint: "two clicks measure between them",
+    hint: "two clicks measure the distance between them",
     pressed: on.tool === "ruler",
     run: () => on.setTool("ruler"),
   });
@@ -110,7 +110,7 @@ export const refreshStrip = (on: MapState): void => {
       id: "link",
       icon: "link",
       label: "Link",
-      hint: "linked maps share the view last moved",
+      hint: "linked maps share one view",
       pressed: isPinned(on.context.id),
       run: () => link(on, !isPinned(on.context.id)),
     },

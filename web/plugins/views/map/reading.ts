@@ -75,6 +75,6 @@ export async function readMarks(on: MapState): Promise<void> {
     if (fresh && on.workbench.server.heard() !== heard) void readMarks(on);
   } catch (error) {
     if (on.disposed || asked !== on.marksAsked) return;
-    on.line.set(`The marks were refused: ${reasonOf(error)}`);
+    on.line.set(`Could not load the marks. ${reasonOf(error)}`);
   }
 }

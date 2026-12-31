@@ -47,7 +47,7 @@ async function pasteClipboard(on: MapState): Promise<void> {
   try {
     text = await navigator.clipboard.readText();
   } catch {
-    on.line.set("The browser did not let the page read the clipboard. Press Ctrl+V on the Vertices table.");
+    on.line.set("The browser blocked access to the clipboard. Press Ctrl+V in the Vertices table instead.");
     return;
   }
   void on.write("paste", { text });
@@ -81,7 +81,7 @@ export function link(map: MapState, on: boolean, say = true): void {
   map.kept.linked = on;
   map.keep();
   map.tools?.set("link", on);
-  if (say) map.line.set(on ? "Linked: linked maps share the view last moved." : "Unlinked.");
+  if (say) map.line.set(on ? "Linked. Linked maps share one view." : "Unlinked.");
 }
 
 // A picture of the map: the drawing at twice its size in the light look, and the axes, bars, key, labels and
@@ -101,7 +101,7 @@ export async function savePicture(on: MapState): Promise<void> {
     const box = on.root.getBoundingClientRect();
     const picture = document.createElement("canvas");
     const painter = picture.getContext("2d");
-    if (painter === null) throw new Error("The browser gave no canvas to draw the picture on.");
+    if (painter === null) throw new Error("The browser could not draw the picture.");
     inLight(() => {
       if (on.camera !== null) {
         on.furniture.draw(shownScene, light, on.at, on.camera, on.shown);
@@ -119,11 +119,11 @@ export async function savePicture(on: MapState): Promise<void> {
       });
     });
     const blob = await new Promise<Blob | null>((done) => picture.toBlob(done, "image/png"));
-    if (blob === null) throw new Error("The browser drew no picture.");
+    if (blob === null) throw new Error("The browser could not draw the picture.");
     saveFile(blob, fileName(shownScene.head.title || "map", "png"));
-    on.line.set("The picture is saved.");
+    on.line.set("Picture saved.");
   } catch (error) {
-    on.line.set(`The picture was not saved: ${reasonOf(error)}`);
+    on.line.set(`Could not save the picture. ${reasonOf(error)}`);
   } finally {
     on.saving = false;
     on.drawing.restyle(on.look);
@@ -148,7 +148,7 @@ export function measure(on: MapState): void {
       on.drawMarks();
     })
     .catch((error: unknown) => {
-      if (!on.disposed && asked === on.rulerAsked) on.line.set(`The ruler was refused: ${reasonOf(error)}`);
+      if (!on.disposed && asked === on.rulerAsked) on.line.set(`Could not measure the distance. ${reasonOf(error)}`);
     });
 }
 
@@ -161,7 +161,7 @@ export function clearMarks(on: MapState): void {
   on.rulerAsked += 1;
   if (on.tool === "move") on.setTool("move");
   void on.write("clear", {});
-  on.line.set("The marks are cleared.");
+  on.line.set("Marks cleared.");
   on.drawMarks();
 }
 
@@ -227,10 +227,10 @@ export function act(on: MapState, action: KeyAction): boolean {
         const where = `r = ${nm(on.pending.at[0])}, z = ${nm(on.pending.at[1])}`;
         on.line.set(
           on.pending.mark === "ruler"
-            ? `The ruler's ${on.ruler?.ends.length === 1 ? "second" : "first"} end at ${where}: Enter sets it.`
+            ? `The ruler's ${on.ruler?.ends.length === 1 ? "second" : "first"} end at ${where}. Enter sets it.`
             : on.pending.mark === "probe"
-              ? `Probe at ${where}: Enter places it.`
-              : `Cut at r = ${nm(on.pending.at[0])}: Enter places it.`,
+              ? `Probe at ${where}. Enter places it.`
+              : `Cut at r = ${nm(on.pending.at[0])}. Enter places it.`,
         );
         on.drawMarks();
         return true;
@@ -289,14 +289,14 @@ export function act(on: MapState, action: KeyAction): boolean {
       return true;
     case "start": {
       if (!on.marks?.writes[action.mark]) {
-        on.line.set(`This map takes no ${action.mark}.`);
+        on.line.set(`This map does not support ${action.mark}s.`);
         return true;
       }
       if (on.ruler !== null && on.ruler.ends.length < 2) on.ruler = null;
       on.chosen = null;
       on.pending = { mark: action.mark, at: [hundredths(on.camera.centre[0]), hundredths(on.camera.centre[1])] };
       on.line.set(
-        `${action.mark === "probe" ? "Probe" : "Cut"} at the centre: arrows move it, Enter places it, Escape leaves.`,
+        `${action.mark === "probe" ? "Probe" : "Cut"} at the centre. Arrows move it, Enter places it, Escape cancels.`,
       );
       on.drawMarks();
       return true;
@@ -307,17 +307,17 @@ export function act(on: MapState, action: KeyAction): boolean {
       on.rulerAsked += 1;
       on.ruler = { ends: [], to: null, texts: null };
       on.pending = { mark: "ruler", at: [hundredths(on.camera.centre[0]), hundredths(on.camera.centre[1])] };
-      on.line.set("The ruler's first end at the centre: arrows move it, Enter sets it, Escape leaves.");
+      on.line.set("The ruler's first end is at the centre. Arrows move it, Enter sets it, Escape cancels.");
       on.drawMarks();
       return true;
     }
     case "move": {
       if (!on.movesMarks(on.marks?.writes ?? {})) {
-        on.line.set("This map has no mark to move.");
+        on.line.set("This map has no marks to move.");
         return true;
       }
       if (on.chosen === null || on.chosen.kind === "pick") {
-        on.line.set("No mark is chosen: [ and ] choose one, as a click on it does.");
+        on.line.set("No mark is chosen. Press [ or ], or click a mark, to choose one.");
         return true;
       }
       on.setTool("move");
@@ -335,7 +335,9 @@ export function act(on: MapState, action: KeyAction): boolean {
         on.ruler.ends.push(end);
         if (on.ruler.ends.length === 1) {
           on.pending = { mark: "ruler", at: end };
-          on.line.set(`The ruler's second end at r = ${nm(end[0])}, z = ${nm(end[1])}: arrows move it, Enter sets it.`);
+          on.line.set(
+            `The ruler's second end is at r = ${nm(end[0])}, z = ${nm(end[1])}. Arrows move it, Enter sets it.`,
+          );
         } else {
           on.pending = null;
           measure(on);
@@ -377,7 +379,7 @@ export function act(on: MapState, action: KeyAction): boolean {
     case "choose": {
       const listed = choices(on);
       if (listed.length === 0) {
-        on.line.set("This map has no mark to move.");
+        on.line.set("This map has no marks to move.");
         return true;
       }
       on.pending = null;
@@ -395,7 +397,7 @@ export function act(on: MapState, action: KeyAction): boolean {
     case "extend": {
       if (!on.marks?.writes.select) return false;
       if (on.chosen?.kind !== "vertex") {
-        on.line.set("No vertex is chosen: [ and ] choose one, as a click on it does.");
+        on.line.set("No vertex is chosen. Press [ or ], or click a vertex, to choose one.");
         return true;
       }
       on.target = null;

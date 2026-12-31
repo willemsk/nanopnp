@@ -75,7 +75,7 @@ export function listenPointer(on: MapState): () => void {
         if (on.ruler === null || on.ruler.ends.length !== 1) {
           on.rulerAsked += 1;
           on.ruler = { ends: [end], to: null, texts: null };
-          on.line.set(`The ruler from r = ${nm(r)}, z = ${nm(z)}: a click sets its other end.`);
+          on.line.set(`Ruler from r = ${nm(r)}, z = ${nm(z)}. Click to set the other end.`);
         } else {
           on.ruler.ends.push(end);
           measure(on);

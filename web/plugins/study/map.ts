@@ -66,8 +66,8 @@ interface MapScene {
   next?: NextAction | null;
 }
 
-const HINT = "Point at a model to see what a change of it reaches. Press a cell to open it.";
-const NONE = "This project holds no study yet.";
+const HINT = "Point at a model to see what a change to it affects. Press a cell to open it.";
+const NONE = "This project has no studies yet.";
 
 /** Each state's glyph, as the project tree draws it. */
 const GLYPHS: Record<string, string> = {
@@ -127,7 +127,7 @@ function reaches(cell: Cell, scene: MapScene): string {
     return stages.length === 0 ? [] : [`${inWords(stages)} in ${study}`];
   });
   const parts = [...new Set(forks), ...studies];
-  return parts.map((part, index) => `${index === 0 ? "A change" : "It"} reaches ${part}.`).join(" ");
+  return parts.map((part, index) => `${index === 0 ? "A change affects" : "It also affects"} ${part}.`).join(" ");
 }
 
 export function mountMap(element: HTMLElement, context: ViewContext, workbench: WorkbenchApi): ViewHandle {
@@ -186,7 +186,7 @@ export function mountMap(element: HTMLElement, context: ViewContext, workbench: 
     all.tabIndex = 0;
     all.dataset.action = "run-unrun";
     all.textContent = "Run remaining";
-    hold(all, "The studies are being read.");
+    hold(all, "Loading the studies…");
     actions.append(add, all);
     head.append(actions);
   }
@@ -236,7 +236,7 @@ export function mountMap(element: HTMLElement, context: ViewContext, workbench: 
     if (cell.fork) {
       const mark = made("span", "np-study-mark");
       mark.setAttribute("aria-hidden", "true");
-      mark.title = "A fork, which follows another model";
+      mark.title = "Fork of another model";
       mark.append(icon("fork"));
       top.append(mark);
       words.push("a fork");

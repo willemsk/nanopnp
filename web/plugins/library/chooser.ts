@@ -119,7 +119,7 @@ export function mountChooser(element: HTMLElement, context: ViewContext, workben
       if (disposed || chosen.key !== picked) return;
       const parts: HTMLElement[] = [made("h3", "np-library-title", `Differences from ${current?.name ?? "no model"}`)];
       if (found.note !== null) parts.push(made("p", "np-library-hint", found.note));
-      else if (found.rows.length === 0) parts.push(made("p", "np-library-hint", "The model holds the same values."));
+      else if (found.rows.length === 0) parts.push(made("p", "np-library-hint", "No differences."));
       else {
         const table = made("table", "np-library-values");
         const head = made("tr", "");
@@ -156,7 +156,7 @@ export function mountChooser(element: HTMLElement, context: ViewContext, workben
   const ready = (): void => {
     const chosen = candidate();
     use.disabled = chosen === undefined || chosen.current || writing;
-    use.textContent = chosen === undefined || chosen.source === OWN ? "Use" : "Copy in and use";
+    use.textContent = chosen === undefined || chosen.source === OWN ? "Use" : "Copy and use";
   };
 
   const drawList = (): void => {
@@ -185,7 +185,7 @@ export function mountChooser(element: HTMLElement, context: ViewContext, workben
         radio.disabled = each.current;
         const name = made("span", "np-library-name np-library-strong", each.name);
         name.title = each.name;
-        const place = made("span", "np-library-where", each.current ? "in use here" : each.users || each.state);
+        const place = made("span", "np-library-where", each.current ? "in use" : each.users || each.state);
         // A shipped model is read alone: what a study uses is a copy of it.
         if (each.source === SHIPPED) place.append(icon(Lock));
         const what = made("span", "np-library-what", each.what);

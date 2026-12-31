@@ -271,7 +271,7 @@ test("test_ver129_f_a_model_with_no_term_to_add_keeps_its_column_and_says_so", a
   const view = await equations();
   expect(scene().offers).toEqual([]);
   expect(all(view, "[data-offer]")).toEqual([]);
-  expect(one(view, ".np-views-offers").textContent).toContain("every term that it can take");
+  expect(one(view, ".np-views-offers").textContent).toContain("all available terms");
 });
 
 test("test_ver129_f_the_column_stands_beside_the_equations_and_above_them_in_a_narrow_view", async () => {

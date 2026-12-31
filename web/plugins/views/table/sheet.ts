@@ -29,8 +29,8 @@ export const KEYS = "Up and down arrows, Home and End move between the rows. Ent
 export const OPEN_KEYS = " Right and left arrows show and hide a row's own rows.";
 
 const GRIP_KEYS =
-  "Drag, or press the left and right arrows, to set the column's width. Double-click, or press Enter, to show its " +
-  "longest text whole, and again to give the width back.";
+  "Drag, or press the left and right arrows, to set the column's width. Double-click, or press Enter, to fit its " +
+  "longest text, and again to restore the width.";
 
 /** The longest plain text a cell keeps on one line, in characters. */
 const ONE_LINE_CHARS = 40;
@@ -179,7 +179,7 @@ function headsOf(scene: TableScene, valued: Set<number>, ids: string): HTMLTable
     const label = document.createElement("span");
     label.textContent = column;
     button.append(label);
-    button.title = `Sort by ${column}: ascending, descending, then as read`;
+    button.title = `Sort by ${column}: ascending, descending, then the original order`;
     const grip = document.createElement("span");
     grip.className = "np-views-grip";
     grip.tabIndex = 0;

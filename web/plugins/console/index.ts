@@ -50,11 +50,11 @@ function reasonOf(error: unknown): string {
 
 /** Which prompt runs, and whether a source runs, in words. */
 function stateWords(state: State | null): { said: string; hint: string } {
-  if (state === null) return { said: "No project is open", hint: "Open a project to run Python beside it." };
-  if (!state.started) return { said: "Not started", hint: "The first source sent starts Python." };
+  if (state === null) return { said: "No project is open", hint: "Open a project to use the console." };
+  if (!state.started) return { said: "Not started", hint: "Python starts with the first code you run." };
   if (state.prompt === null) return { said: "Starting", hint: "" };
   const prompt = state.prompt === "ipython" ? "IPython" : "Python";
-  const hint = state.prompt === "python" ? "A plain prompt: install the console extra for IPython." : "";
+  const hint = state.prompt === "python" ? "Plain Python prompt. Install the console extra for IPython." : "";
   return { said: `${prompt}, ${state.running ? "running" : "ready"}`, hint };
 }
 
@@ -467,7 +467,7 @@ class ConsoleView {
   private async restarted(): Promise<void> {
     if (this.project === null) return;
     const asked = await this.workbench.commands.execute("app:ask", {
-      question: "Restart the console? Every name set in it is lost, and a source that runs is stopped.",
+      question: "Restarts the console. All its variables are lost, and running code is stopped.",
       label: "Restart",
     });
     if (asked !== true || this.disposed || this.project === null) {
@@ -497,8 +497,8 @@ const plugin: Plugin = {
     workbench.views.register({
       kind: KIND,
       keys:
-        "Enter runs the source, Shift+Enter starts a new line, Up or Down on the first or last line recalls the " +
-        "sources sent, and Escape interrupts the source that runs",
+        "Enter runs the code, Shift+Enter starts a new line, Up or Down on the first or last line recalls earlier " +
+        "code, and Escape interrupts running code",
       title: () => "Console",
       mount(element): ViewHandle {
         const view = new ConsoleView(element, workbench);

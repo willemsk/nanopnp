@@ -297,7 +297,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   root.tabIndex = 0;
   root.setAttribute("role", "application");
   root.setAttribute("aria-roledescription", "revolution");
-  root.setAttribute("aria-label", "The field turned about the pore's axis");
+  root.setAttribute("aria-label", "The field revolved about the pore axis");
   root.setAttribute("aria-keyshortcuts", "ArrowLeft ArrowRight ArrowUp ArrowDown + - 0");
   root.title = "Drag or the arrows turn it, + and − zoom, 0 fits";
   body.style.position = "relative";
@@ -374,7 +374,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     drawing.restyle(theme(), background());
     showBar(given);
     const nothing = given.parts.every((part) => !part.shown || part.opacity <= 0);
-    empty.textContent = nothing ? "Every part is hidden or clear. Show one in the group's settings." : "";
+    empty.textContent = nothing ? "All parts are hidden or fully transparent. Show one in the group's settings." : "";
     empty.hidden = !nothing;
     tools.enable(!nothing);
     line.set(given.notes.join(" "));
@@ -430,9 +430,9 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     try {
       const address = drawing.capture(2);
       saveFile(await blobOf(address), fileName(head.title || "revolution", "png"));
-      line.set("The picture is saved.");
+      line.set("Picture saved.");
     } catch (error) {
-      line.set(`The picture was not saved: ${reasonOf(error)}`);
+      line.set(`Could not save the picture. ${reasonOf(error)}`);
     } finally {
       saving = false;
       schedule();

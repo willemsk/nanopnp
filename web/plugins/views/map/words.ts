@@ -77,7 +77,7 @@ export function lineOf(layer: Extract<Layer, { kind: "lines" }>, look: Look): { 
 
 /** The colour maps a bar offers, the scene's own first. */
 export const PALETTES: { value: string; label: string }[] = [
-  { value: "", label: "The map's own" },
+  { value: "", label: "Map default" },
   { value: "viridis", label: "Viridis" },
   { value: "cividis", label: "Cividis" },
   { value: "diverging", label: "Diverging" },
@@ -142,11 +142,11 @@ export function hintOf(writes: Marks["writes"]): string {
           ? "Delete removes the chosen vertex"
           : "";
   const selecting = writes.select
-    ? "Shift with [ and ] or a click on a vertex selects a run, Shift and a drag a box of them"
+    ? "Shift with [ or ], or with a click, selects a range of vertices. Shift with a drag selects those in a box"
     : "";
   const marks = [placing, choosing, moving ? "M moves the chosen mark to the next click" : "", editing, selecting]
     .filter(Boolean)
-    .join("; ");
+    .join(". ");
   return `Arrows pan, + and − zoom, 0 fits, R measures.${marks ? ` ${marks}.` : ""}`;
 }
 
@@ -172,7 +172,7 @@ export const SAID: Record<Tool, string> = {
   pan: "A drag moves the map. A click centres it there.",
   probe: "A click places a probe.",
   cut: "A click places a cut along z.",
-  ruler: "A click sets the ruler's first end, the next its second.",
+  ruler: "The first click sets one end of the ruler, the second sets the other.",
   move: "A click moves the chosen mark there.",
 };
 
