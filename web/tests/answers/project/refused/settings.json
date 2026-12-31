@@ -198,7 +198,7 @@
   "value": null,
   "source": "default",
   "choices": null,
-  "terms": ["store"],
+  "terms": [],
   "keywords": ["store", "disk", "cache", "storage", "limit", "clean", "gb"],
   "unit": "GB",
   "held": null
@@ -215,7 +215,7 @@
   "value": false,
   "source": "default",
   "choices": null,
-  "terms": ["store"],
+  "terms": [],
   "keywords": ["store", "watch", "follow", "deleted", "removed", "clean", "disk"],
   "unit": null,
   "held": null

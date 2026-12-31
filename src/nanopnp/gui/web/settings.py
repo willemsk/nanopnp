@@ -373,7 +373,6 @@ register(
         TypeAdapter(Annotated[float, Field(ge=0.5, le=10_000)] | None),
         unit="GB",
         applies="next run",
-        terms=("store",),
     )
 )
 register(
@@ -386,7 +385,6 @@ register(
         "both",
         False,
         _BOOL,
-        terms=("store",),
     )
 )
 _COUNT: TypeAdapter[Any] = TypeAdapter(Annotated[int, Field(ge=1, le=64)])

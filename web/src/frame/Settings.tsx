@@ -32,6 +32,7 @@ import { FieldRow } from "./Form";
 import { IconButton } from "./FormAction";
 import { Info } from "./Info";
 import { type SettingView, store, type ThemeView, useFrame } from "./store";
+import { Term } from "./Term";
 
 type Scope = "user" | "project";
 
@@ -345,7 +346,9 @@ function StoreBlock() {
   };
   return (
     <div className="np-StoreBlock" data-store="" ref={shown}>
-      <h4 className="np-SubHead np-Flush">Stored results</h4>
+      <h4 className="np-SubHead np-Flush">
+        <Term id="store">Stored results</Term>
+      </h4>
       {usage === null && <p className="np-Help">Open a project to see its stored results.</p>}
       {usage && (
         <>
