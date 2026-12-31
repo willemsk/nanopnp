@@ -27,6 +27,8 @@ verified:
   at: '2026-12-31T00:00:00Z'
 - by: process:tests/tier1/agent/test_agent_formats.py::test_ver147_a_a_cut_line_ends_the_wait_for_an_answer
   at: '2026-12-31T00:00:00Z'
+- by: process:tests/tier1/agent/test_agent_formats.py::test_ver147_a_a_cut_line_ends_a_request_that_the_service_does_not_take
+  at: '2026-12-31T00:00:00Z'
 - by: process:tests/tier1/agent/test_agent_formats.py::test_ver147_a_a_cut_line_ends_an_answer_whose_connection_the_service_closes
   at: '2026-12-31T00:00:00Z'
 - by: process:tests/tier1/agent/test_agent_formats.py::test_ver147_d_a_request_is_as_openais_format_states
@@ -113,6 +115,8 @@ of nanopnp's.
   request was ended **[tested: tests/tier1/agent/test_agent_formats.py::test_ver147_a_a_cut_line_ends_the_wait_for_an_answer]**. The library's own file of a socket
   refuses every read after a timeout, so `sending.py` reads the socket itself. CI showed the wait on
   Windows on 31 December 2026; on Linux the test imitates it with a shutdown that does nothing.
+- **A write that waits is ended by the shutdown on Windows too,** seen there on a plain connection
+  **[tested: tests/tier1/agent/test_agent_formats.py::test_ver147_a_a_cut_line_ends_a_request_that_the_service_does_not_take]**.
 - **The connection lets go of its socket early:** it drops its `sock` once it has the headers of an
   answer whose connection the service will close, so the caller keeps the socket from the start **[tested: tests/tier1/agent/test_agent_formats.py::test_ver147_a_a_cut_line_ends_an_answer_whose_connection_the_service_closes]**.
 - **`SSLSocket.shutdown` drops the encryption first:** it sets `_sslobj` to None, after which a write that
