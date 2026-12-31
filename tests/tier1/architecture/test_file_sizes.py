@@ -21,7 +21,6 @@ SOURCES = {
 
 OVER = {
     "src/nanopnp_dev/apbs.py": 1454,
-    "src/nanopnp_dev/errors.py": 1003,
     "src/nanopnp_dev/modularity.py": 1732,
 }
 """Each file over the limit with its count of lines. A file may shrink, and its count here follows
