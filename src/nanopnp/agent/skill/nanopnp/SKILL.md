@@ -134,6 +134,11 @@ With two runs, `inspect` prints the inputs that differ, and each quantity side b
 relative difference. A quantity's name ends in its unit, where it has one: `current_A` is in
 ampere, `conductance_S` in siemens and `eof_m3_s` in cubic metres per second.
 
+A run records only what its case lists under `outputs`. To learn what the pore holds inside, add
+`pore_averages` (each ion's mean concentration), `pore_charge` (the ions' charge, beside the wall and
+beyond it) or `pore_potential` (the potential averaged over each cross-section) to that list.
+`water_conductance` gives the water flow over the applied voltage.
+
 ## The trust summary
 
 Seven lines end the text of a run. They repeat what the run's record holds and judge nothing.

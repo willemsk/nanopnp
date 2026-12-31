@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping, Sequence
 from typing import TYPE_CHECKING
 
+from nanopnp.core.quantities import LISTED_WHOLE
 from nanopnp.io.manifest import GROUPS
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -37,12 +38,17 @@ _LABEL = 10
 
 
 def format_value(value: object) -> str:
-    """Return a quantity's value as the CLI prints it: floats to six significant figures."""
+    """Return a quantity's value as the CLI prints it: floats to six significant figures.
+
+    A list of more than eight values is counted, as ``[201 values]``.
+    """
     if isinstance(value, float):
         if value == 0.0:
             return "0.0"
         return f"{value:.6g}"
     if isinstance(value, (list, tuple)):
+        if len(value) > LISTED_WHOLE:
+            return f"[{len(value)} values]"
         return "[" + ", ".join(format_value(x) for x in value) + "]"
     if isinstance(value, Mapping):
         return "{" + ", ".join(f"{k!r}: {format_value(v)}" for k, v in sorted(value.items())) + "}"

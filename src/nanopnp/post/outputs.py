@@ -3,15 +3,16 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from typing import TYPE_CHECKING, Literal, TypeAlias, get_args
 
-from nanopnp.core.errors import EXIT_CASE, InvalidValueError, NanopnpError
+from nanopnp.core.errors import EXIT_CASE, ComputedValueError, InvalidValueError, NanopnpError
 from nanopnp.core.hashing import Canonicalisable
 from nanopnp.core.registry import Registry
 from nanopnp.geometry.analyte import ANALYTE_BOUNDARY, ANALYTE_DOMAIN
 from nanopnp.mesh.adapter import MeshData
 from nanopnp.post import forces as force_post
+from nanopnp.post import pore as pore_post
 from nanopnp.post import reversal as reversal_post
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -240,6 +241,64 @@ def _force(extraction: Extraction) -> Mapping[str, Canonicalisable]:
     return {"analyte_force": record, "extension_shell_nm": shell}
 
 
+def _layer_parameters(
+    data: MeshData, _: Mapping[str, Canonicalisable]
+) -> Mapping[str, Canonicalisable]:
+    pore_post.check_wall(data)
+    return {"pore_layer_depth_nm": pore_post.WALL_LAYER_NM}
+
+
+def _section_parameters(
+    data: MeshData, _: Mapping[str, Canonicalisable]
+) -> Mapping[str, Canonicalisable]:
+    pore_post.check_wall(data)
+    return {"pore_section_heights": pore_post.SECTION_HEIGHTS}
+
+
+def _pore_averages(extraction: Extraction) -> Mapping[str, Canonicalisable]:
+    quadrature = pore_post.pore_quadrature(extraction.data)
+    means = pore_post.pore_averages(extraction.solution, quadrature).concentrations_M
+    return {
+        "pore_concentrations_M": dict(means),
+        "pore_volume_nm3": quadrature.volume_nm3,
+        "pore_wall_layer_nm3": quadrature.layer_nm3,
+    }
+
+
+def _pore_charge(extraction: Extraction) -> Mapping[str, Canonicalisable]:
+    found = pore_post.pore_averages(extraction.solution, pore_post.pore_quadrature(extraction.data))
+    return {
+        "pore_charge_e": found.charge_e,
+        "pore_wall_charge_e": found.wall_charge_e,
+        "pore_bulk_charge_e": found.bulk_charge_e,
+    }
+
+
+def _pore_potential(extraction: Extraction) -> Mapping[str, Canonicalisable]:
+    profile = pore_post.radial_potential(extraction.solution, extraction.data)
+    found = pore_post.peaks(profile)
+    largest = max(found, key=lambda peak: abs(peak.potential_V), default=None)
+    return {
+        "pore_potential_profile": {
+            "z_nm": profile.z_nm.tolist(),
+            "potential_V": profile.potential_V.tolist(),
+        },
+        "pore_potential_peaks": [asdict(peak) for peak in found],
+        "pore_potential_peak_V": None if largest is None else largest.potential_V,
+        "pore_potential_peak_z_nm": None if largest is None else largest.z_nm,
+    }
+
+
+def _water_conductance(extraction: Extraction) -> Mapping[str, Canonicalisable]:
+    flow = extraction.quantities.eof_m3_s
+    if flow is None:
+        raise ComputedValueError(
+            "The run solved for no flow, so there is no water flow to divide by the bias.",
+            rule=("FR-61",),
+        )
+    return {"water_conductance_m3_Vs": pore_post.water_conductance(flow, extraction.bias_V)}
+
+
 _CURRENT_KEYS = frozenset({"current_A", "currents_A", "conductance_S"})
 _TRANSPORT_KEYS = frozenset({"transport_number", "currents_A"})
 _EOF_KEYS = frozenset({"eof_m3_s"})
@@ -331,6 +390,52 @@ OUTPUTS.register(
         needs=frozenset({"transport"}),
         extract=reversal_post.slope_conductance,
         keys=frozenset({"slope_conductance_S", "slope_step_V"}),
+    ),
+)
+OUTPUTS.register(
+    "pore_averages",
+    Output(
+        name="pore_averages",
+        needs=frozenset({"transport"}),
+        extract=_pore_averages,
+        parameters=_layer_parameters,
+        keys=frozenset({"pore_concentrations_M", "pore_volume_nm3", "pore_wall_layer_nm3"}),
+    ),
+)
+OUTPUTS.register(
+    "pore_charge",
+    Output(
+        name="pore_charge",
+        needs=frozenset({"transport"}),
+        extract=_pore_charge,
+        parameters=_layer_parameters,
+        keys=frozenset({"pore_charge_e", "pore_wall_charge_e", "pore_bulk_charge_e"}),
+    ),
+)
+OUTPUTS.register(
+    "pore_potential",
+    Output(
+        name="pore_potential",
+        needs=frozenset({"transport"}),
+        extract=_pore_potential,
+        parameters=_section_parameters,
+        keys=frozenset(
+            {
+                "pore_potential_profile",
+                "pore_potential_peaks",
+                "pore_potential_peak_V",
+                "pore_potential_peak_z_nm",
+            }
+        ),
+    ),
+)
+OUTPUTS.register(
+    "water_conductance",
+    Output(
+        name="water_conductance",
+        needs=frozenset({"transport", "flow"}),
+        extract=_water_conductance,
+        keys=frozenset({"water_conductance_m3_Vs"}),
     ),
 )
 OUTPUTS.register("fields", Output(name="fields", needs=frozenset(), export=True))

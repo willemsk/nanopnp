@@ -955,7 +955,15 @@ needs of a model's declaration (§5.4.3; §8.2.32 AH1). A word the named model d
 be refused when the case is resolved, naming the model and the outputs it provides, rather than when
 stage 11 reaches it (WP26). An output that needs the flow, `eof_rate` and `analyte_force` among them, SHALL be
 refused the same way beside `physics.flow: false`, naming both keys, because the case solves no velocity
-(RUL-p957-6). The electrostatic models provide `fields` alone, so a case naming one of
+(RUL-p957-6). Four words report on the pore's inside (FR-61; WP12.02), none by default. `pore_averages` writes each
+ion's mean concentration, the volume and the volume of the wall's layer; `pore_charge` the mobile charge and its parts
+in that layer, 0.5 nm deep by the exact distance to the wall, and beyond it; `pore_potential` the potential averaged
+over 201 evenly spaced cross-sections with its extrema, each at least 1 % of the profile's range and 1 µV in prominence, and the largest of them in magnitude as two scalars, `null`
+where there is none; each average includes the `2πr` (NUM-27). `water_conductance` writes `Q_EOF / V_bias`, `null` at
+zero bias, needs the flow, and reads no wall. The pore is the fluid between the lowest and the highest point of the
+mesh's `wall` boundary, nearer the axis than the wall's innermost crossing at each height. A run SHALL refuse the first
+three words on a mesh that names no `wall`, or whose `wall` leaves a gap between its two ends. The layer's depth and the
+number of cross-sections enter stage 11's key where such a word is asked for. The electrostatic models provide `fields` alone, so a case naming one of
 them writes `outputs: []` or `outputs: [fields]`. `fields` gates the IF-07 field export, which is off unless asked for:
 the export is of order ten megabytes per solve and an envelope sweep of thousands of points would
 otherwise write tens of gigabytes nobody requested. `analyte_force` requires the mesh to carry an
@@ -983,7 +991,7 @@ asking for it at a single operating point is refused, naming `nanopnp mesh-error
 member's `outputs:` and writes `mesh_error` into the dataset, one entry for each quantity on each *ladder*, a line
 of three or more members equal but in `numerics.mesh.size_scale`, each line from its coarsest mesh to its finest;
 and a sweep with no ladder is refused when the plan is built, naming that path. The quantities are each number that
-the asked outputs write into the members' records, each species of `currents_A` among them; never a key that every
+the asked outputs write into the members' records, each ion's of `currents_A` and `pore_concentrations_M` among them; never a key that every
 run writes, nor another nested record. `nanopnp mesh-error <case>`, and `Session.mesh_error` with its `meshes` and
 `ratio`, plan that sweep of the case over `size_scale × 1.5⁻ᵏ`, `k` from 0 to 3, run it and report the table: the
 first member is the case's own mesh, whose value is the one reported. They leave `rectification` and

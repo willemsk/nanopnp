@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from functools import partial
 
 from nanopnp.core.errors import MissingFileError
@@ -88,10 +89,12 @@ def default_run(document: CaseDocument, path: str) -> tuple[bool, FieldValue]:
 def solved_for(document: CaseDocument) -> tuple[Unknowns, bool]:
     """Return a case's unknowns and whether its terms leave the ions' part out of the pressure.
 
-    Two cases that differ in either share no state, even where their fields and orders agree.
+    Two cases that differ in either share no state, even where their fields and orders agree. What
+    the flow keeps is left out: it changes the equation and no unknown, so a state crosses it.
     """
     terms = document.physics.terms
-    return case_unknowns(document), terms is None or BODY_FORCE in terms
+    unknowns = replace(case_unknowns(document), density_continuity=False, continuity_default=False)
+    return unknowns, terms is None or BODY_FORCE in terms
 
 
 def switch_values(document: CaseDocument) -> dict[str, bool]:
