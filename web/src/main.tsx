@@ -7,7 +7,7 @@ import "./frame/frame.css";
 import "./frame/assistant/assistant.css";
 import { createRoot } from "react-dom/client";
 import { App } from "./frame/App";
-import { startAssistant } from "./frame/assistant/held";
+import { keepSeen, startAssistant } from "./frame/assistant/held";
 import { keptRoute, registerHostCommands } from "./frame/commands";
 import { layOutDefault } from "./frame/layouts";
 import { takeKept, takeValues, trackPlaces } from "./frame/places";
@@ -160,6 +160,7 @@ async function start(): Promise<void> {
   });
 
   takeValues();
+  keepSeen();
   const listing = await server.listing();
   // The bar's suites and the tree's kinds are the listing's, a refused plugin's among them.
   suitebox.set(listing);

@@ -19,10 +19,11 @@ import { commands } from "../platform/commands";
 import { suitebox } from "../platform/suites";
 import { workspace } from "../platform/workspace";
 import type { Command } from "../workbench-api";
+import { toldOnButton } from "./assistant/held";
 import { chordOf } from "./commands";
 import { Icon } from "./icons";
 import { layoutCommandsOf } from "./layouts";
-import { folds, type HistoryView, setFrame, useFrame } from "./store";
+import { type FrameState, folds, type HistoryView, setFrame, useFrame } from "./store";
 
 // Each menu's commands in order, by the name a plugin's command gives it; `-` a separator.
 const MENUS: [string, NonNullable<Command["menu"]>, string[]][] = [
@@ -114,25 +115,44 @@ function CommandMenu({ title, ids, history }: { title: string; ids: string[]; hi
   );
 }
 
-/** The button that opens and folds the assistant's column. */
-function AssistantButton({ open }: { open: boolean }) {
+/** What the button's dot stands for, in its name and its tooltip, and as a screen reader says it once. */
+const TOLD = {
+  waits: ["Assistant, waits for you", "The assistant waits for you."],
+  answered: ["Assistant, has answered", "The assistant has answered."],
+} as const;
+
+/**
+ * The button that opens and folds the assistant's column. While the column is folded, a dot on it tells of what waits
+ * for the user and of an answer that came since (RUL-15.05-5).
+ */
+function AssistantButton({ state }: { state: FrameState }) {
   const chord = chordOf("app:toggle-assistant");
+  const open = !folds(state.frame).assistant;
+  const told = toldOnButton(state);
+  const [name, said] = told === null ? [undefined, ""] : TOLD[told];
   return (
-    <TooltipTrigger delay={300}>
-      <Button
-        className="np-Button np-AssistantButton"
-        data-assistant-button=""
-        aria-expanded={open}
-        onPress={() => void commands.execute("app:toggle-assistant").catch((error: unknown) => console.warn(error))}
-      >
-        <Icon name="assistant" size={14} />
-        Assistant
-      </Button>
-      <Tooltip className="np-Tooltip" offset={4}>
-        {open ? "Fold the assistant" : "Open the assistant"}
-        {chord && <kbd>{chord}</kbd>}
-      </Tooltip>
-    </TooltipTrigger>
+    <>
+      <TooltipTrigger delay={300}>
+        <Button
+          className="np-Button np-AssistantButton"
+          data-assistant-button=""
+          data-told={told ?? undefined}
+          aria-label={name}
+          aria-expanded={open}
+          onPress={() => void commands.execute("app:toggle-assistant").catch((error: unknown) => console.warn(error))}
+        >
+          <Icon name="assistant" size={14} />
+          Assistant
+        </Button>
+        <Tooltip className="np-Tooltip" offset={4}>
+          {said !== "" ? `${said} Open it` : open ? "Fold the assistant" : "Open the assistant"}
+          {chord && <kbd>{chord}</kbd>}
+        </Tooltip>
+      </TooltipTrigger>
+      <span className="sr-only" role="status">
+        {said}
+      </span>
+    </>
   );
 }
 
@@ -189,7 +209,7 @@ export function TitleBar() {
             {changed} changed
           </Button>
         )}
-        {state.project?.name != null && <AssistantButton open={!folds(state.frame).assistant} />}
+        {state.project?.name != null && <AssistantButton state={state} />}
         <Button className="np-Button np-PaletteButton" onPress={() => void commands.execute("app:palette")}>
           Commands
           <kbd>{chordOf("app:palette") ?? ""}</kbd>

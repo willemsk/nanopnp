@@ -1,5 +1,5 @@
-// VER-153 (e) and (f), on the page's side: the assistant's talk with its cards, and the one telling of a request, over
-// the recorded project `assistant/assisted`.
+// VER-153 (e), (f) and (g), on the page's side: the assistant's talk with its cards, the one telling of a request, and
+// the dot of a column that is folded, over the recorded project `assistant/assisted`.
 
 import { beforeAll, beforeEach, expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
@@ -381,4 +381,64 @@ test("test_ver153_f_a_request_that_comes_before_its_card_brings_no_notice_while_
   stated(page, { running: false });
   await eventually(notices).toEqual([ASKS]);
   expect(CURRENT).not.toBe(OLDER);
+});
+
+// -- (g) The dot ---------------------------------------------------------------------------------------------------
+
+const toggle = (): HTMLElement => first("[data-assistant-button]");
+/** What the button tells: its dot, its name and what a screen reader hears of it. */
+const told = (): (string | null | undefined)[] => [
+  toggle().dataset.told,
+  toggle().getAttribute("aria-label"),
+  first(".np-TitleEnd [role='status']").textContent,
+];
+const SILENT = [undefined, null, ""];
+const WAITS = ["waits", "Assistant, waits for you", "The assistant waits for you."];
+const ANSWERED = ["answered", "Assistant, has answered", "The assistant has answered."];
+
+/** The recorded conversation with nothing that waits in it. */
+function answeredAll(): void {
+  const view = page.answers["frame/requests"] as RequestsView;
+  page.answers["frame/requests"] = { ...view, requests: [] };
+  page.changed("frame:requests");
+}
+
+test("test_ver153_g_the_dot_stands_for_a_request_of_this_conversation_and_for_no_other_assistants", async () => {
+  await eventually(told).toEqual(WAITS);
+  // The request that waits is another assistant's.
+  stated(page, { solves: [] });
+  await eventually(told).toEqual(SILENT);
+  stated(page, { solves: ["1".padStart(16, "0")] });
+  await eventually(told).toEqual(WAITS);
+  await opened(page);
+  expect(told()).toEqual(SILENT);
+});
+
+test("test_ver153_g_the_dot_stands_for_a_deletion_that_waits", async () => {
+  answeredAll();
+  await eventually(told).toEqual(SILENT);
+  stated(page, { running: true, waiting: WAITING });
+  await eventually(told).toEqual(WAITS);
+});
+
+test("test_ver153_g_the_dot_stands_for_an_answer_that_came_since_until_the_column_is_opened", async () => {
+  answeredAll();
+  // The answer that the tab found as it was opened is an old one.
+  await eventually(told).toEqual(SILENT);
+  const { entries = 0 } = page.answers["assistant/state"] as { entries?: number };
+  stated(page, { running: true, entries: entries + 1 });
+  await settled(page);
+  expect(told()).toEqual(SILENT);
+  stated(page, { running: false, entries: entries + 2 });
+  await eventually(told).toEqual(ANSWERED);
+  // No notice comes with it.
+  expect(notices()).toEqual([]);
+  await opened(page);
+  expect(told()).toEqual(SILENT);
+  await page.execute("app:toggle-assistant");
+  await settled(page);
+  expect(told()).toEqual(SILENT);
+  // An answer that the open column showed is no news once it folds; one in another conversation is.
+  stated(page, { conversation: "4".repeat(16), entries: 2 });
+  await eventually(told).toEqual(ANSWERED);
 });
