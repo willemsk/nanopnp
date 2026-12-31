@@ -172,9 +172,9 @@ GLOSSARY: tuple[Term, ...] = (
     Term(
         "Gamma",
         "The equations are solved on small triangles, and their shape affects the accuracy of the "
-        "result. Gamma rates that shape as twice the radius of the inscribed circle divided by "
-        "the radius of the circumscribed circle. It is 1 for an equilateral triangle and near 0 "
-        "for a flat one, so higher is better.",
+        r"result. Gamma rates that shape: $\gamma = 2 r_{\mathrm{in}} / r_{\mathrm{circ}}$, the "
+        "radii of the inscribed and circumscribed circles. It is 1 for an equilateral triangle "
+        "and near 0 for a flat one, so higher is better.",
         "WB-41",
     ),
     Term(
@@ -211,9 +211,9 @@ GLOSSARY: tuple[Term, ...] = (
     ),
     Term(
         "Kernel sharpness",
-        "Each atom is smeared into a Gaussian. The kernel sharpness sets the width of that "
-        "Gaussian, which is the sharpness times the radius of the atom. This holds for the "
-        "density and for the charge.",
+        "Each atom is smeared into a Gaussian. The kernel sharpness sets the kernel width of that "
+        "Gaussian: the sharpness times the radius of the atom. This holds for the density and for "
+        "the charge.",
         "PHY-16",
         _DENSITY,
     ),

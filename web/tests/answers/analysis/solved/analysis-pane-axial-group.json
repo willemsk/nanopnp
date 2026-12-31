@@ -41,7 +41,7 @@
      "reads": null,
      "choices": [
       {"value": "tube-bias", "label": "bias +50 or −50 mV", "held": null},
-      {"value": "shown", "label": "charged-tube, +50 mV, 2026-12-30T23:38:10+00:00", "held": null},
+      {"value": "shown", "label": "charged-tube, +50 mV, 2026-12-31T22:21:53+00:00", "held": null},
       {"value": "charged-tube-000000000002", "label": "charged-tube, bias −50 to +50 mV", "held": null}
      ],
      "default": null,
@@ -226,7 +226,7 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "85 mm is a journal's column, 175 mm its page.",
+     "help": "A journal column is 85 mm wide, and a page is 175 mm.",
      "terms": null,
      "hint": null,
      "held": null,
@@ -257,7 +257,7 @@
      "help": null,
      "terms": null,
      "hint": null,
-     "held": "A PDF and an SVG are drawn as vectors.",
+     "held": "PDF and SVG figures are vector drawings.",
      "aside": null,
      "step": null,
      "digits": null,

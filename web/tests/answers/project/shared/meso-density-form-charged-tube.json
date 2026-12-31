@@ -8,7 +8,7 @@
      "id": "supplied",
      "tone": "info",
      "title": null,
-     "lines": ["This model supplies its outline, so Density and Outline do not run. Edit the outline in Outline."],
+     "lines": ["This model supplies its outline, so Density and Outline are not used. Edit the outline in Outline."],
      "list": null,
      "terms": null,
      "actions": [],
@@ -30,10 +30,10 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "The molecular model this model is built over outside a study. A study names its own.",
+     "help": "The molecular model to use when no study is involved. A study uses its own.",
      "terms": ["molecular-model"],
      "hint": null,
-     "held": "Not used: the model draws its own pore.",
+     "held": "Not used, because the model draws its own pore.",
      "aside": null,
      "step": null,
      "digits": null,
@@ -56,7 +56,7 @@
    "title": null,
    "notes": [],
    "fields": [
-    {"id": "geometry.density.grid_spacing_nm", "label": "Grid spacing", "kind": "number", "value": 0.05, "unit": "nm", "reads": null, "choices": null, "default": 0.05, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "term": "grid-spacing", "hint": null, "held": "The model supplies its outline, so this value is not read.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "geometry.density.grid_spacing_nm", "label": "Grid spacing", "kind": "number", "value": 0.05, "unit": "nm", "reads": null, "choices": null, "default": 0.05, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "term": "grid-spacing", "hint": null, "held": "The model supplies its outline, so this value is not used.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {
      "id": "geometry.density.sharpness",
      "label": "Kernel sharpness",
@@ -73,7 +73,7 @@
      "terms": ["kernel-width", "kernel-sharpness"],
      "term": "kernel-sharpness",
      "hint": null,
-     "held": "The model supplies its outline, so this value is not read.",
+     "held": "The model supplies its outline, so this value is not used.",
      "aside": null,
      "step": null,
      "digits": null,
@@ -105,7 +105,7 @@
      "terms": null,
      "term": "smeared-atoms",
      "hint": null,
-     "held": "The model supplies its outline, so this value is not read.",
+     "held": "The model supplies its outline, so this value is not used.",
      "aside": null,
      "step": null,
      "digits": null,
@@ -148,7 +148,7 @@
      "help": null,
      "terms": null,
      "hint": null,
-     "held": "Build the density to draw its pictures.",
+     "held": "Build the density to see its maps.",
      "aside": null,
      "step": null,
      "digits": null,
@@ -290,7 +290,7 @@
        ],
        "pressed": null,
        "actions": [
-        {"id": "remove-layer:0", "label": "Remove layer", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "A structure is drawn in one layer at least.", "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "remove-layer:0", "label": "Remove layer", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "A structure needs at least one layer.", "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null,
        "folds": true,
@@ -327,10 +327,10 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "Probe a point of the map, or type one. The residues listed are the five nearest, by distance in kernel widths.",
+     "help": "Click a point on the map, or enter one. Lists the five nearest residues, by distance in kernel widths.",
      "terms": ["kernel-width", "kernel-sharpness"],
      "hint": null,
-     "held": "Build the density to name the residues near a point.",
+     "held": "Build the density to list the residues near a point.",
      "aside": null,
      "step": 0.1,
      "digits": null,
@@ -343,7 +343,7 @@
      "search": false,
      "columns": null
     },
-    {"id": "point.z", "label": "Point, z", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "Probe a point of the map, or type one.", "terms": null, "hint": null, "held": "Build the density to name the residues near a point.", "aside": null, "step": 0.1, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+    {"id": "point.z", "label": "Point, z", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "Click a point on the map, or enter one.", "terms": null, "hint": null, "held": "Build the density to list the residues near a point.", "aside": null, "step": 0.1, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [],

@@ -113,7 +113,7 @@ test("test_ver142_m_a_terms_meaning_draws_its_mathematics_and_a_hover_title_has_
   onTestFinished(() => store.set({ glossary }));
   const meanings: Record<string, string> = {
     isolevel: "The queue at $x^2$ and the queue at $y$ cost 5 $ each.",
-    queue: "At $x^2$.",
+    queue: "At $x^2 = \\gamma r_{\\mathrm{in}}$.",
   };
   store.set({ glossary: glossary.map((each) => ({ ...each, meaning: meanings[each.id] ?? each.meaning })) });
   Object.assign(section(page).fields[0], { term: "isolevel", terms: ["queue"] });
@@ -123,7 +123,7 @@ test("test_ver142_m_a_terms_meaning_draws_its_mathematics_and_a_hover_title_has_
   // The term is marked where it first stands alone, not again after a formula.
   const marked = all("[data-term]", meaning);
   expect(marked.map((each) => each.dataset.term)).toEqual(["queue"]);
-  expect(marked[0].title).toBe("At x^2.");
+  expect(marked[0].title).toBe("At x^2 = \u03b3 r_in.");
   expect(meaning.textContent).toContain("cost 5 $ each.");
   await page.execute("app:glossary");
   const entry = await found("[data-glossary='isolevel'] dd");

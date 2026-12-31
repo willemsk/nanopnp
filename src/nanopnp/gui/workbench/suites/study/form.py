@@ -502,7 +502,7 @@ class _Form:
                 label="Name",
                 kind="text",
                 value=boxes.get(NEW_NAME) or None,
-                help="Used by values and sweeps.",
+                help="A variable that values and sweeps can use.",
                 terms=["variable"],
             ),
             FormField(

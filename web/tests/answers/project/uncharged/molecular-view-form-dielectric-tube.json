@@ -45,7 +45,7 @@
      "unit": null,
      "reads": null,
      "choices": [
-      {"value": "settings", "label": "As in the settings (Near-black)", "held": null},
+      {"value": "settings", "label": "Same as in Settings (Near-black)", "held": null},
       {"value": "near-black", "label": "Near-black", "held": null},
       {"value": "theme", "label": "The theme's", "held": null},
       {"value": "white", "label": "White", "held": null}
@@ -78,7 +78,7 @@
      "unit": null,
      "reads": null,
      "choices": [
-      {"value": "settings", "label": "As in the settings (Positive blue, negative red)", "held": null},
+      {"value": "settings", "label": "Same as in Settings (Positive blue, negative red)", "held": null},
       {"value": "blue-positive", "label": "Positive blue, negative red", "held": null},
       {"value": "red-positive", "label": "Positive red, negative blue", "held": null}
      ],
@@ -102,7 +102,7 @@
      "search": false,
      "columns": null
     },
-    {"id": "look.find", "label": "Find a residue", "kind": "text", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "As GLU 57, 57 or A:57.", "terms": null, "hint": null, "held": "Name a structure file first.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+    {"id": "look.find", "label": "Find a residue", "kind": "text", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "Enter a residue as GLU 57, 57 or A:57.", "terms": null, "hint": null, "held": "Choose a structure file first.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [],
@@ -145,7 +145,7 @@
          "help": null,
          "terms": null,
          "hint": null,
-         "held": "Name a structure file first.",
+         "held": "Choose a structure file first.",
          "aside": null,
          "step": null,
          "digits": null,
@@ -180,7 +180,7 @@
          "help": null,
          "terms": null,
          "hint": null,
-         "held": "Name a structure file first.",
+         "held": "Choose a structure file first.",
          "aside": null,
          "step": null,
          "digits": null,
@@ -215,7 +215,7 @@
          "help": null,
          "terms": null,
          "hint": null,
-         "held": "Name a structure file first.",
+         "held": "Choose a structure file first.",
          "aside": null,
          "step": null,
          "digits": null,
@@ -228,16 +228,16 @@
          "search": false,
          "columns": null
         },
-        {"id": "layers.0.opacity", "label": "Opacity", "kind": "slider", "value": 1.0, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "Name a structure file first.", "aside": null, "step": 0.05, "digits": null, "resets": false, "accepts": null, "folder": null, "min": 0.1, "max": 1.0, "lines": null, "search": false, "columns": null}
+        {"id": "layers.0.opacity", "label": "Opacity", "kind": "slider", "value": 1.0, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "Choose a structure file first.", "aside": null, "step": 0.05, "digits": null, "resets": false, "accepts": null, "folder": null, "min": 0.1, "max": 1.0, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [
-        {"id": "remove-layer:0", "label": "Remove layer", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "Name a structure file first.", "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "remove-layer:0", "label": "Remove layer", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "Choose a structure file first.", "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null,
        "folds": true,
        "swatch": [],
-       "shown": {"id": "layers.0.shown", "label": "Show layer 1", "kind": "toggle", "value": true, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "Name a structure file first.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+       "shown": {"id": "layers.0.shown", "label": "Show layer 1", "kind": "toggle", "value": true, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "Choose a structure file first.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
       }
      ],
      "empty": null,
@@ -247,8 +247,8 @@
     }
    ],
    "actions": [
-    {"id": "add-layer", "label": "Add layer", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "Name a structure file first.", "field": null, "confirm": null, "command": null, "args": null},
-    {"id": "reset-layers", "label": "Reset layers", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "Name a structure file first.", "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "add-layer", "label": "Add layer", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "Choose a structure file first.", "field": null, "confirm": null, "command": null, "args": null},
+    {"id": "reset-layers", "label": "Reset layers", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "Choose a structure file first.", "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false

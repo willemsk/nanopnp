@@ -5,19 +5,19 @@
   {
    "id": "structure",
    "title": "Load a structure",
-   "lines": ["Drop a structure file, choose one, fetch one by its PDB ID, or use the example pore.", "It makes a study and the three models that the study pairs."],
+   "lines": ["A calculation starts from the atomic structure of a pore. Drop a structure file, choose one, fetch one by its PDB ID, or use the example pore.", "This creates a study with its three models: molecular, continuum and physics."],
    "target": {"item": "", "tool": "", "field": null, "action": null, "panel": "first-study", "run": null},
    "done": false,
-   "held": "The project holds no study yet.",
+   "held": "The project has no study yet.",
    "link": null
   },
   {
    "id": "charges",
-   "title": "Give it its charges",
+   "title": "Assign the charges",
    "lines": [],
    "target": {"item": "", "tool": "", "field": null, "action": null, "panel": null, "run": null},
    "done": false,
-   "held": "The project holds no study yet.",
+   "held": "The project has no study yet.",
    "link": null
   },
   {
@@ -26,7 +26,7 @@
    "lines": [],
    "target": {"item": "", "tool": "", "field": null, "action": null, "panel": null, "run": null},
    "done": false,
-   "held": "The project holds no study yet.",
+   "held": "The project has no study yet.",
    "link": null
   },
   {
@@ -35,7 +35,7 @@
    "lines": [],
    "target": {"item": "", "tool": "", "field": null, "action": null, "panel": null, "run": null},
    "done": false,
-   "held": "The project holds no study yet.",
+   "held": "The project has no study yet.",
    "link": null
   },
   {
@@ -44,7 +44,7 @@
    "lines": [],
    "target": {"item": "", "tool": "", "field": null, "action": null, "panel": null, "run": null},
    "done": false,
-   "held": "The project holds no study yet.",
+   "held": "The project has no study yet.",
    "link": null
   },
   {
@@ -53,7 +53,7 @@
    "lines": [],
    "target": {"item": "", "tool": "", "field": null, "action": null, "panel": null, "run": null},
    "done": false,
-   "held": "The project holds no study yet.",
+   "held": "The project has no study yet.",
    "link": null
   },
   {
@@ -62,7 +62,7 @@
    "lines": [],
    "target": {"item": "", "tool": "", "field": null, "action": null, "panel": null, "run": null},
    "done": false,
-   "held": "The project holds no study yet.",
+   "held": "The project has no study yet.",
    "link": null
   },
   {
@@ -71,7 +71,7 @@
    "lines": [],
    "target": {"item": "", "tool": "", "field": null, "action": null, "panel": null, "run": null},
    "done": false,
-   "held": "The project holds no study yet.",
+   "held": "The project has no study yet.",
    "link": null
   }
  ]

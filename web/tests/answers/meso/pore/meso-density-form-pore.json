@@ -31,7 +31,7 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "The molecular model this model is built over outside a study. A study names its own.",
+     "help": "The molecular model to use when no study is involved. A study uses its own.",
      "terms": ["molecular-model"],
      "hint": null,
      "held": null,
@@ -119,7 +119,7 @@
      "search": false,
      "columns": null
     },
-    {"id": "structure.symmetry.point_group", "label": "Point group", "kind": "text", "value": "C12", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "term": "point-group", "hint": null, "held": "Set in Molecular, Prepare, of pore-prepared.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+    {"id": "structure.symmetry.point_group", "label": "Point group", "kind": "text", "value": "C12", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "term": "point-group", "hint": null, "held": "Set in Molecular › Prepare for pore-prepared.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [],
@@ -292,7 +292,7 @@
        ],
        "pressed": null,
        "actions": [
-        {"id": "remove-layer:0", "label": "Remove layer", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "A structure is drawn in one layer at least.", "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "remove-layer:0", "label": "Remove layer", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "A structure needs at least one layer.", "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null,
        "folds": true,
@@ -329,7 +329,7 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "Probe a point of the map, or type one. The residues listed are the five nearest, by distance in kernel widths.",
+     "help": "Click a point on the map, or enter one. Lists the five nearest residues, by distance in kernel widths.",
      "terms": ["kernel-width", "kernel-sharpness"],
      "hint": null,
      "held": null,
@@ -345,7 +345,7 @@
      "search": false,
      "columns": null
     },
-    {"id": "point.z", "label": "Point, z", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "Probe a point of the map, or type one.", "terms": null, "hint": null, "held": null, "aside": null, "step": 0.1, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+    {"id": "point.z", "label": "Point, z", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "Click a point on the map, or enter one.", "terms": null, "hint": null, "held": null, "aside": null, "step": 0.1, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [],
@@ -365,7 +365,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-30T23:38:52+00:00"],
+       "lines": ["2026-12-31T22:22:26+00:00"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -521,7 +521,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-30T23:38:55+00:00"],
+       "lines": ["2026-12-31T22:22:29+00:00"],
        "fields": [],
        "pressed": null,
        "actions": [],

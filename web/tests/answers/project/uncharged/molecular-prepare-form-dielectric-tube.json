@@ -6,8 +6,8 @@
    "fields": [],
    "tables": [],
    "actions": [
-    {"id": "save-prepared", "label": "Save prepared", "icon": null, "symbol": null, "primary": false, "beside": true, "held": "Name a structure file first.", "field": null, "confirm": null, "command": null, "args": null},
-    {"id": "build", "label": "Build", "icon": null, "symbol": null, "primary": true, "beside": false, "held": "Name a structure file first.", "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "save-prepared", "label": "Save prepared", "icon": null, "symbol": null, "primary": false, "beside": true, "held": "Choose a structure file first.", "field": null, "confirm": null, "command": null, "args": null},
+    {"id": "build", "label": "Build", "icon": null, "symbol": null, "primary": true, "beside": false, "held": "Choose a structure file first.", "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
@@ -28,7 +28,7 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "A structure, or a PQR file, which gives the atoms with their charges and radii in place of a structure.",
+     "help": "Choose a structure, or a PQR file, which already contains the charges and radii of the atoms.",
      "terms": null,
      "hint": null,
      "held": null,
@@ -54,7 +54,7 @@
    "title": "Chains and symmetry",
    "notes": [],
    "fields": [
-    {"id": "structure.source.chains", "label": "Chains", "kind": "text", "value": "all", "unit": null, "reads": null, "choices": null, "default": "all", "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "Name a structure file first.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "structure.source.chains", "label": "Chains", "kind": "text", "value": "all", "unit": null, "reads": null, "choices": null, "default": "all", "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "Choose a structure file first.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {
      "id": "structure.symmetry.point_group",
      "label": "Point group",
@@ -67,11 +67,11 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "C1 where the pore has no symmetry.",
+     "help": "Use C1 for a pore without symmetry.",
      "terms": ["point-group"],
      "term": "point-group",
      "hint": null,
-     "held": "Name a structure file first.",
+     "held": "Choose a structure file first.",
      "aside": null,
      "step": null,
      "digits": null,
@@ -103,7 +103,7 @@
      "help": null,
      "terms": null,
      "hint": null,
-     "held": "Name a structure file first.",
+     "held": "Choose a structure file first.",
      "aside": null,
      "step": null,
      "digits": null,
@@ -123,7 +123,7 @@
      "title": "Chains in file",
      "columns": ["Chain"],
      "rows": [],
-     "empty": "The file is read once a structure is named.",
+     "empty": "Choose a structure file to see its chains.",
      "next": {
       "id": "to-box",
       "label": "Choose a structure file",
@@ -152,7 +152,7 @@
      "id": "cis",
      "tone": "info",
      "title": null,
-     "lines": ["Name a structure file first."],
+     "lines": ["Choose a structure file first."],
      "list": null,
      "terms": ["cis-and-trans"],
      "actions": [],
@@ -162,13 +162,13 @@
     }
    ],
    "fields": [
-    {"id": "prepare.tilt", "label": "Tilt", "kind": "number", "value": null, "unit": "°", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank: the axis is estimated when the structure is saved.", "held": "Name a structure file first.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
-    {"id": "prepare.azimuth", "label": "Azimuth", "kind": "number", "value": null, "unit": "°", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "Name a structure file first.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+    {"id": "prepare.tilt", "label": "Tilt", "kind": "number", "value": null, "unit": "°", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank: estimated when the structure is saved.", "held": "Choose a structure file first.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "prepare.azimuth", "label": "Azimuth", "kind": "number", "value": null, "unit": "°", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "Choose a structure file first.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [
-    {"id": "estimate", "label": "Estimate", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "Name a structure file first.", "field": null, "confirm": null, "command": null, "args": null},
-    {"id": "flip", "label": "Flip", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "Name a structure file first.", "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "estimate", "label": "Estimate", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "Choose a structure file first.", "field": null, "confirm": null, "command": null, "args": null},
+    {"id": "flip", "label": "Flip", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "Choose a structure file first.", "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
@@ -180,7 +180,7 @@
      "id": "leaflets",
      "tone": "info",
      "title": null,
-     "lines": ["The registration residues' centre, or all C-alphas', sits at this height.", "The leaflets drawn are study dielectric-tube's membrane, centred at 0 nm, 2.8 nm thick, set in its continuum model."],
+     "lines": ["This is the height of the centre of the registration residues, or of all C-alpha atoms.", "The leaflets show the membrane of study dielectric-tube, centred at 0 nm, 2.8 nm thick. It is set in the study's continuum model."],
      "list": null,
      "terms": ["registration-residues"],
      "actions": [],
@@ -202,11 +202,11 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "First and last, as 164:186.",
+     "help": "First and last residue, such as 164:186.",
      "terms": ["registration-residues"],
      "term": "registration-residues",
      "hint": null,
-     "held": "Name a structure file first.",
+     "held": "Choose a structure file first.",
      "aside": null,
      "step": null,
      "digits": null,
@@ -219,7 +219,7 @@
      "search": false,
      "columns": null
     },
-    {"id": "prepare.centre", "label": "Centre, z", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "Name a structure file first.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+    {"id": "prepare.centre", "label": "Centre, z", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "Choose a structure file first.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [],

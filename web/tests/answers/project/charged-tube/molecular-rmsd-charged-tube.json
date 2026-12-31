@@ -19,7 +19,7 @@
  "series": [],
  "bands": [],
  "rules": [],
- "notes": ["A PQR file holds one frame: there is no RMSD to show."],
+ "notes": ["A PQR file has one frame, so there is no RMSD to show."],
  "omitted": 0,
  "label": "Each frame's RMSD from the first, after superposition: nothing drawn",
  "key": "beside",

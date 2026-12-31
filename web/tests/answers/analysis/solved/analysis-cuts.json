@@ -1,8 +1,8 @@
 {
- "title": "Cut values, charged-tube, +50 mV, 2026-12-30T23:38:10+00:00",
+ "title": "Cut values, charged-tube, +50 mV, 2026-12-31T22:21:53+00:00",
  "columns": ["Quantity", "Lowest", "Lowest at (nm)", "Highest", "Highest at (nm)", "Section average", "Averaged over", "Unit"],
  "rows": [
-  ["potential φ", "3.740 × 10⁻¹⁷", "30.00", "50.00", "−30.00", "", "", "mV"],
+  ["potential φ", "4.349 × 10⁻¹⁷", "30.00", "50.00", "−30.00", "", "", "mV"],
   ["Cl⁻ concentration", "0.9969", "0.9774", "1.003", "−3.233", "", "", "M"],
   ["Na⁺ concentration", "0.9969", "0.9774", "1.003", "−3.383", "", "", "M"]
  ],
@@ -16,7 +16,7 @@
  "groups": ["Cut axis, r = 0 nm", "Cut axis, r = 0 nm", "Cut axis, r = 0 nm"],
  "tips": null,
  "values": [
-  [null, 3.740021029462841e-17, 30.000000000000004, 50.00000000000002, -30.000000000000004, null, null, null],
+  [null, 4.3492927162271355e-17, 30.000000000000004, 50.00000000000002, -30.000000000000004, null, null, null],
   [null, 0.9969216771234574, 0.9774436090225578, 1.0031445408088193, -3.2330827067669183, null, null, null],
   [null, 0.9969157983052849, 0.9774436090225578, 1.00303036184815, -3.3834586466165426, null, null, null]
  ],

@@ -84,7 +84,7 @@
     {
      "name": "Variable density",
      "state": "fixed",
-     "why": "pnp-ns reads no density correction, so the density is constant.",
+     "why": "pnp-ns uses no density correction, so the density is constant.",
      "verified": true,
      "mark": null,
      "write": null,
@@ -102,7 +102,7 @@
     {
      "name": "Dielectric forces",
      "state": "fixed",
-     "why": "pnp-ns keeps dielectric forces off. It cannot change.",
+     "why": "pnp-ns always has dielectric forces off.",
      "verified": true,
      "mark": null,
      "write": null,
@@ -134,7 +134,7 @@
     {
      "name": "Density continuity",
      "state": "fixed",
-     "why": "pnp-ns keeps density continuity off. It cannot change.",
+     "why": "pnp-ns always has density continuity off.",
      "verified": true,
      "mark": null,
      "write": null,

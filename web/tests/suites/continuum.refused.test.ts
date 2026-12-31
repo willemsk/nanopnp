@@ -115,7 +115,7 @@ test("test_a_word_in_the_file_shows_in_its_box_which_the_problems_link_reaches_a
     () =>
       first("[data-region='properties'] .np-Footer").getBoundingClientRect().top - box().getBoundingClientRect().bottom,
   ).toBeGreaterThanOrEqual(0);
-  await eventually(() => first(field).textContent).toContain(`${FILE} holds “wide”`);
+  await eventually(() => first(field).textContent).toContain(`${FILE} contains “wide”`);
 
   await userEvent.fill(await found(`${field} input`), "30 nm");
   await userEvent.keyboard("{Enter}");

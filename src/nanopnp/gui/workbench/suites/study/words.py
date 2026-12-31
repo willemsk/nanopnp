@@ -183,18 +183,18 @@ OTHER_FORM = (
 )
 MODE_HELP: dict[SweepMode, tuple[str, list[str]]] = {
     "every": (
-        "Runs the study once for each combination of the rows' values, starting at the origin of "
-        "each axis.",
+        "The sweep runs the study once for each combination of the rows' values, starting at the "
+        "origin of each axis.",
         ["sweep", "origin"],
     ),
     "stepped": (
-        "Runs the study once for each point. Point k uses the k-th value of each row. A row with "
-        "one value uses it for every point.",
+        "The sweep runs the study once for each point. Point k uses the k-th value of each row. A "
+        "row with one value uses it for every point.",
         ["sweep"],
     ),
     "sampled": (
-        "Runs the study once for each point, from scratch. Each point uses random values from the "
-        "range of each row, set by the seed.",
+        "The sweep runs the study once for each point, from scratch. Each point uses random "
+        "values from the range of each row, set by the seed.",
         ["sweep", "sample"],
     ),
 }

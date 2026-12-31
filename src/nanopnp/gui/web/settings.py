@@ -316,7 +316,7 @@ register(
         "recent_projects",
         "runs",
         "Recent projects",
-        "Number shown on the welcome screen and in dialogs.",
+        "Number of projects listed on the welcome screen and in dialogs.",
         ("recent", "history", "projects"),
         "user",
         8,

@@ -45,7 +45,7 @@
      "unit": null,
      "reads": null,
      "choices": [
-      {"value": "settings", "label": "As in the settings (Near-black)", "held": null},
+      {"value": "settings", "label": "Same as in Settings (Near-black)", "held": null},
       {"value": "near-black", "label": "Near-black", "held": null},
       {"value": "theme", "label": "The theme's", "held": null},
       {"value": "white", "label": "White", "held": null}
@@ -78,7 +78,7 @@
      "unit": null,
      "reads": null,
      "choices": [
-      {"value": "settings", "label": "As in the settings (Positive blue, negative red)", "held": null},
+      {"value": "settings", "label": "Same as in Settings (Positive blue, negative red)", "held": null},
       {"value": "blue-positive", "label": "Positive blue, negative red", "held": null},
       {"value": "red-positive", "label": "Positive red, negative blue", "held": null}
      ],
@@ -102,7 +102,7 @@
      "search": false,
      "columns": null
     },
-    {"id": "look.find", "label": "Find a residue", "kind": "text", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "As GLU 57, 57 or A:57.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+    {"id": "look.find", "label": "Find a residue", "kind": "text", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "Enter a residue as GLU 57, 57 or A:57.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [],
@@ -232,7 +232,7 @@
        ],
        "pressed": null,
        "actions": [
-        {"id": "remove-layer:0", "label": "Remove layer", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "A structure is drawn in one layer at least.", "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "remove-layer:0", "label": "Remove layer", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "A structure needs at least one layer.", "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null,
        "folds": true,

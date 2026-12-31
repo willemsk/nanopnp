@@ -126,7 +126,7 @@
      "icon": "quantity",
      "tool": "analysis:quantities",
      "actions": [
-      {"id": "up", "label": "Move up", "primary": false, "beside": false, "held": "It is first."},
+      {"id": "up", "label": "Move up", "primary": false, "beside": false, "held": "Already first."},
       {"id": "down", "label": "Move down", "primary": false, "beside": false},
       {"id": "remove", "label": "Remove", "primary": false, "beside": false}
      ]
@@ -160,7 +160,7 @@
      "tool": "analysis:quantities",
      "actions": [
       {"id": "up", "label": "Move up", "primary": false, "beside": false},
-      {"id": "down", "label": "Move down", "primary": false, "beside": false, "held": "It is last."},
+      {"id": "down", "label": "Move down", "primary": false, "beside": false, "held": "Already last."},
       {"id": "remove", "label": "Remove", "primary": false, "beside": false}
      ]
     }

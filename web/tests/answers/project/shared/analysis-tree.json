@@ -6,7 +6,7 @@
    "nodes": [
     {
      "id": "analysis/data:shown",
-     "label": "Shown: charged-tube, +50 mV, 2026-12-31T09:17:39+00:00",
+     "label": "Shown: charged-tube, +50 mV, 2026-12-31T22:21:53+00:00",
      "icon": "run",
      "tool": "analysis:data",
      "mark": "warning",
@@ -26,7 +26,7 @@
      "nodes": [
       {
        "id": "analysis/data:run/runs/charged-tube/000000000001",
-       "label": "+50 mV, 2026-12-31T09:17:39+00:00",
+       "label": "+50 mV, 2026-12-31T22:21:53+00:00",
        "icon": "run",
        "tool": "analysis:data",
        "mark": "warning",
@@ -73,7 +73,7 @@
         },
         {
          "id": "analysis/data:run/runs/charged-tube-000000000005/000000000006",
-         "label": "+50 mV, 2026-12-31T09:17:47+00:00",
+         "label": "+50 mV, 2026-12-31T22:21:58+00:00",
          "icon": "run",
          "tool": "analysis:data",
          "mark": "warning",
@@ -137,7 +137,7 @@
      "icon": "quantity",
      "tool": "analysis:quantities",
      "actions": [
-      {"id": "up", "label": "Move up", "primary": false, "beside": false, "held": "It is first."},
+      {"id": "up", "label": "Move up", "primary": false, "beside": false, "held": "Already first."},
       {"id": "down", "label": "Move down", "primary": false, "beside": false},
       {"id": "remove", "label": "Remove", "primary": false, "beside": false}
      ]
@@ -171,7 +171,7 @@
      "tool": "analysis:quantities",
      "actions": [
       {"id": "up", "label": "Move up", "primary": false, "beside": false},
-      {"id": "down", "label": "Move down", "primary": false, "beside": false, "held": "It is last."},
+      {"id": "down", "label": "Move down", "primary": false, "beside": false, "held": "Already last."},
       {"id": "remove", "label": "Remove", "primary": false, "beside": false}
      ]
     }

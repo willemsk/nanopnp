@@ -180,7 +180,7 @@
   "lines": [
    ["Builds", "materials, solve, quantities and report"],
    ["Reuses", "case, region, mesh and charge map"],
-   ["Last time", "not known, as no run built these stages together"],
+   ["Last time", "unknown, because no run built these stages together"],
    ["Outputs", "Current"],
    ["Threads", "1"]
   ],

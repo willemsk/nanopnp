@@ -18,7 +18,7 @@
      "id": "every",
      "tone": "info",
      "title": null,
-     "lines": ["An edit acts on the residue in every chain and frame."],
+     "lines": ["An edit applies to the residue in every chain and frame."],
      "list": null,
      "terms": null,
      "actions": [],
@@ -52,10 +52,10 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "Type to find one, or pick one in the molecule or the titratable groups.",
+     "help": "Search for one, or select it in the molecule or in the titratable groups.",
      "terms": null,
      "hint": null,
-     "held": "Build the ensemble first: its residues are listed.",
+     "held": "Build the ensemble first to list its residues.",
      "aside": null,
      "step": null,
      "digits": null,
@@ -181,8 +181,8 @@
      "unit": null,
      "reads": null,
      "choices": [
-      {"value": "linked", "label": "Linked: follows its parent's values", "held": null},
-      {"value": "copy", "label": "Full copy: holds every value itself", "held": null}
+      {"value": "linked", "label": "Linked: follows the parent's values", "held": null},
+      {"value": "copy", "label": "Full copy: contains every value itself", "held": null}
      ],
      "default": null,
      "changed": null,
@@ -207,7 +207,7 @@
    ],
    "tables": [],
    "actions": [
-    {"id": "save-variant", "label": "Save as variant", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "Add an edit first: a variant holds its edits.", "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "save-variant", "label": "Save as variant", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "Add an edit first, because a variant needs at least one.", "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false

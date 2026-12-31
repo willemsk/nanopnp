@@ -2,7 +2,7 @@
  "title": "Residues, cylinder-2nm",
  "columns": ["Residue", "Distance (kernel widths)"],
  "rows": [],
- "notes": ["Build the density to name the residues near a point."],
+ "notes": ["Build the density to list the residues near a point."],
  "topics": ["continuum:model", "molecular:layers", "frame:queue", "frame:store", "frame:settings", "meso:look"],
  "keys": [],
  "picked": [],

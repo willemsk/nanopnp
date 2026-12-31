@@ -7,7 +7,7 @@
      "id": "problem",
      "tone": "error",
      "title": "Study blocked",
-     "lines": ["The file models/continuum/charged-tube.yaml holds “wide”. Type a length in nm: it replaces “wide”."],
+     "lines": ["The file models/continuum/charged-tube.yaml contains “wide”. Enter a length in nm to replace it."],
      "list": null,
      "terms": null,
      "actions": [
@@ -228,7 +228,7 @@
      "title": "Values",
      "columns": ["Value", "Set to"],
      "rows": [],
-     "empty": "The study sets no value. Its models' values show once it forms a case.",
+     "empty": "The study sets no values. The values of its models appear when the study is no longer blocked.",
      "next": {
       "id": "to-box",
       "label": "Go to Reservoir radius",
@@ -354,7 +354,7 @@
       {"value": "numerics.nonlinear.rtol", "label": "Newton relative tolerance", "held": null},
       {"value": "numerics.stabilisation", "label": "Stabilisation", "held": null},
       {"value": "numerics.wall_distance.sources", "label": "Wall distance measured from", "held": null},
-      {"value": "numerics.wall_distance.max_distance_nm", "label": "Cap on the wall distance", "held": null},
+      {"value": "numerics.wall_distance.max_distance_nm", "label": "Limit of the wall distance", "held": null},
       {"value": "numerics.linear.solver", "label": "Linear solver", "held": null},
       {"value": "numerics.log_variables", "label": "Log concentrations", "held": null}
      ],
@@ -362,7 +362,7 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "The value becomes a row of Values.",
+     "help": "Adds the value as a row of Values.",
      "terms": null,
      "hint": null,
      "held": "The study is blocked. Correct it first.",
@@ -394,7 +394,7 @@
      "title": "Variables",
      "columns": ["Variable", "Value"],
      "rows": [],
-     "empty": "The study defines no variable.",
+     "empty": "The study has no variables.",
      "next": {
       "id": "to-box",
       "label": "Name a variable",
@@ -432,7 +432,7 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "A variable a value or a sweep can use.",
+     "help": "A variable that values and sweeps can use.",
      "terms": ["variable"],
      "hint": null,
      "held": null,
@@ -448,12 +448,12 @@
      "search": false,
      "columns": null
     },
-    {"id": "variable-value", "label": "Value or expression", "kind": "text", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "A number, or an expression of other variables.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
-    {"id": "variable-unit", "label": "Unit", "kind": "text", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Empty is a number without a unit.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+    {"id": "variable-value", "label": "Value or expression", "kind": "text", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "Enter a number, or an expression that uses other variables.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "variable-unit", "label": "Unit", "kind": "text", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank: no unit.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [
-    {"id": "add-variable", "label": "Add variable", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "Type a name and a value first.", "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "add-variable", "label": "Add variable", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "Enter a name and a value first.", "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false

@@ -101,13 +101,13 @@ def test_ver102_r_a_cut_stream_is_said_and_once_it_reopens_each_topic_is_read_ag
     assert "api/read/panes/form" in again
 
 
-RESTARTED_ALONE = "The workbench's server restarted, so the page read everything again."
+RESTARTED_ALONE = "Server restarted. Page updated."
 RESTART_WAIT_S = 60.0
 """How long a ``--dev`` server may take to answer, at its start and after a reload."""
 
 RESTARTED = (
-    "The workbench's server restarted, so the page read everything again. The queue went with "
-    "it, so this did not finish: Run charged-tube. Queue it again to run it."
+    "The server restarted, and its queue was lost. This entry did not finish: Run charged-tube. "
+    "Queue it again to run it."
 )
 
 RUNNING = {

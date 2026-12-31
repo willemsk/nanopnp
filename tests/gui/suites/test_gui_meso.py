@@ -271,7 +271,7 @@ def _agree(shown: Shown, loop: list[tuple[float, float]], chosen: int | None) ->
         arg=[shown.map, [list(each) for each in loop]],
         timeout=WRITTEN_WAIT_MS,
     )
-    state = f"{len(loop)} vertices, edited, not saved."
+    state = f"{len(loop)} vertices, not saved."
     page.wait_for_function(
         "([selector, said]) => (document.querySelector(selector)?.textContent ?? '')"
         ".includes(said)",

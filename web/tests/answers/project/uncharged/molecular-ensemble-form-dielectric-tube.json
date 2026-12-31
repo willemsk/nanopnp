@@ -6,7 +6,7 @@
    "fields": [],
    "tables": [],
    "actions": [
-    {"id": "build", "label": "Build ensemble", "icon": null, "symbol": null, "primary": true, "beside": false, "held": "Name a structure file first.", "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "build", "label": "Build ensemble", "icon": null, "symbol": null, "primary": true, "beside": false, "held": "Choose a structure file first.", "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
@@ -30,7 +30,7 @@
      "help": null,
      "terms": null,
      "hint": "None: the file's models",
-     "held": "Name a structure file first.",
+     "held": "Choose a structure file first.",
      "aside": null,
      "step": null,
      "digits": null,
@@ -43,8 +43,8 @@
      "search": false,
      "columns": null
     },
-    {"id": "structure.ensemble.frames.count", "label": "Frames kept", "kind": "number", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "Name a structure file first.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
-    {"id": "structure.ensemble.frames.last_ns", "label": "Time window", "kind": "number", "value": null, "unit": "ns", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "Name a structure file first.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+    {"id": "structure.ensemble.frames.count", "label": "Frames kept", "kind": "number", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "Choose a structure file first.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "structure.ensemble.frames.last_ns", "label": "Time window", "kind": "number", "value": null, "unit": "ns", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "Choose a structure file first.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [],
@@ -55,8 +55,8 @@
    "title": "Frames",
    "notes": [],
    "fields": [
-    {"id": "look.frame", "label": "Frame shown", "kind": "number", "value": 1, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "1 to 1.", "held": "The ensemble holds one frame.", "aside": null, "step": 1.0, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
-    {"id": "look.overlay", "label": "Overlay first 10 frames", "kind": "toggle", "value": false, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "The ensemble holds one frame.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+    {"id": "look.frame", "label": "Frame shown", "kind": "number", "value": 1, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "1 to 1.", "held": "The ensemble has only one frame.", "aside": null, "step": 1.0, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "look.overlay", "label": "Overlay first 10 frames", "kind": "toggle", "value": false, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "The ensemble has only one frame.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [],

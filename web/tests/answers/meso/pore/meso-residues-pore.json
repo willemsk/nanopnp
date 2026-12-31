@@ -2,7 +2,7 @@
  "title": "Residues, pore",
  "columns": ["Residue", "Distance (kernel widths)"],
  "rows": [],
- "notes": ["Probe a point of the map to name the residues whose atoms reach it first at any angle about the axis. Each has its distance in its own atom's kernel width."],
+ "notes": ["Probe a point on the map to list the residues with the nearest atoms, at any angle around the axis. Each distance is in kernel widths of the residue's own atom."],
  "topics": ["continuum:model", "molecular:layers", "frame:queue", "frame:store", "frame:settings", "meso:look"],
  "keys": [],
  "picked": [],
@@ -21,7 +21,7 @@
  "stale": null,
  "next": {
   "id": "to-box",
-  "label": "Type a point",
+  "label": "Enter a point",
   "icon": null,
   "symbol": null,
   "primary": false,

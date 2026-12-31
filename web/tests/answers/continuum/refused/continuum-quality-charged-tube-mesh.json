@@ -31,7 +31,7 @@
  "series": [],
  "bands": [],
  "rules": [],
- "notes": ["The mesh is not built yet: build it to see its quality."],
+ "notes": ["The mesh is not built yet. Build it to see its quality."],
  "omitted": 0,
  "label": "The elements' quality: nothing drawn",
  "key": "beside",
