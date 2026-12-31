@@ -1,6 +1,6 @@
 # Phase 12 (Validation of the published model): the program reproduces the paper, and each run says how far it was checked
 
-**Status: in progress. Delivered: WP12.01. Eight packages, WP12.01 to WP12.08, planned on 29 December 2026 by Opus 5.6 at `xhigh`
+**Status: in progress. Delivered: WP12.01, WP12.02. Eight packages, WP12.01 to WP12.08, planned on 29 December 2026 by Opus 5.6 at `xhigh`
 effort, the author's choice for this session (RUL-P12.1-1 to RUL-P12.1-12), and reviewed the same day
 ([the report](../../code_reviews/pr1185.md)). Release: v0.10, or the next minor version if Phase 15 closes first
 (§2.7).**
@@ -111,28 +111,19 @@ REV-0.1127-3; RUL-12.01-1 to RUL-12.01-11). Live: a solution's `component("p")` 
 the unknown, which leaves out the ions' osmotic part, so a new reader takes the first. A case with the flow solves for the
 logarithms of the ions unless it says otherwise, and one that refuses them for third-order ions, at about twice the time
 and memory. NUM-14's mode `willems2020` keeps the whole pressure and primitive ions, so its own false flow belongs in
-WP12.03's marks. The full model's water still moves at 0 mV. WP12.02 folds in the pins of macOS and Windows
-([REV-12.01-1](../../project/review/REV-12.01-1.md)); until then VER-62's walks fail there after each merge and each
-night. WP12.08 writes `numerics.log_variables: true` into the interactive pages' case. At third order the force on an
+WP12.03's marks. The full model's water still moves at 0 mV. WP12.08 writes `numerics.log_variables: true` into the interactive pages' case. At third order the force on an
 analyte meets NUM-29's 0.1 pN only narrowly, which Phase 11 inherits (REV-8.19-1).
 
-### WP12.02 — The pore's averages, and the reference files (VAL-16, VAL-17; RUL-P12.1-1, RUL-P12.1-2)
+### WP12.02 — delivered
 
-*Planned 31 December 2026.* [The plan](wp12.02-the-pores-averages-and-the-reference-files.md) (FR-61, VER-154 to VER-157;
-RUL-12.02-1 to RUL-12.02-4).
-
-- **Scope:** Library quantities, each a record key and a word of `outputs`: each ion's average over the pore, the mobile
-  charge with its wall and bulk parts at 0.5 nm, the radially averaged potential with its peaks, and the flow over the
-  bias. The pore's region is read from the mesh of any pore, not from ClyA's numbers. The paper's tables and the
-  measured currents are committed with source, unit and sign. The charge file is made from the 50 frames.
-- **The charge file** is a map at 0.02 nm that a case has deposited (`inputs.charge.deposit`), a setting for any supplied
-  map (RUL-12.02-1). It is shown once against the frames.
-- **Mass conservation becomes the default** (RUL-12.02-3), with grad-div made to agree with it (REV-7.09-1). The stored
-  numbers are pinned again on the author's approval, and then those of macOS and Windows are folded in (REV-12.01-1).
-- **Settled here:** OPN-01, from the reference's averaged potential at 0.15 M.
-- **The files are made in the cloud session,** from the author's Drive folder (RUL-12.02-4). If the check's two solves do
-  not fit that machine, they run on the author's computer. The measured currents are committed only once the author has
-  said that nobody else objects, because a push makes them public.
+*Delivered 31 December 2026.* [The plan](wp12.02-the-pores-averages-and-the-reference-files.md) (FR-61, VER-154 to
+VER-157; OPN-01, REV-7.09-1 and REV-12.01-1 closed; RUL-12.02-1 to RUL-12.02-7). Live: WP12.03 reads the committed files
+through their index, sets the averaged potential beside `radial-potential.csv` at every salt and beside no printed peak,
+and leaves out the last 0.1 nm at the wall as that file does. The charge file needs `inputs.charge.deposit: true`. The
+measured currents are not corrected for the current at 0 V. The reference's water keeps neither its mass nor its volume,
+so its flow stands up to 4.5 × 10⁻⁴ from ours by that alone. The source download holds 13.5 of its 15 MB (§7.6), which
+leaves WP12.05 about 1.5 MB for PlyAB's files. The folded pins were not seen on macOS with Python 3.14, and VER-157 has
+run on Linux alone, so the full run after the merge is the first of both.
 
 ### WP12.03 — ClyA-AS against the paper and the measurements (VAL-07 to VAL-10, VAL-16, VAL-17, QR-02, QR-05)
 
@@ -229,9 +220,9 @@ The interactive pages are computed again here, with `numerics.log_variables: tru
 | Item | Needed by | If it does not arrive |
 |---|---|---|
 | The paper's data, the measured currents, the frames and the model report | WP12.02 | Supplied, 29 December 2026 (RUL-P12.1-1) |
-| A compressed copy of each of the six potential tables, below 10 MB a file, in the Drive folder that holds the frames (RUL-12.02-4) | WP12.02 | The package commits the other files; the averaged potential and OPN-01 wait, and with them that part of WP12.03 |
-| The word of whoever else has a say in the measured currents | WP12.02, before its files are pushed | The other files are committed, and the measured currents pass to WP12.03 |
-| One session on the author's computer, only if the check's two solves do not fit the cloud machine | WP12.02 | The charge file waits; with it WP12.03 |
+| A compressed copy of each of the six potential tables, below 10 MB a file, in the Drive folder that holds the frames (RUL-12.02-4) | WP12.02 | Supplied, 31 December 2026 |
+| The word of whoever else has a say in the measured currents | WP12.02, before its files are pushed | The author agreed to publish them, 31 December 2026 (RUL-12.02-6) |
+| One session on the author's computer, only if the check's two solves do not fit the cloud machine | WP12.02 | Not needed: both solves fitted the cloud machine |
 | A session on the computer that holds the trajectory, for the recorded leg and the refused histidine | WP12.04 | The leg on the program's own outline waits, and with it criterion 9 |
 | PlyAB's files | WP12.05 | Supplied, 29 December 2026, but for the large files' stored copies, which were still uploading (RUL-P12.1-4) |
 | The two salts of PlyAB's measurement near zero bias, and the side of each | WP12.05 | That measurement is left out |
