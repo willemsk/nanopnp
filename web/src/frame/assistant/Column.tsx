@@ -1,26 +1,66 @@
 // The assistant's column at the right of the views (FR-57; WB-103): its head, one of its pages and its foot. It is drawn
-// while a project is open and the column is not folded, and each of its pages calls the assistant a preview until it
-// has passed its trial (RUL-15.05-3).
+// while a project is open and the column is not folded. Every page calls the assistant a preview until it has passed its
+// trial (RUL-15.05-3). While the assistant is off its service's page takes the talk's place, so that no box for words
+// stands where nothing may be sent.
 
+import { useEffect } from "react";
+import { Button, Tooltip, TooltipTrigger } from "react-aria-components";
 import { Icon } from "../icons";
 import { SizeMenu } from "../PaneHead";
+import { useFrame } from "../store";
+import { readShown, type Showing, show } from "./held";
+import { ServicePage } from "./Service";
 
-function Head() {
+function HeadButton({ name, icon, press }: { name: string; icon: string; press: () => void }) {
+  return (
+    <TooltipTrigger delay={300}>
+      <Button className="np-Button np-Quiet np-IconButton" aria-label={name} onPress={press}>
+        <Icon name={icon} size={16} />
+      </Button>
+      <Tooltip className="np-Tooltip" offset={4}>
+        {name}
+      </Tooltip>
+    </TooltipTrigger>
+  );
+}
+
+function Head({ page, model }: { page: Showing["page"]; model: string | null }) {
+  const on = model !== null;
   return (
     <div className="np-PaneHeadRow np-AssistantHead">
       <Icon name="assistant" size={14} />
       <h2 className="np-PaneHead">Assistant</h2>
       <span className="np-Preview">Preview</span>
-      <span className="np-AssistantModel" />
+      <span className="np-AssistantModel" title={model ?? undefined}>
+        {model ?? "Off"}
+      </span>
+      {page === "talk" && (
+        <HeadButton name="Service and conversations" icon="settings" press={() => show({ page: "service" })} />
+      )}
+      {page === "service" && on && (
+        <HeadButton name="Back to the conversation" icon="back" press={() => show({ page: "talk" })} />
+      )}
+      {page === "kept" && (
+        <HeadButton name="Back to the conversations" icon="back" press={() => show({ page: "service" })} />
+      )}
       <SizeMenu size="assistant_px" />
     </div>
   );
 }
 
 export function AssistantColumn() {
+  const { assistant, showing } = useFrame();
+  useEffect(() => {
+    void readShown().catch((error: unknown) => console.error("the assistant was not read", error));
+  }, []);
+  const on = assistant?.on === true;
+  const page = showing.page === "talk" && !on ? "service" : showing.page;
   return (
-    <section className="np-Assistant" data-region="assistant" aria-label="Assistant" tabIndex={-1}>
-      <Head />
+    <section className="np-Assistant" data-region="assistant" data-page={page} aria-label="Assistant" tabIndex={-1}>
+      <Head page={page} model={on ? (assistant?.service?.model ?? "") : null} />
+      {assistant !== null && page === "service" && (
+        <ServicePage key={showing.page === "service" && showing.change ? "change" : "service"} state={assistant} />
+      )}
     </section>
   );
 }

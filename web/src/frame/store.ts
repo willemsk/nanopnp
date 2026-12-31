@@ -9,6 +9,7 @@ import { Refused, server } from "../platform/server";
 import { reasonOf } from "../platform/words";
 import type { Sending } from "../workbench-api";
 import { type RequestsView, tellOf } from "./asked";
+import type { AssistantState, KeptList, Showing, Talk } from "./assistant/held";
 
 export interface Item {
   name: string;
@@ -320,6 +321,15 @@ export interface FrameState {
   unread: string | null;
   /** What the dialog of the requests says of the last answer given in it. */
   said: Said | null;
+  /** The assistant's service, its switch and what runs or waits; null before the first read. */
+  assistant: AssistantState | null;
+  /** The conversation that the user's next words go on with; null before it is read. */
+  talk: Talk | null;
+  /** The kept conversations, and the one that the column shows of them. */
+  kept: KeptList | null;
+  page: Talk | null;
+  /** Which page the assistant's column shows. */
+  showing: Showing;
   log: Line[];
   settings: SettingView[];
   theme: ThemeView | null;
@@ -486,6 +496,11 @@ let current: FrameState = {
   requests: null,
   unread: null,
   said: null,
+  assistant: null,
+  talk: null,
+  kept: null,
+  page: null,
+  showing: { page: "talk" },
   log: [],
   settings: [],
   theme: null,
@@ -527,24 +542,33 @@ window.addEventListener("resize", () => {
 const read = <T>(name: string, parameters?: Record<string, string | number>): Promise<T> =>
   server.read<T>(OWNER, name, parameters);
 
-// Each read name's reads, counted, and the count of the newest answer taken: an answer older than the one taken is
+// The reads that one key counts, by it, and the count of the newest answer taken: an answer older than the one taken is
 // dropped, and one whose later read has not answered is taken, so that a later read failing leaves the newest answer.
 const generations = new Map<string, number>();
 const taken = new Map<string, number>();
 
-async function latest<T>(name: string, take: (value: T) => void): Promise<void> {
-  const generation = (generations.get(name) ?? 0) + 1;
-  generations.set(name, generation);
+/** Whose read {@link latest} makes, with what parameters, and the key that it counts under, its name by default. */
+interface Reading {
+  owner?: string;
+  parameters?: Record<string, string>;
+  key?: string;
+}
+
+/** Read `name` and hand its answer to `take`, unless a later read under the same key has answered already. */
+export async function latest<T>(name: string, take: (value: T) => void, reading: Reading = {}): Promise<void> {
+  const { owner = OWNER, parameters, key = name } = reading;
+  const generation = (generations.get(key) ?? 0) + 1;
+  generations.set(key, generation);
   let value: T;
   try {
-    value = await read<T>(name);
+    value = await server.read<T>(owner, name, parameters);
   } catch (error) {
     // What a newer read brought stands, so an older one that fails late says nothing.
-    if (generation <= (taken.get(name) ?? 0)) return;
+    if (generation <= (taken.get(key) ?? 0)) return;
     throw error;
   }
-  if (generation <= (taken.get(name) ?? 0)) return;
-  taken.set(name, generation);
+  if (generation <= (taken.get(key) ?? 0)) return;
+  taken.set(key, generation);
   take(value);
 }
 
@@ -622,7 +646,7 @@ const ran = (queue: QueueView): string =>
     .join("\n");
 
 /** Run a write of the project this page laid out, and say in a notice where the server holds another. */
-async function ofLaidOut<T>(call: (root: string | null) => Promise<T>): Promise<T> {
+export async function ofLaidOut<T>(call: (root: string | null) => Promise<T>): Promise<T> {
   try {
     return await call(laidOut ?? null);
   } catch (error) {

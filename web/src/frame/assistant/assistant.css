@@ -47,6 +47,169 @@
   font-size: var(--text-xs);
 }
 
+/* The page of the service: it scrolls between the head and its foot, which keeps the switch and the bill in sight. */
+.np-ServicePage {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--pad) + 4px);
+  padding: var(--pad) calc(var(--pad) + 4px) calc(var(--pad) * 2);
+  font-size: var(--text-sm);
+}
+
+.np-ServicePage > * {
+  flex: none;
+}
+
+.np-ServicePage p {
+  margin: 0;
+}
+
+/* The foot of a page: what it warns of, then its buttons at the right. */
+.np-AssistantFoot {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--gap);
+  padding: var(--pad) calc(var(--pad) + 4px);
+  border-top: 1px solid var(--line);
+  font-size: var(--text-sm);
+}
+
+.np-Bills {
+  flex: 1 0 100%;
+  display: grid;
+  gap: 2px;
+}
+
+.np-Bills > p {
+  margin: 0;
+}
+
+.np-Bills .np-Icon {
+  color: var(--warn);
+  margin-right: 4px;
+  vertical-align: -2px;
+}
+
+.np-Bills > [data-held] {
+  color: var(--muted);
+}
+
+.np-ServiceState {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  font-weight: 600;
+}
+
+.np-ServiceState[data-on] > .np-Icon {
+  color: var(--ok);
+}
+
+.np-ServiceState[data-moved] > .np-Icon {
+  color: var(--warn);
+}
+
+.np-ServiceBoxes,
+.np-ServiceRow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.np-ServiceBoxes {
+  gap: var(--gap);
+}
+
+.np-ServicePair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--pad);
+}
+
+.np-ServicePair .np-SelectButton {
+  width: 100%;
+  justify-content: space-between;
+}
+
+.np-ServiceFacts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: calc(var(--gap) - 2px) var(--pad);
+  margin: 0;
+}
+
+.np-ServiceFacts > dt {
+  color: var(--muted);
+}
+
+.np-ServiceFacts > dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.np-ServiceActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap);
+}
+
+.np-ServiceGroup {
+  display: grid;
+  gap: calc(var(--gap) - 2px);
+}
+
+.np-ServiceGroup > h3 {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.np-ServiceGroup > ul:not(.np-KeptTalks) {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.np-KeptTalks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* A conversation: its first words on a line of their own, then when it began and what it offers. */
+.np-KeptTalks > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  column-gap: var(--pad);
+  padding-block: 3px;
+  border-top: 1px solid var(--line);
+}
+
+.np-KeptTalks time {
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.np-KeptName {
+  grid-column: 1 / -1;
+  min-width: 0;
+  text-align: start;
+}
+
+.np-KeptName > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* Stacked, below 768 px wide (WB-73), it stands under the views, at a height of its own in which its talk scrolls. */
 @media (width < 768px) {
   .np-Assistant {
