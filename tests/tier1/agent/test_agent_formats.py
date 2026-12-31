@@ -450,12 +450,14 @@ def test_ver147_b_a_request_to_this_computer_goes_through_no_proxy(
         assert proxy.received == b""
 
 
-def _in_thread(endpoint: str, line: Line) -> tuple[threading.Thread, list[object]]:
+def _in_thread(
+    endpoint: str, line: Line, body: bytes = b"{}"
+) -> tuple[threading.Thread, list[object]]:
     ended: list[object] = []
 
     def work() -> None:
         try:
-            ended.append(post(endpoint, b"{}", None, line))
+            ended.append(post(endpoint, body, None, line))
         except ServiceError as error:
             ended.append(error)
 
@@ -503,6 +505,55 @@ def test_ver147_a_a_cut_line_ends_an_answer_whose_connection_the_service_closes(
         line.cut()
         thread.join(20.0)
         assert not thread.is_alive()
+    (error,) = ended
+    assert isinstance(error, ServiceError)
+    assert error.reason == "stopped"
+
+
+@pytest.mark.usefixtures("shut_down")
+def test_ver147_a_a_cut_line_ends_an_answer_that_goes_on_and_on() -> None:
+    line, going, over = Line(), threading.Event(), threading.Event()
+    with socket.create_server(("127.0.0.1", 0)) as listening:
+        thread, ended = _in_thread(f"http://127.0.0.1:{listening.getsockname()[1]}/v1", line)
+        taken, _ = listening.accept()
+        with taken:
+            assert taken.recv(1)
+            taken.sendall(b"HTTP/1.1 200 OK\r\n\r\n")
+
+            def go_on() -> None:
+                # More often than the wait looks at the line, until the other end is gone.
+                with suppress(OSError):
+                    while not over.wait(0.05):
+                        taken.sendall(b" ")
+                        going.set()
+
+            sender = threading.Thread(target=go_on, daemon=True)
+            sender.start()
+            assert going.wait(20.0)
+            line.cut()
+            thread.join(20.0)
+            over.set()
+            sender.join(20.0)
+            assert not thread.is_alive()
+    (error,) = ended
+    assert isinstance(error, ServiceError)
+    assert error.reason == "stopped"
+
+
+def test_ver147_a_a_cut_line_ends_a_request_that_the_service_does_not_take() -> None:
+    line = Line()
+    with socket.create_server(("127.0.0.1", 0)) as listening:
+        endpoint = f"http://127.0.0.1:{listening.getsockname()[1]}/v1"
+        # More than the two sockets hold between them, so that the rest waits to be written.
+        thread, ended = _in_thread(endpoint, line, b" " * (64 << 20))
+        taken, _ = listening.accept()
+        with taken:
+            assert taken.recv(1)
+            thread.join(1.0)
+            assert thread.is_alive()
+            line.cut()
+            thread.join(20.0)
+            assert not thread.is_alive()
     (error,) = ended
     assert isinstance(error, ServiceError)
     assert error.reason == "stopped"
