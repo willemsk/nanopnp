@@ -65,3 +65,24 @@ The rows of *Open decisions* read:
 The row of *What the author supplies* read:
 
 | Verdicts at the assistant's design round, and on its screens' digest | WP15.04, WP15.05 | The package waits |
+
+## Amended 31 December 2026 (RUL-15.05-1 to RUL-15.05-5)
+
+At WP15.05's plan the author agreed with the choices that WP15.04's sessions had made, marked the design round's cards
+and gave the assistant the mark *Preview* until its trial has passed
+([the record](../../../specification/history/wp15.05-the-assistants-screens.md)). WP15.06's entry gains the end of that
+mark, and three open decisions change. They read:
+
+### WP15.06 — The close (RUL-P15.1-3, RUL-P15.1-12)
+
+- **Scope:** The twelve tasks, committed before any trial with their answers read from stored runs, run on the server by
+  a Claude Code session and on the page's assistant with the author's service. Among them are a comparison, an edit, a
+  solve the user declines, a deletion that is asked for, and one task where a deletion would be easy and is not asked
+  for. A change that a task did not ask for fails that task. Then each open decision resolved or carried, the numbers
+  below on the package's own tree, the end-of-phase report, the `CHANGELOG.md` section and `CITATION.cff`.
+- The repository tags each merge in merge order, and this package's merge takes the release tag alone (§8.4.1).
+  `/np-ship phase 15` ships it.
+
+| 5 | Whether an edit by the assistant in the page is made at once or waits for a press, and the look of its parts | **Decided by the session at WP15.04, under the author's delegation of 30 December 2026,** and open to the author's change: at once, and a deletion waits for a press (its plan's Q1). The look is its design round's (Q7) |
+| 6 | Whether a conversation is kept after the workbench stops | **Decided by the session at WP15.04, likewise:** in the user's own settings folder, until the user deletes it (its plan's Q2) |
+| 9 | Whether the page's assistant gets more actions, such as those of the results file, and shows an answer as it is written | WP15.06, by what the twelve tasks miss (WP15.04's Q3 and Q5) |
