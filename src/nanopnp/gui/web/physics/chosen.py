@@ -241,8 +241,8 @@ def _reason(path: str, value: object, read: Callable[[str], object]) -> str:
         return "without flow"
     if path == DENSITY_CONTINUITY:
         if value is True:
-            return "with flow and a varying density"
-        return "without a density fit" if read(VARIABLE_DENSITY) else "without variable density"
+            return "with flow and Variable density on"
+        return "as Density is none" if read(VARIABLE_DENSITY) else "as Variable density is off"
     if value is True:
         return "with flow"
     mode = str(read("numerics.stabilisation"))

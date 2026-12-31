@@ -153,7 +153,7 @@
       "changed": null,
       "resets": false,
       "help": null,
-      "notes": ["Density continuity: Default on with flow and a varying density"],
+      "notes": ["Density continuity: Default on with flow and Variable density on"],
       "tone": null
      }
     }

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from typing import Literal
 
@@ -13,16 +14,19 @@ __all__ = [
     "DISPLAY",
     "FIELDS",
     "LISTED_WHOLE",
+    "RECORDED",
     "SI",
     "UNITS",
     "Display",
     "Domain",
     "Quantity",
     "Unit",
+    "in_order",
     "in_si",
     "ion_label",
     "plain",
     "quantity",
+    "recorded_name",
     "shown",
     "unit_of",
 ]
@@ -50,6 +54,7 @@ DISPLAY: dict[str, Display] = {
     "current": Display("nA", 1e9),
     "conductance": Display("nS", 1e9),
     "flow": Display("µm³/s", 1e18),
+    "flow_per_volt": Display("µm³/(V s)", 1e18),
     "force": Display("pN", 1e12),
 }
 """Every display unit of a figure or a table, by kind of quantity."""
@@ -66,7 +71,6 @@ SI: dict[str, tuple[str, float]] = {
     "e": ("C", ELEMENTARY_CHARGE),
     # 1 m³ holds 10²⁷ nm³.
     "e/nm³": ("C/m³", ELEMENTARY_CHARGE * 1e27),
-    "nm³": ("m³", 1e-27),
 }
 """The SI unit and the factor into it, by the symbol of each shown unit that is not SI."""
 
@@ -99,7 +103,7 @@ UNITS: dict[str, Unit] = {
         Unit("_C_m2", "C/m²", "coulomb / meter ** 2", None),
         Unit("_A_m2", "A/m²", "ampere / meter ** 2", None),
         Unit("_m3_s", "m³/s", "meter ** 3 / second", "flow"),
-        Unit("_m3_Vs", "m³/(V s)", "meter ** 3 / volt / second", None),
+        Unit("_m3_Vs", "m³/(V s)", "meter ** 3 / volt / second", "flow_per_volt"),
         Unit("_m_s", "m/s", "meter / second", "velocity"),
         Unit("_Pa", "Pa", "pascal", "pressure"),
         Unit("_nm3", "nm³", "nanometer ** 3", None),
@@ -118,6 +122,19 @@ UNITS: dict[str, Unit] = {
 
 BY_ION = frozenset({"currents_A", "pore_concentrations_M"})
 """The recorded keys whose value is a number for each ion, by the ion's name."""
+
+RECORDED: dict[str, str] = {
+    "pore_charge_e": "ion charge in pore",
+    "pore_wall_charge_e": "ion charge near wall",
+    "pore_bulk_charge_e": "ion charge away from wall",
+    "pore_wall_layer_nm3": "wall layer volume",
+    "pore_concentrations_M": "mean {ion} concentration in pore",
+    "pore_potential_peak_V": "largest peak or well in pore potential",
+    "pore_potential_peak_z_nm": "z of largest peak or well",
+}
+"""The name of each recorded key whose own words read poorly; ``{ion}`` is the ion's of an entry."""
+
+_ION_CHARGE = ("pore_charge_e", "pore_wall_charge_e", "pore_bulk_charge_e")
 
 LISTED_WHOLE = 8
 """The longest list that a printed line or a table's cell writes out; a longer one is counted."""
@@ -218,3 +235,37 @@ def quantity(name: str) -> Quantity:
         return Quantity(name, None, label, None, "fluid", UNITS[suffix])
     domain: Domain = next((field.domain for field in FIELDS if field.key == name), "run")
     return Quantity(name, None, name, None, domain, unit_of(name))
+
+
+def recorded_name(key: str) -> str:
+    """Return a recorded quantity as a reader names it, ``ion charge in pore``.
+
+    The name is the catalogue's, else the key's words without its unit's suffix: ``current`` for
+    ``current_A``. An entry of a mapping, ``route_agreement.reaction_A``, stands in brackets after
+    the mapping's name, unless :data:`RECORDED` puts its ion inside the name.
+    """
+    mapping, _, entry = key.rpartition(".")
+    if mapping:
+        named = RECORDED.get(mapping, "")
+        if "{ion}" in named:
+            return named.format(ion=ion_label(entry))
+        return f"{recorded_name(mapping)} ({recorded_name(entry)})"
+    if key in RECORDED:
+        return RECORDED[key].replace("{ion}", "ion")
+    label = quantity(key).label
+    if label != key:
+        return label
+    unit = unit_of(key)
+    stem = key if unit is None else key.removesuffix(unit.suffix)
+    return stem.replace("_", " ") or key
+
+
+def in_order(keys: Iterable[str]) -> list[str]:
+    """Return recorded keys in their own order, the ions' charge in the pore before its parts."""
+    ordered = list(keys)
+    held = [key for key in _ION_CHARGE if key in ordered]
+    if held:
+        first = min(ordered.index(key) for key in held)
+        rest = [key for key in ordered if key not in held]
+        ordered = [*rest[:first], *held, *rest[first:]]
+    return ordered

@@ -21,6 +21,7 @@ SI_OF_KIND = {
     "current": "ampere",
     "conductance": "siemens",
     "flow": "meter ** 3 / second",
+    "flow_per_volt": "meter ** 3 / volt / second",
     "force": "newton",
 }
 
@@ -65,6 +66,8 @@ OLD_DISPLAY = {
     "flow": ("µm³/s", 1e18),
     "force": ("pN", 1e12),
 }
+# The display kinds added since: the water conductance's, from WP12.02.
+ADDED_DISPLAY = {"flow_per_volt": ("µm³/(V s)", 1e18)}
 # (name, label, alias, domain, the unit post.fields.field_unit gave)
 OLD_FIELDS = (
     ("phi_V", "potential φ", "potential", "whole", "V"),
@@ -126,7 +129,9 @@ def test_ver90_every_suffix_of_the_replaced_tables_resolves_as_before() -> None:
     for last, name in STUDY_UNITS.items():
         found = unit_of(f"x_{last}")
         assert found is not None and found.pint == name
-    assert {kind: (d.unit, d.per_SI) for kind, d in DISPLAY.items()} == OLD_DISPLAY
+    assert {kind: (d.unit, d.per_SI) for kind, d in DISPLAY.items()} == (
+        OLD_DISPLAY | ADDED_DISPLAY
+    )
     assert unit_of("conductance_nS_per") is None
     assert unit_of("volume_flow_m3_s") is UNITS["_m3_s"]
 

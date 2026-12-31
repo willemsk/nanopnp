@@ -267,9 +267,7 @@ class _AnalysisMarks:
             )
         rows = [
             (row_name(row["quantity"]), row["value"], row["unit"])
-            for key in results.quantities
-            if key in record.quantities
-            for row in qoi_rows({key: record.quantities[key]}, zeros=True)
+            for row in qoi_rows(record.quantities, zeros=True, keys=results.quantities)
         ]
         return scenes.table(
             f"Quantities, {self._read.label_of(project, context.look, runs[0])}",
@@ -301,7 +299,7 @@ class _AnalysisMarks:
             if found.first == found.second:
                 continue
             # A species' current reads in a current's unit.
-            key, _, species = found.key.partition(".")
+            key = found.key.partition(".")[0]
             shown = "current_A" if key == "currents_A" else key
             sizes = (found.first, found.second, found.difference)
             # A count is a whole number in the records and a float in their difference.
@@ -311,7 +309,7 @@ class _AnalysisMarks:
             difference, _ = _in_unit(look, shown, read[2], signed=True, recorded=True)
             share = None if found.share is None else found.share * PERCENT
             said = "the first is zero" if share is None else f"{share:+.3g}".replace("-", MINUS)
-            name = row_name(f"{recorded_name(key)} ({species})") if species else recorded_name(key)
+            name = row_name(recorded_name(found.key))
             rows.append((name, first, second, difference, unit, said))
             _, factor = swept_in(look, shown, {})
             values.append((None, *(size * factor for size in sizes), None, share))

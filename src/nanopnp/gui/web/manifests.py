@@ -17,7 +17,8 @@ from nanopnp.api.results import (
 )
 from nanopnp.core.hashing import decode_floats
 from nanopnp.core.paths import without_root
-from nanopnp.core.quantities import unit_of
+from nanopnp.core.quantities import recorded_name, unit_of
+from nanopnp.gui.web.analysis import row_name
 from nanopnp.gui.web.fields import bare
 from nanopnp.gui.web.library import words_apart
 from nanopnp.gui.web.study import text_of
@@ -125,16 +126,21 @@ def _words(value: object, root: Path) -> str:
 
 
 class Differing(NamedTuple):
-    """What two runs differ in: a row per value, and whether one alone records some number."""
+    """What two runs differ in: a row per value, and whether one alone records some number.
+
+    ``tips`` gives each row's tooltip, a number's key; None for a row named by its path.
+    """
 
     rows: list[tuple[str, str, str, str]]
+    tips: list[str | None]
     alone: bool
 
 
 def difference_rows(look: Look, first: RunData, second: RunData, root: Path) -> Differing:
-    """Return each value two runs differ in: its title, its path, and each run's in words.
+    """Return each value two runs differ in: its title, its name, and each run's in words.
 
-    A number is written with the figures that tell the two apart, a hash by its first characters,
+    A number is named as Analysis names it, and a case's and a manifest's value by its path. A
+    number is written with the figures that tell the two apart, a hash by its first characters,
     as a run's identifier is, and a number that only one of the runs records is not compared.
 
     Raises
@@ -149,16 +155,18 @@ def difference_rows(look: Look, first: RunData, second: RunData, root: Path) -> 
     for path, one, two in manifest_differences(first, second):
         a, b = _apart(look, path, one, two, root)
         rows.append((MANIFEST_TITLE, path, a, b))
+    tips: list[str | None] = [None] * len(rows)
     numbers = quantity_differences(first, second)
     for number in numbers:
         if number.first != number.second:
             # An ion's number is in the unit of its record's key, `currents_A.<ion>`.
             of = number.key.partition(".")[0]
             a, b = _apart(look, of, number.first, number.second, root)
-            rows.append((NUMBERS_TITLE, number.key, a, b))
+            rows.append((NUMBERS_TITLE, row_name(recorded_name(number.key)), a, b))
+            tips.append(number.key)
     # The numbers a run records are those it differs in none of from itself.
     recorded = [{each.key for each in quantity_differences(run, run)} for run in (first, second)]
-    return Differing(rows, alone=recorded[0] != recorded[1])
+    return Differing(rows, tips, alone=recorded[0] != recorded[1])
 
 
 # A value of two runs in words that tell them apart: a number takes the figures it needs to.

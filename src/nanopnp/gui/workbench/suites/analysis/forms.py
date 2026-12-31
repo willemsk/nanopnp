@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 from nanopnp.api.project.results import SHOWN
 from nanopnp.api.results import RunData
 from nanopnp.core.errors import InvalidValueError, NanopnpError
+from nanopnp.core.quantities import in_order
 from nanopnp.gui.web.analysis import (
     UNKNOWN_DEVIATIONS,
     AnalysisModel,
@@ -785,7 +786,7 @@ def _quantities_form(
         runs = ()
     record = held_record(runs[0]) if runs else None
     if record is not None:
-        recorded = list(record.quantities)
+        recorded = in_order(record.quantities)
     return [
         FormSection(
             title=recorded_name(key),

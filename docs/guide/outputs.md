@@ -46,6 +46,12 @@ boundary, or with a gap in it, is refused.
   listed when it stands out by at least 1 % of the profile's range and 1 µV. When the profile has none, as
   in a pore without fixed charge, the two scalars are `null`.
 
+The workbench shows these numbers under names that say what each one measures, for example *ion charge
+in pore*, *ion charge near wall* and *ion charge away from wall* for the three charges, and *mean Cl⁻
+concentration in pore*. It gives the number of points in the potential profile, whose values are in
+`run.json`, and writes *no peak* where the profile has none. Where the water conductance is `null`, it
+says whether the bias is zero or the reservoirs are unequal.
+
 None of these is reported by default; add the words you need to `outputs:`. In a sweep, every single
 number becomes a column of the dataset.
 

@@ -1746,7 +1746,7 @@ def test_ver82_physics_side_the_switch_of_the_continuity_says_what_an_unset_key_
 
     models.choose_physics(bench.name, "epnp-ns")
     models.set_value("physics", bench.name, density, "willems2020_nacl")
-    followed = "Density continuity: Default on with flow and a varying density"
+    followed = "Density continuity: Default on with flow and Variable density on"
     assert said() == (True, [followed])
     # Beside a constant density the chip itself says why it cannot be on.
     for path, value, back, why in (
@@ -1756,7 +1756,7 @@ def test_ver82_physics_side_the_switch_of_the_continuity_says_what_an_unset_key_
             density,
             "none",
             "willems2020_nacl",
-            ["Density continuity: Default off without a density fit"],
+            ["Density continuity: Default off as Density is none"],
         ),
     ):
         models.set_value("physics", bench.name, path, value)

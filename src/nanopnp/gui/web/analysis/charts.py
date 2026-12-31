@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
 from nanopnp.core.errors import NanopnpError
-from nanopnp.core.quantities import UNITS, ion_label, unit_of
+from nanopnp.core.quantities import UNITS, ion_label, recorded_name, unit_of
 from nanopnp.core.quantities import quantity as catalogue_quantity
 from nanopnp.gui.web.analysis.maps import field_title
 from nanopnp.gui.web.analysis.model import RunChoice, _number
@@ -31,7 +31,7 @@ from nanopnp.plot.data import (
     sweep_curves,
     sweep_lines,
 )
-from nanopnp.post.fields import Window, field_unit, quantity_name
+from nanopnp.post.fields import Window, field_unit
 from nanopnp.post.sections import section_values
 from nanopnp.sweep.plan import PLAN_FILENAME, read_plan
 
@@ -283,20 +283,6 @@ class GlobalDataset:
     x: tuple[float, ...]
     y: tuple[float, ...]
     error: tuple[float, ...] | None = None
-
-
-def recorded_name(key: str) -> str:
-    """Return a recorded quantity as a reader names it: the catalogue's label, else its key's words.
-
-    A key the catalogue does not name is read without its unit's suffix, ``current`` for
-    ``current_A`` and ``transport number`` for ``transport_number``.
-    """
-    label = quantity_name(key)
-    if label != key:
-        return label
-    unit = unit_of(key)
-    stem = key if unit is None else key.removesuffix(unit.suffix)
-    return stem.replace("_", " ") or key
 
 
 def row_name(name: str) -> str:

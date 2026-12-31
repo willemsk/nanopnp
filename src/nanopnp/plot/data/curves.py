@@ -10,7 +10,15 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
 from nanopnp.core.hashing import decode_floats
-from nanopnp.core.quantities import LISTED_WHOLE, UNITS, Unit, shown, unit_of
+from nanopnp.core.quantities import (
+    LISTED_WHOLE,
+    UNITS,
+    Unit,
+    in_order,
+    recorded_name,
+    shown,
+    unit_of,
+)
 from nanopnp.io.artefact import Artefact
 from nanopnp.materials.electrolyte import MOLAR_PER_SI, CorrectionSwitches
 from nanopnp.plot.data.domain import _NM, _payload
@@ -266,31 +274,50 @@ def _qoi_value(value: object, per: float, zeros: bool) -> str | None:
     return None
 
 
-def _split_unit(key: str) -> tuple[str, Unit | None]:
-    unit = unit_of(key)
-    stem = key if unit is None else key.removesuffix(unit.suffix)
-    return stem.replace("_", " "), unit
+def _qoi_words(key: str, summary: Mapping[str, Any]) -> str | None:
+    # What a row says in place of a number: of a profile, and of a value that is null for a reason.
+    value = summary[key]
+    if key == "pore_potential_profile":
+        return f"{len(value['z_nm'])} points"
+    if value is not None:
+        return None
+    if key in ("pore_potential_peak_V", "pore_potential_peak_z_nm"):
+        return "no peak"
+    if key == "water_conductance_m3_Vs":
+        at_zero = summary.get("bias_V") == 0
+        return "none at zero bias" if at_zero else "none between unequal reservoirs"
+    return None
 
 
-def qoi_rows(summary: Mapping[str, Any], *, zeros: bool = False) -> list[dict[str, str]]:
+def qoi_rows(
+    summary: Mapping[str, Any], *, zeros: bool = False, keys: Iterable[str] | None = None
+) -> list[dict[str, str]]:
     """Return the quantities of interest as rows of ``quantity``, ``value`` and ``unit``.
 
     A key's suffix (:data:`QOI_UNITS`) sets the display unit; a mapping gives one row per
     entry, each entry taking its own suffix or, without one, its mapping's. ``zeros`` keeps the
     trailing zeros of each number's four figures, as the workbench shows a recorded value (WB-21).
+    ``keys`` gives the rows of those keys alone, in that order; ``summary`` is still the whole
+    record, from which a row reads why its value is null.
     """
     rows: list[dict[str, str]] = []
 
-    def visit(label: str, unit: Unit | None, value: object) -> None:
+    def visit(key: str, unit: Unit | None, value: object) -> None:
         if isinstance(value, Mapping):
-            for key, inner in value.items():
-                name, own = _split_unit(str(key))
-                visit(f"{label} ({name})" if label else name, own or unit, inner)
+            for entry, inner in value.items():
+                visit(f"{key}.{entry}", unit_of(str(entry)) or unit, inner)
             return
         symbol, per = shown(unit) if unit is not None else ("", 1.0)
         text = _qoi_value(value, per, zeros)
         if text is not None:
-            rows.append({"quantity": label, "value": text, "unit": symbol})
+            rows.append({"quantity": recorded_name(key), "value": text, "unit": symbol})
 
-    visit("", None, summary)
+    for key in in_order(summary) if keys is None else keys:
+        if key not in summary:
+            continue
+        words = _qoi_words(key, summary)
+        if words is None:
+            visit(key, unit_of(key), summary[key])
+        else:
+            rows.append({"quantity": recorded_name(key), "value": words, "unit": ""})
     return rows

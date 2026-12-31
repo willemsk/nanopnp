@@ -49,9 +49,8 @@ _CATALOGUE: dict[str, str] = {
     "elementary_charge": "e",
     "e": "e",
     "e nm⁻³": "e/nm³",
-    "nanometer ** 3": "nm³",
 }
-_WRITTEN: dict[str, str] = {"mol/m³": "mol m⁻³", "C": "C", "C/m³": "C m⁻³", "m³": "m³"}
+_WRITTEN: dict[str, str] = {"mol/m³": "mol m⁻³", "C": "C", "C/m³": "C m⁻³"}
 _GAP = "\u202f"
 """The narrow no-break space between a number and its unit."""
 _CLOSE = frozenset({"°", "\u2032", "\u2033"})
