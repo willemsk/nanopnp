@@ -342,7 +342,7 @@ def settle_answers(root: Path) -> None:
             return
         for held in read_answers(root):
             if held.state not in ENDED:
-                gone = "The workbench was closed before the solve ended."
+                gone = "The workbench was closed before the solve finished."
                 move_answer(root, held.id, "stopped", message=gone)
 
 

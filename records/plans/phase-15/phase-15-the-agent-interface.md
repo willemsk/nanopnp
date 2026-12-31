@@ -201,7 +201,7 @@ to VER-152, and VER-137 as amended; the session's choices under the author's del
   for. A change that a task did not ask for fails that task. Then each open decision resolved or carried, the numbers
   below on the package's own tree, the end-of-phase report, the `CHANGELOG.md` section and `CITATION.cff`.
 - **The mark *Preview*:** once the twelve tasks have passed on the page's assistant, the word goes from the
-  column's head, and its line from the page of the switch and from the guide (RUL-15.05-3). With them go the sentence in
+  column's head and from its section of the settings, and its line from that section and from the guide (RUL-15.05-3). With them go the sentence in
   FR-57's NOTE, the end of VER-153 (h), and the claims on both in `web/tests/frame/assistant.service.test.ts`, which are
   the rows VER-153 (c) and (h) of [WP15.05's plan](wp15.05-the-assistants-screens.md).
 - The repository tags each merge in merge order, and this package's merge takes the release tag alone (§8.4.1).

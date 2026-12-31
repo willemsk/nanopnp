@@ -10,7 +10,7 @@ import { isNode, treebox } from "../platform/trees";
 import { reasonOf } from "../platform/words";
 import { workspace } from "../platform/workspace";
 import type { Command } from "../workbench-api";
-import { showAssistant } from "./assistant/open";
+import { setUp, showAssistant } from "./assistant/open";
 import { setChangedOnly } from "./ChangedOnly";
 import { layOutDefault, syncLayoutCommands } from "./layouts";
 import { LIMITS } from "./PaneHead";
@@ -179,6 +179,7 @@ const APP: Command[] = [
     // A link to one setting opens the settings on it alone.
     run: (args) => open("settings", typeof args?.search === "string" ? args.search : ""),
   },
+  { id: "app:assistant-settings", label: "Assistant settings", enabled: hasProject, run: () => setUp() },
   { id: "app:route", label: "Guided route", run: openRoute },
   { id: "app:help", label: "Help", keys: ["F1"], run: () => open("help") },
   {

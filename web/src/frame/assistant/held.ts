@@ -142,6 +142,7 @@ export interface KeptTalk {
   at: string;
   /** Its first words. */
   words: string;
+  model: string;
   current: boolean;
 }
 
@@ -155,10 +156,10 @@ export interface Seen {
   entries: number;
 }
 
-/** The page that the column shows: the talk, the service with the kept conversations, or one of these. */
-export type Showing = { page: "talk" } | { page: "service"; change?: boolean } | { page: "kept"; id: string };
+/** The page that the column shows: the talk, the kept conversations, or one of these. */
+export type Showing = { page: "talk" } | { page: "conversations" } | { page: "kept"; id: string };
 
-/** The host of an address, as *Sent to* and *Goes to* name it. */
+/** The host of an address, as *Sent to* names it. */
 export function hostOf(address: string | null | undefined): string {
   try {
     return new URL(address ?? "").host;
@@ -194,7 +195,7 @@ async function readPage(id: string): Promise<void> {
       key: "assistant/page",
     });
   } catch (error) {
-    if (shown()) store.set({ showing: { page: "service" }, page: null });
+    if (shown()) store.set({ showing: { page: "conversations" }, page: null });
     throw error;
   }
 }

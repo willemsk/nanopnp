@@ -217,10 +217,10 @@ def post(
         timer.cancel()
         connection.close()
     if line.ended == "stopped":
-        raise ServiceError("You stopped the assistant before its answer came.", reason="stopped")
+        raise ServiceError("You stopped the assistant before it answered.", reason="stopped")
     raise ServiceError(
-        f"{_host(endpoint)} gave no whole answer within {ANSWER_WAIT_S / 60:g} min, so the "
-        "request was ended. Ask again, or use a smaller model.",
+        f"{_host(endpoint)} did not finish its answer within {ANSWER_WAIT_S / 60:g} min, so the "
+        "request was cancelled. Ask again, or use a smaller model.",
         reason="unreached",
     )
 
@@ -254,8 +254,8 @@ def _asked(
     read = answer.read(ANSWER_MOST_BYTES + 1)
     if len(read) > ANSWER_MOST_BYTES:
         raise ServiceError(
-            f"The answer of {_host(endpoint)} is over {ANSWER_MOST_BYTES >> 20} MB, so it was not "
-            "read. Check that the address is a model service's.",
+            f"The answer from {_host(endpoint)} is larger than {ANSWER_MOST_BYTES >> 20} MB, so "
+            "it was not read. Check that the address belongs to a model service.",
             reason="error",
         )
     if answer.length:
@@ -290,8 +290,8 @@ def _connection(endpoint: str) -> http.client.HTTPConnection:
 def _proxy(named: str) -> tuple[str, int, dict[str, str]]:
     # The computer's proxy as its host, its port, and the header that its user and password make.
     refusal = ServiceError(
-        "The proxy that this computer names for https is not one that the assistant can use. Name "
-        "one as http://, its host and its port.",
+        "The assistant cannot use the https proxy set on this computer. Set one as http://, its "
+        "host and its port.",
         reason="unreached",
     )
     try:
@@ -315,8 +315,8 @@ def _connect(connection: http.client.HTTPConnection, endpoint: str) -> socket.so
         if connection.host == urlsplit(endpoint).hostname:
             raise
         raise ServiceError(
-            "The proxy that this computer names for https was not reached, so nothing was sent. "
-            "Check the proxy's settings of this computer.",
+            "Cannot reach the https proxy set on this computer, so nothing was sent. Check "
+            "the proxy settings of this computer.",
             reason="unreached",
         ) from None
     except OSError as error:
@@ -324,10 +324,10 @@ def _connect(connection: http.client.HTTPConnection, endpoint: str) -> socket.so
         if refused is None:
             raise
         status = refused[1]
-        wants = " It wants a user and a password." if status == "407" else ""
+        wants = " It needs a user name and a password." if status == "407" else ""
         raise ServiceError(
-            f"The proxy that this computer names for https refused the way to {_host(endpoint)} "
-            f"(status {status}).{wants} Check the proxy's settings of this computer.",
+            f"The https proxy set on this computer refused the connection to {_host(endpoint)} "
+            f"(status {status}).{wants} Check the proxy settings of this computer.",
             reason="unreached",
         ) from None
     assert connection.sock is not None
@@ -343,13 +343,13 @@ def _failed(error: Exception, endpoint: str) -> ServiceError:
         return error
     if isinstance(error, ssl.SSLCertVerificationError):
         return ServiceError(
-            f"The certificate of {host} is not one that this computer trusts, so nothing was sent.",
+            f"This computer does not trust the certificate of {host}, so nothing was sent.",
             reason="unreached",
         )
     if isinstance(error, _NOT_REACHED):
         return ServiceError(
-            f"{host} was not reached, so nothing was sent. Check the address, and that the "
-            "service runs.",
+            f"Cannot reach {host}, so nothing was sent. Check the address, and that the "
+            "service is running.",
             reason="unreached",
         )
     return _broken_off(endpoint)
@@ -357,8 +357,8 @@ def _failed(error: Exception, endpoint: str) -> ServiceError:
 
 def _broken_off(endpoint: str) -> ServiceError:
     return ServiceError(
-        f"The connection to {_host(endpoint)} broke off, or its answer is not HTTP. The request "
-        "was sent once or not at all. Ask again.",
+        f"The connection to {_host(endpoint)} was lost, or its answer is not HTTP. The request "
+        "was sent at most once. Ask again.",
         reason="unreached",
     )
 

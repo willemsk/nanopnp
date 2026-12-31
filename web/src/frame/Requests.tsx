@@ -38,12 +38,17 @@ function useMinutes(): void {
 const dated = (at: Date): string =>
   at.toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
-export const counted = (solves: number): string => (solves === 1 ? "1 solve" : `${solves} solves`);
+const counted = (solves: number): string => (solves === 1 ? "1 solve" : `${solves} solves`);
+
+/** What a request takes from the budget, in a sentence. */
+export const usesOf = (points: number): string => `Uses ${counted(points)} of the budget.`;
 
 /** How long a request takes, by the server's estimate. */
 export function timeOf({ builds, time }: RequestView): string {
-  if (time === null) return "There is no estimate of the time.";
-  return Object.keys(builds ?? {}).length === 0 ? "It takes little time." : `Time by earlier runs: ${time}.`;
+  if (time === null) return "No time estimate available.";
+  return Object.keys(builds ?? {}).length === 0
+    ? "Takes only a moment."
+    : `Estimated time: ${time}, based on earlier runs.`;
 }
 
 /**
@@ -100,7 +105,7 @@ export function useAnswer(request: RequestView, place: Place, answered: () => vo
           place,
           approves
             ? {
-                text: `Approved: ${titleOf(request)}. It is in the queue.`,
+                text: `Approved: ${titleOf(request)}. Added to the queue.`,
                 link: { label: "Show the queue", command: "app:show-queue" },
               }
             : { text: `Declined: ${titleOf(request)}.` },
@@ -116,13 +121,13 @@ export function useAnswer(request: RequestView, place: Place, answered: () => vo
     };
     void work().finally(() => setActing(null));
   };
-  const held = request.working ? "The workbench is working out what it builds." : request.blocked;
+  const held = request.working ? "Checking what this request computes…" : request.blocked;
   return { refusal, acting, held, give };
 }
 
-/** What the budget still holds, in a sentence. */
+/** What remains of the budget, in a sentence. */
 export const leftOf = ({ left, limit, left_solves, solves }: BudgetView): string =>
-  `Left: ${left} of ${limit}, and ${left_solves} of ${counted(solves)}.`;
+  `Remaining budget: ${left} of ${limit}, ${left_solves} of ${counted(solves)}.`;
 
 /** *Decline* and *Approve*, described by the element `title` names, and by `why` where it cannot be approved. */
 export function Buttons({
@@ -217,12 +222,12 @@ function Waiting({ request, opened, answered }: { request: RequestView; opened: 
         {titleOf(request)}
       </h3>
       <p className="np-Muted">
-        Asked by {request.actor}, <time dateTime={request.at}>{`${ago(at)}, on ${dated(at)}`}</time>
+        Requested by {request.actor}, <time dateTime={request.at}>{`${ago(at)}, on ${dated(at)}`}</time>
       </p>
       {request.run !== null && <p>The stored solve of the run {request.run.split("/").pop()} was removed.</p>}
       {request.points !== null && (
         <p>
-          {request.forecast} {timeOf(request)} It counts as {counted(request.points)}.
+          {request.forecast} {timeOf(request)} {usesOf(request.points)}
         </p>
       )}
       {answer.held === null && request.over !== null && <Over text={request.over} id={`${id}-why`} />}
@@ -351,7 +356,7 @@ function Budget({ budget, place }: { budget: BudgetView | null; place: Place }) 
     if (now.solving)
       store.askFirst({
         title: "Clear the budget?",
-        text: "The assistant's solves that wait or run are stopped.",
+        text: "This stops the assistant's queued and running solves.",
         action: "Clear",
         run: cleared,
         cancel: back,
@@ -372,13 +377,13 @@ function Budget({ budget, place }: { budget: BudgetView | null; place: Place }) 
           Budget
         </h3>
         <Info name="Budget" id={`${id}-about`}>
-          An assistant's solves stop once the time is used up. A budget that is set again has nothing spent. Type a time
-          such as 90s, 30min or 2h.
+          An assistant's solves stop when the time runs out. A new budget starts with nothing spent. Enter a time such
+          as 90s, 30min or 2h.
         </Info>
       </div>
       {/* Said as the user changes it, and not as a solve spends it, every 2 s. */}
       <p data-budget-left role="status" aria-live={budget?.solving ? "off" : "polite"}>
-        {budget === null ? "No budget is set, so no solve of an assistant starts." : leftOf(budget)}
+        {budget === null ? "No budget is set, so an assistant cannot start a solve." : leftOf(budget)}
       </p>
       <div className="np-BudgetRow">
         <TextField value={time} onChange={(value) => setTyped({ ...typed, time: value })} className="np-Text">
@@ -435,7 +440,7 @@ export function Requests() {
         )}
       </div>
       <Unread back={toTitle} />
-      {requests !== null && waiting.length === 0 && <p className="np-Muted">No request waits.</p>}
+      {requests !== null && waiting.length === 0 && <p className="np-Muted">No pending requests.</p>}
       {waiting.length > 0 && (
         <ul className="np-Requests">
           {waiting.map((request) => (
@@ -487,14 +492,14 @@ export function RequestsTab() {
       <div>
         <Unread back={toTab} />
         {requests.requests.length === 0 ? (
-          <p className="np-Empty">No request waits.</p>
+          <p className="np-Empty">No pending requests.</p>
         ) : (
           <table className="np-Table">
             <thead>
               <tr>
                 <th scope="col">Request</th>
-                <th scope="col">Asked</th>
-                <th scope="col">Builds</th>
+                <th scope="col">Requested</th>
+                <th scope="col">Computes</th>
                 <th scope="col">Time</th>
                 <th scope="col" className="np-Num">
                   Solves

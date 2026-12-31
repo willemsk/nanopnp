@@ -89,19 +89,17 @@ _KINDS: Mapping[What, str] = {
 }
 
 _STANDS: Mapping[AnswerState, str] = {
-    "declined": "You declined it.",
-    "queued": "You approved it. It waits in the queue.",
-    "running": "It is being solved.",
-    "finished": "It is solved.",
+    "declined": "Declined.",
+    "queued": "Approved and queued.",
+    "running": "Solving.",
+    "finished": "Solved.",
     "failed": "The solve failed.",
     "stopped": "The solve was stopped.",
 }
 
-_USED_UP = "The time of the budget was used up, so the solve was stopped."
-_CLOSED = "The workbench was closed before the solve ended."
-_GONE = (
-    "The request no longer waits. It was answered in another window, or the assistant withdrew it."
-)
+_USED_UP = "The solve was stopped because the time budget ran out."
+_CLOSED = "The workbench was closed before the solve finished."
+_GONE = "This request is closed. It was answered in another window, or the assistant withdrew it."
 
 
 class BudgetView(BaseModel):
@@ -290,10 +288,10 @@ class Requests:
             answer = answered(root, id_)
             if id_ in waits:
                 held = waits[id_]
-                said = held.blocked or held.over or "It waits until you approve or decline it."
+                said = held.blocked or held.over or "Approve or decline this request."
                 found[id_] = SolveView(state="waiting", said=said, request=held, budget=view.budget)
             elif answer is None:
-                gone = "It no longer waits. It was withdrawn, or it ended long ago."
+                gone = "This request is closed. It was withdrawn or ended earlier."
                 found[id_] = SolveView(state="gone", said=gone)
             else:
                 said = stopped.get(id_) or answer.message or _STANDS[answer.state]
@@ -380,7 +378,7 @@ class Requests:
             else:
                 typed = "" if solves is None else str(solves).strip()
                 if not (time_limit or "").strip() or not typed:
-                    raise InvalidValueError("Type both limits, a time and a number of solves.")
+                    raise InvalidValueError("Enter both limits, a time and a number of solves.")
                 seconds = seconds_of(time_limit or "")
                 if not typed.isdecimal():
                     raise InvalidValueError(
@@ -412,7 +410,7 @@ class Requests:
                     entry.status == "running" for each in solving.approved for entry in each.entries
                 )
                 if solving.stopped is None and not solving.unspent < solving.left_s:
-                    self._stop(root, solving, _USED_UP, "the time of the budget is used up")
+                    self._stop(root, solving, _USED_UP, "the time budget ran out")
                 if solving.over and not solving.ending:
                     solving.ending = True
                     self._later(root, 0.0)
@@ -464,7 +462,8 @@ class Requests:
             left = budget.left_s
             if found.seconds > left:
                 view.over = (
-                    f"That time is more than the {time_words(left)} left. The budget will stop it."
+                    f"This is longer than the {time_words(left)} left. The solve will be stopped "
+                    "when the time runs out."
                 )
         return view
 
@@ -523,14 +522,14 @@ class Requests:
         if budget is None:
             return "No budget is set. Set a time and a number of solves first."
         if self._held_elsewhere(root, budget):
-            return "Another program is solving on this budget now. Wait until it has ended."
+            return "Another program is using this budget. Wait until its solve has ended."
         if not budget.left_s > 0.0:
-            return "The time of the budget is used up. Set the limits again."
+            return "The time budget is used up. Set the limits again."
         if not points <= budget.left_solves:
             needs = "1 solve" if points == 1 else f"{points} solves"
             return (
-                f"It needs {needs}, and the budget has {budget.left_solves} left. "
-                "Set the limits again, with enough solves."
+                f"This needs {needs}, but the budget has only {budget.left_solves} left. Set the "
+                "limits again, with enough solves."
             )
         return None
 
@@ -557,7 +556,7 @@ class Requests:
         call = begin(project.root, name, arguments, actor=ACTOR)
         if isinstance(call, Outcome):
             raise InvalidValueError(call.message or "")
-        outcome = Outcome("failed", message="The press was broken off.")
+        outcome = Outcome("failed", message="The action was interrupted.")
         try:
             with refused(project, context.look), _files_worded():
                 work()
@@ -685,7 +684,7 @@ class Requests:
                     solving.unspent -= seconds
                     solving.left_s, solving.written = left, now
                 if not left > 0.0:
-                    self._stop(root, solving, _USED_UP, "the time of the budget is used up")
+                    self._stop(root, solving, _USED_UP, "the time budget ran out")
             told = _say(root, states)
             # An answer that cannot be written is tried again, where its project still stands.
             if over and written and (told or not root.is_dir()):
@@ -801,7 +800,7 @@ def _agreed(project: Project, request: Request, key: str) -> tuple[Sweep | None,
         what = "study" if request.run is None else "run"
         raise InvalidValueError(
             f"The {what} has changed since this page showed the request, so nothing was queued. "
-            "Look at what it builds now, and approve it again."
+            "Check what it computes now, and approve it again."
         )
     return planned, points
 

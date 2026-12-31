@@ -69,7 +69,7 @@ function refusalOf(error: unknown): string | null {
 /** How many of the requests took a key along. */
 function withKeys(requests: Request[]): string {
   const keyed = requests.filter(({ key }) => key).length;
-  if (keyed === 0) return "with no key";
+  if (keyed === 0) return "without a key";
   if (keyed === requests.length) return requests.length === 1 ? "with the key" : "each with the key";
   return `${keyed} of them with the key`;
 }
@@ -133,7 +133,7 @@ export function mountSent(element: HTMLElement, context: ViewContext, workbench:
     tipped(copy, "Copy the exact text that left this computer");
     copy.addEventListener("click", () => void copyText(text, copy));
     const leftOut = pieces.some(({ text: held }) => instead.some((phrase) => held.includes(phrase)));
-    const note = made("p", "", made("u", "", "Underlined"), ": in the place of what was left out");
+    const note = made("p", "", made("u", "", "Underlined"), " text replaces what was left out.");
     body.replaceChildren(
       made("div", "np-sent-exact", ...(leftOut ? [note] : []), copy),
       ...pieces.map((piece) => {
@@ -185,7 +185,11 @@ export function mountSent(element: HTMLElement, context: ViewContext, workbench:
         if (shown !== place) void readBody();
       });
       const tokens =
-        request.failed !== null ? "no answer" : request.tokens_read === null ? "not said" : whole(request.tokens_read);
+        request.failed !== null
+          ? "no answer"
+          : request.tokens_read === null
+            ? "not reported"
+            : whole(request.tokens_read);
       const row = made(
         "tr",
         "",

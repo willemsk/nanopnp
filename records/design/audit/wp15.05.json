@@ -313,5 +313,39 @@
       "Below 768 px, words for a screen reader alone in the scrolled talk lengthened the page by up to 226 px under its last line, which showed as empty ground.",
       "A tooltip's chord could break over two lines, as Ctrl Alt and A."
     ]
+  },
+  "after_the_marks": {
+    "about": "The states measured again on 31 December 2026, once the author's marks were built (item 15): 26 states, with the service in the settings window (assistant-setup, assistant-address, assistant-on, assistant-change, assistant-moved-setup) and the kept conversations in the column (assistant-conversations, in the place of assistant-service). One core, Playwright's Chromium 159.0.8154.112 on SwiftShader, on 4553b0c6f with this item's changes. K3 was not walked again; K11 was.",
+    "K1": {
+      "met": true,
+      "runs": 52,
+      "failing": 0
+    },
+    "K2": {
+      "met": true,
+      "runs": 104,
+      "failing": 0
+    },
+    "cut": {
+      "met": true,
+      "runs": 104,
+      "failing": 0,
+      "listed": 0
+    },
+    "words": {
+      "met": true,
+      "runs": 26,
+      "failing": 0,
+      "listed": 0
+    },
+    "K11": {
+      "met": true
+    },
+    "page_errors": 0,
+    "view_area_px": "As before: 642 px at 1440 px, 716 at 1280, 420 at 1024 with the properties unfolded, 428 at 800 and 700 at 700. Behind the settings with the column folded, 962 px.",
+    "faults_fixed": [
+      "Comment Mode froze a page with a dialog open and could not be used there, since the dialog made its panel inert and kept the focus.",
+      "A link to one section of the settings drew every section first, whose parts then read what they show."
+    ]
   }
 }

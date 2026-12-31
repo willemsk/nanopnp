@@ -256,7 +256,12 @@ def test_ver145_a_a_request_shows_the_workbenchs_own_forecast(desk: Desk, what: 
 @pytest.mark.parametrize(
     ("time_s", "solves", "over"),
     [
-        (600.0, 20, "That time is more than the 10 min left. The budget will stop it."),
+        (
+            600.0,
+            20,
+            "This is longer than the 10 min left. The solve will be stopped when the time runs "
+            "out.",
+        ),
         (10_800.0, 20, None),
         # Why it cannot be approved stands alone.
         (600.0, 1, None),
@@ -319,7 +324,7 @@ def test_ver145_b_an_approved_request_queues_its_study_once_and_is_followed_to_i
     request = _leave(desk)
     assert desk.approve(request) == [REQUESTS_TOPIC, "frame:queue", "frame:log"]
     assert [entry.study for entry in desk.queue.entries] == [TUBE]
-    with pytest.raises(InvalidValueError, match="no longer waits"):
+    with pytest.raises(InvalidValueError, match="request is closed"):
         desk.approve(request, "0")
     assert len(desk.queue.entries) == 1
     held = _budget(desk.root)
@@ -349,11 +354,11 @@ def test_ver145_b_an_approved_request_queues_its_study_once_and_is_followed_to_i
         ("changed", "has changed"),
         ("no-budget", "No budget is set"),
         ("time-used-up", "is used up"),
-        ("too-few-solves", "has 2 left. Set the limits again, with enough solves."),
-        ("server-solves", "Another program is solving"),
+        ("too-few-solves", "has only 2 left. Set the limits again, with enough solves."),
+        ("server-solves", "Another program is using"),
         ("study-gone", f"The study {TUBE} is no longer in the project. Decline the request."),
-        ("answered", "no longer waits"),
-        ("withdrawn", "no longer waits"),
+        ("answered", "request is closed"),
+        ("withdrawn", "request is closed"),
     ],
 )
 def test_ver145_b_an_approval_that_does_not_hold_queues_nothing_and_counts_nothing(
@@ -569,7 +574,7 @@ def test_ver145_d_the_times_of_points_that_run_at_once_are_added_up_and_stop_the
     desk.until(lambda: _budget(desk.root).hold is None)
     assert [entry.word for entry in desk.queue.entries] == ["stopped"] * 4
     # The user is told why too, once: the queue says of each point only that it was stopped.
-    said = f"The sweep of {TUBE} was stopped, because the time of the budget is used up."
+    said = f"The sweep of {TUBE} was stopped, because the time budget ran out."
     view = desk.opened.requests.read(desk.context())
     assert view["budget"]["solving"] is False
     assert view["stopped"] == [{"id": request.id, "said": said}]
@@ -577,7 +582,7 @@ def test_ver145_d_the_times_of_points_that_run_at_once_are_added_up_and_stop_the
     answer = answered(desk.root, request.id)
     assert answer is not None
     assert answer.state == "stopped"
-    assert "used up" in (answer.message or "")
+    assert "ran out" in (answer.message or "")
     assert _budget(desk.root).left_s == 0.0
 
 
@@ -636,7 +641,7 @@ def test_ver145_d_a_solve_that_the_user_stopped_is_not_told_as_stopped_by_the_bu
     assert answered(desk.root, first.id) == told
     other = answered(desk.root, second.id)
     assert other is not None
-    assert "used up" in (other.message or "")
+    assert "ran out" in (other.message or "")
 
 
 def test_ver145_d_a_budget_cleared_stops_its_solves_and_says_so(

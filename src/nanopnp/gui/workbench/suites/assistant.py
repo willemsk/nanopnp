@@ -214,7 +214,7 @@ class AssistantSide:
             place = _whole(request)
             if found is None or place is None or place >= many:
                 raise InvalidValueError(
-                    "This conversation holds no such request. Open the list of sent data again."
+                    "This request is not in the conversation. Open the list of sent data again."
                 )
             text, pieces = found.body(place).decode("utf-8"), found.pieces(place)
         return {
@@ -248,8 +248,8 @@ class AssistantSide:
         with self._written(context, root) as project:
             if any(self._assistant.keys.held(each) for each in given.values()):
                 raise InvalidValueError(
-                    "The address, the format or the model's name holds the key of the service, "
-                    "which is never written into a file. Take it out."
+                    "The address, the format or the model's name contains the key of the "
+                    "service, which is never saved to a file. Remove it."
                 )
             self._assistant.set_service(project.root, **given)
         return self.state(context)
@@ -272,7 +272,7 @@ class AssistantSide:
             service = read_service(project.root)
             if service is None or service.endpoint != address:
                 raise InvalidValueError(
-                    "The service's address is another by now, so the key is not held. Look at the "
+                    "The service's address has changed, so the key was not accepted. Check the "
                     "address and paste the key again."
                 )
             self._assistant.keys.paste(service.endpoint, _text("The key", key))
@@ -338,7 +338,7 @@ class AssistantSide:
             return self._assistant.conversation(project.root)
         found = self._assistant.kept(project.root, str(id_))
         if found is None:
-            raise InvalidValueError("This conversation is no longer kept, or does not read.")
+            raise InvalidValueError("This conversation was deleted or cannot be read.")
         return found
 
     def _entries(
@@ -434,41 +434,40 @@ def _worded(project: Project, look: Look) -> Iterator[None]:
             ) from error
 
 
+# The history is in the server's memory, and takes back each deletion of the assistant's.
+_UNDONE = "You can undo this until the workbench stops."
+
+
 def _question(waiting: Waiting) -> dict[str, str]:
     # What the page asks before a deletion, in the words of its own (the page's commands.ts).
     names = [item_words(each) for each in waiting.items]
     title = f"Delete {f'the {names[0]}' if len(names) == 1 else f'{len(names)} models'}?"
     if waiting.runs is not None:
         stays = _stays(waiting.runs, waiting.sweeps or 0)
-        said = f"Its file and its sweep's setup are removed. {_undone('them')} {stays}"
+        said = f"Its file and its sweep's setup are removed. {_UNDONE} {stays}"
     elif len(names) == 1:
         said = (
-            f"Its file is removed from the project. {_undone('it')} Nothing in the project uses "
+            f"Its file is removed from the project. {_UNDONE} Nothing in the project uses "
             f"{split_reference(waiting.items[0])[1]}."
         )
     else:
         said = (
-            f"Their files are removed from the project: {listed(names)}. "
-            f"{_undone('them')} Nothing that stays in the project uses them."
+            f"Their files are removed from the project: {listed(names)}. {_UNDONE} Nothing that "
+            "stays in the project uses them."
         )
     return {"title": title, "said": said}
-
-
-def _undone(what: str) -> str:
-    # The history is in the server's memory, and takes back each deletion of the assistant's.
-    return f"Undo brings {what} back until the workbench stops."
 
 
 def _stays(runs: int, sweeps: int) -> str:
     where = "in Settings \N{SINGLE RIGHT-POINTING ANGLE QUOTATION MARK} Runs and storage."
     if runs == 0 and sweeps > 0:
         # A sweep whose points were all refused has a record and no run.
-        return f"It has no runs. Its sweep's record stays until you remove it {where}"
+        return f"It has no runs. The record of its sweep is kept. You can remove it {where}"
     if runs == 0:
         return "It has no runs."
     if runs == 1:
-        return f"Its run stays until you remove it {where}"
-    return f"Its {runs} runs stay until you remove them {where}"
+        return f"Its run is kept. You can remove it {where}"
+    return f"Its {runs} runs are kept. You can remove them {where}"
 
 
 def _text(name: str, value: object) -> str:

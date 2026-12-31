@@ -81,7 +81,7 @@ function awayFrom(box: HTMLElement): HTMLElement[] {
 const awayWords = ([card, ...more]: HTMLElement[]): string => {
   if (card === undefined) return "";
   const title = card.querySelector("h3")?.textContent ?? "";
-  return more.length === 0 ? `${title} waits for you.` : `${title} and ${more.length} more wait for you.`;
+  return more.length === 0 ? `${title} needs approval.` : `${title} and ${more.length} more need approval.`;
 };
 
 /**
@@ -213,7 +213,7 @@ function Say({ state, talk }: { state: AssistantState; talk: Talk }) {
         )}
       </div>
       <div className="np-SayFoot">
-        <span>Goes to {hostOf(state.address)}</span>
+        <span>Sent to {hostOf(state.address)}</span>
         <SentData talk={talk} />
       </div>
     </div>

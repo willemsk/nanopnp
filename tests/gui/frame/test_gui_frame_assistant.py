@@ -58,16 +58,22 @@ def test_ver153_a_nothing_is_sent_before_the_switch_and_an_edit_of_the_assistant
         words = column.get_by_role("textbox", name="Message to the assistant")
 
         # Set, and not switched on: the address stands complete, and nothing has asked it.
-        column.get_by_role("textbox", name="Address").fill(service.address)
-        column.get_by_role("textbox", name="Model").fill("small")
-        column.locator("[data-key-box]").focus()
+        column.get_by_role("button", name="Set up in Settings…").click()
+        setup = page.locator("[data-assistant-setup]")
+        setup.get_by_role("textbox", name="Address").fill(service.address)
+        setup.get_by_role("textbox", name="Model").fill("small")
+        setup.locator("[data-key-box]").focus()
         page.keyboard.press("Tab")
-        expect(column.locator("[data-address]")).to_contain_text("/v1/chat/completions")
+        expect(setup.locator("[data-address]")).to_contain_text("/v1/chat/completions")
+        page.keyboard.press("Escape")
+        expect(setup).to_have_count(0)
         expect(words).to_have_count(0)
         quiet(page)
         assert service.asked == []
 
-        column.get_by_role("button", name="Switch on for this project").click()
+        column.get_by_role("button", name="Switch on in Settings…").click()
+        setup.get_by_role("button", name="Switch on for this project").click()
+        expect(setup).to_have_count(0)
         expect(words).to_be_focused()
         quiet(page)
         before = _files(root)

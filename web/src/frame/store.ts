@@ -330,6 +330,8 @@ export interface FrameState {
   page: Talk | null;
   /** Which page the assistant's column shows. */
   showing: Showing;
+  /** Set as the settings open on the assistant's service, or on the box of its key; null for any other opening. */
+  setup: "service" | "key" | null;
   /** How much of the current conversation the open column last showed, kept by the tab; null before the first read. */
   seen: Seen | null;
   /** What the user has written to the assistant and not sent, which stays as the column folds. */
@@ -505,6 +507,7 @@ let current: FrameState = {
   kept: null,
   page: null,
   showing: { page: "talk" },
+  setup: null,
   seen: null,
   draft: "",
   log: [],

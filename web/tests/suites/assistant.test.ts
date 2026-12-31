@@ -47,7 +47,7 @@ test("test_ver153_i_each_request_and_each_piece_is_listed_in_order_and_whole", a
   await eventually(() => rows().length).toBe(requests.length);
   const summary = first(`${VIEW} .np-sent-summary`).textContent;
   expect(summary).toContain(words);
-  expect(summary).toContain(`${requests.length} requests to https://${HOST}/v1/chat/completions, with no key.`);
+  expect(summary).toContain(`${requests.length} requests to https://${HOST}/v1/chat/completions, without a key.`);
   for (const request of [0, 2]) {
     if (request > 0) await open(request);
     const held = recorded<Body>(body(CURRENT, request));
@@ -122,7 +122,7 @@ test("test_ver153_i_a_request_more_joins_the_list_with_the_open_one_still_open",
 
 test("test_ver153_i_a_deleted_conversation_leaves_the_refusals_line_and_none_of_its_text", async () => {
   await shown(OLDER);
-  const REFUSAL = "This conversation is no longer kept, or does not read.";
+  const REFUSAL = "This conversation was deleted or cannot be read.";
   const refuse = (): never => {
     throw { refusal: REFUSAL };
   };

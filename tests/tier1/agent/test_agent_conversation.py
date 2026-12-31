@@ -206,12 +206,12 @@ def test_ver147_d_arguments_that_do_not_read_are_refused_by_every_action(desk: D
 @pytest.mark.parametrize(
     ("play", "reason", "says"),
     [
-        (Play("It is", end="cut"), "cut", "cut short"),
+        (Play("It is", end="cut"), "cut", "cut off at the maximum length"),
         (Play("No.", end="declined"), "declined", "declined"),
         (Play(status=400, error="maximum context length is 4096"), "full", "too long"),
         (Play(status=500, error="Out of memory."), "error", "Out of memory."),
         (Play(status=401, error=f"Wrong key {KEY}."), "key", "Paste the key"),
-        (Play("Half", broken=True), "unreached", "broke off"),
+        (Play("Half", broken=True), "unreached", "was lost"),
         (Play(""), "error", "empty"),
     ],
 )
@@ -382,7 +382,7 @@ def test_ver149_c_an_answer_still_awaited_writes_no_conversation_back(
     turn.say("Go on.")
     thread = _in_thread(turn.run)
     assert desk.stand_in.wait_for(1)
-    turn.end("You began a new conversation.", forget=forget)
+    turn.end("You started a new conversation.", forget=forget)
     folder = conversations_folder(desk.root)
     stood = {path: path.read_bytes() for path in folder.iterdir()}
     assert len(stood) == (0 if forget else 1)
@@ -393,7 +393,7 @@ def test_ver149_c_an_answer_still_awaited_writes_no_conversation_back(
     assert len(desk.bodies) == 1
     assert hands.asked == []
     if not forget:
-        assert _ended(desk.loaded(conversation)).text == "You began a new conversation."
+        assert _ended(desk.loaded(conversation)).text == "You started a new conversation."
 
 
 def test_ver149_c_a_kept_conversation_that_is_deleted_leaves_no_file(desk: Desk) -> None:

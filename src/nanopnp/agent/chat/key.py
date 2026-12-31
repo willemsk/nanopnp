@@ -31,9 +31,9 @@ def _key_of(text: str) -> SecretStr:
     key = text.strip()
     if _KEY.fullmatch(key) is None:
         raise InvalidValueError(
-            "The key does not read, so it is not held. A key is 8 to 4,096 plain letters, digits "
-            "and signs, with no space and no line break. Copy it again from the service's page. A "
-            "service that asks for no key needs none here.",
+            "The key is not valid, so it was not accepted. A key has 8 to 4,096 plain letters, "
+            "digits and symbols, without spaces or line breaks. Copy it again from the service's "
+            "page. Leave the box empty if the service needs no key.",
             rule=("FR-57",),
         )
     return SecretStr(key)

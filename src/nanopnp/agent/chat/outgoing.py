@@ -186,16 +186,16 @@ class Outgoing:
         """
         if _structure(text):
             raise InvalidValueError(
-                "Your message holds the lines of a structure file, which is never sent. Add the "
-                "file to the project, and name it.",
+                "Your message contains lines of a structure file, which is never sent. Add the "
+                "file to the project and refer to it by name.",
                 rule=("FR-57",),
             )
         most = max((count for _, _, count in _runs(text)), default=0)
         if most > NUMBERS_MOST:
             raise InvalidValueError(
-                f"Your message holds {most:,} numbers in a row, and no more than {NUMBERS_MOST} "
-                "are sent. Give the few that matter, or put them in a file of the project and "
-                "name it.",
+                f"Your message contains {most:,} numbers in a row, and at most {NUMBERS_MOST} can "
+                "be sent. Include only those that matter, or put them in a file of the project "
+                "and refer to it by name.",
                 rule=("FR-57",),
             )
         return self._without_folders(text)

@@ -150,15 +150,15 @@ class Assistant:
         service = read_service(root)
         if service is None or not service.on:
             raise InvalidValueError(
-                "The assistant is off for this project, so nothing was sent. Set its service and "
-                "switch it on first.",
+                "Nothing was sent, because the assistant is off for this project. Set up its "
+                "service and switch it on first.",
                 rule=("FR-57",),
             )
         with self._lock:
             if self.running(root):
                 raise InvalidValueError(
-                    "The assistant is still at work on your last message. Wait for its answer, or "
-                    "stop it."
+                    "The assistant is still working on your last message. Wait for its answer, "
+                    "or stop it."
                 )
             conversation = self._continued(root, service)
             hands = _Hands(self._opened, root, f"the assistant in the workbench, {service.model}")
@@ -201,9 +201,7 @@ class Assistant:
         with self._lock:
             waiting = self.waiting(root)
             if waiting is None or waiting.id != id_:
-                raise InvalidValueError(
-                    "This deletion no longer waits for an answer. Nothing was deleted."
-                )
+                raise InvalidValueError("This deletion is no longer pending. Nothing was deleted.")
             waiting.yes = yes
             waiting.settled.set()
 
@@ -223,7 +221,7 @@ class Assistant:
     def new(self, root: Path) -> None:
         """Leave the current conversation, which is kept, so that the next words begin another."""
         with self._lock:
-            self.end(root, "You began a new conversation.")
+            self.end(root, "You started a new conversation.")
             self._leave(root)
         self._told()
 
@@ -370,7 +368,7 @@ class Assistant:
         The user switched the assistant on for the earlier project, and the service's file knows
         a project by its folder alone.
         """
-        self.end(root, "Another project was made in this folder.")
+        self.end(root, "Another project was created in this folder.")
         with self._lock:
             self._running.pop(root, None)
             self._before.pop(root, None)

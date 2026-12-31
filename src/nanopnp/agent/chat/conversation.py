@@ -104,18 +104,18 @@ _KINDS = frozenset({"continuum", "molecular", "physics", "study"})
 _OPEN = (
     "The turn ended before this call had its answer. Read the item again to see whether it was "
     "done.",
-    "The turn ended before this had an answer. Look at the item to see whether it was done.",
+    "The assistant stopped before this was confirmed. Check the item to see whether it was done.",
 )
 """What stands in the place of a result that a call never had, for the model and for the user."""
 
 _UNTRIED = (
     "Your answer broke off, so none of its calls was performed.",
-    "The assistant's answer broke off, so this was not done.",
+    "This was not done, because the assistant's answer was incomplete.",
 )
 
 _BROKEN_OFF: Mapping[Ending, tuple[Reason, str]] = {
-    "cut": ("cut", "The answer was cut short, because it reached its longest."),
-    "full": ("full", "The conversation is too long for the model. Begin a new one."),
+    "cut": ("cut", "The answer was cut off at the maximum length."),
+    "full": ("full", "The conversation is too long for the model. Start a new one."),
     "declined": ("declined", "The model declined to answer."),
 }
 """How a turn ends on an answer that did not end by itself."""
@@ -642,8 +642,8 @@ class Turn:
         """
         if self._keys.held(text):
             raise InvalidValueError(
-                "Your message holds the key of the service, which is never written into a "
-                "conversation. Take it out.",
+                "Your message contains the key of the service, which is never stored in a "
+                "conversation. Remove it.",
                 rule=("FR-57",),
             )
         words = self._outgoing.message(sendable(text)).strip()
@@ -678,13 +678,14 @@ class Turn:
             logger.warning("A turn of the assistant ended: %s", error)
             self._finish(
                 "error",
-                "The conversation or the project could not be read or written, so the assistant "
-                f"stopped: {error.strerror or 'the disk refused it'}.",
+                "The assistant stopped because the conversation or the project could not be read "
+                f"or written: {error.strerror or 'the disk refused it'}.",
             )
         except Exception:
             logger.exception("A turn of the assistant failed.")
             self._finish(
-                "error", "The assistant stopped on a fault of nanopnp itself, which its log names."
+                "error",
+                "The assistant stopped because of an error in nanopnp. The log has the details.",
             )
 
     def end(self, words: str, *, forget: bool = False) -> None:
@@ -724,8 +725,8 @@ class Turn:
                     return
         self._finish(
             "limit",
-            f"The assistant has asked the service {STEPS_MOST} times for this message, so it "
-            "stopped. Tell it to go on if you want it to.",
+            f"The assistant stopped at the limit of {STEPS_MOST} requests for one message. You "
+            "can tell it to continue.",
         )
 
     def _answer(self) -> Said | None:
@@ -734,8 +735,8 @@ class Turn:
         service = read_service(conversation._root)
         if service is None or not service.on or not conversation.with_service(service):
             raise ServiceError(
-                "The assistant was switched off, or its service was changed, so nothing more was "
-                "sent.",
+                "Nothing more was sent, because the assistant was switched off or its service "
+                "was changed.",
                 reason="stopped",
             )
         # Before the request, since the user may forget the key while the answer is awaited.
@@ -817,7 +818,7 @@ class Turn:
         if said.ended in _BROKEN_OFF:
             self._finish(*_BROKEN_OFF[said.ended], calls=_UNTRIED)
         elif not said.text.strip():
-            self._finish("error", "The model gave an empty answer. Ask again.")
+            self._finish("error", "The model returned an empty answer. Ask again.")
         else:
             with self.conversation.lock:
                 self._over.set()

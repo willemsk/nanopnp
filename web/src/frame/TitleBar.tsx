@@ -117,8 +117,8 @@ function CommandMenu({ title, ids, history }: { title: string; ids: string[]; hi
 
 /** What the button's dot stands for, in its name and its tooltip, and as a screen reader says it once. */
 const TOLD = {
-  waits: ["Assistant, waits for you", "The assistant waits for you."],
-  answered: ["Assistant, has answered", "The assistant has answered."],
+  waits: ["Assistant, approval needed", "The assistant needs your approval."],
+  answered: ["Assistant, new answer", "The assistant has answered."],
 } as const;
 
 /**

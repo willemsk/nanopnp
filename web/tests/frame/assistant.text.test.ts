@@ -160,7 +160,7 @@ test("test_ver153_d_a_linked_number_shows_its_text_and_opens_its_whole_value_and
     ],
     [
       linked("10 mV", { of: { kind: "item", names: ["study/tube-iv"], path: "b.bias_V" }, changed: true }),
-      ["Study", "tube-iv", "The project holds another value by now."],
+      ["Study", "tube-iv", "The value in the project has changed since."],
       [["Show value", ["app:show-field", { item: "study/tube-iv", path: "b.bias_V" }]]],
     ],
     [
@@ -194,13 +194,17 @@ test("test_ver153_d_each_marked_number_has_its_words_and_the_line_under_the_answ
   const [each] = all(".np-Marked", drawn);
   expect(each.textContent).toBe("146 mV? (not from a run or a setting)");
   expect(first(".np-SaidCount", drawn).textContent).toBe(
-    "1 number is not from a run or a setting. Check it before you use it.",
+    "1 number was written by the model, not read from a run or a setting. Check it before you use it.",
   );
   const three = await answered(marked("1"), text(" "), marked("2"), text(" "), marked("3"), text(" "), NUMBER);
-  expect(first(".np-SaidCount", three).textContent).toMatch(/^3 numbers are not from a run or a setting\./);
+  expect(first(".np-SaidCount", three).textContent).toMatch(
+    /^3 numbers were written by the model, not read from a run or a setting\./,
+  );
   // An answer with no number of the project's says so.
   const alone = await answered(marked("1"), text(" "), marked("2"));
-  expect(first(".np-SaidCount", alone).textContent).toMatch(/^None of the 2 numbers is from a run or a setting\./);
+  expect(first(".np-SaidCount", alone).textContent).toMatch(
+    /^All 2 numbers were written by the model, not read from a run or a setting\./,
+  );
   const none = await answered(text("No number, and "), NUMBER);
   expect(all(".np-SaidCount, .np-Marked", none)).toEqual([]);
 });

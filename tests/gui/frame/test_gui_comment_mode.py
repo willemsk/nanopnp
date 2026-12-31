@@ -259,13 +259,14 @@ def test_a_refused_save_keeps_the_frozen_window_and_its_retry_saves(saved: Saved
     assert any("saved capture 2" in each for each in saved.notices), saved.notices
 
 
-# Captures the assistant's page with `key` typed in the key's box and not sent; returns the
+# Captures the assistant's settings with `key` typed in the key's box and not sent; returns the
 # picture and the folder of the bundle.
 def _typed(page: Page, url: str, feedback: Path, key: str) -> tuple[bytes, Path]:
     before = set(feedback.iterdir())
     page.goto(url)
     ready(page)
-    box = page.locator("[data-region='assistant'] [data-key-box]")
+    execute(page, "app:assistant-settings")
+    box = page.locator("[data-assistant-setup] [data-key-box]")
     box.fill(key)
     quiet(page)
     _freeze(page)
@@ -286,12 +287,6 @@ def test_ver153_b_a_key_typed_in_the_assistants_box_is_in_no_picture_and_no_file
     narrow, wide = "sk-illiilliilliilli", "sk-WWMMWWMMWWMMWWMM"
     with _commented(tmp_path_factory) as (url, feedback):
         pictures = []
-        page = browser.new_page(viewport={"width": WIDTH, "height": HEIGHT})
-        page.goto(url)
-        ready(page)
-        execute(page, "app:toggle-assistant")
-        quiet(page)
-        page.close()
         for key in (narrow, wide, narrow + "i"):
             # Each in a tab of its own, so that a bundle holds one capture and no notice of another.
             page = browser.new_page(viewport={"width": WIDTH, "height": HEIGHT})

@@ -3,7 +3,8 @@
 // (WB-37), searched by their titles, descriptions and keywords, and with *Modified only* pressed filtered to those set
 // away from their defaults (FR-34). A setting a project may hold says, while a project
 // is open, whether a change is the user's or the project's. The keys are a list of the commands, each with its
-// chord, *Change*, *Unbind* and *Reset*.
+// chord, *Change*, *Unbind* and *Reset*. The section *Assistant* is a part of its own, about the open project alone
+// (RUL-15.05-9).
 
 import { CommandRegistry } from "@lumino/commands";
 import { useEffect, useRef, useState } from "react";
@@ -25,6 +26,7 @@ import { commands } from "../platform/commands";
 import { keys } from "../platform/keys";
 import { server } from "../platform/server";
 import type { Field } from "../workbench-api";
+import { AssistantSetup, SETUP_WORDS } from "./assistant/Service";
 import { chordOf } from "./commands";
 import { FieldRow } from "./Form";
 import { IconButton } from "./FormAction";
@@ -479,8 +481,11 @@ function KeyList({ words }: { words: string[] }) {
   );
 }
 
+/** The section of the assistant's service, which holds no setting of the server's list. */
+const ASSISTANT = "assistant";
+
 export function Settings() {
-  const { dialog, settings, opening, project, theme } = useFrame();
+  const { dialog, settings, opening, project, theme, assistant } = useFrame();
   const [text, setText] = useState(opening);
   const [modifiedOnly, setModifiedOnly] = useState(false);
   // The scope each setting a project may hold is written to, where chosen; else the project's where it holds one.
@@ -492,10 +497,14 @@ export function Settings() {
   const [inView, setInView] = useState<string | null>(null);
   const body = useRef<HTMLDivElement>(null);
   const open = dialog === "settings";
-  // Each opening starts from its own text: a search left from the last time is not kept.
-  useEffect(() => {
-    if (open) setText(opening);
-  }, [open, opening]);
+  // Each opening starts from its own text: a search left from the last time is not kept. It is set as the settings are
+  // drawn, and not after, so that a link to one section draws no other, whose parts would read what they show.
+  const [drawn, setDrawn] = useState<string | null>(null);
+  const asks = open ? opening : null;
+  if (asks !== drawn) {
+    setDrawn(asks);
+    if (asks !== null) setText(asks);
+  }
   const words = text.toLowerCase().split(/\s+/).filter(Boolean);
   const found = settings.filter(
     (each) =>
@@ -519,8 +528,15 @@ export function Settings() {
           words.every((word) => `${each.label} keys shortcuts`.toLowerCase().includes(word)),
       );
   if (showKeys && !sections.includes(keysSection)) sections.push(keysSection);
+  const showAssistant =
+    (!modifiedOnly || assistant?.service != null) && words.every((word) => SETUP_WORDS.includes(word));
+  if (showAssistant) {
+    // After the workbench's own sections, and before those of the plugins.
+    const plugins = sections.findIndex((each) => each.startsWith("plugin:"));
+    sections.splice(plugins < 0 ? sections.length : plugins, 0, ASSISTANT);
+  }
   const titleOf = (section: string): string =>
-    settings.find((each) => each.section === section)?.section_title ?? section;
+    section === ASSISTANT ? "Assistant" : (settings.find((each) => each.section === section)?.section_title ?? section);
   const current = inView && sections.includes(inView) ? inView : (sections[0] ?? null);
   const close = (): void => store.set({ dialog: null, opening: "" });
   const go = (section: string): void => {
@@ -588,7 +604,10 @@ export function Settings() {
                 <section key={section} aria-labelledby={`np-section-${section}`} className="np-SettingsSection">
                   <h3 className="np-SectionHead" id={`np-section-${section}`}>
                     {titleOf(section)}
+                    {/* Until its trial has passed (RUL-15.05-3). */}
+                    {section === ASSISTANT && <span className="np-Preview">Preview</span>}
                   </h3>
+                  {section === ASSISTANT && <AssistantSetup />}
                   {found
                     .filter((each) => each.section === section)
                     .map((each) => (

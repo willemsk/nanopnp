@@ -1,0 +1,232 @@
+{
+ "title": "The assistant's screens, built",
+ "round": 2,
+ "label": "Round 2, after your marks",
+ "lede": "Your marks and your three answers are built. The setup of the assistant is now in Settings, the texts use the usual program words, and each conversation is a card. Please look first at the setup. The screens that you kept in round 1 are not shown again.",
+ "earlier": {
+  "render": "design-rounds:assistant-screens/round-1/shots",
+  "label": "Round 1"
+ },
+ "verdicts": [
+  "keep",
+  "drop",
+  "change"
+ ],
+ "unjudged": {
+  "patterns": [
+   "frame-assistant-{number,marks,talk,sent,edits,failed,solved,waits,comparison,empty,dot,kept,forget}-*",
+   "frame-assistant-{1280,1024,800,700}-*"
+  ],
+  "why": "You kept these screens in round 1. Only their texts changed, in the same words as on the card of the conversation, and the head of the assistant has one more button.",
+  "members": [
+   "frame-assistant-1024-dark",
+   "frame-assistant-1024-light",
+   "frame-assistant-1280-dark",
+   "frame-assistant-1280-light",
+   "frame-assistant-700-dark",
+   "frame-assistant-700-light",
+   "frame-assistant-800-dark",
+   "frame-assistant-800-light",
+   "frame-assistant-comparison-dark",
+   "frame-assistant-comparison-light",
+   "frame-assistant-dot-dark",
+   "frame-assistant-dot-light",
+   "frame-assistant-edits-dark",
+   "frame-assistant-edits-light",
+   "frame-assistant-empty-dark",
+   "frame-assistant-empty-light",
+   "frame-assistant-failed-dark",
+   "frame-assistant-failed-light",
+   "frame-assistant-forget-dark",
+   "frame-assistant-forget-light",
+   "frame-assistant-kept-dark",
+   "frame-assistant-kept-light",
+   "frame-assistant-marks-dark",
+   "frame-assistant-marks-light",
+   "frame-assistant-number-dark",
+   "frame-assistant-number-light",
+   "frame-assistant-sent-dark",
+   "frame-assistant-sent-light",
+   "frame-assistant-solved-dark",
+   "frame-assistant-solved-light",
+   "frame-assistant-talk-dark",
+   "frame-assistant-talk-light",
+   "frame-assistant-waits-dark",
+   "frame-assistant-waits-light"
+  ]
+ },
+ "picks": [
+  {
+   "id": "setup",
+   "kind": "feel",
+   "shot": "frame-assistant-address-light",
+   "title": "The setup in Settings",
+   "question": "Can you set up the assistant here, and see what will be sent before you switch it on?",
+   "hint": "Nothing has been sent at this point. After the switch, Settings closes and the assistant opens beside the views, ready for your first question. The list at the left shows one section because the gear searches for it.",
+   "record": "WP15.05's D5, D14; RUL-15.05-9, RUL-15.05-3; the mark on switch, round 1.",
+   "stands_for": [
+    "frame-assistant-{setup,address,on,change,moved-setup}-*"
+   ],
+   "file": "shots/frame-assistant-address-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-assistant-address-dark",
+    "frame-assistant-address-light",
+    "frame-assistant-change-dark",
+    "frame-assistant-change-light",
+    "frame-assistant-moved-setup-dark",
+    "frame-assistant-moved-setup-light",
+    "frame-assistant-on-dark",
+    "frame-assistant-on-light",
+    "frame-assistant-setup-dark",
+    "frame-assistant-setup-light"
+   ]
+  },
+  {
+   "id": "off",
+   "kind": "detail",
+   "shot": "frame-assistant-off-light",
+   "title": "The assistant before it is set up",
+   "question": "Is it clear here how to start?",
+   "hint": "This is what you see when you open the assistant for the first time. The button and the gear both open Settings.",
+   "record": "WP15.05's D14; RUL-15.05-9.",
+   "region": [
+    1124,
+    40,
+    316,
+    240
+   ],
+   "pad": 0,
+   "stands_for": [
+    "frame-assistant-{off,moved}-*"
+   ],
+   "file": "shots/frame-assistant-off-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    1124,
+    40,
+    316,
+    240
+   ],
+   "after": "cards/off-after.png",
+   "where": "cards/off-where.png",
+   "members": [
+    "frame-assistant-moved-dark",
+    "frame-assistant-moved-light",
+    "frame-assistant-off-dark",
+    "frame-assistant-off-light"
+   ]
+  },
+  {
+   "id": "talk",
+   "kind": "detail",
+   "shot": "frame-assistant-deletion-light",
+   "title": "The new wording",
+   "question": "Do these texts read naturally now?",
+   "hint": "Compare the small texts on the three cards. The two lines between the cards are the model's own words, which the workbench does not write.",
+   "record": "WP15.05's D15; RUL-15.05-7; the marks on talk and width, round 1; REV-15.05-3.",
+   "region": [
+    1124,
+    80,
+    316,
+    715
+   ],
+   "pad": 0,
+   "before": {
+    "shot": "frame-assistant-deletion-light",
+    "region": [
+     1124,
+     80,
+     316,
+     715
+    ],
+    "crop": [
+     1124,
+     80,
+     316,
+     715
+    ],
+    "file": "cards/talk-before.png"
+   },
+   "stands_for": [
+    "frame-assistant-deletion-*"
+   ],
+   "file": "shots/frame-assistant-deletion-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    1124,
+    80,
+    316,
+    715
+   ],
+   "after": "cards/talk-after.png",
+   "where": "cards/talk-where.png",
+   "members": [
+    "frame-assistant-deletion-dark",
+    "frame-assistant-deletion-light"
+   ]
+  },
+  {
+   "id": "conversations",
+   "kind": "detail",
+   "shot": "frame-assistant-conversations-light",
+   "title": "The earlier conversations",
+   "question": "Are the conversations clearer as cards?",
+   "hint": "A click anywhere on a card opens it. The clock in the head of the assistant opens this list.",
+   "record": "WP15.05's D14; the mark on service, round 1.",
+   "region": [
+    1124,
+    40,
+    316,
+    340
+   ],
+   "pad": 0,
+   "before": {
+    "shot": "frame-assistant-service-light",
+    "region": [
+     1124,
+     265,
+     316,
+     250
+    ],
+    "crop": [
+     1124,
+     265,
+     316,
+     250
+    ],
+    "file": "cards/conversations-before.png"
+   },
+   "stands_for": [
+    "frame-assistant-conversations-*"
+   ],
+   "file": "shots/frame-assistant-conversations-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    1124,
+    40,
+    316,
+    340
+   ],
+   "after": "cards/conversations-after.png",
+   "where": "cards/conversations-where.png",
+   "members": [
+    "frame-assistant-conversations-dark",
+    "frame-assistant-conversations-light"
+   ]
+  }
+ ],
+ "total": 52
+}

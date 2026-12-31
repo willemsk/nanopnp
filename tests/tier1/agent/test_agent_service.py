@@ -131,7 +131,7 @@ def test_ver147_a_a_changed_address_or_format_asks_again_and_a_changed_model_doe
     switch_on(root, OPENAI)
     assert not _set(root, format="anthropic").on
     # A page left open shows the address of before, and confirms nothing by it.
-    with pytest.raises(InvalidValueError, match="by now"):
+    with pytest.raises(InvalidValueError, match="has changed to"):
         switch_on(root, OPENAI)
     assert not _on(root)
     _set(root)

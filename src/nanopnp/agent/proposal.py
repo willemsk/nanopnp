@@ -143,9 +143,8 @@ class Proposal:
                 f"Solve {self._named()} in the project {self.project}?",
                 self.forecast(),
                 self._time(budget),
-                f"It counts as {solves}. The budget for the assistant's solves has "
-                f"{time_words(budget.left_s)} and {left} left. The solve is stopped once that "
-                "time is used up.",
+                f"Uses {solves} of the budget for the assistant's solves. Remaining budget: "
+                f"{time_words(budget.left_s)}, {left}. The solve is stopped if the time runs out.",
             ]
         )
 
@@ -159,13 +158,13 @@ class Proposal:
         return f"the {kind} of the study {self.study}, {points},"
 
     def forecast(self) -> str:
-        """Return what it builds and what it finds in the store, in a sentence."""
+        """Return what it builds and what it finds in the store, in words."""
         if not self.builds:
-            return "It builds nothing, because the project's store holds each result."
+            return "Nothing to compute: every result is already stored."
         # What a part of the points reuses is said by how many of them build it.
         reuses = {stage: count for stage, count in self.reuses.items() if stage not in self.builds}
-        reused = f", and reuses {self._counted(reuses)}" if reuses else ""
-        return f"It builds {self._counted(self.builds)}{reused}."
+        reused = f" Reuses {self._counted(reuses)}." if reuses else ""
+        return f"Computes {self._counted(self.builds)}.{reused}"
 
     def _counted(self, stages: Mapping[str, int]) -> str:
         # The stages of one count together, in the order in which they are walked.
@@ -173,22 +172,26 @@ class Proposal:
         for stage, count in stages.items():
             named.setdefault(count, []).append(STAGE_WORDS.get(stage, stage))
         if self.points == 1:
-            return listed(STAGE_WORDS.get(stage, stage) for stage in stages)
+            return f"the {listed(STAGE_WORDS.get(stage, stage) for stage in stages)}"
         return ", and ".join(
-            f"{listed(names)} for "
+            f"the {listed(names)} for "
             f"{'each point' if count == self.points else f'{count} of the points'}"
             for count, names in named.items()
         )
 
     def _time(self, budget: Budget) -> str:
         if not self.builds:
-            return "It takes little time."
+            return "Takes only a moment."
         if self.seconds is None:
-            return "There is no estimate of its time."
+            return "No time estimate available."
         took = time_words(self.seconds)
         about = took if self.seconds < 1.0 else f"about {took}"
-        said = f"By the times of earlier runs it takes {about}."
-        return said if self.seconds <= budget.left_s else f"{said} That is more than is left."
+        said = f"Estimated time: {about}, based on earlier runs."
+        return (
+            said
+            if self.seconds <= budget.left_s
+            else f"{said} That is longer than the remaining time."
+        )
 
 
 def propose(project: Project, what: What, name: str) -> Proposal:

@@ -4,19 +4,23 @@
 import { onTestFinished } from "vitest";
 import type { AssistantState, Entry, KeptList, Service, Talk } from "../../src/frame/assistant/held";
 import type { OpenPage } from "../page";
-import { all, first, found } from "./frame";
+import { all, found } from "./frame";
 
 export const COLUMN = "[data-region='assistant']";
+/** The section of the settings in which the service is set and switched on. */
+export const SETUP = "[data-assistant-setup]";
 export const HOST = "models.example.org";
 export const ADDRESS = `https://${HOST}/v1/chat/completions`;
 /** The recorded conversation that goes on, and an older one. */
 export const [CURRENT, OLDER] = ["3".repeat(16), "2".repeat(16)];
 
-export const column = (): HTMLElement => first(COLUMN);
 export const within = <T extends HTMLElement = HTMLElement>(selector: string): T[] => all<T>(`${COLUMN} ${selector}`);
 export const pageShown = (): string | undefined => all(COLUMN)[0]?.dataset.page;
+const textOf = (part: string): string => (all(part)[0]?.textContent ?? "").replace(/\s+/g, " ");
 /** The text of the column, each run of spaces as one. */
-export const said = (): string => (all(COLUMN)[0]?.textContent ?? "").replace(/\s+/g, " ");
+export const said = (): string => textOf(COLUMN);
+/** The same of the section of the settings. */
+export const setupSaid = (): string => textOf(SETUP);
 
 /** The recorded state, which a test changes, and the topic that says so. */
 export function stated(page: OpenPage, change: Partial<AssistantState>): void {
@@ -44,6 +48,13 @@ export async function opened(page: OpenPage): Promise<void> {
   await page.quiet();
 }
 
+/** Open the settings on the assistant's service, once they are drawn. */
+export async function settingUp(page: OpenPage): Promise<void> {
+  await page.execute("app:assistant-settings");
+  await found(SETUP);
+  await page.quiet();
+}
+
 const endpointOf = ({ address, format }: Service): string =>
   format === "openai" ? `${address}/chat/completions` : `${address.replace(/\/v1$/, "")}/v1/messages`;
 
@@ -60,7 +71,7 @@ export function serving(page: OpenPage): void {
   page.answers["write/assistant/service"] = (values: unknown) => {
     const { address, format, model } = values as Service;
     if (address.startsWith("http:"))
-      refuse("The service is on another computer, so its address must begin with https://.");
+      refuse("The service is on another computer, so its address must start with https://.");
     const service = { address: address.replace(/\/$/, ""), format, model };
     const to = endpointOf(service);
     const stays = now().on && now().address === to;
@@ -74,7 +85,7 @@ export function serving(page: OpenPage): void {
     });
   };
   page.answers["write/assistant/key"] = (values: unknown) => {
-    if ((values as { address: string }).address !== now().address) refuse("The service's address is another by now.");
+    if ((values as { address: string }).address !== now().address) refuse("The service's address has changed.");
     return set({ key: "pasted" });
   };
   page.answers["write/assistant/enable"] = () => set({ on: true, before: null });
