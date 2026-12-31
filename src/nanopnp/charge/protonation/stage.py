@@ -472,13 +472,13 @@ def _warn_turned(registration: Canonicalisable) -> None:
     if not isinstance(turned, list) or not turned or not isinstance(first := turned[0], Mapping):
         return
     logger.warning(
-        "Protonation: residues with a turned side chain: %d. The first is %s of chain %r. "
-        "PDB2PQR turns a side chain to clear a clash with a hydrogen it adds. The side chain "
-        "is used where the PQR holds it.",
+        "Protonation: residues whose side chain the PQR holds turned from the structure: %d. "
+        "The first is %s of chain %r. The side chain is used where the PQR holds it. PDB2PQR "
+        "turns a side chain to clear a clash with an atom it adds.",
         len(turned),
         first["residue"],
         first["chain"],
-        extra={"rule": ("§5.3.1",)},
+        extra={"rule": ("PHY-16",)},
     )
 
 

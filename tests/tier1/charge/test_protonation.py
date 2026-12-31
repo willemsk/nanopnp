@@ -526,15 +526,16 @@ def _joined(*parts: AlignedEnsemble) -> AlignedEnsemble:
     return AlignedEnsemble(positions_nm=positions, header=parts[0].header, **atoms)
 
 
-def _turn_side_chain(frame: PQRFrame, resid: int, degrees: float) -> PQRFrame:
-    """Turn everything beyond C-beta about C-alpha to C-beta, as PDB2PQR's debumping does."""
+# PDB2PQR's debumping turns all beyond C-beta about C-alpha to C-beta, a terminal oxygen too.
+def _turn_side_chain(
+    frame: PQRFrame, resid: int, degrees: float, *, terminal: bool = False
+) -> PQRFrame:
     own = frame.resid == resid
     pivot = frame.positions_A[own & (frame.name == "CA")][0]
     axis = frame.positions_A[own & (frame.name == "CB")][0] - pivot
     axis /= np.linalg.norm(axis)
-    beyond = own & ~np.isin(
-        frame.name, ["N", "CA", "C", "O", "OT1", "OT2", "CB", "HN", "HA", "HB1", "HB2"]
-    )
+    still = ["N", "CA", "C", "O", "OT1", "CB", "HN", "HA", "HB1", "HB2"]
+    beyond = own & ~np.isin(frame.name, still if terminal else [*still, "OT2"])
     angle = np.radians(degrees)
     arm = frame.positions_A[beyond] - pivot
     positions = frame.positions_A.copy()
@@ -582,20 +583,68 @@ def test_ver57_a_side_chain_that_is_bent_rather_than_turned_is_refused(
         _supply(tmp_path, ensemble, bent)
 
 
-def test_ver57_a_turn_that_carries_the_terminal_oxygen_off_is_refused(
+@pytest.mark.parametrize(
+    ("given", "resid", "names", "refused"),
+    [
+        (HISTIDINE, 286, None, r"heavy atoms lie farther .*the first is N of"),
+        ((35, 37), 36, ["CG", "CD"], r"the first is CG of PRO 36"),
+    ],
+    ids=["a whole residue", "a proline ring off its N"],
+)
+def test_ver57_atoms_moved_off_their_residue_are_not_taken_for_a_turn(
+    tmp_path: Path,
+    fragment_2wcd: Fragment,
+    given: tuple[int, int],
+    resid: int,
+    names: list[str] | None,
+    refused: str,
+) -> None:
+    ensemble = fragment_2wcd(*given)
+    exported, _ = _produced(tmp_path, ensemble)
+    (frame,) = read_pqr(exported)
+    if names is None:
+        # The turned last residue beside it is not what is wrong.
+        positions = _turn_side_chain(frame, given[1], 30.0, terminal=True).positions_A.copy()
+        positions[frame.resid == resid] += 0.3
+    else:
+        positions = _turn_side_chain(frame, resid, 30.0).positions_A
+    edited = write_pqr(tmp_path / "edited.pqr", [dataclasses.replace(frame, positions_A=positions)])
+    with pytest.raises(PQRError, match=refused):
+        _supply(tmp_path, ensemble, edited)
+
+
+def test_ver57_a_turned_last_residue_is_kept_only_with_its_carboxylate(
     tmp_path: Path, fragment_2wcd: Fragment
 ) -> None:
     ensemble = fragment_2wcd(*HISTIDINE)
     exported, _ = _produced(tmp_path, ensemble)
     (frame,) = read_pqr(exported)
-    inner = write_pqr(tmp_path / "inner.pqr", [_turn_side_chain(frame, 286, 30.0)])
-    (tmp_path / "inner").mkdir()
-    _, summary = _supply(tmp_path / "inner", ensemble, inner)
-    assert [row["residue"][-3:] for row in summary["registration"]["turned_residues"]] == ["286"]
-    last = write_pqr(tmp_path / "last.pqr", [_turn_side_chain(frame, 292, 30.0)])
-    (tmp_path / "last").mkdir()
-    with pytest.raises(PQRError, match=r"HIS 292 .*the last residue of its chain"):
-        _supply(tmp_path / "last", ensemble, last)
+    # 5 degrees is PDB2PQR's smallest turn, and -60 lays the oxygen beside the other one.
+    for degrees in (5.0, -5.0, 30.0, -60.0, 60.0, 180.0):
+        broken = write_pqr(
+            tmp_path / "broken.pqr", [_turn_side_chain(frame, 292, degrees, terminal=True)]
+        )
+        with pytest.raises(PQRError, match=r"terminal oxygen of HIS 292 .*in the PQR"):
+            _supply(tmp_path, ensemble, broken)
+    whole = write_pqr(tmp_path / "whole.pqr", [_turn_side_chain(frame, 292, 30.0)])
+    _, summary = _supply(tmp_path, ensemble, whole)
+    assert [row["residue"][-3:] for row in summary["registration"]["turned_residues"]] == ["292"]
+
+
+def test_ver57_a_terminal_oxygen_turned_with_a_rebuilt_side_chain_is_refused(
+    tmp_path: Path, fragment_2wcd: Fragment
+) -> None:
+    # PDB2PQR rebuilds PHE 50 from C-beta and turns it, which leaves the terminal oxygen
+    # 3.9 A from its carbon while every atom of the ensemble stands where it was.
+    ensemble = fragment_2wcd(42, 50)
+    keep = (ensemble.resid != 50) | np.isin(ensemble.name, ["N", "CA", "C", "O", "CB"])
+    atoms = {
+        key: getattr(ensemble, key)[keep]
+        for key in ("element", "name", "resname", "resid", "icode", "chain")
+    }
+    cut = dataclasses.replace(ensemble, positions_nm=ensemble.positions_nm[:, keep], **atoms)
+    with pytest.raises(ProtonationError, match=r"terminal oxygen of PHE 50 .*charge\.ph"):
+        _run(tmp_path, cut)
 
 
 # -- the frame cache, cancellation and the missing extra ---------------------------
