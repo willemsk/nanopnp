@@ -34,7 +34,7 @@ needed.
 | FR-11 | None yet |
 | FR-12 | VER-57 (the protonation stage: the force field's own charges, PROPKA's states, unapplied states recorded, the PQR artefact and `inputs.pqr`), VAL-06 (the protonated 2WCD's potential against APBS, and the recorded leg from its PQR: `tests/tier2/density/test_val06_2wcd.py`; the archived PQRs: `tests/tier3/test_val06_archive.py`), VER-46 (example 07: `Q_net` against the exported PQR, and the PQR supplied back) |
 | FR-13 | VER-01, VER-02, VER-58, VAL-06 (the export lattice hat-weighted onto APBS's grid, against the deposit's potential: `tests/tier1/density/test_apbs_maps.py`, `tests/tier2/charge/test_val06_ring.py`, `tests/tier2/density/test_val06_2wcd.py`), VER-46 (example 07: the same deposit from the exported PQR), VER-117 (e) (the deposit's density at a point and each residue's share of it, from WP8.26) |
-| FR-14 | VER-01, VER-02, VER-29 (the deployed-mesh half), VER-58 (the deposit onto the deployed mesh), VAL-15, VER-46 (example 07: the conservation report read from the manifest, and the re-supplied lattice refused) |
+| FR-14 | VER-01, VER-02, VER-155 (a supplied map deposited, from WP12.02), VER-29 (the deployed-mesh half), VER-58 (the deposit onto the deployed mesh), VAL-15, VER-46 (example 07: the conservation report read from the manifest, and the re-supplied lattice refused) |
 | FR-15 | VER-30, VER-31, VER-59 (the shell and the derived `chi` from the one stage-4 profile, both off by default: `tests/tier1/mesh/test_exclusion_shell.py`, `tests/tier1/charge/test_derived_dielectric.py`, `tests/tier2/geometry/test_exclusion_keys.py`, `tests/tier2/solve/test_exclusion_stern.py`, `tests/tier2/mesh/test_exclusion_2wcd.py`, `tests/tier2/geometry/test_stern_layer.py`), VAL-06 (the assembled permittivity as APBS's staggered harmonic maps: `tests/tier1/density/test_apbs_maps.py`, `tests/tier2/charge/test_val06_ring.py`, `tests/tier2/density/test_val06_2wcd.py`), VER-46 (example 07: both switches listed as deviations, with the `exclusion` material meshed) |
 | FR-16 | VER-03, VER-118 (b) (each correction's wall factor alone against its closed form, from WP8.27) |
 | FR-17 | VER-08, VER-16, VER-18 |
@@ -81,6 +81,7 @@ needed.
 | FR-58 | None yet; Phase 16: a figure's settings read back as set, the exported revolution, and a published page that fetches nothing (RUL-p1150-9) |
 | FR-59 | None yet; Phase 10: a wall charge given as an expression integrated to its total, and its runs' class (RUL-p1150-20) |
 | FR-60 | None yet; Phase 17: the install and the server's self-test on each platform (RUL-p1150-20) |
+| FR-61 | From WP12.02: VER-154 (the averages against closed forms) and VER-157 (the pore's volume and wall layer against the reference model's); from WP12.03: VAL-17 (the published averages) |
 | QR-01 | VER-12 to VER-22, in particular VER-17 and VER-18; VER-138 (the water at rest in the classical model) |
 | QR-02 | VAL-16, VAL-17 (gating v0.10, Phase 12's release); VAL-01, VAL-02 (kept, not required) |
 | QR-03 | VER-01, VER-29, VER-58, VAL-15 |
@@ -113,7 +114,7 @@ needed.
 | CON-14 | None yet |
 | CON-15 | VER-137 (with nothing enabled, no process of the library, the command line, the workbench's server or the agent's server reaches another host; RUL-p1150-16); VER-141 (b) (what the agent's server answers under the same hook; WP15.02) |
 
-Coverage: 79 of the 99 requirements in §3 have a specified activity, QR-11 being withdrawn and not counted
+Coverage: 80 of the 100 requirements in §3 have a specified activity, QR-11 being withdrawn and not counted
 (§8.2.53 BC11); 20 are recorded as "none yet", eight of them FR-51 to FR-55 and FR-58 to FR-60, which the project
 re-plan of 28 December 2026 added and whose phases name their tests (RUL-p1150-23), FR-56 and CON-15 having their
 first activity in VER-136 and VER-137 and FR-57 in VER-147; the others are

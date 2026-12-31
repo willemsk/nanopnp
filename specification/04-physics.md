@@ -152,9 +152,12 @@ the non-diffusive formulation of [Axelsson et al. (2015)][axelsson2015] (`u·∇
 and the negated stress `−σ`). In the reference model the density-continuity contribution is
 supplied as the hand-added weak term `(u*d(rho,r) + w*d(rho,z))*test(p)`.
 
-NOTE (PHY-07, the density continuity as a switch; RUL-7.09-1): the reference's own continuity row, against which
-that term is added, is not held by the knowledge base, so which continuity the model states is not settled
-before Phase 12. The validated default assembles velocity continuity alone, `ϱ ∇·u = 0` (NUM-04).
+NOTE (PHY-07, the density continuity as a switch; RUL-7.09-1, RUL-12.02-3): the model states mass continuity. The
+reference does not solve it. Its interface assembles `−ϱ ∇·u` against the pressure's test function, and the hand-added
+term enters with the opposite sign, so its net row is `ϱ ∇·u − u·∇ϱ = 0`, which conserves neither the mass nor the volume
+(`knowledge/09-comsol-reference-settings/04-physics-settings.md`, C.8). That row is not built, an exception to §1.6 that
+the author ruled. Until WP12.02's switch-over the default assembles velocity continuity alone, `ϱ ∇·u = 0` (NUM-04), and
+from then on mass continuity where the flow and a varying density are solved.
 `physics.density_continuity: true` adds the kernel term `Density continuity`, `u·∇ϱ` in the same row, so the row
 reads `∇·(ϱu) = 0`. It requires `physics.flow` and `physics.variable_density`, and on it is a deviation that the
 FR-25 manifest records. Its effect is measured as NUM-04's NOTE says.

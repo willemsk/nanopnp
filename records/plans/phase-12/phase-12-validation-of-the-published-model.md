@@ -118,22 +118,21 @@ analyte meets NUM-29's 0.1 pN only narrowly, which Phase 11 inherits (REV-8.19-1
 
 ### WP12.02 — The pore's averages, and the reference files (VAL-16, VAL-17; RUL-P12.1-1, RUL-P12.1-2)
 
+*Planned 31 December 2026.* [The plan](wp12.02-the-pores-averages-and-the-reference-files.md) (FR-61, VER-154 to VER-157;
+RUL-12.02-1 to RUL-12.02-4).
+
 - **Scope:** Library quantities, each a record key and a word of `outputs`: each ion's average over the pore, the mobile
   charge with its wall and bulk parts at 0.5 nm, the radially averaged potential with its peaks, and the flow over the
   bias. The pore's region is read from the mesh of any pore, not from ClyA's numbers. The paper's tables and the
   measured currents are committed with source, unit and sign. The charge file is made from the 50 frames.
-- **The charge file's form is open.** A gridded table can be refused on our mesh as the delivered one was, because the
-  mesh under-resolves it (PHY-19's NOTE; VAL-15). So the package first shows a form that the program accepts and whose
-  charge it conserves. If no small file meets QR-03, the author rules on the gated leg's charge before WP12.03.
-- **First:** the pins of macOS and Windows, folded in from the records that their runs print (REV-12.01-1).
-- **Settled here:** OPN-01, from the potential's map at 0.15 M; and the reference's continuity row, from the model
-  report, which is put to the author (PHY-07's NOTE; RUL-7.09-1). A change of the default would move the water flow by
-  about 10⁻⁴ and re-pin stored numbers.
-- **Proposed tests:** Tier 1, each average of a field with a closed form over a cone and a cylinder; the tables'
-  readers. Tier 2, our pore volume and wall layer against 384.0 and 129.5 nm³, and the committed charge file's charge on
-  the mesh within QR-03's 0.1 %. Tier 3, once and recorded, the charge file against the frames: the charge within 0.1 %
-  and one point's current within a bound registered first. It reads the archive, which Tiers 1 and 2 may not (§7.1).
-- **It runs partly on the author's computer,** where the frames are.
+- **The charge file** is a map at 0.02 nm that a case has deposited (`inputs.charge.deposit`), a setting for any supplied
+  map (RUL-12.02-1). It is shown once against the frames.
+- **Mass conservation becomes the default** (RUL-12.02-3), with grad-div made to agree with it (REV-7.09-1). The stored
+  numbers are pinned again on the author's approval, and then those of macOS and Windows are folded in (REV-12.01-1).
+- **Settled here:** OPN-01, from the reference's averaged potential at 0.15 M.
+- **The files are made in the cloud session,** from the author's Drive folder (RUL-12.02-4). If the check's two solves do
+  not fit that machine, they run on the author's computer. The measured currents are committed only once the author has
+  said that nobody else objects, because a push makes them public.
 
 ### WP12.03 — ClyA-AS against the paper and the measurements (VAL-07 to VAL-10, VAL-16, VAL-17, QR-02, QR-05)
 
@@ -141,8 +140,8 @@ analyte meets NUM-29's 0.1 pN only narrowly, which Phase 11 inherits (REV-8.19-1
   points against the paper; the classical model and the three ablations; every measured current; the reversal potential
   between 1 M and 0.15 M beside the measured selectivity (VAL-09, FR-48). The nightly leg and the release's full set.
   The validated range as a data file.
-- **Settled here:** grad-div under the density continuity, if that switch is on in any run (REV-7.09-1); and how a range
-  is drawn around points of which some miss.
+- **Settled here:** how a range is drawn around points of which some miss; and how a mark counts that the reference's water
+  flow stands up to 4.5 × 10⁻⁴ from ours by its continuity row alone (PHY-07's NOTE).
 - **Tier 3 and Tier 4 legs:** all of them. A gap that appears under one ablation alone is attributed to that correction.
   A point that the packing gate refuses at 5 M is reported here, solved again under WP12.04 and judged at the close.
 - **Its time on GitHub is measured first.** Two solves on the reference mesh took 17 to 27 minutes on a Linux runner,
@@ -215,7 +214,7 @@ The interactive pages are computed again here, with `numerics.log_variables: tru
 | 1 | The data, where the check runs, the marks, the second pore, JOSS, a run's class, what the measurements decide, the order, the extras | **Settled by the author, 29 December 2026** (RUL-P12.1-1 to RUL-P12.1-10) |
 | 2 | The bound of the water at rest, the repair, and the re-pin | **Bound and repair settled, 30 December 2026**, before the first run: VER-138, and a change in the solver on the present outline (RUL-12.01-1). **Re-pin approved by the author the same day** (RUL-12.01-9) |
 | 3 | Whether the coupled models gain a quadrature order (NUM-07's NOTE). It moved no compared number by more than 1.7 × 10⁻⁷, so the comparison cannot judge it | **Settled by the author, 30 December 2026:** every model gains it, at WP12.01 (RUL-12.01-2) |
-| 4 | Which continuity the model states | The author, at WP12.02, from the reference's model report |
+| 4 | Which continuity the model states | **Settled by the author, 31 December 2026:** mass conservation, by default (RUL-12.02-3) |
 | 5 | How the parts of a mark are added; the mark of VAL-10's *same order*; which points are solved; how a range is drawn around a miss; which points run nightly | WP12.03's plan, before any run. The fallback marks are settled (RUL-P12.1-3, RUL-P12.1-12) |
 | 6 | Whether a solve that stays refused at 5 M narrows FR-17 or changes PHY-06's gate | The author, at WP12.04 |
 | 7 | Which of the outline's settings name a reference case | The author, at WP12.04's plan |
@@ -230,7 +229,9 @@ The interactive pages are computed again here, with `numerics.log_variables: tru
 | Item | Needed by | If it does not arrive |
 |---|---|---|
 | The paper's data, the measured currents, the frames and the model report | WP12.02 | Supplied, 29 December 2026 (RUL-P12.1-1) |
-| One session on the computer that holds the frames, because they are too large to pass through the connection to the author's cloud folder | WP12.02 | The package commits the tables, and the charge file waits; with it WP12.03 |
+| A compressed copy of each of the six potential tables, below 10 MB a file, in the Drive folder that holds the frames (RUL-12.02-4) | WP12.02 | The package commits the other files; the averaged potential and OPN-01 wait, and with them that part of WP12.03 |
+| The word of whoever else has a say in the measured currents | WP12.02, before its files are pushed | The other files are committed, and the measured currents pass to WP12.03 |
+| One session on the author's computer, only if the check's two solves do not fit the cloud machine | WP12.02 | The charge file waits; with it WP12.03 |
 | A session on the computer that holds the trajectory, for the recorded leg and the refused histidine | WP12.04 | The leg on the program's own outline waits, and with it criterion 9 |
 | PlyAB's files | WP12.05 | Supplied, 29 December 2026, but for the large files' stored copies, which were still uploading (RUL-P12.1-4) |
 | The two salts of PlyAB's measurement near zero bias, and the side of each | WP12.05 | That measurement is left out |
@@ -249,7 +250,7 @@ uv run just docs
 | Package | Tier | Identifiers |
 |---|---|---|
 | WP12.01 | 2 | The water at rest; VER-14, VER-18, VER-22; VER-62 and VER-80 |
-| WP12.02 | 1, 2, 3 | The averages against closed forms; the reference files; QR-03 on the charge file; that file against the frames, at Tier 3 |
+| WP12.02 | 1, 2, 3 | VER-154 to VER-157: the averages against closed forms; a supplied map deposited; the reference files; QR-03 on the charge file. That file against the frames, at Tier 3. VER-62 and VER-80 pinned again |
 | WP12.03 | 3, 4 | VAL-07 to VAL-10, VAL-16, VAL-17 |
 | WP12.04 | 1, 2, 3 | The recorded leg; the spline; the identity (VAL-03); the wall check (NUM-34) |
 | WP12.05 | 4 | VAL-07 and VAL-08 on PlyAB, recorded |

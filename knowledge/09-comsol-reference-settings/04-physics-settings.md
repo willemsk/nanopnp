@@ -244,7 +244,10 @@ during Newton iterations.
 |---|---|
 | Body Force (§2.5.8) | `spf.Fr = es.Er*scd_ions`, `spf.Fz = es.Ez*scd_ions` |
 | Dielectric-gradient force | **Absent** — confirms trap 3 of `knowledge/00-orientation/02-the-five-things-most-likely-to-trip-you.md`. **[verified][^comsol-report]** |
-| Density Continuity (§2.5.9) | weak contribution `(u*d(spf.rho, r) + w*d(spf.rho, z))*test(p)` |
+| Compressibility (§2.5.1, p. 96) | *Incompressible flow*; the interface prints `ϱ∇·(u) = 0` (p. 95) |
+| Interface's own continuity row (p. 109) | `-2*spf.continuityEquation*test(p)*pi*r`, with `spf.continuityEquation = spf.divu` (p. 108) and `spf.divu` printed as `ϱ∇·u` written out (p. 103) |
+| Density Continuity (§2.5.9, pp. 120–121) | weak contribution `(u*d(spf.rho, r) + w*d(spf.rho, z))*test(p)`, assembled as `2*(…)*test(p)*pi*r` |
+| Net continuity row | `−(ϱ∇·u − u·∇ϱ) = 0`: the hand-added term has the opposite sign to the interface's row, so the model conserves neither the mass, `ϱ∇·u + u·∇ϱ = 0`, nor the volume. **[verified][^comsol-report]** nanopnp solves mass conservation instead (PHY-07; RUL-12.02-3) |
 | Multiphysics | Potential Coupling 1 (es → tds); Flow Coupling 1 (spf → tds) |
 | Ground | Boundaries 196, 198 |
 | Electric Potential `V_bias` | Boundaries 195, 197 |
