@@ -181,7 +181,7 @@ test("test_ver153_d_a_linked_number_shows_its_text_and_opens_its_whole_value_and
     ],
     [
       linked("10 mV", { of: { kind: "item", names: ["study/tube-iv"], path: "b.bias_V" }, changed: true }),
-      ["Study", "tube-iv", "The value in the project has changed since."],
+      ["Study", "tube-iv", "Project value has since changed."],
       [["Show value", ["app:show-field", { item: "study/tube-iv", path: "b.bias_V" }]]],
     ],
     [
@@ -213,18 +213,18 @@ test("test_ver153_d_a_linked_number_shows_its_text_and_opens_its_whole_value_and
 test("test_ver153_d_each_marked_number_has_its_words_and_the_line_under_the_answer_counts_them", async () => {
   const drawn = await answered(text("About "), marked("146 mV"), text(" and "), NUMBER, text("."));
   const [each] = all(".np-Marked", drawn);
-  expect(each.textContent).toBe("146 mV? (not from a run or a setting)");
+  expect(each.textContent).toBe("146 mV? (not from a run or setting)");
   expect(first(".np-SaidCount", drawn).textContent).toBe(
-    "1 number was written by the model, not read from a run or a setting. Check it before you use it.",
+    "1 number was written by the AI model, not read from a run or setting. Check it before use.",
   );
   const three = await answered(marked("1"), text(" "), marked("2"), text(" "), marked("3"), text(" "), NUMBER);
   expect(first(".np-SaidCount", three).textContent).toMatch(
-    /^3 numbers were written by the model, not read from a run or a setting\./,
+    /^3 numbers were written by the AI model, not read from a run or setting\./,
   );
   // An answer with no number of the project's says so.
   const alone = await answered(marked("1"), text(" "), marked("2"));
   expect(first(".np-SaidCount", alone).textContent).toMatch(
-    /^All 2 numbers were written by the model, not read from a run or a setting\./,
+    /^All 2 numbers were written by the AI model, not read from a run or setting\./,
   );
   const none = await answered(text("No number, and "), NUMBER);
   expect(all(".np-SaidCount, .np-Marked", none)).toEqual([]);

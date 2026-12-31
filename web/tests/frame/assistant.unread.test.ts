@@ -23,7 +23,7 @@ beforeEach(() => page.fresh());
 
 test("test_ver153_e_the_page_starts_where_the_assistants_state_cannot_be_read_and_reads_it_again", async () => {
   await opened(page);
-  expect(said()).toContain(`The assistant cannot be read. ${REFUSAL}`);
+  expect(said()).toContain(`Could not load the assistant. ${REFUSAL}`);
   page.answers["assistant/state"] = state;
   await button("Try again", COLUMN);
   await eventually(pageShown).toBe("talk");

@@ -176,7 +176,7 @@ test("test_ver153_c_the_page_before_the_switch_says_what_goes_where_what_stays_a
     "The full conversation so far, with every request",
     "Never sent: structure files, full field data, and names of folders outside the project.",
     "Conversations are stored until you delete them.",
-    "Deletions and solves need your approval.",
+    "Deletions and solves need approval.",
     "The service may bill you for each request.",
   ])
     expect(setupSaid()).toContain(words);

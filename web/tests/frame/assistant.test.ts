@@ -500,12 +500,12 @@ test("test_ver153_f_where_the_talk_cannot_be_read_its_column_says_why_and_a_requ
   page.answers["frame/requests"] = { ...more, requests };
   await opened(page);
   page.changed("frame:requests");
-  await eventually(said).toContain("The assistant cannot be read. The project is locked.");
+  await eventually(said).toContain("Could not load the assistant. The project is locked.");
   await eventually(notices).toEqual([ASKS]);
   page.answers["assistant/conversation"] = talk;
   await press("Try again");
   await eventually(() => within("[data-solve]").length).toBe(1);
-  expect(said()).not.toContain("cannot be read");
+  expect(said()).not.toContain("Could not load");
 });
 
 // -- (g) The dot ---------------------------------------------------------------------------------------------------

@@ -79,7 +79,7 @@ function Linked({ part, of }: { part: Part; of: Source }) {
                     </Fragment>
                   ))}
                 </dl>
-                {part.changed && <p>The value in the project has changed since.</p>}
+                {part.changed && <p>Project value has since changed.</p>}
                 <div className="np-LinkedWays">
                   {ways(of).map(([label, lead]) => (
                     <Button
@@ -105,10 +105,10 @@ function Linked({ part, of }: { part: Part; of: Source }) {
 }
 
 const Marked = ({ text }: { text: string }) => (
-  <span className="np-Marked" title="Written by the model, not read from a run or a setting.">
+  <span className="np-Marked" title="Written by the AI model, not read from a run or setting.">
     {text}
     <span aria-hidden="true">?</span>
-    <span className="sr-only"> (not from a run or a setting)</span>
+    <span className="sr-only"> (not from a run or setting)</span>
   </span>
 );
 
@@ -222,10 +222,9 @@ function counted(parts: Part[]): string | null {
   const marked = parts.filter(({ kind }) => kind === "marked").length;
   if (marked === 0) return null;
   if (marked > 1 && !parts.some(({ kind }) => kind === "linked"))
-    return `All ${marked} numbers were written by the model, not read from a run or a setting. Check them before you use them.`;
-  if (marked === 1)
-    return "1 number was written by the model, not read from a run or a setting. Check it before you use it.";
-  return `${marked} numbers were written by the model, not read from a run or a setting. Check them before you use them.`;
+    return `All ${marked} numbers were written by the AI model, not read from a run or setting. Check them before use.`;
+  if (marked === 1) return "1 number was written by the AI model, not read from a run or setting. Check it before use.";
+  return `${marked} numbers were written by the AI model, not read from a run or setting. Check them before use.`;
 }
 
 /** One answer of the assistant's, drawn again only as its parts change, and not at each letter that the user types. */
