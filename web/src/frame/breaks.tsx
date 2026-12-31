@@ -55,6 +55,15 @@ export function timed(text: string, rest: (part: string) => ReactNode = (part) =
   });
 }
 
+/**
+ * A text's words and its formulas between `$` signs, in turn: words at each even place, a formula at each odd one. A
+ * last `$` that no other one ends is a sign, not the start of a formula, and stays in the words.
+ */
+export function mathParts(text: string): string[] {
+  const parts = text.split("$");
+  return parts.length % 2 === 1 ? parts : [...parts.slice(0, -2), `${parts.at(-2)}$${parts.at(-1)}`];
+}
+
 /** A text that may break at `breaks`, as at a space, and in a date and time after its `T` alone. */
 export function broken(text: string, breaks: RegExp = SENTENCE_BREAKS): ReactNode {
   return timed(text, (part) => split(part, breaks));

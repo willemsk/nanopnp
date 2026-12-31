@@ -3,7 +3,7 @@
 // between `$` signs; a sentence with none loads nothing.
 
 import { useEffect, useRef } from "react";
-import { broken } from "./breaks";
+import { broken, mathParts } from "./breaks";
 import { Marked } from "./Term";
 
 interface Katex {
@@ -74,9 +74,6 @@ export async function typeset(latex: string, display = false): Promise<HTMLEleme
   return element;
 }
 
-/** Whether a sentence holds mathematics: a pair of `$` signs. */
-const hasMath = (text: string): boolean => text.split("$").length > 2;
-
 // One formula, set into its own element, which React leaves to KaTeX.
 function Formula({ latex }: { latex: string }) {
   const at = useRef<HTMLSpanElement>(null);
@@ -93,21 +90,24 @@ function Formula({ latex }: { latex: string }) {
 }
 
 /**
- * A sentence: its words, with the glossary's `terms` marked, and its mathematics between `$` signs set by KaTeX. An
- * odd `$` is kept as it is.
+ * A sentence: its words, with the glossary's `terms` marked where each first stands, and its mathematics between `$` signs
+ * set by KaTeX. An odd `$` is kept as it is.
  */
 export function Sentence({ text, terms = [] }: { text: string; terms?: readonly string[] }) {
-  const words = (part: string) => (terms.length > 0 ? <Marked text={part} ids={terms} /> : broken(part));
-  if (!hasMath(text)) return <>{words(text)}</>;
-  const parts = text.split("$");
-  // An unpaired last `$` is a sign, not the start of a formula.
-  const paired = parts.length % 2 === 1 ? parts : [...parts.slice(0, -2), `${parts.at(-2)}$${parts.at(-1)}`];
+  const parts = mathParts(text);
+  const words = (part: string, index = 0) =>
+    terms.length > 0 ? (
+      <Marked text={part} ids={terms} after={parts.slice(0, index).filter((_part, at) => at % 2 === 0)} />
+    ) : (
+      broken(part)
+    );
+  if (parts.length === 1) return <>{words(parts[0])}</>;
   return (
     <>
-      {paired.map((part, index) =>
+      {parts.map((part, index) =>
         index % 2 === 0 ? (
           // biome-ignore lint/suspicious/noArrayIndexKey: a sentence's parts are its own, in their order
-          <span key={index}>{words(part)}</span>
+          <span key={index}>{words(part, index)}</span>
         ) : (
           // biome-ignore lint/suspicious/noArrayIndexKey: a sentence's parts are its own, in their order
           <Formula key={index} latex={part} />

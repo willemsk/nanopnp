@@ -6,6 +6,7 @@ import { Button, Dialog, Heading, Input, Modal, ModalOverlay, SearchField } from
 import { commands } from "../platform/commands";
 import { chordOf } from "./commands";
 import { DOCUMENTATION } from "./documentation";
+import { Sentence } from "./Math";
 import { store, useFrame } from "./store";
 import { Term } from "./Term";
 
@@ -99,7 +100,9 @@ function Glossary({ at }: { at: string }) {
             className={each.id === at ? "np-At" : undefined}
           >
             <dt>{each.name}</dt>
-            <dd>{each.meaning}</dd>
+            <dd>
+              <Sentence text={each.meaning} />
+            </dd>
           </div>
         ))}
       </dl>
