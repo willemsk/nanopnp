@@ -1,15 +1,13 @@
-"""The comparison with the paper: its published and measured tables, its bands, cases and record."""
+"""The comparison with the paper: its bands, cases, record and figure."""
 
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import logging
 import math
 import re
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
@@ -17,36 +15,40 @@ import yaml
 
 from nanopnp.api.case import Case
 from nanopnp.api.session import Session
-from nanopnp.core.errors import InvalidValueError, MissingFileError, listed
-from nanopnp.core.hashing import JSONValue, decode_floats
+from nanopnp.core.errors import InvalidValueError, MissingFileError
+from nanopnp.core.hashing import JSONValue, decode_floats, file_hash
 from nanopnp.core.paths import REFERENCE_DATA_VARIABLE, profile_file, reference_file
 from nanopnp.core.stages import MissingExtraError
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.post.qoi import rectification_ratio
 from nanopnp_dev.costs import environment_record
+from nanopnp_dev.reference_index import (
+    FOLDER,
+    MEASURED_FILE,
+    PUBLISHED_FILE,
+    Point,
+    point,
+    read_measured,
+    read_published,
+)
 
 __all__ = [
     "BIASES_V",
     "FIGURE_PATH",
     "FRAMES",
     "FROZEN_POINTS",
-    "MEASURED",
-    "MEASURED_FILE",
-    "PUBLISHED",
-    "PUBLISHED_FILE",
     "RECORD_PATH",
     "RELATIVE_BANDS",
     "SALTS_M",
     "SCHEMA",
     "TRANSPORT_BANDS",
-    "Column",
     "band",
+    "bundle_frames",
     "compare",
     "figure",
     "main",
     "markdown",
-    "read_measured",
-    "read_published",
+    "reference_case",
     "relabel_frame",
     "write_cases",
 ]
@@ -64,8 +66,6 @@ FROZEN_POINTS = ((0.05, -0.2), (0.05, 0.2), (0.5, 0.05), (3.0, -0.2), (3.0, 0.2)
 """The grid, and the five frozen points in the order of ``comsol-ladder.sweep.yaml``'s
 ``case`` axis."""
 
-PUBLISHED_FILE = "fluxes_v8_NaCl_ePNP-NS_5mM_to_5M_-500mV_to+500mV.csv"
-MEASURED_FILE = "fluxes_exp_25C.csv"
 STRUCTURE_FILE = "prod5_clya_as.pdb"
 TRAJECTORY_FILE = "prod5_clya_as.dcd"
 FRAMES = tuple(f"prod5_protein_aligned_100ps_{number:02d}.pdb.pqr" for number in range(50, 100))
@@ -95,57 +95,7 @@ _DIRECTORY = re.compile(r"(?:[A-Za-z]:)?[/\\](?:[^\s/\\'\"]+[/\\])+(?=[^\s/\\'\"
 _ATOM = re.compile(r"^(?:ATOM|HETATM)\s*\d+\s+\S+\s+\S+\s+(\S)\s+(-?\d+)[A-Za-z]?\s")
 
 
-@dataclass(frozen=True)
-class Column:
-    """A table's column: its name in the header, its factor to SI and its sign against ours."""
-
-    name: str
-    factor: float
-    sign: int = 1
-
-
-# The paper's current is positive at a positive bias, as ours is (section 6.7's NOTE), and its
-# water flow and conductance take the same signs as our record's.
-PUBLISHED = {
-    "current_A": Column("current (pA)", 1e-12),
-    "conductance_S": Column("conductance (nS)", 1e-9),
-    "eof_m3_s": Column("current_water (nm^3/ns)", 1e-18),
-}
-PUBLISHED_CATION = Column("current_cation (pA)", 1e-12)
-PUBLISHED_HEADER = (
-    "c_salt (mM)",
-    "V_bias (mV)",
-    "current (pA)",
-    "current_cation (pA)",
-    "current_anion (pA)",
-    "conductance (nS)",
-    "conductance_cation (nS)",
-    "conductance_anion (nS)",
-    "current_water (nm^3/ns)",
-    "conductance_water (nm^3/(ns*V))",
-)
-
-MEASURED = {
-    "measured_A": Column("Current (pA)", 1e-12),
-    "sd_A": Column("Current SD (pA)", 1e-12),
-}
-MEASURED_HEADER = (
-    "c_salt (mM)",
-    "V_bias (mV)",
-    "Current (pA)",
-    "Current SD (pA)",
-    "Conductance (nS)",
-    "Conductance SD (nS)",
-)
-
 QUANTITIES = ("current_A", "conductance_S", "transport_number", "eof_m3_s")
-
-Key = tuple[float, float]
-
-
-def _key(concentration_M: float, bias_V: float) -> Key:
-    # The paper's biases carry rounding (-175.00000000000003 mV): a point is read to a nanovolt.
-    return (round(concentration_M, 9), round(bias_V, 9))
 
 
 def band(difference: float, edges: Sequence[float]) -> float | None:
@@ -158,68 +108,12 @@ def band(difference: float, edges: Sequence[float]) -> float | None:
     return None
 
 
-def _table(path: Path, header: Sequence[str]) -> list[dict[str, float]]:
-    lines = path.read_text(encoding="utf-8").splitlines()
-    comments = [line for line in lines if line.startswith("%")]
-    if not comments:
-        raise InvalidValueError(f"{path} has no '%' header line naming its columns.")
-    names = _fields_of(comments[-1].lstrip("% "))
-    if tuple(names) != tuple(header):
-        raise InvalidValueError(
-            f"{path}'s columns are {listed(names)}, and the comparison declares {listed(header)}. "
-            "A column "
-            "read under another name gives another quantity's number."
-        )
-    rows = []
-    for row in (_fields_of(line) for line in lines if line.strip() and not line.startswith("%")):
-        if len(row) != len(names):
-            raise InvalidValueError(
-                f"{path} has a row of {len(row)} fields under a header of {len(names)}: {row}."
-            )
-        rows.append({name: float(value) for name, value in zip(names, row, strict=True)})
-    return rows
-
-
-def _fields_of(line: str) -> list[str]:
-    return [field.strip() for field in line.split(",")]
-
-
-def read_published(path: Path) -> dict[Key, dict[str, float]]:
-    """Return the paper's table by (concentration_M, bias_V), each quantity in SI and our sign.
-
-    The rows at zero bias are left out: their conductance is undefined and their transport
-    number a ratio of two round-off currents.
-    """
-    published: dict[Key, dict[str, float]] = {}
-    for row in _table(path, PUBLISHED_HEADER):
-        if row["V_bias (mV)"] == 0.0:
-            continue
-        values = {
-            key: column.sign * column.factor * row[column.name] for key, column in PUBLISHED.items()
-        }
-        cation = PUBLISHED_CATION.sign * PUBLISHED_CATION.factor * row[PUBLISHED_CATION.name]
-        values["transport_number"] = cation / values["current_A"]
-        published[_key(row["c_salt (mM)"] * 1e-3, row["V_bias (mV)"] * 1e-3)] = values
-    return published
-
-
-def read_measured(path: Path) -> dict[Key, dict[str, float]]:
-    """Return the measured currents by (concentration_M, bias_V), in SI and our sign."""
-    measured: dict[Key, dict[str, float]] = {}
-    for row in _table(path, MEASURED_HEADER):
-        values = {
-            key: column.sign * column.factor * row[column.name] for key, column in MEASURED.items()
-        }
-        measured[_key(row["c_salt (mM)"] * 1e-3, row["V_bias (mV)"] * 1e-3)] = values
-    return measured
-
-
 def _rectifications(
-    currents: Mapping[Key, float],
-) -> dict[Key, float]:
+    currents: Mapping[Point, float],
+) -> dict[Point, float]:
     ratios = {}
     for (concentration, bias), current in currents.items():
-        reverse = currents.get(_key(concentration, -bias))
+        reverse = currents.get(point(concentration, -bias))
         if bias > 0 and reverse is not None:
             ratios[(concentration, bias)] = rectification_ratio(current, reverse)
     return ratios
@@ -253,7 +147,8 @@ def relabel_frame(lines: Sequence[str]) -> list[str]:
     return relabelled
 
 
-def _bundle(frames: Sequence[Path], target: Path) -> Path:
+def bundle_frames(frames: Sequence[Path], target: Path) -> Path:
+    """Write the frames of a charge as one PQR file, each relabelled; return its path."""
     with target.open("w", encoding="utf-8") as handle:
         for model, path in enumerate(frames, start=1):
             atoms = [
@@ -277,20 +172,29 @@ def _reference(name: str) -> Path:
     return path
 
 
+def _frozen(root: Path) -> dict[str, object]:
+    document = yaml.safe_load((root / FROZEN_CASE).read_text(encoding="utf-8"))
+    return {key: document[key] for key in _CASE_KEYS}
+
+
+def reference_case(bundle: Path, repository: Path | None = None) -> dict[str, object]:
+    """Return the case of the reference's own inputs: its outline, and a bundle of its frames."""
+    return {
+        "schema": "nanopnp/case/v0.10",
+        "name": "clya-as",
+        "inputs": {
+            "pqr": {"path": str(bundle.resolve()), "format": "pqr"},
+            "profile": {"path": str(profile_file("clya_reference_profile"))},
+        },
+        **_frozen(repository or _repository()),
+    }
+
+
 def write_cases(directory: Path, repository: Path | None = None) -> list[Path]:
     """Write the comparison's two cases, its two sweeps and the relabelled charge bundle."""
     root = repository or _repository()
     directory.mkdir(parents=True, exist_ok=True)
-    frozen = yaml.safe_load((root / FROZEN_CASE).read_text(encoding="utf-8"))
-    bundle = _bundle([_reference(name) for name in FRAMES], directory / BUNDLE_FILE)
-    common = {key: frozen[key] for key in _CASE_KEYS}
-    pqr = {"path": str(bundle.resolve()), "format": "pqr"}
-    reference_case = {
-        "schema": "nanopnp/case/v0.10",
-        "name": "clya-as",
-        "inputs": {"pqr": pqr, "profile": {"path": str(profile_file("clya_reference_profile"))}},
-        **common,
-    }
+    bundle = bundle_frames([_reference(name) for name in FRAMES], directory / BUNDLE_FILE)
     generated_case = {
         "schema": "nanopnp/case/v0.10",
         "name": "clya-as-generated",
@@ -300,8 +204,8 @@ def write_cases(directory: Path, repository: Path | None = None) -> list[Path]:
             "symmetry": {"point_group": "C12"},
         },
         "geometry": {"density": {"atoms": "as_loaded"}, "membrane": {"centre_z_nm": 0.0}},
-        "inputs": {"pqr": pqr},
-        **common,
+        "inputs": {"pqr": {"path": str(bundle.resolve()), "format": "pqr"}},
+        **_frozen(root),
     }
     close_sweep = {
         "schema": "nanopnp/sweep/v0.5",
@@ -330,7 +234,7 @@ def write_cases(directory: Path, repository: Path | None = None) -> list[Path]:
     }
     written = [bundle]
     for name, document in (
-        (CASE_FILE, reference_case),
+        (CASE_FILE, reference_case(bundle, root)),
         (GENERATED_CASE_FILE, generated_case),
         (SWEEP_FILE, close_sweep),
         (GENERATED_SWEEP_FILE, generated_sweep),
@@ -341,9 +245,9 @@ def write_cases(directory: Path, repository: Path | None = None) -> list[Path]:
     return written
 
 
-def _point(row: Mapping[str, object]) -> Key:
+def _point(row: Mapping[str, object]) -> Point:
     assignments = cast(Mapping[str, float], row["assignments"])
-    return _key(float(assignments[_SALT_PATH]), float(assignments[_BIAS_PATH]))
+    return point(float(assignments[_SALT_PATH]), float(assignments[_BIAS_PATH]))
 
 
 def _difference(name: str, ours: float, published: float) -> float:
@@ -356,7 +260,7 @@ def _edges(name: str) -> tuple[float, ...]:
     return TRANSPORT_BANDS if name == "transport_number" else RELATIVE_BANDS
 
 
-def _solved(rows: Iterable[Mapping[str, object]]) -> dict[Key, Mapping[str, object]]:
+def _solved(rows: Iterable[Mapping[str, object]]) -> dict[Point, Mapping[str, object]]:
     return {_point(row): row for row in rows}
 
 
@@ -373,8 +277,8 @@ def _quantities(row: Mapping[str, object]) -> Mapping[str, object]:
 def compare(
     dataset: Mapping[str, object],
     generated: Mapping[str, object] | None,
-    published: Mapping[Key, Mapping[str, float]],
-    measured: Mapping[Key, Mapping[str, float]],
+    published: Mapping[Point, Mapping[str, float]],
+    measured: Mapping[Point, Mapping[str, float]],
     bar: Mapping[str, object] | None,
     *,
     context: Mapping[str, object] | None = None,
@@ -395,7 +299,7 @@ def compare(
     facts = dict(context or {})
     others = _solved(cast(Sequence[Mapping[str, object]], (generated or {}).get("rows") or []))
     rows = []
-    currents: dict[Key, float] = {}
+    currents: dict[Point, float] = {}
     for member in cast(Sequence[Mapping[str, object]], dataset["rows"]):
         key = _point(member)
         row: dict[str, object] = {
@@ -494,11 +398,11 @@ def _generated(
 
 def _rectification_rows(
     rows: Sequence[Mapping[str, object]],
-    currents: Mapping[Key, float],
-    published: Mapping[Key, Mapping[str, float]],
+    currents: Mapping[Point, float],
+    published: Mapping[Point, Mapping[str, float]],
 ) -> list[dict[str, object]]:
     statuses = {
-        _key(float(cast(float, row["concentration_M"])), float(cast(float, row["bias_V"]))): row[
+        point(float(cast(float, row["concentration_M"])), float(cast(float, row["bias_V"]))): row[
             "status"
         ]
         for row in rows
@@ -507,7 +411,7 @@ def _rectification_rows(
     paper = _rectifications({key: values["current_A"] for key, values in published.items()})
     entries: list[dict[str, object]] = []
     for concentration, bias in sorted(statuses):
-        reverse = _key(concentration, -bias)
+        reverse = point(concentration, -bias)
         if bias <= 0 or reverse not in statuses:
             continue
         entry: dict[str, object] = {"concentration_M": concentration, "bias_V": bias}
@@ -752,14 +656,6 @@ def _panel(upper: object, lower: object, rows: Sequence[Mapping[str, object]]) -
     bottom.axhline(0.0, color="0.5", lw=0.6)
 
 
-def _sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for block in iter(lambda: handle.read(1 << 20), b""):
-            digest.update(block)
-    return digest.hexdigest()
-
-
 def _dataset(directory: Path) -> dict[str, object]:
     path = directory / "dataset.json"
     if not path.is_file():
@@ -857,18 +753,19 @@ def main(argv: Sequence[str] | None = None) -> int:
         if args.bar is None
         else cast(dict[str, object], json.loads(args.bar.read_text(encoding="utf-8")))
     )
-    names = (PUBLISHED_FILE, MEASURED_FILE, STRUCTURE_FILE, TRAJECTORY_FILE, *FRAMES)
+    committed = [FOLDER / name for name in (PUBLISHED_FILE, MEASURED_FILE)]
+    archived = [_reference(name) for name in (STRUCTURE_FILE, TRAJECTORY_FILE, *FRAMES)]
     context = {
         **_run_facts(dataset),
         "machine": environment_record(args.repository),
-        "references": {name: _sha256(_reference(name)) for name in names},
+        "references": {path.name: file_hash(path) for path in (*committed, *archived)},
     }
     context["commit"] = cast(Mapping[str, object], context["machine"]).get("commit")
     record = compare(
         dataset,
         generated,
-        read_published(_reference(PUBLISHED_FILE)),
-        read_measured(_reference(MEASURED_FILE)),
+        read_published(),
+        read_measured(),
         bar_record,
         context=context,
     )

@@ -40,10 +40,9 @@ from nanopnp.pipeline.run import stage_inputs
 from nanopnp.post.deployed import deployed_coefficient
 from nanopnp.solve.state import single_rung
 from nanopnp.validation.runs import reopen
+from nanopnp_dev.reference_files import COARSE_NM, FINE_NM, shared
 from tests.tier1.charge.test_charge_deposit import _atoms, _mesh
 
-FINE_NM = 0.005
-COARSE_NM = 0.02
 Q_NET_E = -1.25
 PLANES = 12
 NO_FLOW = ("flow", "variable_density", "inertia")
@@ -58,33 +57,6 @@ FORM = {
     "shape": [201, 201],
     "q_net_e": -3.0,
 }
-
-
-def _shared(grid: RadialGrid) -> RadialGrid:
-    # Each fine node's charge split between the four coarse nodes round it, which keeps the
-    # whole charge and its first moments: what a map file holds.
-    step = round(COARSE_NM / FINE_NM)
-    mass = np.outer(grid.trapezium_weights("z"), grid.trapezium_weights("r")) * grid.values
-    # Padded so that both axes end, and the heights start, on a coarse node.
-    first = round(grid.z_nm[0] / FINE_NM)
-    below = first % step
-    above = -(below + mass.shape[0] - 1) % step
-    beyond = -(mass.shape[1] - 1) % step
-    mass = np.pad(mass, ((below, above), (0, beyond)))
-
-    def split(count: int) -> np.ndarray:
-        fine = np.arange(count) / step
-        coarse = np.arange((count - 1) // step + 1)
-        return np.maximum(0.0, 1.0 - np.abs(fine[:, None] - coarse[None, :]))
-
-    shared = split(mass.shape[0]).T @ mass @ split(mass.shape[1])
-    held = RadialGrid(
-        origin_nm=(0.0, (first - below) * FINE_NM),
-        spacing_nm=(COARSE_NM, COARSE_NM),
-        values=np.zeros_like(shared),
-    )
-    weights = np.outer(held.trapezium_weights("z"), held.trapezium_weights("r"))
-    return replace(held, values=shared / weights)
 
 
 def _write(directory: Path, grid: RadialGrid, name: str = "map", **header: object) -> Path:
@@ -118,9 +90,9 @@ def atoms() -> SourceAtoms:
 @pytest.fixture(scope="module")
 def grid(atoms: SourceAtoms) -> RadialGrid:
     fine = sum_kernel(atoms, FINE_NM).grid
-    shared = _shared(fine)
-    assert shared.planar_integral() == pytest.approx(fine.planar_integral(), rel=1e-12)
-    return shared
+    coarse = shared(fine, COARSE_NM)
+    assert coarse.planar_integral() == pytest.approx(fine.planar_integral(), rel=1e-12)
+    return coarse
 
 
 @pytest.fixture(scope="module")

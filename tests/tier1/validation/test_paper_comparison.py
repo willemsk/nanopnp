@@ -5,15 +5,16 @@ from pathlib import Path
 
 import pytest
 
-from nanopnp_dev.paper import (
-    MEASURED_HEADER,
-    PUBLISHED_HEADER,
-    compare,
-    figure,
-    markdown,
+from nanopnp_dev.paper import compare, figure, markdown
+from nanopnp_dev.reference_index import (
+    CURRENT_COLUMNS,
+    MEASURED_COLUMNS,
+    MEASURED_FILE,
+    PUBLISHED_FILE,
     read_measured,
     read_published,
 )
+from tests.tier1.validation.test_reference_files import commit_table
 
 # The paper's rows at 0.5 M and +-50 mV, and one at a bias the table writes with rounding, typed
 # from will2018-data's fluxes_v8_NaCl_ePNP-NS_5mM_to_5M_-500mV_to+500mV.csv.
@@ -32,21 +33,15 @@ MEASURED_ROWS = (
 SALT, BIAS = "electrolyte.concentration_M", "boundary_conditions.bias_V"
 
 
-def _write(path: Path, comments: list[str], header: tuple[str, ...], rows: tuple[str, ...]) -> Path:
-    lines = [*comments, "% " + ",".join(header), *rows]
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    return path
-
-
 def _paper(tmp_path: Path) -> Path:
-    return _write(
-        tmp_path / "paper.csv", ["% Model,npgrid_clya_v8_NaCl.mph"], PUBLISHED_HEADER, PAPER_ROWS
+    return commit_table(
+        tmp_path, PUBLISHED_FILE, CURRENT_COLUMNS, PAPER_ROWS, "% Model,npgrid_clya_v8_NaCl.mph"
     )
 
 
 def _measured(tmp_path: Path) -> Path:
-    return _write(
-        tmp_path / "measured.csv", ["% Experimental IV data"], MEASURED_HEADER, MEASURED_ROWS
+    return commit_table(
+        tmp_path, MEASURED_FILE, MEASURED_COLUMNS, MEASURED_ROWS, "% Experimental IV data"
     )
 
 
