@@ -61,6 +61,7 @@ specification clause that defines its physics or numerics:
 | `electrolyte.parameters` | PHY-12, §11 (fitted coefficients and provenance) |
 | `physics.migration` | PHY-04 (the drift in the ion flux), PHY-22 (opt-out deviation; on in the validated model) |
 | `physics.flow`, `physics.variable_density`, `physics.inertia` | PHY-07, PHY-08 (fluid flow and body force), PHY-22 |
+| `physics.density_continuity` | PHY-07 (conservation of the water's mass; on by default with the flow and a varying density), PHY-22 |
 | `physics.dielectric_gradient_forces` | PHY-23 (opt-in deviation; off in the validated model) |
 | `physics.solid_permittivities` | PHY-03, PHY-20 (permittivity by material domain) |
 | `boundary_conditions.*` | PHY-09 (boundary conditions), NUM-24 (ionic current sign convention) |

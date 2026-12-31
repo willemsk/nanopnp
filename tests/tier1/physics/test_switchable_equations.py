@@ -302,7 +302,13 @@ def test_ver131_a_part_that_the_page_does_not_switch_says_why() -> None:
         "Momentum",
         "Velocity continuity",
     }
-    assert by_kind["held"] == {"Inertia", "Variable density", "Body force", "Density, salt"}
+    assert by_kind["held"] == {
+        "Inertia",
+        "Variable density",
+        "Density continuity",
+        "Body force",
+        "Density, salt",
+    }
     assert by_kind["fixed"] == {"Poisson", "Diffusion", "Corrections"}
     assert len(by_kind["factor"]) == 7
     for mark in marks.values():

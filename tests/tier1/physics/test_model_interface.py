@@ -76,7 +76,7 @@ against (FR-25), and the two models that the cases of VER-138's harness state.
 Exempt from the literal rule only; none may compare with a model name or name a model class."""
 
 SOLVE_HASHES = {
-    "epnp-ns": "e91fe2356ef8a35b6af9ce83a70dce1695e83a3708887223def53a8bf2a579c5",
+    "epnp-ns": "e322cc39848e3a363ec7465d33cb0677531b019ad90710c1fa5946bd24abc3fe",
     "pnp-ns": "bb18ba45eabe44c5e511a3d7aed44ed260ac11d1417e86352d718a9aec4151d9",
     "pnp": "ec8026303eee0cc7e8e250e4fd9d852284566fdc0d6e1a3e858f6d33d9852dba",
     "pb": "010e94e45e2c14177a2f6f2bd4b7bf493ec22dd452f6a8fade6c0c041eb8a5bc",
@@ -87,7 +87,9 @@ re-recorded in WP42, again when the key gained
 ``field_floor_ratio`` and ``algorithm_revision`` (REV-71), at revision 2 (WP7.09),
 each digest at revision 1 being the one before, and at revision 3 (WP12.01), each digest at
 revision 2 being the one before once ``log_variables: true``, which the two models with the flow
-now solve by default, is taken out of the model's options.
+now solve by default, is taken out of the model's options. ``epnp-ns``'s moved once more with the
+default of the density continuity (WP12.02): it is the digest before once ``density_continuity:
+true`` is taken out of the options.
 
 The stage-10 key itself. Its inputs are the case's own values -- no float in it is
 computed -- so the digest is the same on every platform."""
@@ -96,7 +98,7 @@ _PB = "e3e283c19d22981885507c78f84d525e032b48b4da15203f26dc3c19ce713137"
 _PB_SINH = "9b707ed86894cf206ce882d1f6dc10077c6ee97e908fae648f0078112f5a53e5"
 _EQUILIBRIUM = "074049c0d4d24f7aa92980824a0aff5ccb68e11c0ea2b51ba1dc6e42a33ccfc8"
 _FLOW = "b1ebb610fde6118348150019ac8807ddf5f2b4bae00aedf3ea75d0f8e8ec8ac4"
-_STERIC = "4b55b42ffa9e803db06a1010c390865029bf8a8e8cb9a313152ab7fd8c7d3792"
+_STERIC = "fd41bfa8da263e0534de41aadc2e099cd42014cf7bd84e7dc221eb856407c509"
 _BIAS = tuple((f"5-ramp-bias-+{mV}mV", _EQUILIBRIUM) for mV in (10, 20, 30, 40, 50))
 _SALT = ("9-salt-0.05946M", "9-salt-0.07071M", "9-salt-0.08409M", "9-salt-0.1M")
 RUNG_HASHES: dict[str, tuple[tuple[str, str], ...]] = {
@@ -106,7 +108,7 @@ RUNG_HASHES: dict[str, tuple[tuple[str, str], ...]] = {
         ("3-equilibrium-pnp", _EQUILIBRIUM),
         *_BIAS,
         ("6-flow", _FLOW),
-        ("7-corrections", "f4933ba0b58edc79610b0f70ac906faf15666d2805812d13b37f38d513d2c592"),
+        ("7-corrections", "d50f117cd54c5c5dc8e75804c34dfbb92046d84725061d6ffdd840fcce826b4c"),
         ("8-steric", _STERIC),
         *((name, _STERIC) for name in _SALT),
     ),
@@ -129,7 +131,9 @@ branch (WP26 Outcomes); re-recorded when the provenance's switches gained
 in the same way when they gained ``migration`` (WP0.1127). Re-recorded when each coupled rung's
 record gained ``pressure_unknown`` and its ions' logarithms (WP12.01): each equals the old digest
 with that key removed, ``log_variables`` set back to false and, on the rungs without the flow, its
-path taken out of the deviations."""
+path taken out of the deviations. The two corrected rungs of ``epnp-ns`` moved again when the
+density continuity became the default (WP12.02): each equals the old digest with that switch set
+back to false."""
 
 
 def _registered_names() -> frozenset[str]:

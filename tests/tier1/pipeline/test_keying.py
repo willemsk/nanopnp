@@ -96,12 +96,13 @@ def test_the_solve_key_leaves_out_a_zero_wall_charge_and_one_salt() -> None:
     assert "wall_charge_C_m2" not in recorded
     assert "trans_concentration_M" not in recorded
     assert recorded["model_options"]["log_variables"] is True
-    assert "density_continuity" not in recorded["model_options"]
+    assert recorded["model_options"]["density_continuity"] is True
     assert "migration" not in recorded["model_options"]
 
     charged = plain
     for path in (
         "boundary_conditions.wall_charge_C_m2",
+        "physics.density_continuity",
         "physics.migration",
         "numerics.log_variables",
     ):
@@ -109,14 +110,13 @@ def test_the_solve_key_leaves_out_a_zero_wall_charge_and_one_salt() -> None:
     salted = _moved(charged, "electrolyte.trans_concentration_M").model_dump(by_alias=True)
     # The ladder holds migration at its default; a single rung runs it as given.
     salted["numerics"]["continuation"] = "none"
-    salted["physics"]["density_continuity"] = True
     recorded = resolve(CaseDocument.model_validate(salted)).solve_provenance
     assert recorded["wall_charge_C_m2"] == OFF_DEFAULT["boundary_conditions.wall_charge_C_m2"]
     assert recorded["trans_concentration_M"] == OFF_DEFAULT["electrolyte.trans_concentration_M"]
-    assert recorded["model_options"]["density_continuity"] is True
     assert recorded["model_options"]["migration"] is False
-    # Keyed where it is solved as true alone, so a case without logarithms keeps its key.
+    # Keyed where each is solved as true alone, so a case without it keeps its key.
     assert "log_variables" not in recorded["model_options"]
+    assert "density_continuity" not in recorded["model_options"]
 
 
 def test_an_absent_parent_block_leaves_nothing_out_and_keys_the_case() -> None:

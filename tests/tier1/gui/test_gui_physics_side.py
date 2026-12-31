@@ -1488,7 +1488,7 @@ def test_ver129_a_a_chip_says_what_controls_its_term_and_why(bench: Bench) -> No
     placed, out = _chips(_scene(bench))
     assert set(by) == {*placed, *out}
     # The dielectric forces' switch brings in two terms, so each leads to it.
-    assert placed.keys() & out.keys() == {"Density continuity"}
+    assert not placed.keys() & out.keys()
     for name, chip in (out | placed).items():
         control = by[name]
         if control.by == "fixed":
@@ -1504,7 +1504,12 @@ def test_ver129_a_a_chip_says_what_controls_its_term_and_why(bench: Bench) -> No
             assert chip["write"] == {"field": control.path, "value": name in out}, name
         else:
             assert (chip["write"], chip["leads"]["field"]) == (None, control.path), name
-    assert out["Density continuity"]["leads"]["field"] == "physics.density_continuity"
+    # A term that its own switch leaves out stands at the switch and in the list of what is out.
+    bench.set("equations", field=CONTINUITY, value=False)
+    placed, out = _chips(_scene(bench))
+    assert placed.keys() & out.keys() == {"Density continuity"}
+    assert out["Density continuity"]["leads"]["field"] == CONTINUITY
+    bench.set("equations", field=CONTINUITY, reset=True)
     # With the flow off, each term of the flow leads to the flow's switch, and none writes.
     bench.set("equations", field=FLOW, value=False)
     scene = _scene(bench)
@@ -1730,9 +1735,8 @@ def test_ver82_physics_side_a_change_of_model_writes_no_unknown_that_follows_it(
 
 
 def test_ver82_physics_side_the_switch_of_the_continuity_says_what_an_unset_key_follows(
-    bench: Bench, monkeypatch: pytest.MonkeyPatch
+    bench: Bench,
 ) -> None:
-    monkeypatch.setattr("nanopnp.io.switches.MASS_BY_DEFAULT", True)
     models, density = bench.project.models, "electrolyte.corrections.density.model"
 
     def said() -> tuple[bool, list[str]]:

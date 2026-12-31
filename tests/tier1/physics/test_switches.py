@@ -145,12 +145,6 @@ def _assigned(document: CaseDocument, path: str, value: object) -> CaseDocument:
     return result
 
 
-@pytest.fixture
-def mass(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(switches, "MASS_BY_DEFAULT", True)
-
-
-@pytest.mark.usefixtures("mass")
 @pytest.mark.parametrize("record", SWITCHES, ids=lambda record: record.name)
 def test_ver82_fr25_each_switch_off_its_default_is_a_deviation_of_the_case_and_the_model(
     record: Switch,
@@ -185,7 +179,6 @@ def test_ver82_fr25_each_switch_off_its_default_is_a_deviation_of_the_case_and_t
     )
 
 
-@pytest.mark.usefixtures("mass")
 def test_ver82_the_records_are_the_schemas_and_every_declarations() -> None:
     names = [record.name for record in SWITCHES]
     assert len(set(names)) == len(names)
@@ -375,7 +368,6 @@ def _continuity_deviates(document: CaseDocument) -> bool:
     return CONTINUITY in {each.path for each in found}
 
 
-@pytest.mark.usefixtures("mass")
 @pytest.mark.parametrize("key", MASS_KEPT, ids=lambda key: "-".join(map(str, key)))
 def test_ver82_phy07_an_unset_continuity_keeps_the_mass_where_a_fit_moves_the_density(
     key: tuple[str, bool, bool, tuple[bool, bool] | None],
@@ -417,7 +409,6 @@ def test_ver82_phy07_an_unset_continuity_keeps_the_mass_where_a_fit_moves_the_de
             resolve(on)
 
 
-@pytest.mark.usefixtures("mass")
 def test_ver82_phy22_a_model_that_lists_no_density_continuity_refuses_it_on() -> None:
     electrolyte = Electrolyte.from_parameter_file()
     without = tuple(term for term in COUPLED_TERMS if term.name != "Density continuity")
@@ -427,7 +418,6 @@ def test_ver82_phy22_a_model_that_lists_no_density_continuity_refuses_it_on() ->
     assert CONTINUITY not in kept.provenance["deviations_from_validated_default"]
 
 
-@pytest.mark.usefixtures("mass")
 def test_ver82_num18_the_ladder_keeps_the_mass_in_its_corrected_rungs_alone(
     mesh: ngs.Mesh,
 ) -> None:
@@ -514,7 +504,6 @@ def test_ver82_an_unset_order_keys_as_the_stated_one_only_where_it_reads_so(
         assert CaseArtefact(unset).hash == CaseArtefact(stated).hash == ruled[name]
 
 
-@pytest.mark.usefixtures("mass")
 def test_ver82_a_models_changes_are_told_from_what_its_unset_keys_read() -> None:
     def changed(numerics: dict[str, object], **physics: object) -> dict[str, object]:
         body = {"physics": {"model": "epnp-ns", **physics}, "numerics": numerics}
