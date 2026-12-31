@@ -144,7 +144,7 @@
       {"value": "fields", "label": "Fields", "held": null},
       {"value": "mesh_error", "label": "Mesh error", "held": null},
       {"value": "pore_averages", "label": "Pore averages", "held": null},
-      {"value": "pore_charge", "label": "Pore charge", "held": null},
+      {"value": "pore_charge", "label": "Ion charge in pore", "held": null},
       {"value": "pore_potential", "label": "Pore potential", "held": null},
       {"value": "rectification", "label": "Rectification", "held": null},
       {"value": "reversal_crossing", "label": "Reversal crossing", "held": null},

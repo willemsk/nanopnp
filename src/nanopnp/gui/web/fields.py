@@ -212,7 +212,7 @@ NAMED = {
 }
 """The label of each case value no tool's field sets whose last part reads poorly as words."""
 
-OUTPUTS = {"eof_rate": "Electro-osmotic flow rate"}
+OUTPUTS = {"eof_rate": "Electro-osmotic flow rate", "pore_charge": "Ion charge in pore"}
 """The words of each output whose name reads poorly in words."""
 
 ION_LEAVES = {"z": "charge number"}

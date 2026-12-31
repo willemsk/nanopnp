@@ -554,6 +554,7 @@ class _StudyShown:
             names = self._read.comparable(model, found)
         second = self._read.other(model, names)
         rows: list[tuple[str, str, str, str]] = []
+        tips: list[str | None] = []
         notes: list[str] = []
         waits = None
         if not isinstance(first, Listed) or first.key not in names:
@@ -569,7 +570,7 @@ class _StudyShown:
             heads = _heads(names[first.key][0], names[second][0])
             try:
                 pair = [RunData.open(names[key][1]) for key in (first.key, second)]
-                rows, alone = difference_rows(context.look, pair[0], pair[1], root)
+                rows, tips, alone = difference_rows(context.look, pair[0], pair[1], root)
             except (NanopnpError, OSError, ValueError) as error:
                 notes.append(f"The two runs cannot be compared: {plain(str(error), context.look)}")
             else:
@@ -580,6 +581,7 @@ class _StudyShown:
             ("Value", *heads),
             [cells for _, *cells in rows],
             groups=[title for title, *_ in rows],
+            tips=tips or None,
             notes=[without_root(each, root) for each in notes],
             topics=PICK_TOPICS,
             filter=True,

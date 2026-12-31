@@ -378,6 +378,47 @@ def test_qoi_rows_show_each_quantity_in_its_display_unit() -> None:
     assert [row["value"] for row in long] == ["201 values", "-1 to 1"]
 
 
+def test_fr61_qoi_rows_name_the_pores_numbers_and_say_why_one_has_no_value() -> None:
+    # "Pore charge" reads as the protein's own charge, and a row dropped hides that it was asked.
+    from nanopnp.plot.data import qoi_rows
+
+    # A record's keys are read back sorted, which parts the ions' charge from its total.
+    record = {
+        "bias_V": 0.0,
+        "pore_bulk_charge_e": -0.1,
+        "pore_charge_e": -0.5,
+        "pore_concentrations_M": {"Cl-": 0.5, "Na+": 0.6},
+        "pore_potential_peak_V": -0.02,
+        "pore_potential_peak_z_nm": 1.5,
+        "pore_potential_peaks": [{"z_nm": 1.5, "potential_V": -0.02}],
+        "pore_potential_profile": {"potential_V": [0.0] * 201, "z_nm": [0.5] * 201},
+        "pore_wall_charge_e": -0.4,
+        "pore_wall_layer_nm3": 67.85,
+        "water_conductance_m3_Vs": -1.157e-18,
+    }
+    rows = [(row["quantity"], row["value"], row["unit"]) for row in qoi_rows(record)]
+    assert rows == [
+        ("bias", "0", "mV"),
+        ("ion charge in pore", "-0.5", "e"),
+        ("ion charge near wall", "-0.4", "e"),
+        ("ion charge away from wall", "-0.1", "e"),
+        ("mean Cl⁻ concentration in pore", "0.5", "M"),
+        ("mean Na⁺ concentration in pore", "0.6", "M"),
+        ("largest peak or well in pore potential", "-20", "mV"),
+        ("z of largest peak or well", "1.5", "nm"),
+        ("pore potential profile", "201 points", ""),
+        ("wall layer volume", "67.85", "nm³"),
+        ("water conductance", "-1.157", "µm³/(V s)"),
+    ]
+    empty = dict.fromkeys(
+        ("pore_potential_peak_V", "pore_potential_peak_z_nm", "water_conductance_m3_Vs")
+    )
+    at_zero = qoi_rows(record | empty, keys=empty)
+    assert [row["value"] for row in at_zero] == ["no peak", "no peak", "none at zero bias"]
+    (unequal,) = qoi_rows(record | empty | {"bias_V": 0.05}, keys=["water_conductance_m3_Vs"])
+    assert unequal["value"] == "none between unequal reservoirs"
+
+
 def test_lumen_window_follows_the_lumen_not_the_proteins_outer_face() -> None:
     # A protein's wall holds its outer face in the reservoir beside the lumen; framing the larger
     # radius would turn the close-up of the pore into a view of the whole protein.

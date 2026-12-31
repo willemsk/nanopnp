@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from nanopnp.core.quantities import recorded_name
 from nanopnp.gui.web.analysis.charts import (
     GlobalDataset,
     GlobalRun,
@@ -13,7 +14,6 @@ from nanopnp.gui.web.analysis.charts import (
     iv_chart,
     point_chart,
     probe_quantities,
-    recorded_name,
     row_name,
     section_chart,
     section_current_chart,

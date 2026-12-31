@@ -2148,7 +2148,7 @@ NAMED = {
     "bias_V": "bias",
     "currents_A.Cl-": "Cl⁻ current",
     "currents_A.Na+": "Na⁺ current",
-    "pore_concentrations_M.Na+": "pore concentrations (Na⁺)",
+    "pore_concentrations_M.Na+": "mean Na⁺ concentration in pore",
 }
 """How a table names each number that the tube's runs record, an ion's charge raised."""
 

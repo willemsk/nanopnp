@@ -42,10 +42,11 @@ from nanopnp.core.errors import (
 )
 from nanopnp.core.hashing import decode_floats
 from nanopnp.core.plugins import WORKBENCH_PLUGINS
-from nanopnp.core.quantities import unit_of
+from nanopnp.core.quantities import recorded_name, unit_of
 from nanopnp.core.stages import STAGE_WORDS, walk_order
 from nanopnp.gui.run_model import RunModel
 from nanopnp.gui.web import study as study_logic
+from nanopnp.gui.web.analysis import row_name
 from nanopnp.gui.web.blocked import blocked_by
 from nanopnp.gui.web.fields import label_of, output_label, plain
 from nanopnp.gui.web.library import what_it_is
@@ -1788,13 +1789,18 @@ def test_ver121_g_differences_lists_what_the_librarys_reads_say_differs_and_no_e
     assert [cells[0] for cells in listed["Manifest"]] == [
         each[0] for each in manifest_differences(one, two)
     ]
-    assert [cells[0] for cells in listed["Numbers"]] == [each.key for each in moved]
+    # A number is named as Analysis names it, and its key is the row's tooltip.
+    names = [cells[0] for cells in listed["Numbers"]]
+    assert names == [row_name(recorded_name(each.key)) for each in moved]
+    assert {"current", "Na⁺ current"} <= set(names)
+    tips = [None] * (len(table["rows"]) - len(moved)) + [each.key for each in moved]
+    assert table["tips"] == tips
     look = Look()
     volts = [look.text(bias, "volt", exact=True) for bias in (0.05, -0.05)]
     assert next(cells for cells in listed["Case"] if cells[0] == BIAS)[1:] == volts
     (current,) = (each for each in moved if each.key == "current_A")
     amperes = [look.text(value, "ampere") for value in (current.first, current.second)]
-    assert ["current_A", *amperes] in listed["Numbers"]
+    assert ["current", *amperes] in listed["Numbers"]
     # Two values that differ are never written in the same words.
     assert all(cells[1] != cells[2] for cells in (*listed["Case"], *listed["Numbers"]))
     assert not any("{" in cell or bench.root in cell for cells in table["rows"] for cell in cells)

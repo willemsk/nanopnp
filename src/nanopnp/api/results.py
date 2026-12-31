@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, TypeGuard
 
 from nanopnp.core.errors import InvalidValueError, MissingFileError, NanopnpError, UnknownNameError
 from nanopnp.core.hashing import decode_floats
-from nanopnp.core.quantities import BY_ION
+from nanopnp.core.quantities import BY_ION, in_order
 from nanopnp.io.case import SCHEMA, CaseValidationError, EarlierSchemaError
 from nanopnp.io.earlier import solved_earlier
 from nanopnp.io.manifest import CASE_FILENAME, GROUPS, MANIFEST_FILENAME, ManifestHashError, read
@@ -503,7 +503,7 @@ def _quantity_rows(
     _flat(first, "", one)
     _flat(second, "", two)
     rows: list[QuantityRow] = []
-    for key in one | two:
+    for key in in_order(one | two):
         a, b = one.get(key), two.get(key)
         difference = share = None
         if _is_number(a) and _is_number(b):
@@ -516,9 +516,9 @@ def _quantity_rows(
 def quantity_differences(first: RunData, second: RunData) -> tuple[QuantityDifference, ...]:
     """Return each number both runs record, and each ion's of :data:`BY_ION`, as the two differ.
 
-    The order is the first run's record's; a key one run lacks, or holds as no finite number, is
-    left out. These are the rows of :func:`compare_runs` that hold two such numbers, read from the
-    two records alone.
+    The order is the first run's record's, by :func:`~nanopnp.core.quantities.in_order`; a
+    key one run lacks, or holds as no finite number, is left out. These are the rows of
+    :func:`compare_runs` that hold two such numbers, read from the two records alone.
     """
     found: list[QuantityDifference] = []
     for row in _quantity_rows(first.record.quantities, second.record.quantities):
@@ -554,7 +554,8 @@ class RunComparison:
         Each run's deviations from the validated defaults as its manifest records them, the
         switches and then those a package contributed.
     quantities
-        A row for each quantity of either run, in the first record's order and then the second's.
+        A row for each quantity of either run, in the first record's order and then the second's, by
+        :func:`~nanopnp.core.quantities.in_order`.
     """
 
     case: tuple[tuple[str, object, object], ...]
