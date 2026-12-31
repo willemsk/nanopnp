@@ -58,6 +58,14 @@ BACKBONE: frozenset[str] = frozenset({"N", "CA", "C"}) | BACKBONE_OXYGENS
 ANCHORS: frozenset[str] = frozenset({"N", "CA", "C", "CB"})
 """The atoms that a turn about a side-chain bond leaves in place."""
 
+GAMMA: frozenset[str] = frozenset({"CG", "CG1", "CG2", "OG", "OG1", "SG"})
+"""The heavy atoms bonded to C-beta, which every turn about the C-alpha to C-beta bond moves.
+
+No other turn PDB2PQR makes moves a terminal oxygen, and alanine and glycine, which hold none of
+these atoms, have no side-chain torsion
+(``knowledge/07-software-stack/03-charge-and-electrostatics.md``).
+"""
+
 CARBOXYLATE_BOND_A = 0.07
 CARBOXYLATE_PLANE_A = 0.1
 """How far a carboxylate's two C-O bonds may differ, and an oxygen lie from the plane of the rest.
@@ -333,12 +341,17 @@ def _dragged_oxygens(
 ) -> list[ResidueKey]:
     # Each residue whose terminal oxygen a turn took out of the carboxylate. Where the
     # ensemble holds that oxygen it is among the turned rows. One the PQR adds has no
-    # position to be compared with, so it is held to the shape of a carboxylate.
-    held = Counter(
-        key
-        for key, name in zip(reference.heavy_residue, reference.heavy_name, strict=True)
-        if name in BACKBONE_OXYGENS
-    )
+    # position to be compared with, so it is held to the shape of a carboxylate, but only
+    # where the gamma atoms do not show that nothing turned it: PDB2PQR places it by the
+    # structure's own backbone, whose geometry need not be ideal.
+    held: Counter[ResidueKey] = Counter()
+    gamma: dict[ResidueKey, set[bool]] = {}
+    for key, name, moved in zip(
+        reference.heavy_residue, reference.heavy_name, turned.tolist(), strict=True
+    ):
+        held[key] += name in BACKBONE_OXYGENS
+        if name in GAMMA:
+            gamma.setdefault(key, set()).add(moved)
     dragged = [
         reference.heavy_residue[row]
         for row in turned.nonzero()[0].tolist()
@@ -350,6 +363,8 @@ def _dragged_oxygens(
         if (
             len(oxygens) == 2
             and held[key] < 2
+            and not GAMMA.isdisjoint(at)
+            and gamma.get(key) != {False}
             and {"CA", "C"} <= at.keys()
             and not _is_carboxylate(at["CA"], at["C"], *oxygens)
         ):

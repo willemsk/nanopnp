@@ -647,6 +647,34 @@ def test_ver57_a_terminal_oxygen_turned_with_a_rebuilt_side_chain_is_refused(
         _run(tmp_path, cut)
 
 
+@pytest.mark.parametrize(
+    ("given", "added"), [((16, 20), "ALA 20"), (HISTIDINE, "HIS 292")], ids=["none", "unturned"]
+)
+def test_ver57_an_added_oxygen_is_not_judged_where_no_side_chain_turned(
+    tmp_path: Path, fragment_2wcd: Fragment, given: tuple[int, int], added: str
+) -> None:
+    # PDB2PQR repairs a stretched carbonyl to a carboxylate that is not ideal, which is
+    # the structure's geometry and no turn.
+    ensemble = fragment_2wcd(*given)
+    last = ensemble.resid == given[1]
+    carbon, oxygen = (np.flatnonzero(last & (ensemble.name == name))[0] for name in ("C", "O"))
+    positions = ensemble.positions_nm.copy()
+    positions[:, oxygen] += 0.25 * (positions[:, oxygen] - positions[:, carbon])
+    stretched = dataclasses.replace(ensemble, positions_nm=positions)
+    exported, _ = _produced(tmp_path, stretched)
+    (frame,) = read_pqr(exported)
+    at = {
+        str(name): place
+        for name, place, resid in zip(frame.name, frame.positions_A, frame.resid, strict=True)
+        if resid == given[1]
+    }
+    bonds = [float(np.linalg.norm(at[name] - at["C"])) for name in ("OT1", "OT2")]
+    assert abs(bonds[0] - bonds[1]) > 0.2, added
+    _, summary = _supply(tmp_path, stretched, exported)
+    assert summary["registration"]["turned_residues"] == []
+    assert summary["registration"]["added_heavy_atoms"] == 1
+
+
 # -- the frame cache, cancellation and the missing extra ---------------------------
 
 

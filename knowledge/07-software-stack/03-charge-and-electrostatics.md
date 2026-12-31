@@ -32,6 +32,8 @@ verified:
   at: '2026-12-31T00:00:00Z'
 - by: process:tests/tier1/charge/test_protonation.py::test_ver57_a_terminal_oxygen_turned_with_a_rebuilt_side_chain_is_refused
   at: '2026-12-31T00:00:00Z'
+- by: process:tests/tier1/charge/test_protonation.py::test_ver57_an_added_oxygen_is_not_judged_where_no_side_chain_turned
+  at: '2026-12-31T00:00:00Z'
 - by: process:tests/tier2/pipeline/test_protonation_2wcd.py::test_ver57_q_net_of_the_prepared_dodecamer_is_its_golden
   at: '2026-10-16T00:00:00Z'
 - by: process:arithmetic
@@ -153,6 +155,13 @@ frame).
   carboxylate. Where PDB2PQR rebuilt the side chain, no atom it was given moves, and the PQR alone
   shows it: `PHE 50` of 2WCD, cut at Cβ and last in its chain, gets its `OXT` 3.9 Å from its carbon
   **[tested: tests/tier1/charge/test_protonation.py::test_ver57_a_terminal_oxygen_turned_with_a_rebuilt_side_chain_is_refused]**.
+  No other turn moves it: a turn moves only the atoms that are more bonds from Cα than the far atom of the
+  bond it turns about, and `OXT` is two bonds away, as the γ atoms are. So the γ atoms always move with it, and alanine and glycine, which
+  have no torsion in `AA.xml`, never lose it **[verified][^pdb2pqr-debump]**.
+- **An added terminal oxygen need not make an ideal carboxylate.** PDB2PQR places a missing `OXT` by the
+  atoms that the structure holds, so where the last residue's C–O bond is stretched, the two bonds differ
+  though nothing turned
+  **[tested: tests/tier1/charge/test_protonation.py::test_ver57_an_added_oxygen_is_not_judged_where_no_side_chain_turned]**.
 - **Fused columns.** The PQR is written in PDB fixed columns, so a coordinate at or below −100 Å
   runs into its neighbour (`-37.705-115.041`). `pdb2pqr.io.read_pqr` splits on whitespace and
   cannot read PDB2PQR's own output in that case.
@@ -333,5 +342,5 @@ cores, on `apbs-binary` 3.4.1.1 from the `apbs` dependency group.
 [^wp27-plan]: `records/plans/phase-3/wp27-protonation.md`, Design §1 (PDB2PQR 3.7.1 and PROPKA 3.5.1 as a per-frame driver, measured while planning WP27, and `get_common_string_rep` and `get_pqr_string` read from the 3.7.1 source).
 [^rev175]: `records/project/review/REV-175.md` (pdb2pqr 3.8.0's `CHARMM.DAT` compared byte for byte with 3.7.1's).
 [^run-apbs]: `src/nanopnp_dev/apbs.py`, `run_apbs` (each map unlinked once APBS has read it); the size measured while planning WP29, `records/plans/phase-3/wp29-val06-apbs.md`.
-[^pdb2pqr-debump]: PDB2PQR 3.8.0's source, `debump.py`, `residue.py`, `config.py` and `main.py`, and its run on the prepared 2WCD at pH 4.5 (`records/code_reviews/pr1255.md`).
+[^pdb2pqr-debump]: PDB2PQR 3.8.0's source, `debump.py`, `residue.py`, `biomolecule.py` (`set_reference_distance`), `config.py`, `main.py` and `dat/AA.xml`, and its run on the prepared 2WCD at pH 4.5 (`records/code_reviews/pr1255.md`).
 [^wp29-plan]: `records/plans/phase-3/wp29-val06-apbs.md`, Design and Outcomes (APBS 3.4.1 driven by maps, measured while planning and implementing WP29).
