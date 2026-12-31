@@ -32,6 +32,7 @@ import uvicorn
 from fastapi import FastAPI
 from uvicorn.supervisors.watchfilesreload import WatchFilesReload
 
+from nanopnp.agent.chat.key import KEY_VARIABLE, Keys, take_key
 from nanopnp.api.processes import end_tree
 from nanopnp.api.project import Project
 from nanopnp.core.public import __version__
@@ -56,6 +57,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from multiprocessing.process import BaseProcess
     from types import FrameType
 
+    from pydantic import SecretStr
     from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
     from nanopnp.api.solver import SolverProcess
@@ -182,14 +184,17 @@ class Guard:
         await self.app(scope, receive, with_cookie)
 
 
-def build_app(token: str, bench: Workbench, events: Events | None = None) -> Guard:
+def build_app(
+    token: str, bench: Workbench, events: Events | None = None, key: SecretStr | None = None
+) -> Guard:
     """Return the FastAPI app, serving the workbench of ``bench``, behind its guard.
 
     The app serves the workbench's page and its plugins' channel, and sends its pages ``events``,
     new ones unless given. The guard learns its allowed Host values once the port is bound, so the
-    caller sets ``guard.hosts`` before serving.
+    caller sets ``guard.hosts`` before serving. ``key`` is the assistant's, from the environment.
     """
     opened = Opened(bench)
+    opened.assistant.keys = Keys(key)
     events = Events() if events is None else events
 
     @asynccontextmanager
@@ -650,6 +655,7 @@ def serve(  # noqa: PLR0913
     dev: bool = False,
     as_json: bool = False,
     detached: bool = False,
+    key: SecretStr | None = None,
 ) -> int:
     """Serve the workbench on the loopback interface until standard input closes or a signal.
 
@@ -659,9 +665,19 @@ def serve(  # noqa: PLR0913
     to stop the server. A ``project`` opens as it is, with nothing walked, unless ``walk`` takes
     its first study to the charge stage, as a fixture state does. The workbench needs its built
     front end. A ``detached`` server reads no input: it writes its record once bound, and stops on
-    ``--stop``, *Quit* or a signal.
+    ``--stop``, *Quit* or a signal. ``key`` is the assistant's, taken from the environment where a
+    caller has not taken it, before a process is started that would inherit it.
     """
+    taken = take_key()
+    key = taken if key is None else key
     rebuilt_app.require_built()
+    if dev and key is not None:
+        # The supervisor's one environment goes to Node, the browser and each worker alike.
+        _log.warning(
+            "With --dev the assistant's key in the environment variable %s is dropped. Paste the "
+            "key in the page after each reload.",
+            KEY_VARIABLE,
+        )
     token = secrets.token_urlsafe(32)
     with tempfile.TemporaryDirectory(prefix="nanopnp-gui-") as work:
         if dev:
@@ -682,7 +698,7 @@ def serve(  # noqa: PLR0913
             return 0
         opened = None if project is None else str(project)
         bench = _boot(str(case or ""), state, Path(work), opened, walk=walk)
-        guard = build_app(token, bench)
+        guard = build_app(token, bench, key=key)
         config = uvicorn.Config(guard, host=HOST, port=port, log_level="warning")
         server = _Server(
             config, guard, token, browser=not no_browser, as_json=as_json, detached=detached
@@ -700,6 +716,7 @@ def serve(  # noqa: PLR0913
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run ``python -m nanopnp.gui.workbench.server``, the entry a desktop wrapper starts."""
+    key = take_key()
     parser = argparse.ArgumentParser(prog="nanopnp gui", description=serve.__doc__)
     parser.add_argument("case", nargs="?", type=Path, help="A case file, walked to its charge.")
     parser.add_argument(
@@ -726,6 +743,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         no_browser=args.no_browser,
         dev=args.dev,
         as_json=args.json,
+        key=key,
     )
 
 

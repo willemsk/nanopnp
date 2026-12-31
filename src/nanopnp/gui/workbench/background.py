@@ -17,12 +17,15 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
+from nanopnp.agent.chat.key import KEY_VARIABLE
 from nanopnp.core.errors import EXIT_UNEXPECTED, NanopnpError
 from nanopnp.core.paths import config_root
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import re
     from collections.abc import Callable, Sequence
+
+    from pydantic import SecretStr
 
 __all__ = [
     "DETACHED_VARIABLE",
@@ -301,18 +304,25 @@ def process_alive(pid: int) -> bool:
     return not state.startswith("Z")
 
 
-def start(arguments: Sequence[str], ready: Callable[[str], re.Match[str] | None]) -> Running:
+def start(
+    arguments: Sequence[str],
+    ready: Callable[[str], re.Match[str] | None],
+    key: SecretStr | None = None,
+) -> Running:
     """Start ``nanopnp gui <arguments>`` apart from this terminal, and return once it is ready.
 
     The server runs in a session of its own (a detached process on Windows), with no standard
     input and its output in :func:`log_path`, and writes its record once it has bound. ``ready``
-    matches the ready line and returns the address as its first group.
+    matches the ready line and returns the address as its first group. ``key`` is the assistant's,
+    which goes into the server's environment alone, and which the server takes out of it.
     """
     log = log_path()
     log.parent.mkdir(parents=True, exist_ok=True)
     # -P: `-c` alone imports from the current folder first, which may be a project received.
     command = [sys.executable, "-P", "-c", _ENTRY, "gui", "--no-browser", *arguments]
     environment = {**os.environ, DETACHED_VARIABLE: "1"}
+    if key is not None:
+        environment[KEY_VARIABLE] = key.get_secret_value()
     # The ready line names the token, so the log is the user's alone, as the record is.
     descriptor = os.open(log, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     log.chmod(0o600)

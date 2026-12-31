@@ -184,6 +184,11 @@ def _project_to_open(args: argparse.Namespace, *, open_last: bool = True) -> Pat
 
 
 def _gui(args: argparse.Namespace) -> int:
+    from nanopnp.agent.chat.key import take_key
+
+    # First of all, since an extension, `ps` and every other process below would inherit it.
+    key = take_key()
+
     from nanopnp.core import extensions
     from nanopnp.core.stages import MissingExtraError
 
@@ -226,6 +231,11 @@ def _gui(args: argparse.Namespace) -> int:
     if not detached:
         opened = _open_background(args, background, given=given)
         if opened is not None:
+            if key is not None:
+                _LOG.warning(
+                    "The background server runs already, so the assistant's key in the "
+                    "environment does not reach it. Paste the key in the page."
+                )
             return opened
     server = importlib.import_module("nanopnp.gui.workbench.server")
     # The solved states, the browser tests' alone, are admitted though not listed.
@@ -246,7 +256,7 @@ def _gui(args: argparse.Namespace) -> int:
             *([] if args.state is None else ["--state", args.state]),
             *(["--port", str(args.port)] if args.port else []),
         ]
-        launched = background.start(arguments, server.READY.match)
+        launched = background.start(arguments, server.READY.match, key)
         return _opened_background(args, launched.url, launched.pid, launched.log, started=True)
     served: int = server.serve(
         project=project,
@@ -256,6 +266,7 @@ def _gui(args: argparse.Namespace) -> int:
         dev=args.dev,
         as_json=bool(getattr(args, "json", False)),
         detached=detached,
+        key=key,
     )
     return served
 
