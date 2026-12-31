@@ -21,5 +21,5 @@ export function reasonOf(error: unknown): string {
   if (error instanceof Error) return error.message;
   if (typeof error === "number" || typeof error === "boolean" || typeof error === "bigint") return String(error);
   console.warn("an error that is not an Error", error);
-  return "An unknown error occurred. The browser's console has its details.";
+  return "An unknown error occurred. The browser's console has the details.";
 }

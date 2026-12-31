@@ -169,7 +169,7 @@ function keyWords({ key, address }: AssistantState, moves: boolean): [string, st
       "This key will also be sent to the new address. Paste another key to use that instead.",
     ];
   if (moves && key === "pasted")
-    return ["", "Your current key is for the previous address. Paste a key if the new service needs one."];
+    return ["", "Your current key is for the previous address. If the new service needs a key, paste one."];
   if (key === "variable")
     return [
       "From NANOPNP_ASSISTANT_KEY",
@@ -239,7 +239,7 @@ const Sent = ({ host }: { host: string }) => (
     <section className="np-ServiceGroup">
       <h4>On this computer</h4>
       <ul>
-        <li>Edits apply immediately, and you can undo them. Deletions and solves need your approval.</li>
+        <li>Edits apply immediately and can be undone. Deletions and solves need approval.</li>
         <li>Conversations are stored until you delete them.</li>
       </ul>
     </section>
@@ -256,7 +256,7 @@ export function AssistantSetup() {
   if (project?.name != null && assistant === null && unheard.assistant !== null)
     return (
       <p className="np-Refusal" role="alert">
-        The assistant cannot be read. {unheard.assistant}
+        Could not load the assistant. {unheard.assistant}
       </p>
     );
   if (project?.name == null || assistant === null)
@@ -457,7 +457,7 @@ function ServiceSetup({ state }: { state: AssistantState }) {
             sends the same kinds of data.
           </p>
           {state.key !== "variable" && (
-            <p>Your key was for the previous address. Paste a key if the new service needs one.</p>
+            <p>Your key was for the previous address. If the new service needs a key, paste one.</p>
           )}
         </>
       )}

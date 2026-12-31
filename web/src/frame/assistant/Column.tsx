@@ -65,7 +65,7 @@ function Unread({ why }: { why: string }) {
   };
   return (
     <div className="np-AssistantPage">
-      <Refusal text={`The assistant cannot be read. ${why}`} />
+      <Refusal text={`Could not load the assistant. ${why}`} />
       <div className="np-ServiceActions">
         <PendingButton className="np-Button" isPending={acting} onPress={again}>
           Try again
