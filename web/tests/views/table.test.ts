@@ -637,7 +637,7 @@ test("test_ver103_aa_a_command_shows_every_columns_text_whole_and_gives_the_widt
   const before = widths(view);
   const command = view.commands.get("views:whole-columns");
   expect(command?.menu).toBe("view");
-  expect(command?.label).toContain("Show the table's texts whole");
+  expect(command?.label).toContain("Show full table texts");
   view.execute("views:whole-columns");
   await eventually(() => widths(view)).not.toEqual(before);
   await expect.poll(() => [0, 1, 2].map((column) => cut(view, column))).toEqual([0, 0, 0]);

@@ -135,7 +135,7 @@ function pressSaid(term: EquationTerm): string {
   if (term.leads !== null) return `Press to go to ${term.leads.label}, which sets it.`;
   if (term.write === null) return "";
   if (term.switch !== null) return `Press to switch it ${term.state === "on" ? "off" : "on"}.`;
-  return term.state === "on" ? "Press to leave the term out." : "Press to bring the term in.";
+  return term.state === "on" ? "Press to remove the term." : "Press to add the term.";
 }
 
 /** Name on a term's slot the path that its press writes, by which `app:show-field` finds it. */
@@ -387,7 +387,7 @@ async function offersOf(
   const found: HTMLElement[] = [head];
   if (offers.length === 0) {
     const none = document.createElement("p");
-    none.textContent = "The model has every term that it can take.";
+    none.textContent = "The model already has all available terms.";
     found.push(none);
   }
   const rows = await Promise.all(offers.map((each) => offerOf(workbench, each, item, press)));
@@ -525,7 +525,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       id: "copy-latex",
       icon: "copy-latex",
       label: "Copy LaTeX",
-      hint: "each equation's LaTeX, a blank line between two",
+      hint: "the LaTeX of each equation, separated by blank lines",
       run: (button) => void copyText(`${latex.join("\n\n")}\n`, button),
     },
   ]);
@@ -545,7 +545,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       return;
     }
     if (term.write === null || !shown?.writes?.set) {
-      line.set(`${term.name}: ${term.why ?? "nothing switches it here."}`);
+      line.set(`${term.name}: ${term.why ?? "it cannot be changed here."}`);
       return;
     }
     send(term.write, chip);
@@ -624,7 +624,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     drawing = drawing
       .then(() => draw(scene))
       .catch((error: unknown) =>
-        workbench.views.refused(context.id, `The equations could not be set: ${reasonOf(error)}`),
+        workbench.views.refused(context.id, `Could not draw the equations. ${reasonOf(error)}`),
       );
   });
   // An equation is wider than its box as the view is narrowed, and as its mathematics' fonts arrive.

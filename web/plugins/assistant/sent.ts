@@ -100,7 +100,7 @@ export function mountSent(element: HTMLElement, context: ViewContext, workbench:
   const list = made("div", "np-sent-list");
   const body = made("div", "np-sent-body");
   body.setAttribute("role", "region");
-  body.setAttribute("aria-label", "The request's pieces");
+  body.setAttribute("aria-label", "Parts of the request");
   element.replaceChildren(made("div", "np-sent-view", root));
   let disposed = false;
   let sent: Sent | null = null;

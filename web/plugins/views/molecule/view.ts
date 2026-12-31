@@ -10,7 +10,7 @@
 // The camera stays where it is while the scene's `framing`, and the camera its document places, do not change,
 // and stands where the document says once either does.
 // *Front*, *Top (cis)* and *Bottom (trans)* look along the scene's `axis`; *Link* pins the view, and
-// pinned molecules share the camera moved in any (WB-06); *Save PNG* saves the canvas as shown (WB-112).
+// linked molecules share one view (WB-06); *Save PNG* saves the canvas as shown (WB-112).
 // A scene with no structure says its `empty` sentence in place of the canvas; where the scene names a `drop`, that
 // place is a dashed zone, and a file dropped on it is sent to the drop's write with the share sent said in the
 // readout, and a refusal said there too.
@@ -92,7 +92,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   sheet(workbench.plugin.asset("molstar/molstar.css"));
   await script(workbench.plugin.asset("molstar/molstar.js"));
   const molstar = (window as unknown as { molstar?: Molstar }).molstar;
-  if (!molstar) throw new Error("Mol* loaded but did not start: the view cannot draw the molecule.");
+  if (!molstar) throw new Error("Mol* did not start, so the molecule cannot be drawn.");
 
   const lib = molstar.lib.structure;
   let builds = 0;
@@ -187,7 +187,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       const location = lib.StructureElement.Loci.getFirstLocation(loci);
       const name = nameOf(location);
       names.set(keyOf(location), name);
-      line.set(scene?.writes?.pick ? `${name}: a click picks it.` : name);
+      line.set(scene?.writes?.pick ? `${name}. Click to pick it.` : name);
     });
     // A residue clicked is written with the scene's context and its key; the server's scene then picks it.
     // Each click is counted once handled: at once where it picks nothing, else once the server has answered. Mol*'s
@@ -531,7 +531,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
             return;
           }
           const answer = await fetch(address, { credentials: "same-origin" });
-          if (!answer.ok) throw new Error(`The molecule's file ${address} was refused: ${answer.status}.`);
+          if (!answer.ok) throw new Error(`Could not load the molecule's file (status ${answer.status}).`);
           const blob = URL.createObjectURL(await answer.blob());
           fresh.set(address, blob);
           addresses.set(name, blob);
@@ -766,7 +766,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     try {
       saveFile(blobOf(await helper.getImageDataUri()), fileName(context.subject.title ?? "Molecule", "png"));
     } catch (error) {
-      workbench.notify(`The molecule's picture was not saved: ${reasonOf(error)}`);
+      workbench.notify(`Could not save the molecule's picture. ${reasonOf(error)}`);
     }
   };
 
@@ -818,7 +818,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       id: "link",
       icon: "link",
       label: "Link",
-      hint: "pinned molecules share the camera moved in any",
+      hint: "linked molecules share one view",
       pressed: isPinned(context.id),
       run: toggleLink,
     },
@@ -881,7 +881,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     void workbench.server
       .upload<{ select?: string; tool?: string } | true | null>(drop.write, { ...drop.context }, { file }, { progress })
       .then((shows) => {
-        line.set(`${file.name} taken.`);
+        line.set(`${file.name} uploaded.`);
         // A file that starts the model at another tool, as a PQR file does, has the host show it.
         if (shows === true || !shows?.select || !shows.tool) return;
         return workbench.commands

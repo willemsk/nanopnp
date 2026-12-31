@@ -89,7 +89,7 @@ export const properties = (on: MapState, source: MapSource): Form => {
         choices: SCALES.filter((each) => bar.scales.includes(each.value)),
         changed: own.scale !== undefined ? "value" : undefined,
         help:
-          scale === "log" ? "A log scale draws a value at or below its low end in the low end's colour." : undefined,
+          scale === "log" ? "Values at or below the low end of a log scale have the colour of the low end." : undefined,
         set: (value) => setBar({ ...own, scale: SCALES.find((each) => each.value === value)?.value }),
         reset: () => setBar({ ...own, scale: undefined, width: undefined }),
       },
@@ -104,7 +104,7 @@ export const properties = (on: MapState, source: MapSource): Form => {
           changed: typed ? "value" : undefined,
           help:
             end === "high"
-              ? "Values beyond the range take its end's colour. Colours from > Colours to reverses the colour map."
+              ? "Values outside the range have the colour of the nearest end. Swap the two ends to reverse the colour map."
               : undefined,
           set: (value) =>
             setBar({
@@ -126,7 +126,7 @@ export const properties = (on: MapState, source: MapSource): Form => {
         unit: bar.unit || undefined,
         value: own.width ?? null,
         changed: own.width !== undefined ? "value" : undefined,
-        hint: "Empty: a thousandth of the larger end's magnitude.",
+        hint: "Blank: a thousandth of the larger end's magnitude.",
         set: (value) => {
           const width = plainNumber(value);
           if (!(width > 0)) throw new Error("The linear width is above zero: write a number > 0.");

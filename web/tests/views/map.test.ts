@@ -1640,7 +1640,7 @@ test("test_ver103_e_a_read_of_the_marks_refused_after_a_newer_one_is_answered_sa
   view.changed(TOPIC);
   await eventually(() => refusals.length).toBe(2);
   refusals[1](new Error("a newer reason"));
-  await eventually(() => probe(view).readout).toContain("The marks were refused: a newer reason");
+  await eventually(() => probe(view).readout).toContain("Could not load the marks. a newer reason");
 });
 
 test("test_ver103_s_a_click_on_empty_canvas_lets_a_chosen_vertex_go_and_moves_nothing", async () => {

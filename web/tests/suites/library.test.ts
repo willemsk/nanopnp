@@ -357,7 +357,7 @@ test("test_ver120_k_the_choosers_sources_count_their_models_and_a_pick_lists_wha
   const salt = compared().find(([path]) => path === "electrolyte.concentration_M");
   expect(salt?.[1].map((value) => value?.replace("\u202f", " "))).toEqual(["1 M", "150 mM"]);
   const held = async (name: string) => (await named<HTMLButtonElement>(`${CHOOSER} button`, name)).disabled;
-  await eventually(() => held("Copy in and use")).toBe(false);
+  await eventually(() => held("Copy and use")).toBe(false);
 
   await pressed(`${CHOOSER} [data-source='all']`);
   await userEvent.fill(await found(`${CHOOSER} input[aria-label='Find a model']`), "fork");
@@ -424,7 +424,7 @@ test("test_ver120_k_copy_in_and_use_names_the_copy_and_the_ladder_is_said_to_sta
   await pressed(row("presets/physics/pnp-nacl"));
   await found(`${CHOOSER} .np-library-values`);
   expect(note()).toEqual([]);
-  await pressedIn(CHOOSER, "Copy in and use");
+  await pressedIn(CHOOSER, "Copy and use");
   await chooserLeaves();
   expect(written("library/use")).toEqual([
     { root: "/project", study: "second", kind: "physics", source: "presets", name: "pnp-nacl" },
@@ -567,7 +567,7 @@ test("test_ver120_k_study_setup_says_continuation_is_off_and_turns_the_ladder_on
   // A model that admits no ladder turns continuation off for the study, and the note is silent.
   await choose();
   await pressed(row("presets/physics/pnp-nacl"));
-  await pressedIn(CHOOSER, "Copy in and use");
+  await pressedIn(CHOOSER, "Copy and use");
   await chooserLeaves();
   await eventually(line).toEqual(["pnp-nacl"]);
   await eventually(shown).not.toBe(on);

@@ -89,12 +89,12 @@ export const describe = (on: MapState, mark: Chosen): string => {
   if (mark.kind === "pick") {
     const title = pickable(on).find((each) => each.id === mark.id)?.title ?? mark.id;
     return isPicked(on, mark.id)
-      ? `${title}, picked: Enter unpicks it, Escape leaves.`
-      : `${title}: Enter picks it, Escape leaves.`;
+      ? `${title}, picked. Enter unpicks it, Escape exits.`
+      : `${title}. Enter picks it, Escape exits.`;
   }
   if (mark.kind === "cut") {
     const cut = on.marks?.cuts.find((each) => each.id === mark.id);
-    return `Cut ${mark.id}${cut ? `, ${cut.text}` : ""}: arrows or a click move it, Escape leaves.`;
+    return `Cut ${mark.id}${cut ? `, ${cut.text}` : ""}. Arrows or a click move it, Escape exits.`;
   }
   if (mark.kind === "handle") {
     const handle = handleNamed(on, mark.id);
@@ -105,10 +105,10 @@ export const describe = (on: MapState, mark: Chosen): string => {
         : handle.text.startsWith(handle.label)
           ? handle.text
           : `${handle.label}, ${handle.text.charAt(0).toLowerCase()}${handle.text.slice(1)}`;
-    return `${said}: arrows or a click move it along ${handle?.axis ?? "its axis"}, Escape leaves.`;
+    return `${said}. Arrows or a click move it along ${handle?.axis ?? "its axis"}, Escape exits.`;
   }
   const point = on.marks?.vertices?.points[mark.index];
-  return `Vertex ${mark.index + 1}${point ? ` at r = ${nm(point[0])}, z = ${nm(point[1])}` : ""}: arrows or a click move it, Escape leaves.`;
+  return `Vertex ${mark.index + 1}${point ? ` at r = ${nm(point[0])}, z = ${nm(point[1])}` : ""}. Arrows or a click move it, Escape exits.`;
 };
 
 // The readout says where a moved mark now stands, and the value at a placed probe, which the

@@ -238,12 +238,12 @@ function saveFile(bytes: Uint8Array, name: string): void {
 async function saveGroup(workbench: WorkbenchApi, group: string, kind: string): Promise<void> {
   const found = await workbench.server.arrays("export", { group, kind });
   const file = found.arrays.file;
-  if (file === undefined || !(file.values instanceof Uint8Array)) throw new Error("The saved file came back empty.");
+  if (file === undefined || !(file.values instanceof Uint8Array)) throw new Error("The exported file is empty.");
   saveFile(file.values, typeof found.head.name === "string" ? found.head.name : group);
 }
 
 /** The words said where the browser refuses the page the clipboard, as the views' copy says them. */
-const NOT_COPIED = "The browser did not let the page copy. Select the text and copy it.";
+const NOT_COPIED = "The browser blocked copying. Select the text and copy it yourself.";
 
 /** A plot group's script as the read `python` answers it, and the name its row has. */
 interface Python {
@@ -256,7 +256,7 @@ function groupOf(workbench: WorkbenchApi, args: Record<string, unknown> | undefi
   if (typeof args?.group === "string" && args.group !== "") return args.group;
   const view = workbench.views.active();
   const group = view?.subject.source?.startsWith(`${NAME}/`) ? view.subject.group : undefined;
-  if (group === undefined || group === "") throw new Error("Bring a plot of Analysis to the front first.");
+  if (group === undefined || group === "") throw new Error("No Analysis plot is active. Select one first.");
   return group;
 }
 
@@ -286,7 +286,7 @@ async function copyPython(workbench: WorkbenchApi, group: string): Promise<void>
       throw new Error(NOT_COPIED);
     }
   }
-  workbench.notify(`Copied the plot's Python: ${found.name}.`);
+  workbench.notify(`Copied the Python code of ${found.name}.`);
 }
 
 /** How long the page waits for a notebook's server before it says that Marimo did not start, in milliseconds. */
@@ -361,7 +361,9 @@ async function openNotebook(workbench: WorkbenchApi, group: string): Promise<voi
     if (!root) throw new Error("No project is open. Open or create one first.");
     const { file } = await workbench.server.write<{ file: string }>("notebook", { root, group });
     if (tab === null || tab.closed) {
-      workbench.notify(`The browser blocked the notebook's tab. ${file} is saved. Allow this page's pop-ups.`);
+      workbench.notify(
+        `${file} is saved, but the browser blocked its tab. Allow pop-ups for this page and open it again.`,
+      );
       return;
     }
     const address = await notebookAddress(workbench, root, file, wait);

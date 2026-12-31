@@ -384,7 +384,7 @@ export class MapState {
   readonly write = <K extends keyof MarkWrites>(kind: K, values: MarkWrites[K]): Promise<unknown> => {
     const name = this.marks?.writes[kind];
     if (!name) {
-      this.line.set(`This map takes no ${kind}.`);
+      this.line.set("This map does not support this action.");
       return Promise.resolve(null);
     }
     const sent = { ...(this.marks?.context ?? {}), ...(values as Record<string, unknown>) };

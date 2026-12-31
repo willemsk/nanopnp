@@ -226,7 +226,7 @@ export abstract class Staged {
    * given back its size after.
    */
   capture(scale: number): string {
-    if (this.stage === null) throw new Error("The view is hidden: show it and save its picture again.");
+    if (this.stage === null) throw new Error("This view is hidden. Show it, then save the picture again.");
     const [width, height] = this.size;
     this.stage.size(Math.round(width * scale), Math.round(height * scale));
     try {

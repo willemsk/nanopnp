@@ -252,7 +252,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       );
       saveFile(blobOf(address), fileName(scene.label, format));
     } catch (error) {
-      workbench.notify(`The plot was not saved: ${reasonOf(error)}`);
+      workbench.notify(`Could not save the plot. ${reasonOf(error)}`);
     }
   };
 
@@ -290,7 +290,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
           id: "copy-csv",
           icon: "copy-csv",
           label: "Copy CSV",
-          hint: "the table's columns, each value whole",
+          hint: "the table's columns, with unrounded values",
           run: (button) => void copyText(asCsv(), button),
         },
         {
@@ -508,7 +508,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       unit,
       value: range === null ? null : shown(range[end]),
       changed: over.ranges[each.key] === undefined ? undefined : "value",
-      help: "The range the plot shows along this axis. A zoom, a pan and the wheel set it too.",
+      help: "The range shown along this axis. Zooming and panning change it too.",
       set: (value) => setEnd(end, plainNumber(value)),
       reset: () => {
         delete over.ranges[each.key];
@@ -547,7 +547,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
               kind: "toggle",
               value: tableShown,
               default: false,
-              help: "Show the plotted values beside the plot, as the server writes them.",
+              help: "Shows the plotted values beside the plot.",
               set: (value) => toggleTable(value === true),
             },
           ],
@@ -566,7 +566,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
               kind: "toggle",
               value: !entry.ids.every((id) => over.hidden.has(id)),
               default: true,
-              help: "Show the series in the plot. A click on its entry in the key hides it too.",
+              help: "Shows the series in the plot. Clicking its entry in the key does the same.",
               set: (value) => {
                 for (const id of entry.ids) {
                   if (value === true) over.hidden.delete(id);
