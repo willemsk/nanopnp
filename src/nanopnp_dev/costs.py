@@ -29,6 +29,9 @@ from nanopnp.io.case import CaseDocument, dump_case
 from nanopnp.io.case_paths import substitute
 from nanopnp.io.models import read_case
 
+if sys.platform != "win32":
+    import resource
+
 __all__ = [
     "A1_FRAME_COUNTS",
     "A1_THRESHOLD_GB",
@@ -391,9 +394,6 @@ def peak_rss_mb() -> float:
         if not kernel.K32GetProcessMemoryInfo(kernel.GetCurrentProcess(), ctypes.byref(held), size):
             raise CostStudyError(f"Windows gave no peak memory: error {ctypes.get_last_error()}.")
         return float(held.peak_working_set) / 1024.0**2
-    # Windows has no resource module.
-    import resource
-
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     return peak / 1024.0 if sys.platform != "darwin" else peak / 1024.0**2
 
