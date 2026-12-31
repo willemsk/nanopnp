@@ -24,13 +24,30 @@ of them on the page or before the merge. No `WB-` row rests on them yet: WP15.05
 
 ## The author's marks
 
-Read on 31 December 2026, at the end of the build: the page held no mark of the author's, so **no card was marked** and
-each verdict above stands as the session's own.
+Read on 31 December 2026, at the end of WP15.04's build: the page held no mark of the author's, so no card was marked
+by then.
+
+**Read again on 31 December 2026, at WP15.05's plan: the author has marked all eight cards,** between 06:29 and 06:33
+UTC. Each mark agrees with the session's verdict above, and none has a note or a pin. The page has no comment.
+
+| Card | The author's mark |
+|---|---|
+| `place-column` | prefer |
+| `place-tab` | reject |
+| `place-view` | reject |
+| `column-plot` | keep |
+| `conversation` | keep |
+| `switch` | keep |
+| `sent` | keep |
+| `stopped` | keep |
+
+So the `WB-` rows that WP15.05 adds rest on the author's marks, and no longer on the delegation.
 
 ## What WP15.05 builds from it
 
 - **The column.** It is folded until the user opens it with the button *Assistant* in the title bar, by the menu *View* or
-  by a command, and its state and its width are saved. It opens at 328 px. The dock puts two views side by side only from
+  by a command, and its state and its width are saved. It opens at 328 px (316 px since the author's
+  RUL-15.05-6, at WP15.05's plan). The dock puts two views side by side only from
   640 px (`web/src/frame/selecting.ts`, `BESIDE_MIN_PX`), which this width keeps at 1280 and 1440 px. Under about 1360 px,
   it folds the properties as it opens and leaves the tree at 188 px. Measure all of this in the built frame.
 - **Folded.** A dot on the button and *1 request* in the status line say that something waits. While the card of a request

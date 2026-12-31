@@ -430,7 +430,7 @@ each call write to any file of the user's. The skill ships in the wheel: `nanopn
 that the user names, and the server offers it to a program that takes a skill from a server (RUL-15.02-3), and
 offers its actions without it where the installed library, which calls that part provisional, does not take it.
 
-NOTE (FR-57, what leaves the computer, and the key; RUL-P15.1-7, RUL-P15.1-8, RUL-P15.1-11): the user enables the
+NOTE (FR-57, what leaves the computer, and the key; RUL-P15.1-7, RUL-P15.1-8, RUL-P15.1-11; RUL-15.05-1): the user enables the
 assistant for each project apart. Before that, nothing is sent. The setting shows the address that will be reached, and
 a changed address asks again. A list shows all that was sent. A structure file, a whole field and a folder's path SHALL
 NOT be sent. The workbench's server reaches the endpoint and the page never does (ADR-004), in one of two formats, the
@@ -449,9 +449,9 @@ last words of a folder's name that holds a space can be sent, as *and Jones* of 
 holds all that was sent, is kept in the user's own settings folder until the user deletes it, after which an answer still
 awaited does not write it back, and is in no project and no export.
 
-NOTE (FR-57, numbers and solves; RUL-P15.1-6, RUL-P15.1-9): a number read from a stored run, or from the project's
-settings, is written by the workbench as the library gives it and linked to where it was read. Any other number in the
-assistant's text SHALL carry a mark that says it is not from the project. A solve that the assistant asks for takes the
+NOTE (FR-57, numbers and solves; RUL-P15.1-6, RUL-P15.1-9; RUL-15.05-1 to RUL-15.05-5): a number read from a stored run,
+or from the project's settings, is written by the workbench as the library gives it and linked to where it was read. Any
+other number in the assistant's text SHALL carry a mark that says it is not from the project. A solve that the assistant asks for takes the
 user's yes in the page and the budget of FR-56, and then runs in the workbench's own queue. From WP15.04 the model gives
 a stored number by a reference to the answer that held it, and a number that the model writes itself is marked also where
 it equals a stored one. A setting's number that is no longer the project's when the text is written carries a label that
@@ -460,7 +460,14 @@ English; one written out in another language is a known gap. Each edit SHALL be 
 assistant SHALL be offered no action whose changes that history does not take back byte for byte, and a deletion waits
 for the user's press. A solve that it asks for waits as a request in the project (the NOTE on the user's yes and the
 budget). Such a request is no edit: the history holds neither it nor its withdrawal, and until the user has answered it,
-the user or the assistant can withdraw it.
+the user or the assistant can withdraw it. An edit takes effect at once, and the page shows each value before and after
+it with its undo. An answer appears whole, and after a solve has ended the assistant goes on only at the user's word
+(RUL-15.05-1). From WP15.05 the assistant stands in a column beside the views, folded until the user opens it, and what
+waits for the user, or an answer not yet seen, is told on its button while it is folded (RUL-15.05-2, RUL-15.05-5). The
+page SHALL draw no image and no link that the assistant's text holds, since fetching one would send what its address
+holds to another host. A comparison of two runs that the assistant made is added to the project's results only at the
+user's press, as one step of the history (RUL-15.05-4). Until the trial of twelve tasks has passed on it, the workbench
+SHALL call the assistant a preview wherever it is switched on or used (RUL-15.05-3).
 
 Rationale (FR-23): continuous-Galerkin fluxes are not pointwise conservative, so a current obtained
 by integrating flux over an interior cross-section varies between cross-sections by amounts that

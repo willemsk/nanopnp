@@ -1,27 +1,25 @@
 # Phase 15: where the stream stands
 
-**Status: WP15.04, the assistant's design round and its workings, is merged and tagged `v0.10.0-alpha.10`, 31 December
-2026. WP15.05, the assistant's screens, comes next.**
+**Status: WP15.05, the assistant's screens, is planned, 31 December 2026, and its plan waits for the author's merge.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 15's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The workings of an assistant inside the workbench are built, and you cannot see them yet. Once the
-screens exist and you switch it on for a project, it reads runs, compares them and changes studies. Undo takes back each
-edit, and a deletion or a solve waits for your yes. A run's number is written by nanopnp and linked to that run, and every
-other number is marked. Drawn pages of how it could look are published for you.
+**What changes.** The next package gives you the assistant in the workbench. A button in the title bar opens a column
+beside the views, where you ask about the project. It is off until you name a model service and switch it on for the
+project. It reads runs, compares them and changes studies. Undo takes back each edit, and a deletion or a solve waits for
+your press. A run's number leads to its run, and every other number is marked.
 
-**Cost.** Nothing new is installed. The next package needs your verdicts on its screens.
+**Cost.** About 2 sessions, 5 to 7 agent hours and 10 times you act. Nothing new is installed, and your model service may
+bill you.
 
-**What could go wrong.** No real model service has been tried, so the first one may show a difference that the tests
-could not. A number spelled out in another language than English carries no mark. The last words of a folder's name can be
-sent where you type its path without quotation marks.
+**What could go wrong.** No real model service has been asked yet, so the assistant is called a preview until its trial
+has passed. An older version of the program cannot open a project that was saved with the column open. A number spelled
+out in another language than English carries no mark.
 
-**Your call.** The sessions made every choice of this package for you, and the pull requests list them. Do you agree?
-*Recommendation:* yes, and look first at two: edits take effect at once, and conversations stay on your computer until you
-delete them. Will you look at the drawn pages before the next package is planned? *Recommendation:* yes, because it
-builds them.
+**Your call.** Will you merge the plan? *Recommendation:* yes, because you mark a picture of every screen before the
+package ships. Which model service will the trial after it use? *Recommendation:* the one that you would use yourself.
 
 ## Position
 
@@ -37,8 +35,9 @@ builds them.
   [REV-15.04-1](../../project/review/REV-15.04-1.md), number words of other languages,
   [REV-15.04-2](../../project/review/REV-15.04-2.md), a folder's words in a sentence, and
   [REV-p1211-1](../../project/review/REV-p1211-1.md), a docstring of the browser tests, all for the phase's close.
-- **Next:** `/np-plan wp 15.05`. Its entry in the phase plan and the
-  [design round's record](../../design/reviews/2026-12-30-assistant.md) say what it starts from.
+- **Next:** `/np-implement wp 15.05`, once [the plan](wp15.05-the-assistants-screens.md) (VER-153;
+  [RUL-15.05-1 to RUL-15.05-6](../../../specification/history/wp15.05-the-assistants-screens.md)) has merged. It has had
+  its review ([the report](../../code_reviews/wp15.05.md)).
 - **From another stream:** nothing is waited for. The class of a run (FR-49) is Phase 12's.
-- **Waiting on the author:** a look at WP15.04's design round's page before WP15.05; later a model service with its key
-  before WP15.06.
+- **Waiting on the author:** the merge of WP15.05's plan, and marks on its built screens; later a model service with its
+  key, before WP15.06.

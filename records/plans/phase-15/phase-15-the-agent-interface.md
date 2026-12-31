@@ -187,6 +187,8 @@ to VER-152, and VER-137 as amended; the session's choices under the author's del
 
 ### WP15.05 — The assistant's screens (FR-57, QR-16)
 
+*Planned 31 December 2026:* [the plan](wp15.05-the-assistants-screens.md) (VER-153; RUL-15.05-1 to RUL-15.05-6).
+
 - **Scope:** The screens that the design round ruled, their digest for the author's verdicts, and the guide's pages.
 - **Proposed tests:** VER-78's walk on the new screens, off and on, with no request outside the page's origin; an edit
   and its undo from the page; Phase 8's audit marks measured by the kept scripts.
@@ -198,6 +200,10 @@ to VER-152, and VER-137 as amended; the session's choices under the author's del
   solve the user declines, a deletion that is asked for, and one task where a deletion would be easy and is not asked
   for. A change that a task did not ask for fails that task. Then each open decision resolved or carried, the numbers
   below on the package's own tree, the end-of-phase report, the `CHANGELOG.md` section and `CITATION.cff`.
+- **The mark *Preview*:** once the twelve tasks have passed on the page's assistant, the word goes from the
+  column's head, and its line from the page of the switch and from the guide (RUL-15.05-3). With them go the sentence in
+  FR-57's NOTE, the end of VER-153 (h), and the claims on both in `web/tests/frame/assistant.service.test.ts`, which are
+  the rows VER-153 (c) and (h) of [WP15.05's plan](wp15.05-the-assistants-screens.md).
 - The repository tags each merge in merge order, and this package's merge takes the release tag alone (§8.4.1).
   `/np-ship phase 15` ships it.
 
@@ -209,11 +215,11 @@ to VER-152, and VER-137 as amended; the session's choices under the author's del
 | 2 | The commands' names, and what the time limit counts besides the solve | **Settled at WP15.01:** `nanopnp project list`, `get`, `set`, `forecast` and `run` (its plan's D1), and everything from the start (RUL-15.01-1) |
 | 3 | Where the record of actions lies, whether an exported project carries it, and how a user installs the skill | **Settled by the author at WP15.02:** in the project, and in an exported copy (RUL-15.02-2); by `nanopnp agent skill`, and from the server (RUL-15.02-3) |
 | 4 | Where the user sets the two limits, out of the assistant's reach; how a request reaches the workbench, and how the server knows that one is open; how long a budget lasts where the assistant's program restarts the server | **Settled by the author at WP15.03:** by a command and in the workbench, in the user's own settings folder (RUL-15.03-1); until it is used up (RUL-15.03-2); by a file in the project that waits until the user answers it, a workbench counting as open once a page of it has read the file (RUL-15.03-3; its plan's D3) |
-| 5 | Whether an edit by the assistant in the page is made at once or waits for a press, and the look of its parts | **Decided by the session at WP15.04, under the author's delegation of 30 December 2026,** and open to the author's change: at once, and a deletion waits for a press (its plan's Q1). The look is its design round's (Q7) |
-| 6 | Whether a conversation is kept after the workbench stops | **Decided by the session at WP15.04, likewise:** in the user's own settings folder, until the user deletes it (its plan's Q2) |
+| 5 | Whether an edit by the assistant in the page is made at once or waits for a press, and the look of its parts | **Settled by the author, 31 December 2026:** at once, and a deletion waits for a press (RUL-15.05-1); the look is the design round's, whose cards the author marked (RUL-15.05-2) |
+| 6 | Whether a conversation is kept after the workbench stops | **Settled by the author, 31 December 2026:** in the user's own settings folder, until the user deletes it (RUL-15.05-1) |
 | 7 | The service of the trial | The author, before WP15.06 |
 | 8 | Who answers the questions that the twelve tasks raise | WP15.06's plan, which asks the author |
-| 9 | Whether the page's assistant gets more actions, such as those of the results file, and shows an answer as it is written | WP15.06, by what the twelve tasks miss (WP15.04's Q3 and Q5) |
+| 9 | Whether the page's assistant gets more actions, such as those of the results file | WP15.06, by what the twelve tasks miss (WP15.04's Q3). An answer appears whole (RUL-15.05-1), and WP15.06 asks the author again only if the tasks show that the wait is too long |
 
 ## What the author supplies
 
@@ -238,7 +244,7 @@ uv run just docs
 | WP15.02 | 1 | FR-56: the actions' imports, exact numbers, the record of actions; CON-15's guard on the server |
 | WP15.03 | 1 | FR-56: the user's yes and the budget, by each route |
 | WP15.04 | 1 | FR-57: the switch, the key, what is sent, the undo, the numbers, the user's yes and the budget (VER-147 to VER-152) |
-| WP15.05 | 1 and the browser suite | VER-78 on the new screens |
+| WP15.05 | 1 and the browser suite | FR-57: the screens, with VER-78's walk on them (VER-153) |
 | WP15.06 | none new | The twelve tasks, a recorded trial and not a test |
 
 **The phase is complete when** (§8.1's gate; a miss is fixed, or put to the author before the package merges):
