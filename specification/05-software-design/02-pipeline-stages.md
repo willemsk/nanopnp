@@ -230,7 +230,8 @@ protonation variants, the variant: PDB2PQR writes a patched residue's backbone u
 its side chain under the variant (`ASP` and `ASPP` in one residue).
 Each frame is registered to its stage-1 frame by superposing its Cα atoms on the ensemble's, residue for residue,
 after which every heavy atom of the ensemble SHALL lie within 0.01 Å of a distinct heavy atom of the
-same residue of the PQR, other than the atoms PDB2PQR's hydrogen-bond optimisation may flip: the
+same residue of the PQR, other than the atoms of a turned side chain (below) and those PDB2PQR's
+hydrogen-bond optimisation may flip: the
 amide `OD1` and `ND2` of asparagine, `OE1` and `NE2` of glutamine, and the ring `ND1`, `CD2`,
 `CE1` and `NE2` of histidine. A flip turns the group through 180° about the bond to it, and the
 group is not symmetric about that bond, so a flipped atom lands 0.13–0.40 Å from every atom it was
@@ -244,7 +245,20 @@ the two do not share, or a frame whose atoms have moved is refused naming the fr
 adds a missing terminal oxygen, are counted, not refused; hydrogens are not compared. The
 registered coordinates are what the artefact carries, so a PQR written in another frame, as the
 reference's MD-frame PQRs are, lands in stage 1's. A frame whose heavy atoms already meet the
-criterion where they stand is not moved, so the stage's own export reads back exactly.
+criterion where they stand is not moved, so the stage's own export reads back exactly. The same
+criterion holds for each PQR the stage has PDB2PQR write.
+
+NOTE (stage 7, a turned side chain; PHY-16 step 3): after it adds hydrogens PDB2PQR 3.8 debumps: it
+turns a residue about its side-chain bonds, the Cα–Cβ bond first, until no added atom lies too near
+another, which moves atoms from the γ position out. The flags of PHY-16 step 3 leave this on. On the
+prepared 2WCD at pH 4.5 it turns `GLU 246` of chains C and E, moving atoms by up to 0.95 Å. A turned
+side chain SHALL be accepted and carried at the positions the PQR holds: heavy atoms beyond Cβ may
+lie elsewhere where the residue's Cα and side chain hold the same elements and the same distances
+between atoms one bond and two bonds apart, within 0.01 Å. Backbone atoms and Cβ are compared as
+above, so a frame out of order is still refused. A turn about Cα–Cβ in a chain's last residue moves
+its terminal oxygen too, out of the carboxylate, and SHALL be refused naming the residue. The record
+holds each turned residue with its frames, the count of atoms moved and the farthest, and the stage
+warns.
 
 #### 5.2.1 Contour conditioning and its gate
 

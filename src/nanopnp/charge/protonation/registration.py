@@ -46,6 +46,15 @@ it, and the group is not symmetric about that bond, so a flipped atom lands
 the registration tolerance; the rest of each residue fixes where it is.
 """
 
+BACKBONE: frozenset[str] = frozenset({"N", "CA", "C", "O", "OXT", "OT1", "OT2"})
+"""Backbone heavy atoms, by the names of the input and of PDB2PQR's output."""
+
+TERMINAL_OXYGENS: frozenset[str] = frozenset({"OXT", "OT2"})
+"""The second carboxyl oxygen of a chain's last residue, as the input or ``--ffout`` names it."""
+
+BOND_A = 1.9
+"""Two heavy atoms of one residue closer than this are bonded; C-S, the longest, is 1.8 Å."""
+
 WATER_RESIDUES: frozenset[str] = frozenset(
     {"HOH", "WAT", "H2O", "DOD", "SOL", "TIP3", "TP3M", "SPC"}
 )
@@ -108,8 +117,13 @@ class _Reference:
     heavy: np.ndarray
     heavy_residue: list[ResidueKey]
     heavy_name: list[str]
+    # Every ensemble atom's name, by ensemble atom index.
+    names: list[str]
     # Indices of the heavy atoms of :data:`FLIPPABLE`, which are not held to the tolerance.
     flippable: np.ndarray
+    flippable_residue: list[ResidueKey]
+    # Each residue's C-alpha and side-chain heavy atoms, flippable ones included.
+    side_chain: dict[ResidueKey, list[int]]
     # Each residue's one C-alpha, as an ensemble atom index.
     calpha: dict[ResidueKey, int]
     # Heavy atoms by residue and element, in each residue holding :data:`FLIPPABLE` atoms.
@@ -128,6 +142,8 @@ def _reference(ensemble: AlignedEnsemble) -> _Reference:
     heavy_residue: list[ResidueKey] = []
     heavy_name: list[str] = []
     flippable: list[int] = []
+    flippable_residue: list[ResidueKey] = []
+    side_chain: dict[ResidueKey, list[int]] = {}
     flippable_elements: Counter[tuple[ResidueKey, str]] = Counter()
     calphas: dict[ResidueKey, list[int]] = {}
     for atom, (chain, resid, icode, resname, name, element) in enumerate(
@@ -149,8 +165,11 @@ def _reference(ensemble: AlignedEnsemble) -> _Reference:
             continue
         if parent in FLIPPABLE:
             flippable_elements[(key, _element(str(name)))] += 1
+        if name == "CA" or name not in BACKBONE:
+            side_chain.setdefault(key, []).append(atom)
         if name in FLIPPABLE.get(parent, ()):
             flippable.append(atom)
+            flippable_residue.append(key)
             continue
         heavy.append(atom)
         heavy_residue.append(key)
@@ -162,7 +181,10 @@ def _reference(ensemble: AlignedEnsemble) -> _Reference:
         heavy=np.asarray(heavy, dtype=np.intp),
         heavy_residue=heavy_residue,
         heavy_name=heavy_name,
+        names=ensemble.name.tolist(),
         flippable=np.asarray(flippable, dtype=np.intp),
+        flippable_residue=flippable_residue,
+        side_chain=side_chain,
         calpha={key: atoms[0] for key, atoms in calphas.items() if len(atoms) == 1},
         flippable_elements=flippable_elements,
     )
@@ -195,6 +217,83 @@ def _residue_mismatch(frame: PQRFrame, reference: _Reference) -> str | None:
     return None
 
 
+def _covalent_distances(positions: np.ndarray) -> np.ndarray:
+    # The distances of the pairs one bond apart, then of those two apart, each sorted:
+    # what a turn about a bond keeps, whatever the atoms are called.
+    import numpy as np
+    from scipy.spatial.distance import pdist, squareform
+
+    distance = squareform(pdist(positions))
+    bonded = (distance < BOND_A) & ~np.eye(len(positions), dtype=bool)
+    two_apart = (bonded.astype(int) @ bonded.astype(int) > 0) & ~bonded
+    upper = np.triu(np.ones_like(bonded), k=1)
+    return np.concatenate([np.sort(distance[bonded & upper]), np.sort(distance[two_apart & upper])])
+
+
+def _same_side_chain(
+    ensemble_names: Sequence[str],
+    ensemble_A: np.ndarray,
+    pqr_names: Sequence[str],
+    pqr_A: np.ndarray,
+) -> bool:
+    import numpy as np
+
+    if Counter(map(_element, ensemble_names)) != Counter(map(_element, pqr_names)):
+        return False
+    before, after = _covalent_distances(ensemble_A), _covalent_distances(pqr_A)
+    return before.shape == after.shape and bool(
+        np.all(np.abs(before - after) <= REGISTRATION_TOLERANCE_A)
+    )
+
+
+def _turned_side_chains(
+    frame: PQRFrame,
+    positions: np.ndarray,
+    keys: Sequence[ResidueKey],
+    candidates: np.ndarray,
+    target_A: np.ndarray,
+    reference: _Reference,
+    failed: np.ndarray,
+) -> tuple[np.ndarray, list[ResidueKey]]:
+    # PDB2PQR's debumping turns a side chain about its own bonds to clear a clash with a
+    # hydrogen it added, which moves every atom beyond C-beta and nothing else.  Returns
+    # which of the failed rows are so explained, and each residue whose first torsion
+    # turned although it ends a chain: PDB2PQR turns the terminal oxygen with it, out of
+    # the carboxylate.
+    import numpy as np
+
+    rows: dict[ResidueKey, list[int]] = {}
+    for row in failed.tolist():
+        name = reference.heavy_name[row]
+        if name not in BACKBONE and name != "CB":
+            rows.setdefault(reference.heavy_residue[row], []).append(row)
+    own: dict[ResidueKey, list[int]] = {}
+    for atom in candidates.tolist():
+        if keys[atom] in rows:
+            own.setdefault(keys[atom], []).append(atom)
+    turned = np.zeros(len(reference.heavy), dtype=bool)
+    terminal: list[ResidueKey] = []
+    for key, found in rows.items():
+        atoms = own.get(key, [])
+        names = [str(frame.name[atom]) for atom in atoms]
+        side = [index for index, name in enumerate(names) if name == "CA" or name not in BACKBONE]
+        before = reference.side_chain.get(key, [])
+        if not _same_side_chain(
+            [reference.names[atom] for atom in before],
+            target_A[before],
+            [names[index] for index in side],
+            positions[[atoms[index] for index in side]],
+        ):
+            continue
+        # A gamma atom moves only by the first torsion, about C-alpha to C-beta.
+        first = any(reference.heavy_name[row][1:2] == "G" for row in found)
+        if first and not TERMINAL_OXYGENS.isdisjoint(names):
+            terminal.append(key)
+            continue
+        turned[found] = True
+    return turned, terminal
+
+
 def _kabsch(moving: np.ndarray, fixed: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     import numpy as np
 
@@ -218,82 +317,145 @@ class _Registration:
     flipped: int
     added_heavy: int
     failure: str | None
+    # The residues whose side chain PDB2PQR turned, how many heavy atoms that moved
+    # past the tolerance, and the farthest of them from every heavy atom of the PQR.
+    turned: tuple[ResidueKey, ...] = ()
+    turned_atoms: int = 0
+    turned_A: float = 0.0
+
+
+def _lost_flippable(
+    frame: PQRFrame, keys: Sequence[ResidueKey], candidates: np.ndarray, reference: _Reference
+) -> str | None:
+    # The flippable atoms are not compared, but a flip moves them and never removes
+    # them or changes their element. Counted by element, because a terminal oxygen
+    # PDB2PQR adds would otherwise stand in for a lost N.
+    residues = reference.flippable_residues
+    held = Counter(
+        (keys[int(atom)], _element(str(frame.name[atom])))
+        for atom in candidates
+        if keys[int(atom)] in residues
+    )
+    for (key, element), count in reference.flippable_elements.items():
+        if held[(key, element)] < count:
+            chain, resid, icode = key
+            return (
+                f"it holds {held[(key, element)]} {element} atoms of "
+                f"{_residue_label(reference.residues[key], resid, icode, chain)} and the "
+                f"ensemble {count}; a flip moves heavy atoms and never removes them"
+            )
+    return None
+
+
+def _check(
+    frame: PQRFrame,
+    positions: np.ndarray,
+    keys: Sequence[ResidueKey],
+    candidates: np.ndarray,
+    target_A: np.ndarray,
+    reference: _Reference,
+) -> tuple[float, str | None, tuple[ResidueKey, ...]]:
+    # The worst residual, the failure if any, and the residues whose side chain turned.
+    import numpy as np
+    from scipy.spatial import cKDTree
+
+    if not len(candidates):
+        return float("inf"), "it holds no heavy atom", ()
+    fixed = target_A[reference.heavy]
+    distance, nearest = cKDTree(positions[candidates]).query(fixed, k=1)
+    nearest = np.minimum(nearest, len(candidates) - 1)
+    matched = candidates[nearest]
+    ok = (distance <= REGISTRATION_TOLERANCE_A) & np.array(
+        [
+            keys[int(atom)] == key
+            for atom, key in zip(matched, reference.heavy_residue, strict=True)
+        ],
+        dtype=bool,
+    )
+    worst = float(distance[ok].max()) if ok.any() else float("inf")
+    turned, terminal = _turned_side_chains(
+        frame, positions, keys, candidates, target_A, reference, np.flatnonzero(~ok)
+    )
+    if terminal:
+        chain, resid, icode = terminal[0]
+        label = _residue_label(reference.residues[terminal[0]], resid, icode, chain)
+        failure = (
+            f"the side chain of {label}, the last residue of its chain, is turned about "
+            "C-alpha to C-beta, and PDB2PQR turns the terminal oxygen with it, out of the "
+            "carboxylate. Turn that side chain away from its neighbours in the structure, "
+            "or change charge.ph"
+        )
+        return worst, failure, ()
+    unexplained = np.flatnonzero(~ok & ~turned)
+    if unexplained.size:
+        first = int(unexplained[0])
+        key = reference.heavy_residue[first]
+        own = [int(atom) for atom in candidates if keys[int(atom)] == key]
+        gap = (
+            float(np.linalg.norm(positions[own] - fixed[first], axis=1).min())
+            if own
+            else float("inf")
+        )
+        chain, resid, icode = key
+        failure = (
+            f"{unexplained.size} of the ensemble's {len(fixed)} heavy atoms lie farther than "
+            f"{REGISTRATION_TOLERANCE_A} Å from every heavy atom of their residue in the PQR; "
+            f"the first is {reference.heavy_name[first]} of "
+            f"{_residue_label(reference.residues[key], resid, icode, chain)}, {gap:.4f} Å "
+            "from the nearest"
+        )
+        return worst, failure, ()
+    matched = matched[~turned]
+    if len(np.unique(matched)) != len(matched):
+        return worst, "two heavy atoms of the ensemble match one heavy atom of the PQR", ()
+    lost = _lost_flippable(frame, keys, candidates, reference)
+    if lost is not None:
+        return worst, lost, ()
+    residues = (reference.heavy_residue[row] for row in np.flatnonzero(turned).tolist())
+    return worst, None, tuple(dict.fromkeys(residues))
 
 
 def _register(
     frame: PQRFrame, target_A: np.ndarray, reference: _Reference, *, may_move: bool
 ) -> _Registration:
     import numpy as np
-    from scipy.spatial import cKDTree
 
     keys = _residue_keys(frame)
     heavy = np.array([not is_hydrogen(name) for name in frame.name.tolist()], dtype=bool)
     candidates = np.flatnonzero(heavy)
-    fixed = target_A[reference.heavy]
-    added = len(candidates) - len(fixed) - len(reference.flippable)
+    added = len(candidates) - len(reference.heavy) - len(reference.flippable)
 
-    def flipped(positions: np.ndarray) -> tuple[float, int]:
-        if not len(reference.flippable) or not len(candidates):
-            return 0.0, 0
-        distance, _ = cKDTree(positions[candidates]).query(target_A[reference.flippable], k=1)
-        return float(distance.max()), int((distance > REGISTRATION_TOLERANCE_A).sum())
-
-    def check(positions: np.ndarray) -> tuple[float, str | None]:
-        if not len(candidates):
-            return float("inf"), "it holds no heavy atom"
-        distance, nearest = cKDTree(positions[candidates]).query(fixed, k=1)
-        nearest = np.minimum(nearest, len(candidates) - 1)
-        matched = candidates[nearest]
-        ok = (distance <= REGISTRATION_TOLERANCE_A) & np.array(
-            [
-                keys[int(atom)] == key
-                for atom, key in zip(matched, reference.heavy_residue, strict=True)
-            ],
-            dtype=bool,
+    def result(
+        positions: np.ndarray,
+        was_moved: bool,
+        worst: float,
+        failure: str | None,
+        turned: tuple[ResidueKey, ...],
+    ) -> _Registration:
+        # A turned side chain's flippable atoms are counted with the turn, not as flips.
+        compared = reference.flippable[
+            np.array([key not in turned for key in reference.flippable_residue], dtype=bool)
+        ]
+        side = [atom for key in turned for atom in reference.side_chain[key]]
+        flipped = _nearest_A(positions, candidates, target_A[compared])
+        moved = _nearest_A(positions, candidates, target_A[side])
+        return _Registration(
+            positions,
+            was_moved,
+            worst,
+            float(flipped.max(initial=0.0)),
+            int((flipped > REGISTRATION_TOLERANCE_A).sum()),
+            added,
+            failure,
+            turned,
+            int((moved > REGISTRATION_TOLERANCE_A).sum()),
+            float(moved[moved > REGISTRATION_TOLERANCE_A].max(initial=0.0)),
         )
-        worst = float(distance[ok].max()) if ok.any() else float("inf")
-        if not ok.all():
-            first = int(np.flatnonzero(~ok)[0])
-            key = reference.heavy_residue[first]
-            own = [int(atom) for atom in candidates if keys[int(atom)] == key]
-            gap = (
-                float(np.linalg.norm(positions[own] - fixed[first], axis=1).min())
-                if own
-                else float("inf")
-            )
-            chain, resid, icode = key
-            return worst, (
-                f"{int((~ok).sum())} of the ensemble's {len(fixed)} heavy atoms lie farther than "
-                f"{REGISTRATION_TOLERANCE_A} Å from every heavy atom of their residue in the PQR; "
-                f"the first is {reference.heavy_name[first]} of "
-                f"{_residue_label(reference.residues[key], resid, icode, chain)}, {gap:.4f} Å "
-                "from the nearest"
-            )
-        if len(np.unique(matched)) != len(matched):
-            return worst, "two heavy atoms of the ensemble match one heavy atom of the PQR"
-        # The flippable atoms are not compared, but a flip moves them and never
-        # removes them or changes their element. Counted by element, because a
-        # terminal oxygen PDB2PQR adds would otherwise stand in for a lost N.
-        residues = reference.flippable_residues
-        held = Counter(
-            (keys[int(atom)], _element(str(frame.name[atom])))
-            for atom in candidates
-            if keys[int(atom)] in residues
-        )
-        for (key, element), count in reference.flippable_elements.items():
-            if held[(key, element)] < count:
-                chain, resid, icode = key
-                return worst, (
-                    f"it holds {held[(key, element)]} {element} atoms of "
-                    f"{_residue_label(reference.residues[key], resid, icode, chain)} and the "
-                    f"ensemble {count}; a flip moves heavy atoms and never removes them"
-                )
-        return worst, None
 
     positions = frame.positions_A
-    worst, failure = check(positions)
+    worst, failure, turned = _check(frame, positions, keys, candidates, target_A, reference)
     if failure is None or not may_move:
-        return _Registration(positions, False, worst, *flipped(positions), added, failure)
+        return result(positions, False, worst, failure, turned)
     calpha: dict[ResidueKey, list[int]] = {}
     for atom in candidates.tolist():
         if frame.name[atom] == "CA":
@@ -304,21 +466,28 @@ def _register(
         if len(atoms) == 1 and key in reference.calpha
     ]
     if len(pairs) < MINIMUM_CALPHA:
-        return _Registration(
-            positions,
-            False,
-            worst,
-            *flipped(positions),
-            added,
+        short = (
             f"it shares {len(pairs)} C-alpha atoms with the ensemble, one per residue, and a "
-            f"superposition needs {MINIMUM_CALPHA}",
+            f"superposition needs {MINIMUM_CALPHA}"
         )
+        return result(positions, False, worst, short, ())
     ensemble_atoms = np.array([pair[0] for pair in pairs], dtype=np.intp)
     pqr_atoms = np.array([pair[1] for pair in pairs], dtype=np.intp)
     rotation, shift = _kabsch(positions[pqr_atoms], target_A[ensemble_atoms])
     positions = np.round(positions @ rotation.T + shift, COORDINATE_DECIMALS)
-    worst, failure = check(positions)
-    return _Registration(positions, True, worst, *flipped(positions), added, failure)
+    worst, failure, turned = _check(frame, positions, keys, candidates, target_A, reference)
+    return result(positions, True, worst, failure, turned)
+
+
+def _nearest_A(positions: np.ndarray, candidates: np.ndarray, atoms_A: np.ndarray) -> np.ndarray:
+    # The distance from each given atom to the nearest heavy atom of the PQR.
+    import numpy as np
+    from scipy.spatial import cKDTree
+
+    if not len(atoms_A) or not len(candidates):
+        return np.zeros(0)
+    distance: np.ndarray = cKDTree(positions[candidates]).query(atoms_A, k=1)[0]
+    return distance
 
 
 def _gate(frame: PQRFrame, index: int) -> float:
@@ -349,6 +518,23 @@ def _gate(frame: PQRFrame, index: int) -> float:
             rule=("PHY-16",),
         )
     return q_net
+
+
+def _turned_residues(
+    registrations: Sequence[_Registration], reference: _Reference
+) -> list[dict[str, Canonicalisable]]:
+    frames: dict[ResidueKey, list[int]] = {}
+    for index, registration in enumerate(registrations):
+        for key in registration.turned:
+            frames.setdefault(key, []).append(index)
+    return [
+        {
+            "chain": chain,
+            "residue": f"{reference.residues[chain, resid, icode]} {resid}{icode}",
+            "frames": found,
+        }
+        for (chain, resid, icode), found in sorted(frames.items())
+    ]
 
 
 def _chain_differences(

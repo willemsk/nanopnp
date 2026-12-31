@@ -132,6 +132,16 @@ frame).
   no other heavy atom moves. On the prepared dodecamer of the tests it is 138, worst 0.397 Å. Match
   heavy atoms by position within a residue, never by name, and leave the flippable atoms out of any
   tight positional criterion **[verified][^wp27-plan]**, 1 October 2026 (WP27).
+- **Debumping turns side chains** (3.8.0, measured 31 December 2026). Unless `--nodebump` is passed,
+  `Debump.debump_biomolecule` runs after the hydrogens are added. Where an added atom lies too near
+  another (under 1.0 Å between hydrogens, 1.5 Å between a hydrogen and a heavy atom), it rotates the
+  residue about a side-chain torsion, the Cα–Cβ one first, so atoms from γ out move while the backbone
+  and Cβ do not. `--noopt` does not stop it. On the prepared 2WCD at pH 4.5 the proton of `GLU 246`
+  in chains C and E lands 0.95 Å and 0.84 Å from `HD2` of `HIS 292`, and the side chain turns, by up
+  to 0.95 Å at a carboxyl oxygen
+  **[tested: tests/tier1/charge/test_protonation.py::test_ver57_a_side_chain_pdb2pqr_turns_off_a_clash_is_kept_and_recorded]**.
+  In a chain's last residue `OXT` counts as beyond Cβ (`Residue.get_moveable_names`), so the Cα–Cβ
+  turn takes it out of the carboxylate.
 - **Fused columns.** The PQR is written in PDB fixed columns, so a coordinate at or below −100 Å
   runs into its neighbour (`-37.705-115.041`). `pdb2pqr.io.read_pqr` splits on whitespace and
   cannot read PDB2PQR's own output in that case.

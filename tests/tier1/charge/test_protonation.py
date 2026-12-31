@@ -514,6 +514,90 @@ def test_ver57_a_pqr_without_structure_is_read_as_it_stands(
     assert artefact.inputs.keys() == {"pqr"}
 
 
+# -- side chains PDB2PQR turns -------------------------------------------------------
+
+
+def _joined(*parts: AlignedEnsemble) -> AlignedEnsemble:
+    atoms = {
+        key: np.concatenate([getattr(part, key) for part in parts])
+        for key in ("element", "name", "resname", "resid", "icode", "chain")
+    }
+    positions = np.concatenate([part.positions_nm for part in parts], axis=1)
+    return AlignedEnsemble(positions_nm=positions, header=parts[0].header, **atoms)
+
+
+def _turn_side_chain(frame: PQRFrame, resid: int, degrees: float) -> PQRFrame:
+    """Turn everything beyond C-beta about C-alpha to C-beta, as PDB2PQR's debumping does."""
+    own = frame.resid == resid
+    pivot = frame.positions_A[own & (frame.name == "CA")][0]
+    axis = frame.positions_A[own & (frame.name == "CB")][0] - pivot
+    axis /= np.linalg.norm(axis)
+    beyond = own & ~np.isin(
+        frame.name, ["N", "CA", "C", "O", "OT1", "OT2", "CB", "HN", "HA", "HB1", "HB2"]
+    )
+    angle = np.radians(degrees)
+    arm = frame.positions_A[beyond] - pivot
+    positions = frame.positions_A.copy()
+    positions[beyond] = pivot + (
+        arm * np.cos(angle)
+        + np.cross(axis, arm) * np.sin(angle)
+        + np.outer(arm @ axis, axis) * (1.0 - np.cos(angle))
+    )
+    return dataclasses.replace(frame, positions_A=np.round(positions, 3))
+
+
+def test_ver57_a_side_chain_pdb2pqr_turns_off_a_clash_is_kept_and_recorded(
+    tmp_path: Path, fragment_2wcd: Fragment
+) -> None:
+    # At pH 4.5 the proton PDB2PQR gives GLU 246 of chain E lands 0.84 A from a hydrogen
+    # of HIS 292, and its debumping turns the whole side chain.
+    ensemble = _joined(fragment_2wcd(246, 246, chain="E"), fragment_2wcd(292, 292, chain="E"))
+    stage = ProtonationStage(workspace=tmp_path / "produced")
+    artefact = stage.run(_inputs(tmp_path, ensemble, _case(tmp_path, charge="ph: 4.5")))
+    registration = dict(artefact.summary)["registration"]
+    assert registration["turned_residues"] == [{"chain": "E", "residue": "GLU 246", "frames": [0]}]
+    assert registration["turned_atoms"] == 4  # CG, CD, OE1, OE2
+    assert registration["worst_turned_A"] == pytest.approx(0.95, abs=0.01)
+    assert registration["worst_residual_A"] <= 0.01
+
+    exported = export_pqr(artefact.payload["protonation"], tmp_path / "export.pqr")
+    supplied, summary = _supply(tmp_path, ensemble, exported)
+    produced = ProtonationTable.read(artefact.payload["protonation"])
+    assert supplied.positions_nm.tobytes() == produced.positions_nm.tobytes()
+    assert summary["registration"]["turned_atoms"] == 4
+    assert summary["registration"]["moved_frames"] == []
+
+
+def test_ver57_a_side_chain_that_is_bent_rather_than_turned_is_refused(
+    tmp_path: Path, fragment_2wcd: Fragment
+) -> None:
+    ensemble = fragment_2wcd(*FRAGMENT)
+    exported, _ = _produced(tmp_path, ensemble)
+    (frame,) = read_pqr(exported)
+    atom = (frame.resid == 18) & (frame.name == "CD")
+    positions = frame.positions_A.copy()
+    positions[atom] += 0.3
+    bent = write_pqr(tmp_path / "bent.pqr", [dataclasses.replace(frame, positions_A=positions)])
+    with pytest.raises(PQRError, match=r"does not register.*CD of GLU 18"):
+        _supply(tmp_path, ensemble, bent)
+
+
+def test_ver57_a_turn_that_carries_the_terminal_oxygen_off_is_refused(
+    tmp_path: Path, fragment_2wcd: Fragment
+) -> None:
+    ensemble = fragment_2wcd(*HISTIDINE)
+    exported, _ = _produced(tmp_path, ensemble)
+    (frame,) = read_pqr(exported)
+    inner = write_pqr(tmp_path / "inner.pqr", [_turn_side_chain(frame, 286, 30.0)])
+    (tmp_path / "inner").mkdir()
+    _, summary = _supply(tmp_path / "inner", ensemble, inner)
+    assert [row["residue"][-3:] for row in summary["registration"]["turned_residues"]] == ["286"]
+    last = write_pqr(tmp_path / "last.pqr", [_turn_side_chain(frame, 292, 30.0)])
+    (tmp_path / "last").mkdir()
+    with pytest.raises(PQRError, match=r"HIS 292 .*the last residue of its chain"):
+        _supply(tmp_path / "last", ensemble, last)
+
+
 # -- the frame cache, cancellation and the missing extra ---------------------------
 
 

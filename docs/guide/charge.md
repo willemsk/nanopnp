@@ -79,6 +79,11 @@ For every frame, the protonation artefact records:
   state and are logged with their predicted pKa—this is expected behaviour, not an error.
 - **Per-chain differences:** chains of a homo-oligomer are protonated independently rather than
   forced to be identical; any residue whose charge differs between chains is reported.
+- **Turned side chains:** where a hydrogen that PDB2PQR adds would clash with a neighbour, PDB2PQR
+  turns that residue's side chain. This is more likely at acidic pH, where many carboxyl groups gain a
+  proton. The density and the charge use the side chain where PDB2PQR put it, and the run warns and
+  records each such residue. The run stops if the turn would also pull the terminal oxygen of a
+  chain's last residue out of place; turn that side chain in your structure, or change `charge.ph`.
 
 Inspect this record with `nanopnp stage protonation case.yaml --json`, or export the protonated
 charges and radii as a multi-model PQR file with `--export protein.pqr`.

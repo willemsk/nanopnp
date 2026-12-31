@@ -46,6 +46,7 @@ from nanopnp.charge.protonation.registration import (
     _residue_keys,
     _residue_mismatch,
     _tautomer,
+    _turned_residues,
     _unapplied,
 )
 from nanopnp.core.hashing import Canonicalisable, file_hash
@@ -299,6 +300,7 @@ class ProtonationStage:
             summary["variant_of"] = variant_record
         for message, count in sorted(_mapping(record.get("warnings")).items()):
             logger.warning("Protonation: PDB2PQR or PROPKA warned %d times: %s", count, message)
+        _warn_turned(record["registration"])
         q_net = [round(value) for value in table.q_net_e().tolist()]
         report(progress, 1.0, f"{table.frames} frames protonated, Q_net {q_net[0]} e in frame 0")
         return ProtonationArtefact(
@@ -463,6 +465,23 @@ def _check_pins(frames: Sequence[PQRFrame], pins: Sequence[ResolvedEdit]) -> Non
                     )
 
 
+def _warn_turned(registration: Canonicalisable) -> None:
+    if not isinstance(registration, Mapping):
+        return
+    turned = registration.get("turned_residues")
+    if not isinstance(turned, list) or not turned or not isinstance(first := turned[0], Mapping):
+        return
+    logger.warning(
+        "Protonation: residues with a turned side chain: %d. The first is %s of chain %r. "
+        "PDB2PQR turns a side chain to clear a clash with a hydrogen it adds. The side chain "
+        "is used where the PQR holds it.",
+        len(turned),
+        first["residue"],
+        first["chain"],
+        extra={"rule": ("§5.3.1",)},
+    )
+
+
 def _mapping(value: Canonicalisable) -> Mapping[str, int]:
     if isinstance(value, Mapping):
         return {str(key): int(str(count)) for key, count in value.items()}
@@ -540,5 +559,8 @@ def _registration_record(
         "worst_flipped_A": max([0.0, *(found.flipped_A for found in registrations)]),
         "flipped_atoms": max([0, *(found.flipped for found in registrations)]),
         "added_heavy_atoms": max([0, *(found.added_heavy for found in registrations)]),
+        "turned_residues": _turned_residues(registrations, reference),
+        "turned_atoms": max([0, *(found.turned_atoms for found in registrations)]),
+        "worst_turned_A": max([0.0, *(found.turned_A for found in registrations)]),
         "tolerance_A": REGISTRATION_TOLERANCE_A,
     }
