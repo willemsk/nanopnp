@@ -1,0 +1,230 @@
+{
+ "round": 2,
+ "cards": [
+  {
+   "id": "r2-rules",
+   "kind": "Which voice where",
+   "where": "My reading of your fifteen picks.",
+   "title": "The rules",
+   "opts": [
+    [
+     "right",
+     "Right",
+     "Short · Labels, settings, choices, statuses, notices, search results, notes of values, and a question before a change that loses nothing. Fewest words; a fragment is enough.\nPlain · When you have to do something before work can go on: an error that stops a build or run, a refused action, an empty screen that says what to do next, a field that asks you to type something. Whole sentences: what happened, the numbers, what to do.\nExplained · When you meet something you may not know, or are about to change more than what is in front of you: a technical term behind (i), a step of the guided route, a note before an edit or deletion that reaches other studies or finished runs. Two or three sentences that also say what it means for you."
+    ],
+    [
+     "none",
+     "Change it",
+     "Say in the note which part is wrong."
+    ]
+   ]
+  },
+  {
+   "id": "r2-clear-unused",
+   "kind": "The dialog “Remove stored results?”, for the results nothing uses.",
+   "where": "Written as Short.",
+   "title": "",
+   "opts": [
+    [
+     "new",
+     "New",
+     "Deletes unused results. Frees about 1.2 GB."
+    ],
+    [
+     "now",
+     "Today",
+     "Removes the results nothing uses and frees about 1.2 GB."
+    ],
+    [
+     "none",
+     "Change it",
+     "Say in the note how you would say it."
+    ]
+   ]
+  },
+  {
+   "id": "r2-clear-all",
+   "kind": "The dialog “Remove stored results?”, for every result.",
+   "where": "Written as Explained.",
+   "title": "",
+   "opts": [
+    [
+     "new",
+     "New",
+     "Solved results are stored so that they can be used again without solving. This deletes every stored result and frees about 3.4 GB. Each one is solved again when it is needed."
+    ],
+    [
+     "now",
+     "Today",
+     "Removes every stored result and frees about 3.4 GB. They are solved again when needed."
+    ],
+    [
+     "none",
+     "Change it",
+     "Say in the note how you would say it."
+    ]
+   ]
+  },
+  {
+   "id": "r2-width",
+   "kind": "Behind the (i) symbol of Dielectric transition width.",
+   "where": "Written as Explained.",
+   "title": "",
+   "opts": [
+    [
+     "new",
+     "New",
+     "The protein and the water have different permittivities. The transition width is the distance over which the permittivity goes from one value to the other. At 0, it changes in one step at the protein's outline."
+    ],
+    [
+     "now",
+     "Today",
+     "The distance over which the permittivity goes from the protein's to the water's. At 0 it steps at the outline."
+    ],
+    [
+     "none",
+     "Change it",
+     "Say in the note how you would say it."
+    ]
+   ]
+  },
+  {
+   "id": "r2-gamma",
+   "kind": "Behind the (i) symbol of Gamma, a measure of mesh quality.",
+   "where": "Written as Explained.",
+   "title": "",
+   "opts": [
+    [
+     "new",
+     "New",
+     "The equations are solved on small triangles, and their shape affects the accuracy of the result. Gamma rates that shape as twice the radius of the inscribed circle divided by the radius of the circumscribed circle. It is 1 for an equilateral triangle and near 0 for a flat one, so higher is better."
+    ],
+    [
+     "now",
+     "Today",
+     "A mesh triangle's quality: twice its inscribed circle's radius over its circumscribed circle's, 1 for an equilateral triangle and near 0 for a flat one."
+    ],
+    [
+     "none",
+     "Change it",
+     "Say in the note how you would say it."
+    ]
+   ]
+  },
+  {
+   "id": "r2-numbers",
+   "kind": "Under an answer of the assistant. Here “the model” is the AI model.",
+   "where": "Written as Short.",
+   "title": "",
+   "opts": [
+    [
+     "new",
+     "New",
+     "All 3 numbers were written by the AI model, not read from a run or setting. Check them before use."
+    ],
+    [
+     "now",
+     "Today",
+     "All 3 numbers were written by the model, not read from a run or a setting. Check them before you use them."
+    ],
+    [
+     "none",
+     "Change it",
+     "Say in the note how you would say it."
+    ]
+   ]
+  },
+  {
+   "id": "r2-key",
+   "kind": "The assistant's set-up, under the key field after you change the address.",
+   "where": "Written as Plain.",
+   "title": "",
+   "opts": [
+    [
+     "new",
+     "New",
+     "Your key was for the previous address. If the new service needs a key, paste one."
+    ],
+    [
+     "now",
+     "Today",
+     "Your key was for the previous address. Paste a key if the new service needs one."
+    ],
+    [
+     "none",
+     "Change it",
+     "Say in the note how you would say it."
+    ]
+   ]
+  },
+  {
+   "id": "r2-changed",
+   "kind": "On a card in the assistant's conversation that shows an old value.",
+   "where": "Written as Short.",
+   "title": "",
+   "opts": [
+    [
+     "new",
+     "New",
+     "Project value has since changed."
+    ],
+    [
+     "now",
+     "Today",
+     "The value in the project has changed since."
+    ],
+    [
+     "none",
+     "Change it",
+     "Say in the note how you would say it."
+    ]
+   ]
+  },
+  {
+   "id": "r2-permissions",
+   "kind": "The assistant's set-up, in the list On this computer.",
+   "where": "Written as Short.",
+   "title": "",
+   "opts": [
+    [
+     "new",
+     "New",
+     "Edits apply immediately and can be undone. Deletions and solves need approval."
+    ],
+    [
+     "now",
+     "Today",
+     "Edits apply immediately, and you can undo them. Deletions and solves need your approval."
+    ],
+    [
+     "none",
+     "Change it",
+     "Say in the note how you would say it."
+    ]
+   ]
+  },
+  {
+   "id": "r2-properties",
+   "kind": "The empty properties panel.",
+   "where": "Written as Plain.",
+   "title": "",
+   "opts": [
+    [
+     "new",
+     "New",
+     "No item is selected. Select an item in the project tree to set its Continuum values."
+    ],
+    [
+     "now",
+     "Today",
+     "Select an item in the project tree to set its Continuum values."
+    ],
+    [
+     "none",
+     "Change it",
+     "Say in the note how you would say it."
+    ]
+   ]
+  }
+ ]
+}

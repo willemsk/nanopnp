@@ -724,6 +724,9 @@ WORD_RULES: frozenset[str] = frozenset({"code"})
 
 MAX_WORDS = 25
 
+WORKBENCH_FREE: frozenset[str] = frozenset({"modal"})
+"""The counted rules that no text under ``gui/`` holds: the workbench has a voice of its own."""
+
 _LOG_CALLS: frozenset[str] = frozenset({"warning", "error", "exception", "critical"})
 
 _CLI_KEYWORDS: frozenset[str] = frozenset({"help", "description"})
@@ -975,6 +978,7 @@ def text_findings(
     text of a list and of a conditional is read. Every other literal text of two words or more
     there, outside a docstring, holds ``LITERAL_RULES``, so that one that reaches a form through a
     constant, a variable or a position is read too, and no text there quotes a value with ``!r``.
+    No text under ``gui/`` holds a rule of ``WORKBENCH_FREE``.
     """
     table = STYLE_EXEMPT if exempt is None else exempt
     index = _index_of(root, sources, tools)
@@ -986,10 +990,10 @@ def text_findings(
         text = _text_of(node)
         if text is None:
             continue
-        if site.path.startswith("gui/"):
-            held |= {"repr"}
+        shown = site.path.startswith("gui/")
+        counted = (held - WORKBENCH_FREE) | {"repr"} if shown else held
         for rule, detail in (*_style_breaks(text), *_quoted(node)):
-            if rule not in held:
+            if rule not in counted:
                 continue
             row = f"{site.path}:{site.function}: {rule}"
             if row in table:

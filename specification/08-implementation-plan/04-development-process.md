@@ -435,6 +435,7 @@ and a change to either changes both in one commit.
   | Mechanical, repetitive work, fully specified, with an expected context under 100,000 tokens | Haiku 5.5 | §8.2.38 AN8 |
   | `np-surveyor` | Sonnet 5.6 at high; Haiku 5.5 where the question only locates things | RUL-p1058-1, RUL-p1058-2 |
   | `np-researcher` | Sonnet 5.6 at high | RUL-p1058-4 |
+  | `gui-reader` | Sonnet 5.6 at medium | RUL-15.05-8 |
 
 * The planning question recommends Fable for a work package that decides a physics, numerics, tolerance or
   solver question or amends a `PHY-`, `NUM-`, `VER-` or `VAL-` clause; that designs a public interface, a
@@ -461,7 +462,9 @@ and a change to either changes both in one commit.
 * Ten agents are kept. `np-planner`, `np-builder` and `np-shipper` are `/np-carry`'s helpers; `np-builder`
   also builds each lane and its join and fixes a red CI. `np-reviewer` makes one pass over standards, the
   specification and the physics and numerics, and fixes and commits what it confirms; at `/np-adopt` it only
-  reads and replies. The physics reviewer and the GUI reviewer are read-only, on Opus at high effort. The QA
+  reads and replies. The physics reviewer and the GUI reviewer are read-only, on Opus at high effort. The screens' reader
+  `gui-reader` reads only the pictures of the screens and knows no more than a user, so it has neither the
+  project's instructions nor the design document. The QA
   agent `np-qa`, on Opus at high effort, runs on the author's word alone, as does `/np-triage`, which sorts
   its findings (ADR-004's NOTE on the front end rebuilt). The CI-log classifier runs on Haiku. `np-surveyor` is
   read-only and answers a survey of a planner, a builder or a main session. `np-researcher` searches the

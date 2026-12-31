@@ -1,0 +1,325 @@
+{
+ "round": 1,
+ "voices": {
+  "short": "Short",
+  "plain": "Plain",
+  "explained": "Explained"
+ },
+ "cards": [
+  {
+   "id": "no-study",
+   "kind": "Empty screen",
+   "where": "The project tree of a project that has no study. Below it is the button New study…",
+   "now": [
+    "",
+    "No study yet. A study uses one model of each kind."
+   ],
+   "short": [
+    "",
+    "No studies yet."
+   ],
+   "plain": [
+    "",
+    "No studies yet. Create one from a molecular, a continuum and a physics model."
+   ],
+   "explained": [
+    "",
+    "This project has no studies yet. A study combines a molecular, a continuum and a physics model, and is what you run."
+   ]
+  },
+  {
+   "id": "mesh-coarse",
+   "kind": "Stopped build",
+   "where": "Continuum › Mesh, when a check stops the build. Below it is a link to the field Global size.",
+   "now": [
+    "The mesh is too coarse along the pore wall",
+    "The mean side of its elements on the wall is 0.072 nm, 1.44 times the 0.05 nm asked for. At most 1.15 times is allowed. Make the global size smaller, so that the mesher can follow the wall's size, and build again."
+   ],
+   "short": [
+    "Mesh too coarse at the pore wall",
+    "Mean element size 0.072 nm, limit 0.058 nm. Reduce the global size and build again."
+   ],
+   "plain": [
+    "The mesh is too coarse at the pore wall",
+    "The elements at the wall are 0.072 nm on average. The limit is 0.058 nm. Reduce the global size and build again."
+   ],
+   "explained": [
+    "The mesh is too coarse at the pore wall",
+    "The ion concentrations change steeply near the wall, so the elements there must be small. You asked for 0.05 nm, but they are 0.072 nm on average, and the limit is 0.058 nm. A smaller global size usually solves this. Change it and build again."
+   ]
+  },
+  {
+   "id": "layout",
+   "kind": "Question before a change",
+   "where": "The dialog that opens when you choose another layout for the views of a suite.",
+   "now": [
+    "",
+    "Every view of this suite closes, and this layout's views open."
+   ],
+   "short": [
+    "",
+    "Replaces all open views in this suite."
+   ],
+   "plain": [
+    "",
+    "This closes all open views in this suite and opens the views of the new layout."
+   ],
+   "explained": [
+    "",
+    "The new layout replaces the views that you have open in this suite. Your models and results do not change."
+   ]
+  },
+  {
+   "id": "connection",
+   "kind": "Notice of a fault",
+   "where": "A notice over the page, when the browser loses the workbench's server.",
+   "now": [
+    "",
+    "The connection to the workbench's server is lost. The page reconnects by itself, then reads again what changed."
+   ],
+   "short": [
+    "",
+    "Connection lost. Reconnecting…"
+   ],
+   "plain": [
+    "",
+    "Connection to the server lost. Reconnecting automatically."
+   ],
+   "explained": [
+    "",
+    "This page has lost its connection to the server. You do not need to reload it: it keeps trying to reconnect, and then shows anything that changed in the meantime."
+   ]
+  },
+  {
+   "id": "store-cap",
+   "kind": "Description of a setting",
+   "where": "Settings › Runs and storage, behind the (i) symbol of Store size cap, a number in GB.",
+   "now": [
+    "Store size cap",
+    "Above it, the store removes unused results, oldest first. Blank for no cap."
+   ],
+   "short": [
+    "Storage limit",
+    "Deletes the oldest unused results first. Blank: no limit."
+   ],
+   "plain": [
+    "Storage limit",
+    "When stored results exceed this size, the oldest unused ones are deleted. Leave blank for no limit."
+   ],
+   "explained": [
+    "Storage limit",
+    "nanopnp stores results so that it does not have to compute them twice. When they exceed this size, it deletes the oldest ones that no run uses. Leave blank for no limit."
+   ]
+  },
+  {
+   "id": "watch-store",
+   "kind": "Name of a setting",
+   "where": "Settings › Runs and storage, a switch with its description behind the (i) symbol.",
+   "now": [
+    "Notice files deleted from the store by hand",
+    "Looks through the store's folders every 5 seconds. Slow on a network drive."
+   ],
+   "short": [
+    "Watch storage folder",
+    "Checks every 5 seconds. Slow on network drives."
+   ],
+   "plain": [
+    "Detect deleted result files",
+    "Checks the storage folder every 5 seconds. This can be slow on a network drive."
+   ],
+   "explained": [
+    "Detect result files deleted outside nanopnp",
+    "If you delete result files yourself, for example in a file manager, the workbench can notice it. It then checks the storage folder every 5 seconds, which can be slow on a network drive."
+   ]
+  },
+  {
+   "id": "deployed-charge",
+   "kind": "Explanation of a term",
+   "where": "Behind the (i) symbol of Deployed charge, in Meso.",
+   "now": [
+    "Deployed charge",
+    "The fixed charge as the solve reads it: deposited onto the mesh's elements, one r-weighted mean per element, each atom's charge kept."
+   ],
+   "short": [
+    "Deployed charge",
+    "Fixed charge averaged over each mesh element, as used in the solve."
+   ],
+   "plain": [
+    "Deployed charge",
+    "The fixed charge of the pore after its transfer to the mesh. Each mesh element has one average value. The total charge of each atom is conserved."
+   ],
+   "explained": [
+    "Deployed charge",
+    "The charges of the protein belong to its atoms, but the solver needs them on the mesh. The deployed charge is the result of that transfer: one average value for each mesh element, weighted by the distance to the pore axis. The transfer conserves the charge of each atom."
+   ]
+  },
+  {
+   "id": "route-mesh",
+   "kind": "Step of the guided route",
+   "where": "The guided route, at the step that builds the mesh.",
+   "now": [
+    "",
+    "Press Build mesh: it draws the pore's outline, the membrane and the reservoirs, and divides them into triangles. Each size starts at the reference model's."
+   ],
+   "short": [
+    "",
+    "Press Build mesh. The default sizes are those of the reference model."
+   ],
+   "plain": [
+    "",
+    "Press Build mesh to create a mesh of the pore, the membrane and the reservoirs. The default element sizes are those of the reference model."
+   ],
+   "explained": [
+    "",
+    "The equations are solved on a mesh: the pore, the membrane and the reservoirs, divided into small triangles. Press Build mesh to create it. The element sizes are already set to those of the reference model, so you can start without changing them."
+   ]
+  },
+  {
+   "id": "drawing",
+   "kind": "Status while you wait",
+   "where": "Over the map in Meso, while the layer Dielectric is computed.",
+   "now": [
+    "",
+    "Drawing the dielectric: the map shows it when the drawing ends."
+   ],
+   "short": [
+    "",
+    "Drawing dielectric…"
+   ],
+   "plain": [
+    "",
+    "Drawing the dielectric layer. It appears on the map when it is ready."
+   ],
+   "explained": [
+    "",
+    "The dielectric layer is being computed on the mesh. The map shows it as soon as it is ready, and you can keep working in the meantime."
+   ]
+  },
+  {
+   "id": "shared-model",
+   "kind": "Note over a form",
+   "where": "Over the form of a model that two studies use. Below it is the button Fork for this study.",
+   "now": [
+    "Shared by 2 studies",
+    "tube-iv and tube-ph use this model. An edit changes it for each of them and leaves 3 finished runs out of date, each point of a sweep counted."
+   ],
+   "short": [
+    "Shared by 2 studies",
+    "Edits affect tube-iv and tube-ph. 3 finished runs become outdated."
+   ],
+   "plain": [
+    "Shared by 2 studies",
+    "tube-iv and tube-ph use this model. Any edit applies to both and makes 3 finished runs outdated, including sweep points."
+   ],
+   "explained": [
+    "Shared by 2 studies",
+    "tube-iv and tube-ph both use this model, so an edit here changes both. Their 3 finished runs, including sweep points, would then no longer match the model. To change this study alone, fork the model first."
+   ]
+  },
+  {
+   "id": "definition",
+   "kind": "Help of a field",
+   "where": "Analysis › Definitions, behind the (i) symbol of Value or expression.",
+   "now": [
+    "Value or expression",
+    "A number, or an expression of the fields and the other definitions."
+   ],
+   "short": [
+    "Value or expression",
+    "Can use fields and other definitions."
+   ],
+   "plain": [
+    "Value or expression",
+    "Enter a number, or an expression that uses fields and other definitions."
+   ],
+   "explained": [
+    "Value or expression",
+    "Enter a number, or a formula that combines the solved fields with your other definitions. For example, c_Na - c_Cl gives the difference between the two ion concentrations."
+   ]
+  },
+  {
+   "id": "import-link",
+   "kind": "Two choices",
+   "where": "The dialog that imports a case file, under The case's input files. Each choice has its (i) symbol.",
+   "now": [
+    "Copy them into the project · Link them where they lie",
+    "The project then stands alone. · A file moved later breaks its link."
+   ],
+   "short": [
+    "Copy to project · Link to originals",
+    "Project is self-contained. · Links break if files move."
+   ],
+   "plain": [
+    "Copy the files into the project · Link to the original files",
+    "The project contains everything it needs. · The link breaks if you move or rename a file."
+   ],
+   "explained": [
+    "Copy the files into the project · Leave the files where they are and link to them",
+    "You can move the project or send it to someone else, because it contains all its files. · This saves disk space, but the project cannot find a file that you move or rename later."
+   ]
+  },
+  {
+   "id": "log-search",
+   "kind": "Search without a result",
+   "where": "The log at the bottom, when no line contains what you typed in Find in the log.",
+   "now": [
+    "",
+    "No line holds the words typed."
+   ],
+   "short": [
+    "",
+    "No matches."
+   ],
+   "plain": [
+    "",
+    "No log lines match your search."
+   ],
+   "explained": [
+    "",
+    "No line of the log contains all the words that you typed. Try fewer words, or clear the search to see every line."
+   ]
+  },
+  {
+   "id": "undo-later",
+   "kind": "Refused action",
+   "where": "When you undo an edit that is not the newest one.",
+   "now": [
+    "",
+    "Another edit was made after this one, so it is not undone alone. Undo the later one first."
+   ],
+   "short": [
+    "",
+    "Undo the later edit first."
+   ],
+   "plain": [
+    "",
+    "Cannot undo this edit, because a later edit was made after it. Undo the later edit first."
+   ],
+   "explained": [
+    "",
+    "Edits are undone one at a time, starting with the newest. You made another edit after this one, so undo that one first."
+   ]
+  },
+  {
+   "id": "map-scale",
+   "kind": "Scientific note",
+   "where": "Meso › Charge map, at the field that sets the range of the colour scale.",
+   "now": [
+    "Map range",
+    "The scale opens on 1.2 e/nm³, the 99th percentile of the charge's size. The largest is 8.4 e/nm³."
+   ],
+   "short": [
+    "Map range",
+    "Default: 1.2 e/nm³ (99th percentile). Maximum: 8.4 e/nm³."
+   ],
+   "plain": [
+    "Map range",
+    "The default is 1.2 e/nm³, the 99th percentile of the absolute charge density. The maximum is 8.4 e/nm³."
+   ],
+   "explained": [
+    "Map range",
+    "A few points close to charged atoms have a much higher charge density than the rest, up to 8.4 e/nm³. The colour scale therefore ends at the 99th percentile, 1.2 e/nm³, so that the rest of the map stays visible. Enter another value to change it."
+   ]
+  }
+ ]
+}

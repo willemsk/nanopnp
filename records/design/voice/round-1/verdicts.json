@@ -1,0 +1,66 @@
+{
+ "connection": {
+  "verdict": "short",
+  "note": ""
+ },
+ "definition": {
+  "verdict": "plain",
+  "note": ""
+ },
+ "deployed-charge": {
+  "verdict": "explained",
+  "note": ""
+ },
+ "drawing": {
+  "verdict": "short",
+  "note": ""
+ },
+ "general": {
+  "verdict": "",
+  "note": "Based on my picks, try and deduce the general voice rules for different parts of the program, i.e., where to use plain, short, and explained."
+ },
+ "import-link": {
+  "verdict": "short",
+  "note": ""
+ },
+ "layout": {
+  "verdict": "short",
+  "note": ""
+ },
+ "log-search": {
+  "verdict": "short",
+  "note": ""
+ },
+ "map-scale": {
+  "verdict": "short",
+  "note": ""
+ },
+ "mesh-coarse": {
+  "verdict": "plain",
+  "note": ""
+ },
+ "no-study": {
+  "verdict": "plain",
+  "note": ""
+ },
+ "route-mesh": {
+  "verdict": "explained",
+  "note": ""
+ },
+ "shared-model": {
+  "verdict": "explained",
+  "note": ""
+ },
+ "store-cap": {
+  "verdict": "short",
+  "note": ""
+ },
+ "undo-later": {
+  "verdict": "plain",
+  "note": ""
+ },
+ "watch-store": {
+  "verdict": "short",
+  "note": ""
+ }
+}

@@ -151,7 +151,7 @@ per user, with every theme held to the same accessibility target (WB-30, WB-31).
 2. Omit possessive "its" or "their" wherever the noun alone is clear.
 3. Never use a clause or question as a heading ("What…", "How…", "As a … lists it").
 4. Make every pointer to another screen a link whose sentence states what action to take there: "Start one in Study › Runs."
-5. Keep sentences short and active; write user messages and refusals according to ASD-STE100 (WB-42).
+5. Write in the voice that the reader's task chooses, and keep a sentence to 25 words (WB-42, WB-170).
 6. Never include a requirement, ruling or finding identifier (*PHY-03*, *NUM-18*, *RUL-7.14-2*, *REV-269*) or section
    number in any string a user reads—titles, labels, notes, tooltips, messages, refusals, warnings, help text or exit-code
    descriptions—across the workbench, CLI and library. Place the identifier beside the string instead: in a comment on the
@@ -162,9 +162,11 @@ per user, with every theme held to the same accessibility target (WB-30, WB-31).
 8. Give a setting or a field one short line of description, or none, saying only what its title and its choices do
    not; never restate them or explain the mechanism. It stands behind an (i) symbol by the name (WB-119).
 
-The assistant's screens and the requests follow a ninth, until a chore gives the whole workbench one voice
-(`REV-15.05-3`): use the words that other programs use, let no thing act as a person, and name what a sentence speaks of
-where *it* would send the reader looking (WB-168).
+How much a text says, and how, follows one of three voices (WB-170): *Short* by default, *Plain* where the reader has to
+act before the work goes on, and *Explained* where the reader meets something that they may not know or is about to
+change more than they see. Every voice uses the words that other programs use, lets no thing act as a person and names
+what a sentence speaks of where *it* would send the reader looking (WB-168). The skill `.claude/skills/np-voice/SKILL.md`
+holds the voices, the usual words and the pairs that the author marked.
 
 Two checks hold the words (WP8.16): VER-88 (e) reads every literal text of `src/nanopnp/gui/`, and the render check's mark
 `words` lists each text on a screen that names an identifier, signs a number with a hyphen or opens a name as rules 2 and
@@ -417,7 +419,9 @@ came from the author's rulings at `/np-plan amend 8` on 13 December 2026, which 
 WB-165 to WB-169 came from WP15.05 on 31 December 2026: from the author's marks on the assistant's design round
 (`records/design/reviews/2026-12-30-assistant.md`), the answers at the package's plan and its review (RUL-15.05-1 to
 RUL-15.05-6), and the marks and answers on the built screens (`records/design/reviews/2026-12-31-assistant-screens.md`;
-RUL-15.05-7 to RUL-15.05-9).
+RUL-15.05-7 to RUL-15.05-9). WB-170 came from the chore of pull
+request 1264 on 31 December 2026, a talk with the author on the voice of the workbench's texts
+(`records/design/reviews/2026-12-31-voice.md`; RUL-p1264-1, RUL-p1264-2).
 
 | # | Question | Ruling (author's words) | Consequence |
 |---|---|---|---|
@@ -590,6 +594,7 @@ RUL-15.05-7 to RUL-15.05-9).
 | WB-167 | Where the assistant's service is set, and what was sent | On the card of the page before the switch, which the author kept: "Should this not be under settings?"; asked where the service is set: "Settings alone" (*against the recommendation*, the column with a line in the settings that leads to it) | RUL-15.05-9; the marks on round 2 of the built screens. The section *Assistant* of the settings window, for the open project alone, holds the service's address, format and model, the key, what is sent and what stays on the computer, and the switch. The complete address that requests go to stands under its box, and *Switch on for this project* is held until it does. The bill and the line that the assistant is not yet tested stand beside the switch. A service that is set is changed at a press alone, and a changed address stays off until it is confirmed. The key's box shows dots and is emptied as the key is sent, and the page keeps the key nowhere. *Switch on* closes the settings and opens the column. While the assistant is off, the column has no box for words: it says so and leads to the section, as its gear does. The view *Sent data* lists each request of a conversation with its time, its size and its tokens, and each piece of the chosen one, whole; what stands in the place of something left out is underlined, and *Copy* gives the exact text (WP15.05) |
 | WB-168 | The voice of the assistant's screens | Marking the conversation "change" on the built screens: "In general, wording and sentence structure is awkward again. I wonder how we can fix behaviour this permanently. Perhaps we should discuss the voice and style again in detail (can be a chore) to build a skill?", and on another card: "\"Run waits for you\" reads awkward."; asked how these screens should sound: "Usual program words (Recommended)"; asked how the fault is stopped for good: "Chore after this package (Recommended)" | RUL-15.05-7, RUL-15.05-8. Every text of the assistant's screens, of the requests' dialog and tab, and of the question that an outside assistant's program shows uses the words that other programs use (*Needs approval*, *Created*, *Remaining budget*), makes no thing act as a person, and names what it speaks of in the place of an *it* that the reader has to look up. [The marks' record](../../records/design/reviews/2026-12-31-assistant-screens.md) lists each former text beside its new one, and the author kept the new ones on round 2's card. The rest of the workbench keeps its texts until the chore of `REV-15.05-3`, which makes a writing skill with the author (WP15.05) |
 | WB-169 | From the assistant's comparison to Analysis | Asked at WP15.05's plan whether the line of a comparison that the assistant made leads to it in Analysis: "A button Compare in Analysis" (*against the recommendation*, no link, since a line that tells of a reading would then change the project) | RUL-15.05-4; the mark on the card `compare`. The button *Compare in Analysis* stands under the line of the comparison. A press adds the two runs' comparison to the project's results, in the order in which the assistant compared them, as one step that *Undo* takes back, and opens its table of numbers. Where the results hold that comparison already, it is opened and nothing is added (WP15.05) |
+| WB-170 | The workbench's voice | Marking two rounds of texts, each in its present wording beside new ones: eight picks were the shortest, four whole plain sentences and three that also say why, with the note "Based on my picks, try and deduce the general voice rules for different parts of the program, i.e., where to use plain, short, and explained."; on the deduced rules: "Right"; asked whether this voice replaces ASD-STE100: "Marked, as you advise" | RUL-p1264-1, RUL-p1264-2. Three voices, chosen by what the reader is doing: *Short* by default, *Plain* where the reader has to act, *Explained* where the reader meets something new or changes more than they see. A dialog that confirms a change the reader asked for says what happens and what follows, with no background. The voice replaces ASD-STE100 in the workbench, with at most 25 words to a sentence (`.claude/skills/np-voice/SKILL.md`) |
 
 ## Glossary
 

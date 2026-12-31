@@ -29,6 +29,8 @@ solve → analyse` pipeline, targeting Python 3.12–3.14 (developed on 3.14).
     `.claude/rules/user-docs.md`, and `.claude/rules/internal-docs.md` load automatically when you
     read or edit matching files.
   - `.claude/rules/python.md` governs prose in code (§8.4.2).
+  - `.claude/rules/gui-texts.md` points to the voice of every text that the workbench shows
+    (`.claude/skills/np-voice/SKILL.md`). Read that skill before writing such a text.
   - `.claude/rules/user-docs.md` governs every direct user-facing Markdown file (`README.md`,
     `CONTRIBUTING.md`, `SECURITY.md`, `docs/index.md`, `docs/getting-started.md`, `docs/guide/**`,
     `docs/examples/**`, `docs/explore/**`, `docs/reference/**`, `docs/model/**`,
