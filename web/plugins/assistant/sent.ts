@@ -159,7 +159,12 @@ export function mountSent(element: HTMLElement, context: ViewContext, workbench:
       drawBody(found);
       body.scrollTop = 0;
     } catch (error) {
-      if (place === open) failed(error);
+      if (disposed || place !== open) return;
+      failed(error);
+      // What a lost connection leaves is of the request before, which is then the open one again.
+      if (sent === null || shown === null) return;
+      open = shown;
+      drawList(sent);
     }
   };
 
@@ -200,7 +205,9 @@ export function mountSent(element: HTMLElement, context: ViewContext, workbench:
       if (place === open) press.setAttribute("aria-current", "true");
       return row;
     });
-    const summary = made("div", "np-sent-summary", made("strong", "", words));
+    const first = made("strong", "", words);
+    first.title = words;
+    const summary = made("div", "np-sent-summary", first);
     if (requests.length > 0) {
       const day = DAY.format(new Date(requests[0].at));
       const said = `${day}. ${many(requests.length, "request")} to `;

@@ -88,7 +88,8 @@ complete. *Stop* ends it early.
   Changing the address, the format, or the model also starts a new conversation.
 - **Long conversations:** When a conversation is too long for the model, start a new one.
 - **Approvals and new answers:** While the assistant is closed, a dot on its button shows that it
-  has answered or needs your approval.
+  has answered or needs your approval. The dot also shows that it needs your approval while you look
+  at *Conversations* or an earlier conversation.
 - **Narrow windows:** Below 1360 px, the properties fold while the assistant is open. Below 768 px,
   the assistant is placed under the views.
 

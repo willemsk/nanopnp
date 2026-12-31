@@ -2,6 +2,7 @@
 // state, and the writes that the column sends. The page computes nothing of it and keeps no key: every word and number
 // here is the server's.
 
+import { notices } from "../../platform/notices";
 import { server } from "../../platform/server";
 import { state as tab } from "../../platform/state";
 import { reasonOf } from "../../platform/words";
@@ -150,6 +151,12 @@ export interface KeptList {
   conversations: KeptTalk[];
 }
 
+/** Why the assistant's state, or its conversation, was not read when last asked for; null where it was. */
+export interface Unheard {
+  assistant: string | null;
+  talk: string | null;
+}
+
 /** A conversation, and how much of it was shown. */
 export interface Seen {
   conversation: string | null;
@@ -172,12 +179,40 @@ const AT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", hou
 /** When something was: `30 December, 14:02`. */
 export const dated = (at: string): string => AT.format(new Date(at)).replace(" at ", ", ");
 
+const NAME_MOST = 80;
+/** A conversation's first words as its name in a sentence: on one line, and cut where they are long. */
+export function nameOf(words: string): string {
+  const line = words.replace(/\s+/g, " ").trim();
+  return line.length <= NAME_MOST ? line : `${line.slice(0, NAME_MOST - 1).trimEnd()}…`;
+}
+
+/** Keep why a read of `part` failed, for the column to say, until one succeeds. */
+async function noted(part: keyof Unheard, work: Promise<void>): Promise<void> {
+  const say = (why: string | null): void => {
+    const { unheard } = store.get();
+    if (unheard[part] !== why) store.set({ unheard: { ...unheard, [part]: why } });
+  };
+  try {
+    await work;
+    say(null);
+  } catch (error) {
+    say(reasonOf(error));
+    throw error;
+  }
+}
+
 const readState = (): Promise<void> =>
-  latest<AssistantState>("state", (assistant) => store.set({ assistant }), { owner: OWNER, key: "assistant/state" });
+  noted(
+    "assistant",
+    latest<AssistantState>("state", (assistant) => store.set({ assistant }), { owner: OWNER, key: "assistant/state" }),
+  );
 
 /** Read the current conversation; its key is its own, since `page` is of the same read. */
 const readTalk = (): Promise<void> =>
-  latest<Talk>("conversation", (talk) => store.set({ talk }), { owner: OWNER, key: "assistant/talk" });
+  noted(
+    "talk",
+    latest<Talk>("conversation", (talk) => store.set({ talk }), { owner: OWNER, key: "assistant/talk" }),
+  );
 
 export const readKept = (): Promise<void> =>
   latest<KeptList>("conversations", (kept) => store.set({ kept }), { owner: OWNER, key: "assistant/kept" });
@@ -200,18 +235,26 @@ async function readPage(id: string): Promise<void> {
   }
 }
 
-/** Read what the open column shows again. */
+/** Read what the open column shows again: the kept conversations only on a page that shows them. */
 export async function readShown(): Promise<void> {
-  const { frame, showing } = store.get();
+  const { frame, showing, assistant, kept } = store.get();
   if (folds(frame).assistant) return;
-  await Promise.all([readTalk(), readKept(), ...(showing.page === "kept" ? [readPage(showing.id)] : [])]);
+  const listed = showing.page === "kept" ? kept === null : showing.page === "conversations" || assistant?.on !== true;
+  await Promise.all([
+    readTalk(),
+    ...(listed ? [readKept()] : []),
+    ...(showing.page === "kept" ? [readPage(showing.id)] : []),
+  ]);
+}
+
+/** Read again what could not be read. */
+export async function readAgain(): Promise<void> {
+  await Promise.all([readState(), readShown()]);
 }
 
 /** Whether the column shows the talk that goes on: the assistant is on, and none of its other pages is shown. */
-function talkInSight(): boolean {
-  const { frame, showing, assistant } = store.get();
-  return !folds(frame).assistant && showing.page === "talk" && assistant?.on === true;
-}
+const talkInSight = ({ frame, showing, assistant }: FrameState): boolean =>
+  !folds(frame).assistant && showing.page === "talk" && assistant?.on === true;
 
 /** Who the page's own assistant is, before the name of its model, in a request that it leaves. */
 const OWN = "the assistant in the workbench, ";
@@ -222,8 +265,9 @@ const OWN = "the assistant in the workbench, ";
  */
 function cardsInSight(): ReadonlySet<string> {
   const { talk, assistant, requests } = store.get();
-  if (!talkInSight()) return new Set();
-  const cards = (talk?.entries ?? []).flatMap((entry) => (entry.kind === "solve" ? [entry.request] : []));
+  // A talk that could not be read shows no card.
+  if (!talkInSight(store.get()) || talk === null) return new Set();
+  const cards = talk.entries.flatMap((entry) => (entry.kind === "solve" ? [entry.request] : []));
   const coming = assistant?.running === true ? (requests?.requests ?? []) : [];
   return new Set([...cards, ...coming.filter(({ actor }) => actor.startsWith(OWN)).map(({ id }) => id)]);
 }
@@ -232,9 +276,9 @@ function cardsInSight(): ReadonlySet<string> {
 function tellAsTheyMove(): void {
   let told: unknown[] = [];
   store.subscribe(() => {
-    const { requests, talk } = store.get();
-    // Before the open column has its talk, whose cards it holds is not known.
-    if (requests === null || (talkInSight() && talk === null)) return;
+    const { requests, talk, unheard } = store.get();
+    // Until the open column has its talk, or has failed to read it, whose cards it holds is not known.
+    if (requests === null || (talkInSight(store.get()) && talk === null && unheard.talk === null)) return;
     const inSight = cardsInSight();
     const now = [requests, [...inSight].sort().join()];
     if (now.every((each, at) => each === told[at])) return;
@@ -243,18 +287,20 @@ function tellAsTheyMove(): void {
   });
 }
 
-/** The tab's own value that holds what of the conversation its open column last showed. */
+/** The tab's own value that holds what of the conversation it last showed. */
 const SEEN = "assistant-seen";
 
 /**
- * Keep how much of the conversation the open column shows. A tab that kept nothing takes what it finds, so that an old
- * answer is not told of as a new one.
+ * Keep how much of the conversation the open column shows, which on a page other than the talk is nothing more. While
+ * the assistant is off no page shows the talk, and nothing in it is news. A tab that kept nothing takes what it finds,
+ * so that an old answer is not told of as a new one.
  */
 export function keepSeen(): void {
   store.set({ seen: (tab.get("frame", SEEN) as Seen | undefined) ?? null });
   const keep = (): void => {
-    const { assistant, seen, frame } = store.get();
-    if (assistant === null || (seen !== null && folds(frame).assistant)) return;
+    const { assistant, seen, frame, showing } = store.get();
+    if (assistant === null) return;
+    if (seen !== null && (folds(frame).assistant || (assistant.on && showing.page !== "talk"))) return;
     const { conversation = null, entries = 0 } = assistant;
     if (seen !== null && seen.conversation === conversation && seen.entries === entries) return;
     const now = { conversation, entries };
@@ -266,14 +312,16 @@ export function keepSeen(): void {
 }
 
 /**
- * What the button of the folded column tells of: `waits`, a deletion or a request of this conversation that waits for
- * the user's press; `answered`, an answer that came since the column was open; null for neither (RUL-15.05-5).
+ * What the button of the column tells of: `waits`, a deletion or a request of this conversation that waits for the
+ * user's press while the talk is out of sight, also on another page of the open column; `answered`, while the column is
+ * folded, an answer that it has not shown; null for neither (RUL-15.05-5).
  */
-export function toldOnButton({ assistant, requests, seen, frame }: FrameState): "waits" | "answered" | null {
-  if (assistant === null || !folds(frame).assistant) return null;
+export function toldOnButton(state: FrameState): "waits" | "answered" | null {
+  const { assistant, requests, seen, frame } = state;
+  if (assistant === null || talkInSight(state)) return null;
   const { waiting = null, solves = [], running = false, conversation = null, entries = 0 } = assistant;
   if (waiting !== null || requests?.requests.some(({ id }) => solves.includes(id))) return "waits";
-  if (running || conversation === null || seen === null) return null;
+  if (!folds(frame).assistant || running || conversation === null || seen === null) return null;
   const shown = seen.conversation === conversation ? seen.entries : 0;
   return entries > shown ? "answered" : null;
 }
@@ -287,20 +335,35 @@ export function show(showing: Showing): void {
   logged(readShown(), "the assistant's page");
 }
 
-/** Go on with the conversation that is current, in a new one, or leave a page, with the talk shown. */
-export async function begin(): Promise<string | null> {
-  const refusal = await send("new");
-  if (refusal === null) store.set({ showing: { page: "talk" } });
-  return refusal;
+/** Begin a new conversation, with the talk shown; a notice says why it was refused. */
+export async function begin(): Promise<void> {
+  const refused = await given("new");
+  if (refused === null) store.set({ showing: { page: "talk" } });
+  else if (!(refused.error instanceof Stale)) notices.notify("frame", reasonOf(refused.error));
 }
 
-/** Read the assistant's state once, and again on its topic; read the conversation while the column is open. */
+/**
+ * Read the assistant's state once, and again on its topic; read the conversation while the column is open. The page
+ * starts all the same where the state cannot be read, and the column says why.
+ */
 export async function startAssistant(): Promise<void> {
   tellAsTheyMove();
   server.on(`${OWNER}:state`, () => logged(readState(), "the assistant's state"));
   for (const topic of [`${OWNER}:conversation`, "frame:history", "frame:requests"])
     server.on(topic, () => logged(readShown(), "the assistant's conversation"));
-  await readState();
+  await readState().catch((error: unknown) => console.error("the assistant's state was not read", error));
+}
+
+/** Send a write as {@link send} does, and return what refused it, null for nothing. */
+async function given(name: string, values: Record<string, unknown> = {}): Promise<{ error: unknown } | null> {
+  try {
+    await ofLaidOut((root) => server.write(OWNER, name, { ...values, root }));
+  } catch (error) {
+    if (!(error instanceof Stale)) logged(readState(), "the assistant's state");
+    return { error };
+  }
+  await readAgain().catch((error: unknown) => console.error("the assistant was not read", error));
+  return null;
 }
 
 /**
@@ -308,14 +371,6 @@ export async function startAssistant(): Promise<void> {
  * returned in words, null for none; that of another project's page is told in a notice as well.
  */
 export async function send(name: string, values: Record<string, unknown> = {}): Promise<string | null> {
-  try {
-    await ofLaidOut((root) => server.write(OWNER, name, { ...values, root }));
-  } catch (error) {
-    if (!(error instanceof Stale)) logged(readState(), "the assistant's state");
-    return reasonOf(error);
-  }
-  await Promise.all([readState(), readShown()]).catch((error: unknown) =>
-    console.error("the assistant was not read", error),
-  );
-  return null;
+  const refused = await given(name, values);
+  return refused === null ? null : reasonOf(refused.error);
 }

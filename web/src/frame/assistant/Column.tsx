@@ -3,13 +3,15 @@
 // trial (RUL-15.05-3). While the assistant is off a page that leads to its settings takes the talk's place, so that no box
 // for words stands where nothing may be sent.
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "react-aria-components";
 import { Icon } from "../icons";
 import { SizeMenu } from "../PaneHead";
+import { PendingButton } from "../PendingButton";
+import { Refusal } from "../Requests";
 import { useFrame } from "../store";
 import { ConversationsPage, OffPage } from "./Conversations";
-import { begin, readShown, type Showing, show } from "./held";
+import { begin, readAgain, readShown, type Showing, show } from "./held";
 import { keepFocus, setUp } from "./open";
 import { KeptPage, TalkPage } from "./Talk";
 import { Tip } from "./Tip";
@@ -52,8 +54,31 @@ function Head({ page, model }: { page: Showing["page"] | "off"; model: string | 
   );
 }
 
+/** Why the assistant could not be read, with a way to read it again. */
+function Unread({ why }: { why: string }) {
+  const [acting, setActing] = useState(false);
+  const again = (): void => {
+    if (acting) return;
+    setActing(true);
+    // A read that fails again leaves its reason here.
+    void readAgain()
+      .catch(() => undefined)
+      .finally(() => setActing(false));
+  };
+  return (
+    <div className="np-AssistantPage">
+      <Refusal text={`The assistant cannot be read. ${why}`} />
+      <div className="np-ServiceActions">
+        <PendingButton className="np-Button" isPending={acting} onPress={again}>
+          Try again
+        </PendingButton>
+      </div>
+    </div>
+  );
+}
+
 export function AssistantColumn() {
-  const { assistant, showing, talk, page: kept } = useFrame();
+  const { assistant, showing, talk, page: kept, unheard } = useFrame();
   const column = useRef<HTMLElement>(null);
   useEffect(() => (column.current === null ? undefined : keepFocus(column.current)), []);
   useEffect(() => {
@@ -62,6 +87,7 @@ export function AssistantColumn() {
   const on = assistant?.on === true;
   const page = on || showing.page === "kept" ? showing.page : "off";
   // An earlier conversation has the model that it was held with, which may be another by now.
+  const unread = assistant === null ? unheard.assistant : page === "talk" && talk === null ? unheard.talk : null;
   const model = page === "kept" ? (kept?.model ?? "") : on ? (assistant?.service?.model ?? "") : null;
   return (
     <section
@@ -73,9 +99,10 @@ export function AssistantColumn() {
       ref={column}
     >
       <Head page={page} model={model} />
+      {unread !== null && <Unread why={unread} />}
       {assistant !== null && page === "off" && <OffPage state={assistant} />}
       {page === "conversations" && <ConversationsPage />}
-      {assistant !== null && page === "talk" && <TalkPage state={assistant} talk={talk} />}
+      {assistant !== null && page === "talk" && unread === null && <TalkPage state={assistant} talk={talk} />}
       {page === "kept" && <KeptPage talk={kept} />}
     </section>
   );

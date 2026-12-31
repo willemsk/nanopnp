@@ -416,12 +416,16 @@ def test_ver153_d_a_linked_number_is_named_by_its_row_or_by_the_way_to_it() -> N
                 "case": [{"path": "boundary_conditions.bias_V", "left": 0.05, "right": 0.1}],
             },
         ),
-        "a2": Had("read_run", {"record": {"quantities": {"current_A": 1.0}}}),
+        "a2": Had(
+            "read_run",
+            {"record": {"quantities": {"current_A": 1.0, "currents_A": {"Na+": 0.5}}}},
+        ),
     }
     named = {
         "[[a1/quantities/0/left]]": "currents_A.Cl-",
         "`[[a1/case/0/right]]`": "boundary_conditions.bias_V",
         "[[a2/record/quantities/current_A]]": "current_A",
+        "[[a2/record/quantities/currents_A/Na+]]": "currents_A.Na+",
         "[[a9/gone/current_A]]": "current_A",
         "1.0": None,
     }

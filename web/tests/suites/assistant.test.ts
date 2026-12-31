@@ -166,6 +166,31 @@ test("test_ver153_i_a_lost_connection_empties_nothing", async () => {
   expect(texts()).toEqual(before);
 });
 
+test("test_ver153_i_a_request_that_cannot_be_read_leaves_the_mark_at_the_one_that_is_shown", async () => {
+  await shown();
+  const marks = (): (string | undefined)[] =>
+    all(`${VIEW} [aria-current]`).map((each) => each.closest("tr")?.dataset.request);
+  const before = texts();
+  const { server } = await import("../../src/platform/server");
+  const { read } = server;
+  let lost = 0;
+  server.read = () => {
+    lost += 1;
+    return Promise.reject(new TypeError("Failed to fetch"));
+  };
+  try {
+    await pressed(`${VIEW} tr[data-request='2'] button`);
+    await eventually(() => lost).toBe(1);
+    // *Copy* copies the text that is shown, so a mark at another request would name the wrong one.
+    await eventually(marks).toEqual(["0"]);
+  } finally {
+    server.read = read;
+  }
+  expect(texts()).toEqual(before);
+  await open(2);
+  expect(marks()).toEqual(["2"]);
+});
+
 test("test_ver153_i_an_action_that_the_page_does_not_offer_shows_its_raw_name", async () => {
   const held = structuredClone(recorded<Body>(body(CURRENT, 0)));
   held.pieces = [{ who: "answer", actions: ["make_coffee"], names: ["make_coffee"], characters: 2, text: "{}" }];

@@ -113,6 +113,19 @@ test("test_ver153_d_a_private_character_of_the_models_own_stands_for_no_number",
   expect(read(planted, NUMBER)).toEqual([line("abc", NUMBER)]);
 });
 
+test("test_ver153_d_marks_and_quotes_without_end_are_read_and_the_deepest_shown_as_typed", () => {
+  // A small model that repeats itself: a reader that calls itself for each one blanks the page for good.
+  const many = 20_000;
+  const [codes] = read("`x` ".repeat(many)) as Extract<Block, { kind: "paragraph" | "heading" }>[];
+  expect(codes.of.filter((each) => typeof each === "object")).toHaveLength(many);
+  let [block] = read(`${">".repeat(many)} deep`);
+  let depth = 0;
+  for (; block.kind === "quote"; depth += 1) [block] = block.of;
+  expect(depth).toBeGreaterThanOrEqual(3);
+  expect(block).toEqual(line(`${">".repeat(many - depth)} deep`));
+  expect(read(`${"*a _a ".repeat(200)}b${" a_ a*".repeat(200)}`)).toHaveLength(1);
+});
+
 // -- On the page --------------------------------------------------------------------------------------------------
 
 let page: OpenPage;
@@ -156,6 +169,14 @@ test("test_ver153_d_a_linked_number_shows_its_text_and_opens_its_whole_value_and
       [
         ["Open run of charged-tube", ["analysis:show-run", { run: RUN }]],
         ["Open run of tube-iv", ["analysis:show-run", { run: other }]],
+      ],
+    ],
+    [
+      linked("3 %", { of: { kind: "run", names: [RUN, `${RUN}a`], path: null } }),
+      ["charged-tube, 000000000001a"],
+      [
+        ["Open run of charged-tube, 000000000001", ["analysis:show-run", { run: RUN }]],
+        ["Open run of charged-tube, 000000000001a", ["analysis:show-run", { run: `${RUN}a` }]],
       ],
     ],
     [

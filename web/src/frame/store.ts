@@ -9,7 +9,7 @@ import { Refused, server } from "../platform/server";
 import { reasonOf } from "../platform/words";
 import type { Sending } from "../workbench-api";
 import type { RequestsView } from "./asked";
-import type { AssistantState, KeptList, Seen, Showing, Talk } from "./assistant/held";
+import type { AssistantState, KeptList, Seen, Showing, Talk, Unheard } from "./assistant/held";
 
 export interface Item {
   name: string;
@@ -325,6 +325,8 @@ export interface FrameState {
   assistant: AssistantState | null;
   /** The conversation that the user's next words go on with; null before it is read. */
   talk: Talk | null;
+  /** Why either of the two was not read. */
+  unheard: Unheard;
   /** The kept conversations, and the one that the column shows of them. */
   kept: KeptList | null;
   page: Talk | null;
@@ -504,6 +506,7 @@ let current: FrameState = {
   said: null,
   assistant: null,
   talk: null,
+  unheard: { assistant: null, talk: null },
   kept: null,
   page: null,
   showing: { page: "talk" },

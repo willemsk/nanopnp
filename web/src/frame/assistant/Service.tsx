@@ -32,6 +32,8 @@ const nameOf = (format: string): string => FORMATS.find(([id]) => id === format)
 const firstOf = (section: HTMLElement | null): HTMLElement | null =>
   section?.querySelector<HTMLElement>(".np-Input, .np-ServiceFoot button, .np-ServiceActions button") ?? null;
 
+/** The longest name of a model that the server takes, so that what it refuses of the three boxes is the address. */
+const MODEL_MOST = 200;
 const EMPTY: Service = { address: "", format: "openai", model: "" };
 const filled = ({ address, model }: Service): boolean => address.trim() !== "" && model.trim() !== "";
 /** Whether two services have one complete address, whatever their models. */
@@ -51,6 +53,12 @@ const Address = ({ text }: { text: string }) => (
     ))}
   </>
 );
+
+/** Why a write was refused, and which it was: the service's own is said at its boxes, and the key's at the key's box. */
+interface Refused {
+  of: "service" | "key" | "other";
+  why: string;
+}
 
 /** The three boxes of the service, with where requests `go` under the address. `left` hears the focus leave them. */
 function Boxes({
@@ -99,13 +107,12 @@ function Boxes({
           autoComplete="off"
         />
       </TextField>
-      {refusal === null ? (
-        goes
-      ) : (
+      {refusal !== null && (
         <p className="np-Refusal" id={`${id}-refusal`} role="alert">
           {refusal}
         </p>
       )}
+      {goes}
       <div className="np-ServicePair">
         <Select
           className="np-Select np-ServiceRow"
@@ -140,7 +147,13 @@ function Boxes({
               The model's name, as the service lists it.
             </Info>
           </div>
-          <Input className="np-Input" aria-describedby={`${id}-model`} spellCheck={false} autoComplete="off" />
+          <Input
+            className="np-Input"
+            aria-describedby={`${id}-model`}
+            maxLength={MODEL_MOST}
+            spellCheck={false}
+            autoComplete="off"
+          />
         </TextField>
       </div>
       <p className="np-Hint">The model needs a context of at least 32,000 tokens.</p>
@@ -171,10 +184,12 @@ function KeyBox({
   state,
   box,
   moves,
+  refusal,
 }: {
   state: AssistantState;
   box: RefObject<HTMLInputElement | null>;
   moves: boolean;
+  refusal: string | null;
 }) {
   const id = useId();
   const [placeholder, hint] = keyWords(state, moves);
@@ -194,8 +209,14 @@ function KeyBox({
         data-key-box=""
         spellCheck={false}
         placeholder={placeholder}
-        aria-describedby={`${id}-hint`}
+        aria-invalid={refusal !== null || undefined}
+        aria-describedby={`${id}-hint${refusal === null ? "" : ` ${id}-refusal`}`}
       />
+      {refusal !== null && (
+        <p className="np-Refusal" id={`${id}-refusal`} role="alert">
+          {refusal}
+        </p>
+      )}
       <p className="np-Hint" id={`${id}-hint`}>
         {hint}
       </p>
@@ -231,7 +252,13 @@ export const SETUP_WORDS =
 
 /** The section of the settings, which is about the open project alone. */
 export function AssistantSetup() {
-  const { assistant, project } = useFrame();
+  const { assistant, project, unheard } = useFrame();
+  if (project?.name != null && assistant === null && unheard.assistant !== null)
+    return (
+      <p className="np-Refusal" role="alert">
+        The assistant cannot be read. {unheard.assistant}
+      </p>
+    );
   if (project?.name == null || assistant === null)
     return <p className="np-Help">Open a project to set up its assistant.</p>;
   return <ServiceSetup key={assistant.root} state={assistant} />;
@@ -246,13 +273,11 @@ function ServiceSetup({ state }: { state: AssistantState }) {
   const [first, setFirst] = useState(state.service === null);
   const [changing, setChanging] = useState(setup === "key" && state.service !== null);
   const [typed, setTyped] = useState<Service>(state.service ?? EMPTY);
-  const [refusal, setRefusal] = useState<string | null>(null);
+  const [refusal, setRefusal] = useState<Refused | null>(null);
   const [acting, setActing] = useState<string | null>(null);
   const section = useRef<HTMLDivElement>(null);
   const box = useRef<HTMLInputElement>(null);
   const changer = useRef<HTMLButtonElement>(null);
-  /** The service that was last sent, which a box left with nothing changed does not send again. */
-  const tried = useRef<Service | null>(null);
   const { service, on, address, before, running } = state;
   useEffect(() => {
     const { current } = section;
@@ -268,15 +293,18 @@ function ServiceSetup({ state }: { state: AssistantState }) {
   }, []);
 
   /** Run writes in their order, and stop at the first refusal, which is said. */
-  const inOrder = async (name: string, ...writes: (() => Promise<string | null>)[]): Promise<boolean> => {
+  const inOrder = async (
+    name: string,
+    ...writes: [Refused["of"], () => Promise<string | null>][]
+  ): Promise<boolean> => {
     if (acting !== null) return false;
     setActing(name);
     setRefusal(null);
     try {
-      for (const write of writes) {
-        const refused = await write();
-        if (refused !== null) {
-          setRefusal(refused);
+      for (const [of, write] of writes) {
+        const why = await write();
+        if (why !== null) {
+          setRefusal({ of, why });
           return false;
         }
       }
@@ -293,7 +321,6 @@ function ServiceSetup({ state }: { state: AssistantState }) {
     return send("key", { address: store.get().assistant?.address ?? null, key });
   };
   const setService = async (): Promise<string | null> => {
-    tried.current = typed;
     const refused = await send("service", { ...typed });
     // The service is kept as the server writes it, such as with no slash at the address's end.
     const made = store.get().assistant?.service;
@@ -302,8 +329,9 @@ function ServiceSetup({ state }: { state: AssistantState }) {
   };
 
   const left = (): void => {
-    if (!first || changing || !filled(typed) || same(typed, service) || same(typed, tried.current)) return;
-    void inOrder("service", setService);
+    // One that was refused is sent again, since the cause may be gone, such as a disk that was full.
+    if (!first || changing || !filled(typed) || same(typed, service)) return;
+    void inOrder("service", ["service", setService]);
   };
   const close = (): void => {
     setChanging(false);
@@ -314,7 +342,11 @@ function ServiceSetup({ state }: { state: AssistantState }) {
   };
   const use = async (): Promise<void> => {
     // With the assistant still on, the key goes for the same address; for a new one it stays in its box.
-    const done = await inOrder("use", setService, async () => (store.get().assistant?.on ? sendKey() : null));
+    const done = await inOrder(
+      "use",
+      ["service", setService],
+      ["key", async () => (store.get().assistant?.on ? sendKey() : null)],
+    );
     if (done) {
       setFirst(false);
       setChanging(false);
@@ -322,7 +354,7 @@ function ServiceSetup({ state }: { state: AssistantState }) {
   };
   const enable = async (): Promise<void> => {
     if (address == null) return;
-    const done = await inOrder("enable", sendKey, () => send("enable", { address }));
+    const done = await inOrder("enable", ["key", sendKey], ["other", () => send("enable", { address })]);
     if (!done) return;
     store.set({ dialog: null, opening: "" });
     show({ page: "talk" });
@@ -369,7 +401,7 @@ function ServiceSetup({ state }: { state: AssistantState }) {
           typed={typed}
           change={(patch) => setTyped((now) => ({ ...now, ...patch }))}
           left={left}
-          refusal={refusal}
+          refusal={refusal?.of === "service" ? refusal.why : null}
           goes={
             // A place of its own from the start, so that no box moves as the address comes.
             <p className="np-Hint np-GoesTo" role="status">
@@ -429,10 +461,17 @@ function ServiceSetup({ state }: { state: AssistantState }) {
           )}
         </>
       )}
-      {(open || !on) && <KeyBox state={state} box={box} moves={changing && !goesOn} />}
-      {!open && refusal !== null && (
+      {(open || !on) && (
+        <KeyBox
+          state={state}
+          box={box}
+          moves={changing && !goesOn}
+          refusal={refusal?.of === "key" ? refusal.why : null}
+        />
+      )}
+      {refusal?.of === "other" && (
         <p className="np-Refusal" role="alert">
-          {refusal}
+          {refusal.why}
         </p>
       )}
       {!open && on && (
@@ -444,14 +483,14 @@ function ServiceSetup({ state }: { state: AssistantState }) {
             className="np-Button"
             isDisabled={state.key == null}
             isPending={acting === "forget-key"}
-            onPress={() => void inOrder("forget-key", () => send("forget-key"))}
+            onPress={() => void inOrder("forget-key", ["other", () => send("forget-key")])}
           >
             Forget key
           </PendingButton>
           <PendingButton
             className="np-Button"
             isPending={acting === "disable"}
-            onPress={() => void inOrder("disable", () => send("disable"))}
+            onPress={() => void inOrder("disable", ["other", () => send("disable")])}
           >
             Switch off
           </PendingButton>

@@ -466,7 +466,8 @@ budget). Such a request is no edit: the history holds neither it nor its withdra
 the user or the assistant can withdraw it. An edit takes effect at once, and the page shows each value before and after
 it with its undo. An answer appears whole, and after a solve has ended the assistant goes on only at the user's word
 (RUL-15.05-1). From WP15.05 the assistant stands in a column beside the views, folded until the user opens it, and what
-waits for the user, or an answer not yet seen, is told on its button while it is folded (RUL-15.05-2, RUL-15.05-5). The
+waits for the user, or an answer not yet seen, is told on its button while it is folded (RUL-15.05-2, RUL-15.05-5), and
+what waits is told there also while the open column shows another of its pages. The
 page SHALL draw no image and no link that the assistant's text holds, since fetching one would send what its address
 holds to another host. A comparison of two runs that the assistant made is added to the project's results only at the
 user's press, as one step of the history (RUL-15.05-4). Until the trial of twelve tasks has passed on it, the workbench

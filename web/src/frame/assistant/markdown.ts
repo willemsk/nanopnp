@@ -31,6 +31,9 @@ const FIRST = 0xf0000;
 const LAST = 0xffffd;
 const NUMBER = /[\u{F0000}-\u{FFFFD}]/u;
 
+/** How deep quotes, and marks, may stand in one another: a model that repeats itself may open thousands. */
+const NESTED_MOST = 8;
+
 const FENCE = /^ {0,3}(`{3,}|~{3,})[^`]*$/;
 const HEADING = /^ {0,3}#{1,6}\s+(.*?)(?:\s+#+)?\s*$/;
 const QUOTE = /^ {0,3}> ?(.*)$/;
@@ -95,19 +98,28 @@ class Reader {
    * A line's pieces. A mark opens before a character that is no space and ends after one, with no letter or digit on
    * its outer side, so that `2*3*4` and `current_A_max` stay as they are; one that never ends stays as it was typed.
    */
-  line(text: string): Inline[] {
+  line(text: string, depth = 0): Inline[] {
+    if (depth >= NESTED_MOST) return this.plain(text);
+    const pieces: Inline[][] = [];
+    let rest = text;
     let from = 0;
-    while (from < text.length) {
-      const at = text.slice(from).search(/[`*_]/);
+    while (from < rest.length) {
+      const at = rest.slice(from).search(/[`*_]/);
       if (at < 0) break;
       const start = from + at;
-      const found = text[start] === "`" ? this.code(text, start) : this.marked(text, start);
-      if (found !== null) return [...this.plain(text.slice(0, start)), found.of, ...this.line(text.slice(found.end))];
+      const found = rest[start] === "`" ? this.code(rest, start) : this.marked(rest, start, depth);
+      if (found !== null) {
+        pieces.push(this.plain(rest.slice(0, start)), [found.of]);
+        rest = rest.slice(found.end);
+        from = 0;
+        continue;
+      }
       // No mark opens here: go on after the whole run of this character.
-      const run = /^(`+|\*+|_+)/.exec(text.slice(start));
+      const run = /^(`+|\*+|_+)/.exec(rest.slice(start));
       from = start + (run?.[0].length ?? 1);
     }
-    return this.plain(text);
+    pieces.push(this.plain(rest));
+    return pieces.flat();
   }
 
   private code(text: string, start: number): { of: Inline; end: number } | null {
@@ -125,7 +137,7 @@ class Reader {
     return null;
   }
 
-  private marked(text: string, start: number): { of: Inline; end: number } | null {
+  private marked(text: string, start: number, depth: number): { of: Inline; end: number } | null {
     if (wordly(text[start - 1])) return null;
     for (const [mark, tags] of MARKS) {
       const next = text[start + mark.length] ?? " ";
@@ -134,7 +146,7 @@ class Reader {
         // The last of a run of marks ends it, so that `**a *b***` closes both.
         if (/\s/.test(text[end - 1]) || text[end + mark.length] === mark[0] || wordly(text[end + mark.length]))
           continue;
-        const of = this.line(text.slice(start + mark.length, end));
+        const of = this.line(text.slice(start + mark.length, end), depth + 1);
         const made = [...tags].reverse().reduce<Inline[]>((inner, tag) => [{ mark: tag, of: inner }], of);
         return { of: made[0], end: end + mark.length };
       }
@@ -142,7 +154,7 @@ class Reader {
     return null;
   }
 
-  blocks(lines: string[]): Block[] {
+  blocks(lines: string[], depth = 0): Block[] {
     const found: Block[] = [];
     let at = 0;
     while (at < lines.length) {
@@ -165,13 +177,13 @@ class Reader {
         at += 1;
         continue;
       }
-      if (QUOTE.test(line)) {
+      if (depth < NESTED_MOST && QUOTE.test(line)) {
         const inside: string[] = [];
         for (let held = QUOTE.exec(lines[at]); held !== null; held = QUOTE.exec(lines[at] ?? "")) {
           inside.push(held[1]);
           at += 1;
         }
-        found.push({ kind: "quote", of: this.blocks(inside) });
+        found.push({ kind: "quote", of: this.blocks(inside, depth + 1) });
         continue;
       }
       if (ITEM.test(line)) {
@@ -185,7 +197,7 @@ class Reader {
         const [head, rule] = [cells(line), cells(lines[at + 1])];
         for (at += 2; at < lines.length && lines[at].includes("|"); at += 1) rows.push(cells(lines[at]));
         // A row longer than the head keeps its cells: a number that falls out would be read by nobody.
-        const wide = Math.max(head.length, ...rows.map((row) => row.length));
+        const wide = rows.reduce((most, row) => Math.max(most, row.length), head.length);
         const whole = (row: string[]): Inline[][] =>
           Array.from({ length: wide }, (_, place) => this.line(row[place] ?? ""));
         found.push({

@@ -2,7 +2,7 @@
 // or HTML of a model's is ever drawn. A number that the workbench wrote opens what it was read from; any other carries
 // a mark that says that it is not from the project (FR-57; RUL-P15.1-9).
 
-import { Fragment, type ReactNode } from "react";
+import { Fragment, memo, type ReactNode } from "react";
 import { Button, Dialog, DialogTrigger, Popover } from "react-aria-components";
 import { commands } from "../../platform/commands";
 import { notices } from "../../platform/notices";
@@ -41,13 +41,16 @@ function held({ kind, names, path }: Source): [string, string][] {
   return [[of === "study" ? "Study" : `${of.charAt(0).toUpperCase()}${of.slice(1)} model`, name ?? names[0]]];
 }
 
-/** What leads to a source: each run of a comparison has its own. */
+/** What leads to a source: each run of a comparison has its own, two of one study by their folders too. */
 function ways({ kind, names, path }: Source): [string, () => void][] {
-  if (kind === "run")
-    return names.map((run) => [
-      names.length === 1 ? "Open run" : `Open run of ${runOf(run)[0]}`,
-      () => go("analysis:show-run", { run }),
-    ]);
+  if (kind === "run") {
+    const studies = new Set(names.map((run) => runOf(run)[0]));
+    return names.map((run) => {
+      const [study, folder] = runOf(run);
+      const which = studies.size === names.length ? study : `${study}, ${folder}`;
+      return [names.length === 1 ? "Open run" : `Open run of ${which}`, () => go("analysis:show-run", { run })];
+    });
+  }
   if (kind === "sweep") return names.map((sweep) => ["Open sweep", () => showSweep(studyOf(sweep))]);
   if (kind === "results") return [["Open Analysis", () => go("app:suite-analysis")]];
   return [["Show value", () => go("app:show-field", { item: names[0], path })]];
@@ -225,8 +228,8 @@ function counted(parts: Part[]): string | null {
   return `${marked} numbers were written by the model, not read from a run or a setting. Check them before you use them.`;
 }
 
-/** One answer of the assistant's. */
-export function Said({ parts }: { parts: Part[] }) {
+/** One answer of the assistant's, drawn again only as its parts change, and not at each letter that the user types. */
+export const Said = memo(function Said({ parts }: { parts: Part[] }) {
   const count = counted(parts);
   return (
     <div className="np-SaidText">
@@ -239,4 +242,4 @@ export function Said({ parts }: { parts: Part[] }) {
       )}
     </div>
   );
-}
+});

@@ -105,12 +105,15 @@ const itemWords = (item: string): string => item.replace(/^study\//, "study ").r
 const inSentence = (label: string): string =>
   /^.[A-Z]/.test(label) ? label : `${label.charAt(0).toLowerCase()}${label.slice(1)}`;
 
-/** A call that was refused or failed, with the value that it would have set. */
-export function RefusalLine({ entry: { label, item, value, message } }: { entry: Of<"refusal"> }) {
+/** A call that was refused or failed, with what it would have read, or the value that it would have set. */
+export function RefusalLine({ entry: { action, label, item, value, message } }: { entry: Of<"refusal"> }) {
   const what = label !== null && item !== null ? `the ${inSentence(label)} of ${itemWords(item)}` : null;
   return (
     <Line icon="close" tone="err">
-      {what !== null && (value === null ? `Could not change ${what}. ` : `Could not set ${what} to ${value}. `)}
+      {what !== null &&
+        (value !== null
+          ? `Could not set ${what} to ${value}. `
+          : `Could not ${action.startsWith("read_") ? "read" : "change"} ${what}. `)}
       {message}
     </Line>
   );
@@ -184,23 +187,32 @@ const iconOf = (item: string | null): string => {
   return KIND_ICONS.includes(kind) ? kind : "definition";
 };
 
-/** An edit, which is done: each value before and after it, its problems, and its undo. */
+/** An edit, which is done: each value before and after it, its problems, and its undo; or one that changed nothing. */
 export function EditCard({ entry }: { entry: Of<"edit"> }) {
   const id = useId();
   const { values, problems, item, stands } = entry;
   const path = entry.path ?? (values.length > 0 ? values[0].path : null);
   const undone = stands === "undone";
   const wrong = !undone && problems.length > 0;
+  const changed = entry.step !== null;
   return (
     <Card
       icon={iconOf(item)}
       title={entry.title}
       id={id}
       stands={
-        undone ? "Undone" : wrong ? (problems.length === 1 ? "1 problem" : `${problems.length} problems`) : "Changed"
+        undone
+          ? "Undone"
+          : wrong
+            ? problems.length === 1
+              ? "1 problem"
+              : `${problems.length} problems`
+            : changed
+              ? "Changed"
+              : "Not changed"
       }
-      tone={undone ? undefined : wrong ? "warn" : "ok"}
-      mark={undone ? undefined : wrong ? "warning" : "copied"}
+      tone={undone ? undefined : wrong ? "warn" : changed ? "ok" : undefined}
+      mark={undone ? undefined : wrong ? "warning" : changed ? "copied" : undefined}
       data-edit={entry.step ?? ""}
       data-stands={stands ?? undefined}
     >
@@ -464,7 +476,7 @@ export function EndedLine({
     key: ["Paste another key", () => setUp(true)],
     unreached: last === null ? undefined : ["Ask again", () => goOn?.(last)],
     error: last === null ? undefined : ["Ask again", () => goOn?.(last)],
-    full: ["New conversation", () => void begin()],
+    full: ["New conversation", begin],
     limit: ["Continue", () => goOn?.("Go on.")],
   };
   const link = goOn === null ? undefined : next[entry.reason];
