@@ -143,11 +143,15 @@
       {"value": "eof_rate", "label": "Electro-osmotic flow rate", "held": null},
       {"value": "fields", "label": "Fields", "held": null},
       {"value": "mesh_error", "label": "Mesh error", "held": null},
+      {"value": "pore_averages", "label": "Pore averages", "held": null},
+      {"value": "pore_charge", "label": "Pore charge", "held": null},
+      {"value": "pore_potential", "label": "Pore potential", "held": null},
       {"value": "rectification", "label": "Rectification", "held": null},
       {"value": "reversal_crossing", "label": "Reversal crossing", "held": null},
       {"value": "reversal_potential", "label": "Reversal potential", "held": null},
       {"value": "slope_conductance", "label": "Slope conductance", "held": null},
-      {"value": "transport_numbers", "label": "Transport numbers", "held": null}
+      {"value": "transport_numbers", "label": "Transport numbers", "held": null},
+      {"value": "water_conductance", "label": "Water conductance", "held": null}
      ],
      "default": null,
      "changed": null,

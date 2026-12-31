@@ -12,6 +12,7 @@ from nanopnp.post.fields import field_at, field_values
 from nanopnp.post.indicator import axial_indicator, fluid_elements, lumen_indicator
 from nanopnp.post.qoi import indicator_currents, term_loads
 from nanopnp.post.stage import membrane_band
+from nanopnp.post.stretches import stretches
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     import numpy as np
@@ -85,7 +86,7 @@ def section_values(
     ends = corners_nm[:, [1, 2, 0]].reshape(-1, 2)
     heights = np.atleast_1d(np.asarray(z_nm, dtype=np.float64))
     nodes, weights = np.polynomial.legendre.leggauss(_GAUSS_POINTS)
-    spans: list[np.ndarray] = [_stretches(starts, ends, height) for height in heights]
+    spans: list[np.ndarray] = [stretches(starts, ends, height) for height in heights]
     lower = np.concatenate([span[:, 0] for span in spans]) if spans else np.zeros(0)
     upper = np.concatenate([span[:, 1] for span in spans]) if spans else np.zeros(0)
     owner = np.repeat(np.arange(len(heights)), [len(span) for span in spans])
@@ -107,25 +108,6 @@ def section_values(
     solid = kept & ~fields.locate(middle, heights[owner]).inside("fluid")
     solids = np.bincount(owner, weights=solid, minlength=len(heights)) > 0.0
     return SectionValues(heights, area, integral, average, solids)
-
-
-def _stretches(starts: np.ndarray, ends: np.ndarray, height: float) -> np.ndarray:
-    # The stretches of the line z = height between consecutive crossings of the cells' edges,
-    # each (r_low, r_high) in nm.
-    import numpy as np
-
-    z_a, z_b = starts[:, 1] - height, ends[:, 1] - height
-    crossing = (z_a * z_b <= 0.0) & (z_a != z_b)
-    share = z_a[crossing] / (z_a[crossing] - z_b[crossing])
-    r_at = starts[crossing, 0] + share * (ends[crossing, 0] - starts[crossing, 0])
-    flat = (z_a == 0.0) & (z_b == 0.0)
-    found = np.concatenate([r_at, starts[flat, 0], ends[flat, 0]])
-    if found.size < 2:
-        return np.zeros((0, 2))
-    found = np.sort(found)
-    span = float(found[-1] - found[0])
-    merged = found[np.concatenate([[True], np.diff(found) > 1e-12 * max(span, 1.0)])]
-    return np.column_stack([merged[:-1], merged[1:]])
 
 
 @dataclass(frozen=True)

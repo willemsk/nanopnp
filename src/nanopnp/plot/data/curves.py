@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, cast
 
 from nanopnp.core.hashing import decode_floats
-from nanopnp.core.quantities import UNITS, Unit, shown, unit_of
+from nanopnp.core.quantities import LISTED_WHOLE, UNITS, Unit, shown, unit_of
 from nanopnp.io.artefact import Artefact
 from nanopnp.materials.electrolyte import MOLAR_PER_SI, CorrectionSwitches
 from nanopnp.plot.data.domain import _NM, _payload
@@ -260,6 +260,8 @@ def _qoi_value(value: object, per: float, zeros: bool) -> str | None:
     if isinstance(value, int | float):
         return _qoi_number(value, per, zeros)
     if isinstance(value, list) and value and all(isinstance(item, int | float) for item in value):
+        if len(value) > LISTED_WHOLE:
+            return f"{len(value)} values"
         return " to ".join(_qoi_number(item, per, zeros) for item in value)
     return None
 

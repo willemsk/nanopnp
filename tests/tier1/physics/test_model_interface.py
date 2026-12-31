@@ -556,25 +556,28 @@ def test_ver56_each_model_provides_the_outputs_its_declaration_needs(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     transported = [
+        "pore_averages",
+        "pore_charge",
+        "pore_potential",
         "reversal_crossing",
         "reversal_potential",
         "slope_conductance",
         "transport_numbers",
     ]
-    six = [
+    flowing = [
         "analyte_force",
         "current",
         "eof_rate",
         "fields",
         "mesh_error",
-        "rectification",
-        *transported,
+        *sorted(["rectification", *transported]),
+        "water_conductance",
     ]
     offered = {name: list(outputs.provided(registry.declaration(name))) for name in SOLVE_HASHES}
     assert offered == {
-        "epnp-ns": six,
-        "pnp-ns": six,
-        "pnp": ["current", "fields", "mesh_error", "rectification", *transported],
+        "epnp-ns": flowing,
+        "pnp-ns": flowing,
+        "pnp": ["current", "fields", "mesh_error", *sorted(["rectification", *transported])],
         "pb": ["fields", "mesh_error"],
         "pb-linear": ["fields", "mesh_error"],
     }

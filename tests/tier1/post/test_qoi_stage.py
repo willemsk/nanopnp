@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, replace
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import pytest
 
@@ -25,6 +26,7 @@ from nanopnp.post.export import (
     OMEGA_W_STEM,
 )
 from nanopnp.post.indicator import lumen_band
+from nanopnp.post.pore import NoPoreError
 from nanopnp.post.stage import (
     BAND_FRACTION,
     EXTENSION_INNER,
@@ -245,6 +247,18 @@ def test_fr23_an_inverted_band_is_refused_rather_than_sign_flipped(solved: Solve
             "current, eof_rate",
             {"current_A", "currents_A", "conductance_S", "eof_m3_s"},
         ),
+        ("pore_averages", {"pore_concentrations_M", "pore_volume_nm3", "pore_wall_layer_nm3"}),
+        ("pore_charge", {"pore_charge_e", "pore_wall_charge_e", "pore_bulk_charge_e"}),
+        (
+            "pore_potential",
+            {
+                "pore_potential_profile",
+                "pore_potential_peaks",
+                "pore_potential_peak_V",
+                "pore_potential_peak_z_nm",
+            },
+        ),
+        ("water_conductance", {"water_conductance_m3_Vs"}),
     ],
 )
 def test_fr23_outputs_selects_exactly_the_quantities_asked_for(
@@ -256,6 +270,7 @@ def test_fr23_outputs_selects_exactly_the_quantities_asked_for(
         "conductance_S",
         "transport_number",
         "eof_m3_s",
+        *expected,
     }
     summary = QoIStage().run(solved.inputs(outputs)).summary
     assert quantities & set(summary) == expected
@@ -269,6 +284,36 @@ def test_fr23_outputs_selects_exactly_the_quantities_asked_for(
         "routes_checked",
         "route_agreement",
     }
+
+
+def test_fr61_the_pores_words_record_the_runs_own_pore_and_flow(solved: Solved) -> None:
+    # An average read off another mesh or in another unit is a plausible number too.
+    words = "eof_rate, pore_averages, pore_charge, pore_potential, water_conductance"
+    summary: dict[str, Any] = dict(QoIStage().run(solved.inputs(words)).summary)
+    volume = math.pi * PORE.pore_radius_nm**2 * PORE.membrane_thickness_nm
+    assert summary["pore_volume_nm3"] == pytest.approx(volume, rel=1e-10)
+    assert 0.0 < summary["pore_wall_layer_nm3"] < volume
+    # An uncharged pore at 20 mV holds the bulk's concentration to about a percent.
+    for mean in summary["pore_concentrations_M"].values():
+        assert mean == pytest.approx(CONCENTRATION_M, rel=0.05)
+    parts = summary["pore_wall_charge_e"] + summary["pore_bulk_charge_e"]
+    assert parts == pytest.approx(summary["pore_charge_e"], abs=1e-12)
+    profile = summary["pore_potential_profile"]
+    assert len(profile["z_nm"]) == len(profile["potential_V"]) == 201
+    # The bias is on trans, below the pore, and falls to the ground on cis.
+    assert BIAS_V > profile["potential_V"][0] > profile["potential_V"][-1] > 0.0
+    assert summary["water_conductance_m3_Vs"] == summary["eof_m3_s"] / summary["bias_V"]
+
+
+def test_fr61_the_pores_words_are_refused_on_a_mesh_that_names_no_wall() -> None:
+    data = _slab((("electrolyte", -1.0, 1.0),), r_max_nm=2.0)
+    unnamed = data.renamed(boundaries={"wall": "surface"})
+    for word in ("pore_averages", "pore_charge", "pore_potential"):
+        parameters = outputs.output(word).parameters
+        assert parameters is not None
+        assert parameters(data, {})
+        with pytest.raises(NoPoreError, match="names no boundary 'wall'"):
+            parameters(unnamed, {})
 
 
 def test_mod09_an_output_registered_at_run_time_is_extracted_with_no_schema_edit(

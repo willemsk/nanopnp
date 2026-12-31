@@ -11,6 +11,7 @@ from nanopnp.core.constants import ELEMENTARY_CHARGE
 __all__ = [
     "DISPLAY",
     "FIELDS",
+    "LISTED_WHOLE",
     "SI",
     "UNITS",
     "Display",
@@ -64,6 +65,7 @@ SI: dict[str, tuple[str, float]] = {
     "e": ("C", ELEMENTARY_CHARGE),
     # 1 m³ holds 10²⁷ nm³.
     "e/nm³": ("C/m³", ELEMENTARY_CHARGE * 1e27),
+    "nm³": ("m³", 1e-27),
 }
 """The SI unit and the factor into it, by the symbol of each shown unit that is not SI."""
 
@@ -96,8 +98,10 @@ UNITS: dict[str, Unit] = {
         Unit("_C_m2", "C/m²", "coulomb / meter ** 2", None),
         Unit("_A_m2", "A/m²", "ampere / meter ** 2", None),
         Unit("_m3_s", "m³/s", "meter ** 3 / second", "flow"),
+        Unit("_m3_Vs", "m³/(V s)", "meter ** 3 / volt / second", None),
         Unit("_m_s", "m/s", "meter / second", "velocity"),
         Unit("_Pa", "Pa", "pascal", "pressure"),
+        Unit("_nm3", "nm³", "nanometer ** 3", None),
         Unit("_nm", "nm", "nanometer", "length"),
         Unit("_ns", "ns", "nanosecond", None),
         Unit("_V", "V", "volt", "potential"),
@@ -110,6 +114,9 @@ UNITS: dict[str, Unit] = {
     )
 }
 """Every unit a key may name by its suffix, by suffix."""
+
+LISTED_WHOLE = 8
+"""The longest list that a printed line or a table's cell writes out; a longer one is counted."""
 
 _LONGEST_FIRST: tuple[Unit, ...] = tuple(
     sorted(UNITS.values(), key=lambda unit: len(unit.suffix), reverse=True)

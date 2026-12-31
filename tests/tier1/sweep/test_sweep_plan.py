@@ -452,6 +452,7 @@ def _rung(plan: SweepPlan, index: int, *, elements: int | None = None) -> Member
             "current_A": 1.0e-9 + 1.0e-6 * h**3,
             "currents_A": {"Na+": 6.0e-10 + 4.0e-7 * h**3, "Cl-": 4.0e-10 + 6.0e-7 * h**3},
             "transport_numbers": {"Na+": 0.6, "Cl-": 0.4},
+            "pore_concentrations_M": {"Na+": 0.2 + 30.0 * h**3},
             "analyte_force": {"total_N": 1.0e-12},
             "converged": True,
             "bias_V": 0.05,
@@ -473,7 +474,12 @@ def test_fr46_collect_estimates_each_number_and_each_species_current(tmp_path: P
     assert sorted((tuple(entry["line"]), entry["quantity"]) for entry in entries) == sorted(
         (ladder, name)
         for ladder in plan.ladders
-        for name in ("current_A", "currents_A.Cl-", "currents_A.Na+")
+        for name in (
+            "current_A",
+            "currents_A.Cl-",
+            "currents_A.Na+",
+            "pore_concentrations_M.Na+",
+        )
     )
     entry = entries[0]
     assert set(entry) == {

@@ -15,13 +15,39 @@ are always mutually consistent.
 | `mesh_error` | Convergence order, discretisation error bar, and verdict per quantity; invoked by `nanopnp mesh-error` | Sweep `dataset.json` (`mesh_error`, `mesh_error_notes`; see [Sweeps](sweeps.md#the-mesh-error)) |
 | `slope_conductance` | Differential conductance `slope_conductance_S` and step size `slope_step_V` | `run.json` and stdout |
 | `analyte_force` | Axial force on an embedded analyte computed by multiple routes | `run.json` and stdout |
+| `pore_averages` | Mean concentration of each ion inside the pore (`pore_concentrations_M`), the pore's volume `pore_volume_nm3`, and the volume of the layer beside its wall `pore_wall_layer_nm3` ([below](#pore-averages)) | `run.json` and stdout |
+| `pore_charge` | Charge carried by the ions inside the pore (`pore_charge_e`), split into the part beside the wall (`pore_wall_charge_e`) and the rest (`pore_bulk_charge_e`) | `run.json` and stdout |
+| `pore_potential` | Potential averaged over each cross-section of the pore (`pore_potential_profile`), its peaks and wells (`pore_potential_peaks`), and the largest of these (`pore_potential_peak_V` at `pore_potential_peak_z_nm`) | `run.json` and stdout |
+| `water_conductance` | Electro-osmotic flow rate divided by the applied bias (`water_conductance_m3_Vs`); `null` at zero bias | `run.json` and stdout |
 | `fields` | 2D spatial solution fields written during the report stage ([below](#exported-fields)) | Report artefact (`file`) |
 
-Because `eof_rate` and `analyte_force` depend on fluid flow, omit them when `physics.flow: false`.
+Because `eof_rate`, `water_conductance`, and `analyte_force` depend on fluid flow, omit them when
+`physics.flow: false`.
 
 Every run also records the applied bias, the dual-route current agreement (below), how many times
 concentration clamping was triggered, and (when stabilisation is active) the stabilisation
 contribution to each species' current.
+
+## Averages inside the pore {#pore-averages}
+
+`pore_averages`, `pore_charge`, and `pore_potential` work on any pore whose mesh names its surface
+`wall`, which every mesh that `nanopnp` generates does. The pore is the fluid between the lowest and
+the highest point of that surface, and nearer the axis than the surface at each height, so neither
+reservoir nor the fluid around the outside of a protein is counted. A mesh without a `wall`
+boundary, or with a gap in it, is refused.
+
+- **Volume averages.** Each mean is taken over the pore's three-dimensional volume, so a ring of
+  fluid counts in proportion to its radius
+  ([specification §6.7](../_generated/model/specification/06-numerics.md#67-quantity-of-interest-extraction)).
+- **Wall layer.** The charge beside the wall is the charge within 0.5 nm of it, measured as the exact
+  distance to the surface.
+- **Potential profile.** The potential is averaged over each of 201 cross-sections, evenly spaced
+  between the two ends of the pore, and is relative to the grounded electrode. A peak or a well is
+  listed when it stands out by at least 1 % of the profile's range and 1 µV. When the profile has none, as
+  in a pore without fixed charge, the two scalars are `null`.
+
+None of these is reported by default; add the words you need to `outputs:`. In a sweep, every single
+number becomes a column of the dataset.
 
 ## Sign convention
 
