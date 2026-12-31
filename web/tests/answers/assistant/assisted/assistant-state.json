@@ -1,0 +1,13 @@
+{
+ "root": "/project",
+ "service": {"address": "https://models.example.org/v1", "format": "openai", "model": "large-chat"},
+ "address": "https://models.example.org/v1/chat/completions",
+ "on": true,
+ "before": null,
+ "key": null,
+ "running": false,
+ "waiting": null,
+ "conversation": "3333333333333333",
+ "entries": 16,
+ "solves": ["0000000000000001"]
+}

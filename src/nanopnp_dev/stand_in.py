@@ -19,7 +19,7 @@ ANTHROPIC_PATH = "/v1/messages"
 """The path on which it answers in Anthropic's."""
 
 WAIT_S = 30.0
-"""How long a test waits for a request, and a held reply for its release, in seconds."""
+"""How long a test waits for a request, and a held reply at first for its release, in seconds."""
 
 _FINISH = {"end": "stop", "calls": "tool_calls", "cut": "length", "declined": "content_filter"}
 
@@ -104,10 +104,22 @@ class StandIn:
     ----------
     replies
         The replies, each one or what makes it of the request.
+    otherwise
+        What makes a reply once none is left, in the place of the error.
+    hold_s
+        How long a held reply waits for its release, in seconds.
     """
 
-    def __init__(self, replies: Iterable[Play | Callable[[Asked], Play]] = ()) -> None:
+    def __init__(
+        self,
+        replies: Iterable[Play | Callable[[Asked], Play]] = (),
+        *,
+        otherwise: Callable[[Asked], Play] | None = None,
+        hold_s: float = WAIT_S,
+    ) -> None:
         self.asked: list[Asked] = []
+        self._otherwise = otherwise
+        self._hold_s = hold_s
         self._replies = deque(replies)
         self._changed = threading.Condition()
         self._released = threading.Event()
@@ -157,9 +169,12 @@ class StandIn:
             self._changed.notify_all()
             if unanswered := _unanswered(asked):
                 return Play(status=400, error=f"No result of the calls {unanswered}.")
-            if not self._replies:
+            if self._replies:
+                reply = self._replies.popleft()
+            elif self._otherwise is not None:
+                reply = self._otherwise
+            else:
                 return Play(status=500, error="The stand-in has no reply left.")
-            reply = self._replies.popleft()
         return reply if isinstance(reply, Play) else reply(asked)
 
 
@@ -172,7 +187,7 @@ def _handler(stand_in: StandIn) -> type[BaseHTTPRequestHandler]:
             headers = {name.lower(): value for name, value in self.headers.items()}
             play = stand_in._reply(Asked(self.path, headers, body))
             if play.held and not play.begun:
-                stand_in._released.wait(WAIT_S)
+                stand_in._released.wait(stand_in._hold_s)
             data = _written(play, self.path, len(stand_in.asked))
             self.close_connection = True
             # A client that ended the request is gone by now.
@@ -185,7 +200,7 @@ def _handler(stand_in: StandIn) -> type[BaseHTTPRequestHandler]:
                     self.send_header("Connection", "close")
                     self.end_headers()
                     self.wfile.write(data[: len(data) // 2])
-                    stand_in._released.wait(WAIT_S)
+                    stand_in._released.wait(stand_in._hold_s)
                     self.wfile.write(data[len(data) // 2 :])
                     return
                 self.send_header("Content-Length", str(len(data)))

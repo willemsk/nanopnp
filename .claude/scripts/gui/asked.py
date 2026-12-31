@@ -7,7 +7,8 @@
 study beside two of its own, ``tube-100mV`` at another bias and ``tube-iv`` with a sweep of 12
 points, and the requests that ``variant`` names. In each variant but ``mesh-check`` each study has a
 run, solved in about 6 s together, so that a request has an estimate of its time; in ``three`` the
-first study's is cleaned from the store before the others are solved. ``plant_budget(root,
+first study's is cleaned from the store before the others are solved, and in ``none``, where nothing
+waits, each run is of its study as it stands. ``plant_budget(root,
 variant)`` writes the variant's budget into the settings folder of the process that calls it, under
 a name made of the project's path. The build therefore stands where it is served, and
 ``render_workbench.py`` plants the budget in a process of its own, whose settings folder is the
@@ -73,6 +74,7 @@ VARIANTS = {
     "over": Variant(
         (Asked("sweep", SWEPT, timedelta(minutes=5)),), limits=(2.0, 20), spent=(7196.0, 3)
     ),
+    "none": Variant((), spent=(1210.0, 3)),
     "mesh-check": Variant((Asked("mesh-check", TUBE, timedelta(minutes=5)),)),
 }
 
@@ -101,7 +103,7 @@ def build(folder: str | Path, variant: str = "three") -> Path:
         if any(each.what == "rebuild" for each in planted.asked):
             project.storage.clean(everything=True)
         # A run of its own at another bias, whose times are the estimate of the next.
-        for name, bias in ((OTHER, 0.08), (SWEPT, 0.01)):
+        for name, bias in ((OTHER, 0.1 if variant == "none" else 0.08), (SWEPT, 0.01)):
             project.studies.set_value(name, BIAS, bias)
             project.session().run(project.studies.case(name))
     project.studies.set_value(OTHER, BIAS, 0.1)

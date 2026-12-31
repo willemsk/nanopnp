@@ -1,0 +1,9 @@
+{
+ "root": "/project",
+ "id": "2222222222222222",
+ "address": "https://models.example.org/v1/chat/completions",
+ "requests": [
+  {"at": "2026-12-31T08:19:48.188917Z", "messages": 1, "bytes": 25256, "key": false, "tokens_read": 100, "tokens_written": 10, "failed": null},
+  {"at": "2026-12-31T08:19:48.217919Z", "messages": 3, "bytes": 26444, "key": false, "tokens_read": 100, "tokens_written": 10, "failed": null}
+ ]
+}
