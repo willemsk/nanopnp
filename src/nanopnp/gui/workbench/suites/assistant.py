@@ -16,6 +16,7 @@ from nanopnp.agent.chat.conversation import (
     Solve,
     Spoken,
     Step,
+    Words,
     listed_conversations,
 )
 from nanopnp.agent.chat.named import done, item_words, named
@@ -169,7 +170,10 @@ class AssistantSide:
         )
 
     def sent(self, context: Context, id: object = "") -> object:
-        """Return each request of a conversation that went to its service, in order."""
+        """Return each request of a conversation that went to its service, in order.
+
+        ``model`` and the user's first ``words`` say which conversation it is.
+        """
         project = context.project
         if project is None:
             return {"root": None, "id": None, "requests": []}
@@ -180,6 +184,10 @@ class AssistantSide:
                 "root": str(project.root),
                 "id": None if found is None else found.id,
                 "address": None if found is None else found.endpoint,
+                "model": None if found is None else found.model,
+                "words": ""
+                if found is None
+                else next((each.text for each in found.shown if isinstance(each, Words)), ""),
                 "requests": []
                 if found is None
                 else [each.model_dump(mode="json") for each in found.sent],

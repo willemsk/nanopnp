@@ -15,6 +15,8 @@
   "frame/glossary": {"file": "glossary.json", "type": "json", "model": "gui.workbench.frame.Term[]"},
   "frame/requests": {"file": "requests.json", "type": "json", "model": "gui.workbench.requests.RequestsView"},
   "assistant/state": {"file": "assistant-state.json", "type": "json", "model": null},
+  "assistant/conversation": {"file": "assistant-conversation.json", "type": "json", "model": null},
+  "assistant/conversations": {"file": "assistant-conversations.json", "type": "json", "model": null},
   "frame/history": {"file": "history.json", "type": "json", "model": null},
   "frame/workspace": {"file": "workspace.json", "type": "json", "model": "io.project.Workspace"},
   "molecular/tools": {"file": "molecular-tools.json", "type": "json", "model": "gui.workbench.forms.ToolEntry[]"},

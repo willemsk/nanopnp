@@ -31,7 +31,7 @@
    "base": "plugins/assistant/",
    "api": 0,
    "module": "index.js",
-   "styles": [],
+   "styles": ["sent.css"],
    "error": null
   },
   {

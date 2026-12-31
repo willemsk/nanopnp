@@ -223,7 +223,9 @@ test("test_ver153_h_at_1440_the_column_opens_at_316_px_and_two_views_still_fit_b
   expect(frame().assistant_open).toBe(false);
 });
 
-test("test_ver153_h_at_1280_the_properties_fold_for_the_column_and_come_back_as_it_closes", async () => {
+test("test_ver153_h_at_1280_the_properties_fold_for_the_column_and_come_back_as_it_closes", {
+  tags: ["ci"],
+}, async () => {
   const set = (patch: Partial<Frame>) => page.execute("app:toggle-properties", { folded: patch.properties_folded });
   await page.execute("app:toggle-assistant");
   await seen().toEqual(["rail", "views", "assistant"]);
