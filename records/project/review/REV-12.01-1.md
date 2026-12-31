@@ -3,7 +3,7 @@ id: REV-12.01-1
 title: "The number-stability walks fail on macOS and Windows until their records are folded in"
 area: verification
 severity: medium
-status: open
+status: fixed
 ruling: 'none; a consequence of the re-pin of WP12.01 (RUL-12.01-9), recorded at its build, 30 December 2026. Owned by WP12.02'
 ---
 
@@ -24,3 +24,8 @@ The failure says nothing about the solver there. Until it is mended it hides a r
 `uv run python tests/tier2/data/merge_number_stability.py --entry <record>`, as `docs/project/contributing.md` says.
 Each mesh-moved tolerance is then derived again, and stays below 10⁻³ or the fold refuses it. The removed meshes of each
 walk agreed with one another within 10⁻⁹, so a larger spread of the new ones would be a finding.
+
+**Fixed** at WP12.02's item 14 (31 December 2026): the macOS and Windows records of `2wcd-charged`, `2wcd-shell` and
+`example-07` are folded in, from run 52972013396. The other four walks deploy the reference mesh on every platform and
+did not fail (the plan's Grounding, D1), so three walks were concerned, not seven. The new meshes agree with the pins
+within 3.1 × 10⁻¹⁴, and each walk's tolerance for an unseen mesh is 10⁻⁸.
