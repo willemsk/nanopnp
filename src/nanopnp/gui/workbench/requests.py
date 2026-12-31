@@ -5,12 +5,12 @@ from __future__ import annotations
 import logging
 import threading
 import time
-from collections.abc import Callable, Hashable, Iterable, Iterator, Mapping
+from collections.abc import Callable, Hashable, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel
 
@@ -35,6 +35,7 @@ from nanopnp.agent.requests import (
     AnswerState,
     Request,
     answer_request,
+    answered,
     move_answer,
     read_answers,
     read_requests,
@@ -84,6 +85,15 @@ _KINDS: Mapping[What, str] = {
     "sweep": "sweep",
     "mesh-check": "mesh check",
     "rebuild": "repeated run",
+}
+
+_STANDS: Mapping[AnswerState, str] = {
+    "declined": "You declined it.",
+    "queued": "You approved it. It waits in the queue.",
+    "running": "It is being solved.",
+    "finished": "It is solved.",
+    "failed": "The solve failed.",
+    "stopped": "The solve was stopped.",
 }
 
 _USED_UP = "The time of the budget was used up, so the solve was stopped."
@@ -177,6 +187,31 @@ class RequestsView(BaseModel):
     stopped: list[StoppedView] = []
 
 
+class SolveView(BaseModel):
+    """How a solve that an assistant asked for stands, for the user.
+
+    Parameters
+    ----------
+    state
+        ``waiting``, the state of its answer, or ``gone`` where neither is kept any more.
+    said
+        That in words.
+    request
+        What the list of requests shows of it while it waits.
+    budget
+        The budget that it would run on, likewise; None also where none is set.
+    run, sweep
+        What the solve wrote, by its path in the project.
+    """
+
+    state: Literal["waiting", "gone"] | AnswerState
+    said: str
+    request: RequestView | None = None
+    budget: BudgetView | None = None
+    run: str | None = None
+    sweep: str | None = None
+
+
 @dataclass
 class _Approved:
     # One request that the user approved, and its entries in the queue.
@@ -240,9 +275,37 @@ class Requests:
 
         Each request returned is thereby shown, which is written for the server that asked.
         """
+        return self._read(context).model_dump(mode="json")
+
+    def stands(self, context: Context, ids: Sequence[str]) -> dict[str, SolveView]:
+        """Return how each of these requests stands, in the words that :meth:`read` has for it."""
+        if context.project is None or not ids:
+            return {}
+        root, view = context.project.root, self._read(context)
+        waits = {each.id: each for each in view.requests}
+        stopped = {each.id: each.said for each in view.stopped}
+        found = {}
+        for id_ in ids:
+            answer = answered(root, id_)
+            if id_ in waits:
+                held = waits[id_]
+                said = held.blocked or held.over or "It waits until you approve or decline it."
+                found[id_] = SolveView(state="waiting", said=said, request=held, budget=view.budget)
+            elif answer is None:
+                gone = "It no longer waits. It was withdrawn, or it ended long ago."
+                found[id_] = SolveView(state="gone", said=gone)
+            else:
+                said = stopped.get(id_) or answer.message or _STANDS[answer.state]
+                words = plain(without_root(said, root), context.look)
+                found[id_] = SolveView(
+                    state=answer.state, said=words, run=answer.run, sweep=answer.sweep
+                )
+        return found
+
+    def _read(self, context: Context) -> RequestsView:
         project = context.project
         if project is None:
-            return RequestsView(budget=None, requests=[]).model_dump(mode="json")
+            return RequestsView(budget=None, requests=[])
         root = project.root
         budget = read_budget(root)
         if self._held_elsewhere(root, budget):
@@ -257,8 +320,7 @@ class Requests:
                 logger.warning("The request %s cannot be marked as shown: %s", request.id, error)
         with LOCK:
             stopped = list(self._stopped.get(root, ()))
-        view = RequestsView(budget=_budget_view(budget), requests=views, stopped=stopped)
-        return view.model_dump(mode="json")
+        return RequestsView(budget=_budget_view(budget), requests=views, stopped=stopped)
 
     def approve(self, context: Context, id: str, key: str, root: str | None = None) -> object:
         """Queue what a request asks for, on the budget, where it is still what the page showed.

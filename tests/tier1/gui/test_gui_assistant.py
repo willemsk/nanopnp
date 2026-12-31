@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import ast
 import json
 import shutil
+import time
 from collections.abc import Callable, Iterator, Mapping
 from pathlib import Path
 from typing import Any
@@ -11,7 +13,9 @@ from typing import Any
 import pytest
 
 from nanopnp import Project
+from nanopnp.agent import chat
 from nanopnp.agent.actions import ACTIONS, Outcome
+from nanopnp.agent.budget import set_budget, take
 from nanopnp.agent.chat.conversation import (
     Deletion,
     Edit,
@@ -24,18 +28,28 @@ from nanopnp.agent.chat.numbers import Source
 from nanopnp.agent.chat.offered import NOT_IN_PAGE, OFFERED
 from nanopnp.agent.chat.service import service_file, set_service, switch_on
 from nanopnp.agent.record import RECORD, read
+from nanopnp.agent.requests import (
+    REQUESTS_FOLDER,
+    answer_request,
+    move_answer,
+    read_requests,
+    withdraw_request,
+)
+from nanopnp.api.solver import SolverProcess
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.gui.web.queue import Queue
 from nanopnp.gui.workbench.events import Events
 from nanopnp.gui.workbench.follow import TOPICS_OF
 from nanopnp.gui.workbench.interface import Context
 from nanopnp.gui.workbench.opened import Opened
+from nanopnp.gui.workbench.requests import SolveView
 from nanopnp.gui.workbench.states import Workbench
 from nanopnp_dev.stand_in import Asked, Play, StandIn
 from tests.gui.gui_server import until
 from tests.tier1.agent.test_agent_actions import tree
 from tests.tier1.agent.test_agent_budget import config
 from tests.tier1.agent.test_agent_changes import ROWS, Row, _files, _started, base
+from tests.tier1.api.test_api_study_run import _swept
 from tests.tier1.api.test_project_preflight import BIAS, TUBE, charged
 
 __all__ = ["base", "config"]
@@ -464,3 +478,233 @@ def test_ver151_c_a_setting_changed_since_it_was_read_is_linked_and_says_so(desk
     desk.ask(Play("[[a4/values/0/value]]"))
     assert (number().value, number().changed) == (0.05, True)
     assert tree(desk.root)
+
+
+ASKS: dict[str, tuple[str, dict[str, object]]] = {
+    "study": ("run_study", {"study": TUBE}),
+    "sweep": ("run_study", {"study": TUBE, "what": "sweep"}),
+    "mesh-check": ("run_study", {"study": TUBE, "what": "mesh-check"}),
+    "rebuild": ("rebuild_run", {}),
+}
+
+
+def _listed(desk: Desk) -> dict[str, dict[str, Any]]:
+    # The workbench's own list of requests, once each is worked out.
+    found: dict[str, dict[str, Any]] = {}
+
+    def known() -> bool:
+        view: Any = desk.opened.requests.read(desk.context())
+        found.update({each["id"]: each for each in view["requests"]})
+        return not any(each["working"] for each in found.values())
+
+    until(known, "a request was never worked out")
+    return found
+
+
+def _card(desk: Desk) -> SolveView:
+    [card] = desk.assistant.solves(desk.context()).values()
+    return card
+
+
+def _removed_run(project: Project) -> str:
+    # A run whose stored solve is gone, which can be solved again.
+    run = project.session().run(project.studies.case(TUBE)).directory
+    project.storage.clean(everything=True)
+    return run.relative_to(project.root).as_posix()
+
+
+@pytest.mark.parametrize("budget", ["ample", "none", "used up"])
+@pytest.mark.parametrize("what", list(ASKS))
+def test_ver152_a_solve_that_the_assistant_asks_for_waits_and_starts_nothing(
+    what: str, budget: str, desk: Desk, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    started: list[object] = []
+    root, (name, arguments) = desk.root, ASKS[what]
+    _swept(desk.project)
+    if what == "rebuild":
+        arguments = {"run": _removed_run(desk.project)}
+    monkeypatch.setattr(SolverProcess, "start", lambda process: started.append(process.request))
+    if budget != "none":
+        set_budget(root, time_limit_s=60.0, solves=20)
+    if budget == "used up":
+        hold = take(root, 1, "server")
+        hold.spend(60.0)
+        hold.close()
+    before, runs = desk.files(), set((root / "runs").rglob("*"))
+    desk.ask(
+        Play("The user said yes.", calls=((name, arguments), (name, arguments))),
+        Play(calls=((name, {**arguments, "yes": True}), ("read_solves", {}))),
+        Play("It waits."),
+        text="Yes, run it.",
+    )
+    first, second, refused, solves = desk.results(-1)
+    assert [each["status"] for each in (first, second, refused)] == ["asked", "asked", "refused"]
+    assert "until the user presses Approve" in first["message"]
+    assert ("budget for your solves does not cover it" in first["message"]) == (budget != "ample")
+    [request] = read_requests(root)
+    assert (request.what, request.study) == (what, TUBE)
+    assert request.actor == "the assistant in the workbench, small"
+    assert [each["state"] for each in solves["data"]["requests"]] == ["waiting"]
+    desk.opened.tick(4)
+    assert desk.opened.bench.queue.entries == []
+    assert set((root / "runs").rglob("*")) == runs
+    changed = {path for path, held in desk.files().items() if before.get(path) != held}
+    assert changed == {f"{REQUESTS_FOLDER}/{request.id}.json"}
+    # The card says what the workbench's own list of requests says.
+    listed = _listed(desk)[request.id]
+    card = _card(desk)
+    assert card.state == "waiting"
+    assert card.request is not None
+    assert card.request.model_dump(mode="json") == listed
+    if budget != "ample":
+        assert card.said == card.request.blocked
+        with pytest.raises(InvalidValueError, match="budget"):
+            desk.opened.requests.approve(desk.context(), request.id, listed["key"], str(root))
+        assert desk.opened.bench.queue.entries == []
+    assert started == []
+
+
+def test_ver152_an_approved_solve_is_followed_to_its_run_on_the_card_and_by_read_solves(
+    desk: Desk,
+) -> None:
+    root, queue = desk.root, desk.opened.bench.queue
+    set_budget(root, time_limit_s=36_000.0, solves=5)
+    desk.call(*ASKS["study"])
+    [(id_, listed)] = _listed(desk).items()
+    desk.opened.requests.approve(desk.context(), id_, listed["key"], str(root))
+    assert [entry.study for entry in queue.entries] == [TUBE]
+    states = [_card(desk).state]
+
+    def finished() -> bool:
+        desk.opened.tick(1)
+        desk.opened.run_due(time.monotonic() + 10.0)
+        if (state := _card(desk).state) != states[-1]:
+            states.append(state)
+        return state == "finished"
+
+    until(finished, "the solve never finished")
+    assert states == ["queued", "running", "finished"]
+    [run] = desk.project.runs.of(TUBE)
+    card = _card(desk)
+    assert (card.said, card.run) == ("It is solved.", run.relative_to(root).as_posix())
+    [stands] = desk.call("read_solves", {})["data"]["requests"]
+    assert (stands["state"], stands["run"]) == ("finished", card.run)
+
+
+@pytest.mark.parametrize(
+    ("state", "message", "said"),
+    [
+        ("declined", None, "You declined it."),
+        ("failed", "The solve does not converge.", "The solve does not converge."),
+        ("stopped", "The time of the budget was used up, so the solve was stopped.", "used up"),
+        ("gone", None, "no longer waits"),
+    ],
+)
+def test_ver152_the_card_says_how_a_solve_ended(
+    state: Any,  # noqa: ANN401 - a state of an answer, or that there is none
+    message: str | None,
+    said: str,
+    desk: Desk,
+) -> None:
+    desk.call(*ASKS["study"])
+    [request] = read_requests(desk.root)
+    if state == "gone":
+        withdraw_request(desk.root, request.id)
+    else:
+        answer_request(desk.root, request.id, "declined" if state == "declined" else "queued")
+        move_answer(desk.root, request.id, state, message=message)
+    assert _card(desk).state == state
+    assert said in _card(desk).said
+
+
+def test_ver150_a_a_withdrawn_request_takes_its_own_files_alone_and_makes_no_step(
+    desk: Desk,
+) -> None:
+    _swept(desk.project)
+    desk.ask(Play(calls=(ASKS["study"], ASKS["sweep"])), Play("They wait."))
+    first, second = read_requests(desk.root)
+    history = desk.opened.history()
+    assert history is not None
+    assert history.done == []
+    _listed(desk)
+    before = desk.files()
+    assert desk.call("cancel_solve", {"solve": first.id})["status"] == "done"
+    gone = {f"{REQUESTS_FOLDER}/{first.id}{part}.json" for part in ("", ".shown")}
+    assert desk.files() == {path: held for path, held in before.items() if path not in gone}
+    assert before.keys() - desk.files().keys() == gone
+    assert read_requests(desk.root) == (second,)
+    assert history.done == []
+    assert desk.call("cancel_solve", {"solve": first.id})["status"] == "refused"
+
+
+def test_ver152_nothing_of_the_page_assistant_takes_a_budget_or_answers_a_request() -> None:
+    names: set[str] = set()
+    for path in Path(chat.__file__).parent.rglob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.alias):
+                names.add(node.name.rpartition(".")[2])
+            elif isinstance(node, ast.Attribute):
+                names.add(node.attr)
+    assert "leave_request" in names
+    assert not names & {"take", "set_budget", "answer_request", "clear_budget", "move_answer"}
+
+
+@pytest.mark.parametrize("format", FORMATS)
+def test_ver149_every_offered_action_is_sent_as_it_is_kept_and_names_no_folder(
+    format: str, base: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stand_in: StandIn
+) -> None:
+    home, linked, above = (
+        tmp_path / name for name in ("home/planted-person", "planted-elsewhere", "planted group")
+    )
+    for folder in (home, linked, above):
+        folder.mkdir(parents=True)
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
+    root = Path(shutil.copytree(base / "solved", above / "project"))
+    project = Project.open(root)
+    shutil.copy(base / "ring.pdb", linked / "ring.pdb")
+    project.models.new("molecular", "linked")
+    source = str(linked / "ring.pdb")
+    given_there = {"structure.source.path": source, "structure.symmetry.point_group": "C12"}
+    project.models.set_values("molecular", "linked", given_there)
+    _swept(project)
+    run = next(root.glob("runs/*/*/run.json")).parent.relative_to(root).as_posix()
+    given: dict[str, dict[str, object]] = {
+        "read_item": {"item": "molecular/linked"},
+        "forecast_study": {"study": TUBE},
+        "compare_runs": {"first": run, "second": run},
+        "read_run": {"run": run},
+        "read_sweep": {"sweep": "sweeps/none"},
+        "read_model_use": {"kind": "molecular", "name": TUBE},
+        "set_value": {"item": STUDY, "path": BIAS, "value": 0.1},
+        "delete_study": {"study": TUBE},
+        "delete_model": {"kind": "molecular", "name": "linked"},
+        "run_study": {"study": TUBE},
+        "rebuild_run": {"run": run},
+        "cancel_solve": {"solve": "0"},
+    }
+    desk = Desk(project, stand_in, format)
+    calls = tuple((name, given.get(name, {})) for name in OFFERED)
+    words = f"Look in {root}/, {root.parent}, {home}/x.pdb and {source}."
+    plays = Play("First.", calls=calls[:12]), Play(calls=calls[12:]), Play("Done.")
+    desk.send(*plays, text=words)
+    desk.press(True)
+    desk.press(True)
+    desk.over()
+    answers = zip(OFFERED, desk.results(-1), strict=True)
+    status = {name: answer["status"] for name, answer in answers}
+    done = ("list_project", "read_item", "read_run", "compare_runs", "set_value", "delete_model")
+    assert {status[name] for name in done} == {"done"}
+    assert len(stand_in.asked) == 3
+    bodies = [asked.body for asked in stand_in.asked]
+    for held in (desk, Desk(Project.open(root), stand_in, format)):
+        conversation = held.assistant.conversation(root)
+        assert conversation is not None
+        # Not compared by pytest, which would look for the differences of two long texts.
+        same = [conversation.body(place) for place in range(3)] == bodies
+        assert same
+    for body in bodies:
+        text = body.decode("utf-8")
+        found = text.find("planted")
+        assert found < 0, text[max(0, found - 200) : found + 200]
+        assert str(tmp_path) not in text
