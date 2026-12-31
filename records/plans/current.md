@@ -10,7 +10,7 @@ Each open stream keeps its own page (§8.4.4).
 - **Re-planned 28 December 2026** ([rulings](../../specification/history/pr1150-v1-0-after-the-new-electrolyte.md)).
 - **Phase 12,** validation of the published model, `v0.10`: [its page](phase-12/current.md).
 - **Phase 15,** the agent interface, `v0.11`: [its page](phase-15/current.md).
-- Four spikes before Phase 13 (RUL-p1150-14).
+- The four spikes before Phase 13 are done ([their outcomes](sessions/phases-6-to-11.md#the-order-from-phase-9-rul-p1150-2-to-rul-p1150-8); RUL-p1150-14).
 
 ## Not to be re-decided
 
