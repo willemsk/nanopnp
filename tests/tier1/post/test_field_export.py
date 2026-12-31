@@ -51,6 +51,11 @@ WALL_H_NM = 1.0
 # Round-off tolerance: measured worst case 1.4e-12 over the whole domain.
 EXACT_NM = 1e-10
 
+# The part of the polynomials that `split` sets ln c~ to. The whole of them gives a pressure 2e4
+# times the unknown that a transfer subtracts from it, whose round-off alone is then 2e-10 of the
+# unknown on macOS and Windows.
+LOG_IONS = 0.1
+
 MEMBRANE_PERMITTIVITY = {"membrane": 3.2}
 
 
@@ -74,6 +79,9 @@ NONDIMENSIONAL: dict[str, Callable[[Numeric, Numeric], Numeric]] = {
 }
 
 
+IONS = ("c_Na+", "c_Cl-")
+
+
 # NUM-01
 def _pressure(x: Numeric, y: Numeric) -> Numeric:
     return 0.8 * x - 1.3 * y + 0.25
@@ -84,7 +92,8 @@ def mesh() -> Mesh:
     return mesh_cylinder_pore(PORE, maxh_nm=MAXH_NM, wall_h_nm=WALL_H_NM)
 
 
-def _populated(mesh: Mesh, **options: Option) -> ModelSolution:
+def _populated(mesh: Mesh, *, ions: float = 1.0, **options: Option) -> ModelSolution:
+    # `ions` scales the polynomials set for the ions' unknowns.
     import ngsolve as ngs
 
     model = create("epnp-ns", solid_permittivities=MEMBRANE_PERMITTIVITY, **options)
@@ -104,6 +113,8 @@ def _populated(mesh: Mesh, **options: Option) -> ModelSolution:
             target = _pressure(ngs.x, ngs.y)
         else:
             target = NONDIMENSIONAL[field.name](ngs.x, ngs.y)
+            if field.name in IONS:
+                target = ions * target
         if region is None:
             component.Set(target)
         else:
@@ -238,7 +249,13 @@ def split(request: pytest.FixtureRequest, mesh: Mesh) -> Iterator[ModelSolution]
     # A state whose unknown is the pressure less the ions' osmotic part, in both branches.
     with pytest.MonkeyPatch.context() as patched:
         patched.setattr(coupled_model, "SPLIT_PRESSURE", True)
-        yield _populated(mesh, log_variables=request.param == "logarithmic")
+        logarithmic = request.param == "logarithmic"
+        yield _populated(mesh, ions=LOG_IONS if logarithmic else 1.0, log_variables=logarithmic)
+
+
+def _ion(solution: ModelSolution, name: str, x: Numeric, y: Numeric) -> Numeric:
+    # The unknown that `split` sets for an ion: c~, or ln c~.
+    return NONDIMENSIONAL[name](x, y) * (LOG_IONS if solution.model.log_variables else 1.0)
 
 
 def _physical(solution: ModelSolution) -> tuple[Expression, Expression]:
@@ -249,8 +266,8 @@ def _physical(solution: ModelSolution) -> tuple[Expression, Expression]:
     screening = FARADAY * scales.potential_V * scales.concentration_mol_m3 / scales.pressure_Pa
     value = _pressure(ngs.x, ngs.y)
     slopes = [ngs.CF(0.8), ngs.CF(-1.3)]
-    for name in ("c_Na+", "c_Cl-"):
-        ions = NONDIMENSIONAL[name](ngs.x, ngs.y)
+    for name in IONS:
+        ions = _ion(solution, name, ngs.x, ngs.y)
         if solution.model.log_variables:
             ions = ngs.exp(ions)
         value = value + screening * (ions - 1.0)
@@ -324,7 +341,7 @@ def _physical_Pa(solution: ModelSolution, x: np.ndarray, y: np.ndarray) -> np.nd
     import numpy as np
 
     scales = solution.model.scales
-    ions = [NONDIMENSIONAL[name](x, y) for name in ("c_Na+", "c_Cl-")]
+    ions = [_ion(solution, name, x, y) for name in IONS]
     if solution.model.log_variables:
         ions = [np.exp(each) for each in ions]
     thermal = FARADAY * scales.potential_V * scales.concentration_mol_m3
@@ -374,7 +391,7 @@ def test_num04_the_stored_norms_of_an_ion_are_its_concentrations(split: ModelSol
 
     mesh = split.space.mesh
     fluid = mesh.Materials(ELECTROLYTE_DOMAINS)
-    ions = NONDIMENSIONAL["c_Na+"](ngs.x, ngs.y)
+    ions = _ion(split, "c_Na+", ngs.x, ngs.y)
     if split.model.log_variables:
         ions = ngs.exp(ions)
     slope = ngs.CF((ions.Diff(ngs.x), ions.Diff(ngs.y)))

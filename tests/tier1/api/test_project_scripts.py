@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
 import importlib.util
 import shutil
 import subprocess
 import sys
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -129,8 +131,22 @@ def _copied(grouped: Project, tmp_path: Path) -> Project:
     return Project.open(shutil.copytree(grouped.root, tmp_path / "project"))
 
 
+def _import_marimo() -> None:
+    # On Windows, importing Marimo makes the selector loop the process's, which starts no
+    # subprocess: each browser test that ran after it in this process would fail as Playwright
+    # starts. Python 3.14 deprecates the calls that set it and put it back.
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", r"'asyncio\.\w+' is deprecated", DeprecationWarning)
+        policy = asyncio.get_event_loop_policy()
+        try:
+            importlib.import_module("marimo")
+        finally:
+            asyncio.set_event_loop_policy(policy)
+
+
 def _defined(notebook: Path) -> dict[str, object]:
     # What the notebook's cells define, run here as Marimo runs them.
+    _import_marimo()
     spec = importlib.util.spec_from_file_location("a_notebook_of_runs", notebook)
     assert spec is not None
     assert spec.loader is not None

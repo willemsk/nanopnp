@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import ctypes
 import functools
 import importlib
 import inspect
@@ -27,11 +28,6 @@ from nanopnp.core.errors import EXIT_UNEXPECTED, NanopnpError
 from nanopnp.io.case import CaseDocument, dump_case
 from nanopnp.io.case_paths import substitute
 from nanopnp.io.models import read_case
-
-try:
-    import resource
-except ImportError:  # pragma: no cover - Windows has no resource module; the A1 leg needs it
-    resource = None  # type: ignore[assignment]
 
 __all__ = [
     "A1_FRAME_COUNTS",
@@ -376,11 +372,28 @@ def _git(repository: Path, *arguments: str) -> str | None:
 
 
 def peak_rss_mb() -> float:
-    """Return this process's peak resident memory in MB."""
-    if resource is None:  # pragma: no cover - Windows
-        raise CostStudyError(
-            "The peak resident memory is read from the resource module, which is absent."
-        )
+    """Return this process's peak resident memory in MB; on Windows, its peak working set."""
+    if sys.platform == "win32":  # pragma: no cover - Windows
+        # PROCESS_MEMORY_COUNTERS of psapi.h.
+        class Counters(ctypes.Structure):
+            _fields_ = (
+                ("cb", ctypes.c_ulong),
+                ("page_faults", ctypes.c_ulong),
+                ("peak_working_set", ctypes.c_size_t),
+                ("others", ctypes.c_size_t * 7),
+            )
+
+        kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel.GetCurrentProcess.restype = ctypes.c_void_p
+        kernel.K32GetProcessMemoryInfo.argtypes = (ctypes.c_void_p, ctypes.c_void_p, ctypes.c_ulong)
+        size = ctypes.sizeof(Counters)
+        held = Counters(cb=size)
+        if not kernel.K32GetProcessMemoryInfo(kernel.GetCurrentProcess(), ctypes.byref(held), size):
+            raise CostStudyError(f"Windows gave no peak memory: error {ctypes.get_last_error()}.")
+        return float(held.peak_working_set) / 1024.0**2
+    # Windows has no resource module.
+    import resource
+
     peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
     return peak / 1024.0 if sys.platform != "darwin" else peak / 1024.0**2
 
