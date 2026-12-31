@@ -237,8 +237,9 @@ class _OpenAI(ChatFormat):
         choice, usage = completion.choices[0], completion.usage or _Usage()
         message, calls = choice.message, []
         assert isinstance(payload, dict)
-        # The answer as it came, with what this class does not read.
-        came: dict[str, Any] = {"role": "assistant"} | payload["choices"][0]["message"]
+        # The answer as it came, with what this class does not read, but always as the assistant's:
+        # under another role it would read as the user's words or as an action's answer.
+        came: dict[str, Any] = payload["choices"][0]["message"] | {"role": "assistant"}
         for call, sent in zip(message.tool_calls or [], came.get("tool_calls") or [], strict=True):
             arguments, instead = _arguments(call.function.arguments, strike)
             if instead is not None:
