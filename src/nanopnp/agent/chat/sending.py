@@ -18,7 +18,7 @@ from urllib.parse import unquote, urlsplit
 from pydantic import SecretStr
 
 from nanopnp.agent.chat.service import address_of
-from nanopnp.core.errors import EXIT_GATE, NanopnpError
+from nanopnp.core.errors import EXIT_UNEXPECTED, NanopnpError
 
 __all__ = [
     "ANSWER_MOST_BYTES",
@@ -47,9 +47,13 @@ too long for the model, the service was not reached, or anything else."""
 
 
 class ServiceError(NanopnpError):
-    """A request to the model service has no answer, for a reason that the words give."""
+    """A request to the model service has no answer, for a reason that the words give.
 
-    exit_code = EXIT_GATE
+    Exit 1: the failure of a service or of the network, which is neither a value that the user gave
+    nor one that the program computed. No gate stopped a run, and no command sends a request.
+    """
+
+    exit_code = EXIT_UNEXPECTED
 
     def __init__(self, message: str, *, reason: Failure) -> None:
         super().__init__(message, rule=("FR-57",))
