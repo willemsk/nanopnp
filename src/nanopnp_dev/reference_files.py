@@ -741,11 +741,16 @@ def _solve(case: Path, store: Path, facts: Path) -> None:  # pragma: no cover - 
     partial.replace(facts)
 
 
+def stamped(case: Case, files: Sequence[Path], commit: object) -> str:
+    """Return a case's text under the commit and the digest of each file that it names by path."""
+    made = [f"# commit {commit}", *(f"# {path.name} {file_hash(path)}" for path in files)]
+    return "\n".join([*made, case.dumps()])
+
+
 def _solved(  # pragma: no cover - runs a whole solve
-    name: str, case: Case, store: Path, threads: int
+    name: str, text: str, store: Path, threads: int
 ) -> dict[str, object]:
     path, facts = store / f"{name}.case.yaml", store / f"{name}.json"
-    text = case.dumps()
     # A command started again takes up a solve that ended.
     if not (facts.is_file() and path.is_file() and path.read_text(encoding="utf-8") == text):
         facts.unlink(missing_ok=True)
@@ -834,12 +839,16 @@ def measure(  # pragma: no cover - runs two whole solves
         fresh.replace(bundle)
     planes = default_planes(load_field(charge))
     files = (charge, charge.with_suffix(".npz"))
-    cases = {"frames": check_case(bundle, None), "charge-file": check_case(bundle, charge)}
+    commit = (machine := environment_record())["commit"]
+    cases = {
+        "frames": stamped(check_case(bundle, None), [bundle], commit),
+        "charge-file": stamped(check_case(bundle, charge), files, commit),
+    }
     # Side by side, each on its share of the cores: a solve's factorisation takes one.
     threads = max(1, thread_count() // len(cases))
     with ThreadPoolExecutor(len(cases)) as pool:
         solving = {
-            name: pool.submit(_solved, name, case, store, threads) for name, case in cases.items()
+            name: pool.submit(_solved, name, text, store, threads) for name, text in cases.items()
         }
     runs = {name: future.result() for name, future in solving.items()}
     quantities, charges = [], []
@@ -847,10 +856,9 @@ def measure(  # pragma: no cover - runs two whole solves
         quantities.append(_compared(cast(Mapping[str, object], run["quantities"])))
         charges.append(_charges_e(Path(str(run["directory"])), store, planes))
     rows = judge(quantities[0], quantities[1], planes, charges[0], charges[1])
-    machine = environment_record()
     return {
         "schema": RECORD_SCHEMA,
-        "commit": machine["commit"],
+        "commit": commit,
         "machine": machine | {"memory_gib": _memory_gib()},
         "charge_file": {path.name: file_hash(path) for path in files},
         "concentration_M": CONCENTRATION_M,

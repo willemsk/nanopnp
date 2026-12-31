@@ -563,6 +563,23 @@ def test_ver114_two_runs_quantities_differ_by_second_less_first_with_its_share_o
     assert all(row.difference == 0.0 for row in quantity_differences(one, one))
 
 
+def test_ver114_two_runs_mean_concentrations_in_the_pore_are_compared_ion_by_ion(
+    solved: _Solved,
+) -> None:
+    # Left out, two runs whose means alone differ would be said to have equal numbers.
+    run = RunData.open(solved.first)
+
+    def holding(mean_M: float) -> RunData:
+        means = {"pore_concentrations_M": {"Na+": mean_M, "Cl-": 0.1}}
+        return replace(run, record=run.record.model_copy(update={"quantities": means}))
+
+    found = quantity_differences(holding(0.15), holding(0.5))
+    assert [(row.key, row.first, row.second) for row in found] == [
+        ("pore_concentrations_M.Na+", 0.15, 0.5),
+        ("pore_concentrations_M.Cl-", 0.1, 0.1),
+    ]
+
+
 def _leaves(value: object, at: str = "") -> dict[str, object]:
     if not isinstance(value, dict) or not value:
         return {at: value}

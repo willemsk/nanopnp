@@ -18,7 +18,7 @@ are always mutually consistent.
 | `pore_averages` | Mean concentration of each ion inside the pore (`pore_concentrations_M`), the pore's volume `pore_volume_nm3`, and the volume of the layer beside its wall `pore_wall_layer_nm3` ([below](#pore-averages)) | `run.json` and stdout |
 | `pore_charge` | Charge carried by the ions inside the pore (`pore_charge_e`), split into the part beside the wall (`pore_wall_charge_e`) and the rest (`pore_bulk_charge_e`) | `run.json` and stdout |
 | `pore_potential` | Potential averaged over each cross-section of the pore (`pore_potential_profile`), its peaks and wells (`pore_potential_peaks`), and the largest of these (`pore_potential_peak_V` at `pore_potential_peak_z_nm`) | `run.json` and stdout |
-| `water_conductance` | Electro-osmotic flow rate divided by the applied bias (`water_conductance_m3_Vs`); `null` at zero bias | `run.json` and stdout |
+| `water_conductance` | Electro-osmotic flow rate divided by the applied bias (`water_conductance_m3_Vs`); `null` at zero bias and between [unequal reservoirs](#unequal-reservoirs) | `run.json` and stdout |
 | `fields` | 2D spatial solution fields written during the report stage ([below](#exported-fields)) | Report artefact (`file`) |
 
 Because `eof_rate`, `water_conductance`, and `analyte_force` depend on fluid flow, omit them when
@@ -113,7 +113,7 @@ band, which reaches `found.half_nm` to each side.
 ## Unequal reservoirs
 
 When `electrolyte.trans_concentration_M` is set ([Case files](case-files.md#unequal-reservoirs)),
-four output details change to match asymmetric electrophysiology:
+five output details change to match asymmetric electrophysiology:
 
 - **Chord conductance is `null`.** Simple `I / V_bias` diverges at zero bias and flips sign across
   the reversal potential. Request `slope_conductance` instead to compute the differential
@@ -121,6 +121,8 @@ four output details change to match asymmetric electrophysiology:
   `δ` = 1 mV
   ([specification §6.7](../_generated/model/specification/06-numerics.md#67-quantity-of-interest-extraction)),
   via two warm-started solves (available for equal reservoirs too).
+- **Water conductance is `null`.** The difference in salt moves water even without a voltage, so
+  `eof_m3_s` over the bias diverges near zero bias. The flow rate itself is still reported.
 - **Transport number works at zero bias** (where genuine junction/electrode current flows), and
   returns `null` very close to the reversal potential (when total current drops below `10⁻³` of the
   summed species currents, where the ratio would amplify solver noise).

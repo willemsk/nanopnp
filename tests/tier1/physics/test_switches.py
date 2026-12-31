@@ -4,16 +4,20 @@ import re
 from collections.abc import Mapping
 from functools import partial
 from itertools import product
+from pathlib import Path
 
 import ngsolve as ngs
 import pytest
+import yaml
 from pydantic import BaseModel
 
+from nanopnp import Case
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.hashing import content_hash
+from nanopnp.core.paths import correction_file
 from nanopnp.io import switches
 from nanopnp.io.artefact import CaseArtefact
-from nanopnp.io.case import CaseDocument, CaseValidationError
+from nanopnp.io.case import CaseDocument, CaseValidationError, dumps_case
 from nanopnp.io.case_paths import read_default, schema_default
 from nanopnp.io.defaults import VALIDATED_DEFAULT_CASE, deviations, mapping_changes, value_at
 from nanopnp.io.switches import PRIMITIVE_MODES, SWITCHES, Switch, conflicts, in_force, switch_at
@@ -407,6 +411,24 @@ def test_ver82_phy07_an_unset_continuity_keeps_the_mass_where_a_fit_moves_the_de
         # and never assembled.
         with pytest.raises(CaseValidationError, match=re.escape(CONTINUITY)):
             resolve(on)
+
+
+def test_ver82_phy07_a_correction_file_is_read_beside_its_case_and_not_where_one_works(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Another file of that name in the working directory refused the case, or gave it the
+    # default of a density that it does not have.
+    held = yaml.safe_load(correction_file("willems2020_nacl").read_text("utf-8"))
+    (tmp_path / "case").mkdir()
+    (tmp_path / "case" / "mine.yaml").write_text(yaml.safe_dump(held), "utf-8")
+    monkeypatch.chdir(tmp_path)
+    document = _assigned(_single(), "electrolyte.corrections.density.model", "mine.yaml")
+    (tmp_path / "case" / "case.yaml").write_text(dumps_case(document), "utf-8")
+    del held["solvent"]["density"]["fc"]
+    for other in ("schema: no-correction-file", yaml.safe_dump(held)):
+        (tmp_path / "mine.yaml").write_text(other, "utf-8")
+        case = Case.load(tmp_path / "case" / "case.yaml")
+        assert resolve(case, base=case.source.base).unknowns.density_continuity
 
 
 def test_ver82_phy22_a_model_that_lists_no_density_continuity_refuses_it_on() -> None:

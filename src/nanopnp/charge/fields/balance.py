@@ -536,9 +536,14 @@ def check_conservation(report: ConservationReport) -> ConservationReport:
             gate="the supplied grid is truncated",
             quantity=f"Its boundary ring reaches {report.ring.value:.6g} against an interior "
             f"maximum of {report.interior_maximum:.6g}, a ratio of {report.ring_ratio:.3g} "
-            f"against the {RING_TOL:g} this gate allows. The interpolant is zero outside the "
-            "grid box, so this charge is discarded in silence. Extend the grid at least 4 "
-            "sigma beyond the structure.",
+            f"against the {RING_TOL:g} this gate allows. "
+            + (
+                "Only the grid's own nodes are handed to the mesh"
+                if report.deposited
+                else "The interpolant is zero outside the grid box"
+            )
+            + ", so the charge beyond the grid is discarded in silence. Extend the grid at least "
+            "4 sigma beyond the structure.",
             location=f"(r, z) = ({report.ring.r_nm:.4g}, {report.ring.z_nm:.4g}) nm",
             rule=("PHY-16",),
         )
@@ -582,8 +587,14 @@ def check_conservation(report: ConservationReport) -> ConservationReport:
             quantity=f"The mesh carries {report.q_mesh_C / ELEMENTARY_CHARGE:.6g} e against the "
             f"grid's {report.q_grid_C / ELEMENTARY_CHARGE:.6g} e, a relative error of "
             f"{report.consumer_error:.3g} against {CONSERVATION_TOL:g}. This leg is the "
-            "consumer's: interpolation, quadrature, the mesh's coverage of the grid and the axis "
-            f"guard, which deletes {report.guard_deficit_C / ELEMENTARY_CHARGE:.3g} e.",
+            "consumer's: "
+            + (
+                "the projection of each grid point's charge onto its mesh cell, and the mesh's "
+                "coverage of the grid."
+                if report.deposited
+                else "interpolation, quadrature, the mesh's coverage of the grid and the axis "
+                f"guard, which deletes {report.guard_deficit_C / ELEMENTARY_CHARGE:.3g} e."
+            ),
         )
     plane, plane_error = report.worst_plane
     if not plane_error <= CONSERVATION_TOL:

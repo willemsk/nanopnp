@@ -739,7 +739,8 @@ where `|I| ≤ 10⁻³ Σ_i |I_i|`, the summed species currents. The floor is NU
 holds the total no closer than that fraction of the species currents, so below it the total, and the sign and size
 of `t₊`, are not resolved; above it `|t₊|` is below 10³. The currents and `E_rev` are still
 reported. The chord conductance `I/V_bias`, which diverges at zero bias and
-changes sign at `E_rev`, SHALL be reported as undefined (`null`). The slope conductance `G_d` is reported on request at any operating point, with equal
+changes sign at `E_rev`, SHALL be reported as undefined (`null`), and so SHALL the water's conductance `Q_EOF/V_bias`
+(FR-61), because the difference in salt moves water at zero bias too. The slope conductance `G_d` is reported on request at any operating point, with equal
 reservoirs too: two further solves of the run's last rung, each warm from its converged state, at the
 cis-referenced bias `V_bias ± δ` (NUM-24's NOTE), so `G_d` is the same under either ground. `δ` = 1 mV: the central
 difference's truncation is `δ² I‴/6`, about `(δ/V_T)²/6` = 2.5 × 10⁻⁴ of `G_d` where the current bends on the

@@ -4,8 +4,10 @@ from __future__ import annotations
 
 from dataclasses import replace
 from functools import partial
+from pathlib import Path
 
 from nanopnp.core.errors import MissingFileError
+from nanopnp.core.paths import names_a_path
 from nanopnp.io.case import CaseDocument, FieldValue
 from nanopnp.io.case_paths import read_default, value_at
 from nanopnp.io.switches import SWITCHES
@@ -62,10 +64,13 @@ def fitted_density(document: CaseDocument) -> bool:
         and f"electrolyte.corrections.density.{part}" not in declared.unread
         for part in ("concentration", "wall")
     }
+    if names_a_path(density.model) and not Path(density.model).is_absolute():
+        # Taken to hold a fit until resolution finds it against the case's folder: a file of that
+        # name in the working directory is another one.
+        return any(asked.values())
     try:
         return applies_any(density.model, "density", **asked)
     except MissingFileError:
-        # Taken to hold a fit until resolution finds it, as in fitted_permittivity.
         return any(asked.values())
 
 

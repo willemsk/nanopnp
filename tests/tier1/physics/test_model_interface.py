@@ -530,6 +530,22 @@ def test_ver56_the_stage_ten_key_moves_with_the_algorithm_revision(
     assert resolved.provenance["algorithm_revision"] == revision
 
 
+# NUM-14, PHY-07
+def test_ver56_a_solve_whose_grad_div_left_the_density_out_is_not_taken_from_the_store() -> None:
+    # Before grad-div penalised the whole residual, such a case solved another equation under the
+    # key it would have now.
+    def held(mode: str, kept: bool) -> object:
+        text = _quickstart_variants()["epnp-ns"].replace("continuation: default_ladder", "")
+        document = yaml.safe_load(text)
+        document["numerics"] |= {"continuation": "none", "stabilisation": mode}
+        document["physics"]["density_continuity"] = kept
+        return resolve(loads_case(yaml.safe_dump(document))).solve_provenance.get("grad_div")
+
+    assert held("willems2020", True) == "whole residual"
+    for mode, kept in (("willems2020", False), ("supg", True), ("none", True)):
+        assert held(mode, kept) is None, (mode, kept)
+
+
 def test_ver56_a_registered_steric_model_moves_the_solve_key(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

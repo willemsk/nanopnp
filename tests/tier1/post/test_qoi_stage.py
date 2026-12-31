@@ -305,6 +305,26 @@ def test_fr61_the_pores_words_record_the_runs_own_pore_and_flow(solved: Solved) 
     assert summary["water_conductance_m3_Vs"] == summary["eof_m3_s"] / summary["bias_V"]
 
 
+def test_fr61_no_water_conductance_is_reported_between_reservoirs_of_unequal_salt(
+    solved: Solved,
+) -> None:
+    # The salt's difference moves water at no bias, so the flow over a small bias is any number.
+    text = CASE.format(
+        mesh_path=solved.mesh_path,
+        concentration_M=CONCENTRATION_M,
+        bias_V=1e-3,
+        outputs="current, eof_rate, water_conductance",
+    ).replace("  temperature_K", f"  trans_concentration_M: {3 * CONCENTRATION_M}\n  temperature_K")
+    document = loads_case(text)
+    solution = SolveStage(workspace=solved.work / "unequal").run(
+        _solve_inputs(document, solved.work)
+    )
+    summary = QoIStage().run(_qoi_inputs(document, solution)).summary
+    assert summary["eof_m3_s"] != 0.0
+    assert summary["conductance_S"] is None
+    assert summary["water_conductance_m3_Vs"] is None
+
+
 def test_fr61_the_pores_words_are_refused_on_a_mesh_that_names_no_wall() -> None:
     data = _slab((("electrolyte", -1.0, 1.0),), r_max_nm=2.0)
     unnamed = data.renamed(boundaries={"wall": "surface"})

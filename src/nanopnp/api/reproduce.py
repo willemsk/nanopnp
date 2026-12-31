@@ -23,6 +23,7 @@ from nanopnp.io.manifest import CASE_FILENAME, MANIFEST_FILENAME, environment
 from nanopnp.io.manifest import read as read_manifest
 from nanopnp.io.runs import RunRecord, read_record
 from nanopnp.io.store import Store
+from nanopnp.io.unknowns import DENSITY_CONTINUITY
 from nanopnp.pipeline.case import resolve
 from nanopnp.pipeline.extension import walked as installed_stages
 from nanopnp.pipeline.run import RUN_RECORD_FILENAME, held_corrections, recorded_base
@@ -185,7 +186,8 @@ def compare(
     """Compare two quantity records; return the drifts and the worst relative difference.
 
     Each number is compared relative to itself, except a route agreement's relative difference,
-    which is compared by how far it moved.
+    which is compared by how far it moved. A list is compared entry by entry, each at
+    ``<path>.<index>``, and one of another length is a drift whole.
     """
     left, right = _flatten(dict(recorded)), _flatten(dict(reproduced))
     missing = sorted(set(left) - set(right))
@@ -200,6 +202,15 @@ def compare(
     worst: float | None = None
     for path, value in sorted(left.items()):
         other = right[path]
+        if isinstance(value, list) and isinstance(other, list) and len(value) == len(other):
+            inner, furthest = compare(
+                {f"{path}.{index}": item for index, item in enumerate(value)},
+                {f"{path}.{index}": item for index, item in enumerate(other)},
+                tolerance=tolerance,
+            )
+            drifts += inner
+            worst = max((each for each in (worst, furthest) if each is not None), default=None)
+            continue
         if isinstance(value, bool) or not isinstance(value, (int, float)):
             if value != other:
                 drifts.append(Drift(path=path, recorded=value, reproduced=other, relative=None))
@@ -329,6 +340,44 @@ def _moved_counters(record: RunRecord, result: RunResult) -> tuple[EnvironmentDr
         if stage in held
     )
     return tuple(each for each in found if each is not None)
+
+
+def _restated(
+    drifts: tuple[Drift, ...], record: RunRecord, result: RunResult
+) -> tuple[tuple[Drift, ...], tuple[str, ...]]:
+    # A case written out whole before the density continuity's default went by a rule states the
+    # default of its version, false, which its hash left out and now holds. Each key is worked out
+    # again as that version took it, so a stage that anything else moved stays a drift.
+    case = result.artefacts.get(StageName.CASE)
+    held = {stage: entry.hash for stage, entry in record.artefacts.items()}
+    if case is None or StageName.CASE not in held:
+        return drifts, ()
+    block, _, leaf = DENSITY_CONTINUITY.rpartition(".")
+    stated = case.parameters[block]
+    if not isinstance(stated, Mapping) or stated.get(leaf) is not False:
+        return drifts, ()
+    unstated = {key: value for key, value in stated.items() if key != leaf}
+    parameters = {**case.parameters, block: unstated}
+    if content_hash(case.schema, parameters, case.inputs) != held[StageName.CASE]:
+        return drifts, ()
+    upstream = {
+        artefact.hash: held[stage] for stage, artefact in result.artefacts.items() if stage in held
+    }
+    proven = {f"artefacts.{StageName.CASE}"}
+    for stage, artefact in result.artefacts.items():
+        inputs = {name: upstream.get(value, value) for name, value in artefact.inputs.items()}
+        if case.hash in artefact.inputs.values() and content_hash(
+            artefact.schema, artefact.parameters, inputs
+        ) == held.get(stage):
+            proven.add(f"artefacts.{stage}")
+    kept = tuple(each for each in drifts if each.path not in proven)
+    if len(kept) == len(drifts):
+        return drifts, ()
+    said = listed(sorted(path.removeprefix("artefacts.") for path in proven))
+    return kept, (
+        f"the hashes of {said}: the run's case states {DENSITY_CONTINUITY}: false, the default "
+        "of its version, which its hash left out",
+    )
 
 
 def _counted(item: EnvironmentDrift) -> str:
@@ -693,7 +742,8 @@ def reproduce(
             why="a revision counter of the library has moved since the run, and it is in their "
             f"keys ({'; '.join(_counted(item) for item in counters)})",
         )
-        unchecked += uncounted
+        stage_drifts, restated = _restated(stage_drifts, record, result)
+        unchecked += uncounted + restated
         for each in unchecked:
             logger.warning("%s: %s", where, each)
         # A walk stopped short of the record's that did not run stage 7 records why it did not,

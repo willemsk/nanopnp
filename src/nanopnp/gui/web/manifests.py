@@ -152,7 +152,7 @@ def difference_rows(look: Look, first: RunData, second: RunData, root: Path) -> 
     numbers = quantity_differences(first, second)
     for number in numbers:
         if number.first != number.second:
-            # A species' current is in the unit of its record's key, `currents_A.<species>`.
+            # An ion's number is in the unit of its record's key, `currents_A.<ion>`.
             of = number.key.partition(".")[0]
             a, b = _apart(look, of, number.first, number.second, root)
             rows.append((NUMBERS_TITLE, number.key, a, b))

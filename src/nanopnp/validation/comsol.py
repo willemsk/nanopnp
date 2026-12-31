@@ -92,7 +92,7 @@ CONCENTRATION_PREFIX = "c_"
 CASE_IDENTITY_SCHEMA = "nanopnp/golden/case/v0.5"
 
 DISCRETISATION_KEYS: frozenset[str] = frozenset(
-    {"algorithm_revision", "continuation", "linear_solver", "newton", "stabilisation"}
+    {"algorithm_revision", "continuation", "grad_div", "linear_solver", "newton", "stabilisation"}
 )
 
 MODEL_OPTION_DISCRETISATION_KEYS: frozenset[str] = frozenset(

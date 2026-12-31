@@ -291,6 +291,23 @@ def test_ver35_compare_localises_a_drift_to_the_scalar_that_moved() -> None:
         compare(recorded, {"currents_A": {"Na+": 1.0}}, tolerance=DEFAULT_TOLERANCE)
 
 
+# A profile compared as one value failed a rebuild whose every number agreed to rounding.
+def test_qr08_a_list_is_compared_number_by_number_and_a_shorter_one_is_a_drift() -> None:
+    profile = {"potential_V": [0.01, 0.02], "peaks": [{"z_nm": 1.0, "potential_V": 0.02}]}
+    rounded = {
+        "potential_V": [0.01, 0.02 * (1 + 1e-14)],
+        "peaks": [{"z_nm": 1.0, "potential_V": 0.02 * (1 + 1e-14)}],
+    }
+    drifts, worst = compare(profile, rounded, tolerance=DEFAULT_TOLERANCE)
+    assert drifts == (), drifts
+    assert worst is not None and 0.0 < worst < 1e-13
+
+    moved = {"potential_V": [0.01, 0.0201], "peaks": []}
+    drifts, worst = compare(profile, moved, tolerance=DEFAULT_TOLERANCE)
+    assert [drift.path for drift in drifts] == ["peaks", "potential_V.1"]
+    assert worst == pytest.approx(5e-3, rel=1e-9)
+
+
 # Two current routes agree near rounding, so their gap's own last digits are noise: held relative
 # to itself, the gap failed a rebuild solved on several threads whose currents agreed to 1e-15.
 def test_qr08_a_route_agreements_gap_is_compared_by_how_far_it_moved() -> None:

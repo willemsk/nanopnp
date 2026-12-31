@@ -7,7 +7,6 @@ from typing import TYPE_CHECKING
 
 from nanopnp.api.results import RunData, quantity_differences
 from nanopnp.core.errors import InvalidValueError, NanopnpError
-from nanopnp.core.quantities import ion_label
 from nanopnp.gui.web.analysis import (
     MAP_CELLS,
     cut_extremes,
@@ -312,7 +311,7 @@ class _AnalysisMarks:
             difference, _ = _in_unit(look, shown, read[2], signed=True, recorded=True)
             share = None if found.share is None else found.share * PERCENT
             said = "the first is zero" if share is None else f"{share:+.3g}".replace("-", MINUS)
-            name = f"{ion_label(species)} current" if species else recorded_name(key)
+            name = row_name(f"{recorded_name(key)} ({species})") if species else recorded_name(key)
             rows.append((name, first, second, difference, unit, said))
             _, factor = swept_in(look, shown, {})
             values.append((None, *(size * factor for size in sizes), None, share))

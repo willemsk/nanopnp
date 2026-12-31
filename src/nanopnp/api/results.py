@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, TypeGuard
 
 from nanopnp.core.errors import InvalidValueError, MissingFileError, NanopnpError, UnknownNameError
 from nanopnp.core.hashing import decode_floats
+from nanopnp.core.quantities import BY_ION
 from nanopnp.io.case import SCHEMA, CaseValidationError, EarlierSchemaError
 from nanopnp.io.earlier import solved_earlier
 from nanopnp.io.manifest import CASE_FILENAME, GROUPS, MANIFEST_FILENAME, ManifestHashError, read
@@ -458,7 +459,7 @@ class QuantityDifference:
     Parameters
     ----------
     key
-        The record's key, a species' current as ``currents_A.<species>``.
+        The record's key, an ion's number as ``currents_A.<ion>``.
     share
         The difference over ``|first|``; None where ``first`` is zero.
     """
@@ -513,7 +514,7 @@ def _quantity_rows(
 
 
 def quantity_differences(first: RunData, second: RunData) -> tuple[QuantityDifference, ...]:
-    """Return each number both runs record, and each species' current, as the two differ.
+    """Return each number both runs record, and each ion's of :data:`BY_ION`, as the two differ.
 
     The order is the first run's record's; a key one run lacks, or holds as no finite number, is
     left out. These are the rows of :func:`compare_runs` that hold two such numbers, read from the
@@ -523,7 +524,7 @@ def quantity_differences(first: RunData, second: RunData) -> tuple[QuantityDiffe
     for row in _quantity_rows(first.record.quantities, second.record.quantities):
         a, b = row.first, row.second
         if (
-            ("." not in row.key or row.key.startswith("currents_A."))
+            ("." not in row.key or row.key.partition(".")[0] in BY_ION)
             and (_is_number(a) and math.isfinite(a))
             and (_is_number(b) and math.isfinite(b))
             and row.difference is not None
