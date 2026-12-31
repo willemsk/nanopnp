@@ -44,10 +44,11 @@ no command line a process listing shows, `GET /health` answers `{"status": "heal
 request without it is sent to the login
 **[tested: tests/tier1/gui/test_gui_notebooks.py::test_ver115_k_a_notebook_server_serves_by_its_token_alone_once_and_ends_at_its_stop]**.
 
-**On Windows, importing marimo changes the process's event loop** **[verified]** (marimo 0.26.0,
-`marimo/_islands/_island_generator.py`). The import calls
+**On Windows, importing marimo changes the process's event loop.** In marimo 0.26.0,
+`marimo/_islands/_island_generator.py` calls
 `asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())`, whose loop starts no
 subprocess, so Playwright fails with `NotImplementedError` in the same process afterwards. Python
 3.14 deprecates both names, so there the import fails instead where a warning is an error. The
 workbench starts marimo in a process of its own and is not touched. A test that imports a notebook
-puts the policy back (`_import_marimo` in `tests/tier1/api/test_project_scripts.py`).
+puts the policy back
+**[tested: tests/tier1/api/test_project_scripts.py::test_ver146_a_notebook_of_one_run_compares_nothing]**.
