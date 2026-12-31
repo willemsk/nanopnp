@@ -267,7 +267,10 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
   server's own, outside the queue, and each edit that it makes holds the lock of a served write, names first what another
   program changed, and is one step of the history, *Assistant: …*, with the topics of what it changed. A step has an id
   that no later one takes, and an undo asked for one step is refused, with no file changed, where another is the last.
-  An edit whose turn has ended, or whose project is no longer the one open, is not made. The page reaches the assistant
+  An edit whose turn has ended, or whose project is no longer the one open, is not made. A deletion that the page's own
+  would be refused for, since a run or a build of the item waits or runs or another item uses it, is refused before the
+  user is asked, and the queue is looked at again after the yes. The writes that stop the assistant, switch it off or
+  drop its key wait on no other write, as those of the console do. The page reaches the assistant
   through the named reads and writes of the workbench's own plugin `assistant`, and no route is added for it. Its reads
   give the service with the complete address that a request goes to, what runs and what waits, each conversation as it
   stands, and the exact text of each request sent; the list and the conversations are read also while the assistant is

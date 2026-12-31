@@ -173,8 +173,8 @@ to VER-152, and VER-137 as amended; the session's choices under the author's del
   An answer to `conversation` can wait 1 s for a forecast.
 - **What an answer holds:** `state.before` names the address that the switch was on for. A linked part has `shown`, its
   text, and `stored`, every figure. An edit has `values` with `label`, `before` and `after`, where null is a value that
-  the item did not set itself. `sent-body` gives the exact text and its pieces, and names the words that stand for what
-  was left out.
+  the item did not set itself. It has a `message`, as a deletion has, where the change stands though its call failed.
+  `sent-body` gives the exact text and its pieces, and names the words that stand for what was left out.
 - **The page draws no image and no link** that the assistant's text names, because fetching one would send what its
   address holds to another host.
 - **A key typed into the page's box** has to be kept out of Comment Mode's bundle, which holds a picture and the page's

@@ -333,6 +333,7 @@ class AssistantSide:
             drawn["stands"] = (
                 None if entry.step is None else self._assistant.stands(root, entry.step)
             )
+            drawn["message"] = None if entry.message is None else _said(entry.message, root, look)
         if isinstance(entry, Edit):
             drawn["problems"] = [_said(each, root, look) for each in entry.problems]
             before, after = drawn.pop("before") or {}, drawn.pop("after") or {}

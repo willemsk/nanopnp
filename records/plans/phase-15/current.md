@@ -1,7 +1,7 @@
 # Phase 15: where the stream stands
 
-**Status: WP15.04, the assistant's design round and its workings, is built, 31 December 2026. Its three pull requests
-wait for the author's merge, and WP15.05, the assistant's screens, comes next.**
+**Status: WP15.04, the assistant's design round and its workings, is merged and tagged `v0.10.0-alpha.10`, 31 December
+2026. WP15.05, the assistant's screens, comes next.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 15's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -20,8 +20,8 @@ sent where you type its path without quotation marks.
 
 **Your call.** The sessions made every choice of this package for you, and the pull requests list them. Do you agree?
 *Recommendation:* yes, and look first at two: edits take effect at once, and conversations stay on your computer until you
-delete them. Will you look at the drawn pages before the merge? *Recommendation:* yes, because the next package builds
-them.
+delete them. Will you look at the drawn pages before the next package is planned? *Recommendation:* yes, because it
+builds them.
 
 ## Position
 
@@ -31,15 +31,14 @@ them.
   `v0.10.0-alpha.4`. [WP15.02](wp15.02-the-skill-and-the-server-that-reads-and-edits.md) (VER-139 to VER-141), as the
   stack #1204 and #1207, tagged `v0.10.0-alpha.5`. [WP15.03](wp15.03-the-servers-solves.md)
   ([RUL-15.03-1 to RUL-15.03-5](../../../specification/history/wp15.03-the-servers-solves.md); VER-143 to VER-146), as
-  the stack #1213 and #1223, tagged `v0.10.0-alpha.7`.
-- **Built, not merged:** [WP15.04](wp15.04-the-assistants-design-round-and-its-workings.md) (VER-147 to VER-152), as the
-  stack of its plan #1229, #1241 and part 2.
+  the stack #1213 and #1223, tagged `v0.10.0-alpha.7`. [WP15.04](wp15.04-the-assistants-design-round-and-its-workings.md)
+  (VER-147 to VER-152), as the stack of its plan #1229, #1241 and #1243, tagged `v0.10.0-alpha.10`.
 - **Open items:** [REV-15.03-1](../../project/review/REV-15.03-1.md), the budget judged again after some use,
   [REV-15.04-1](../../project/review/REV-15.04-1.md), number words of other languages,
   [REV-15.04-2](../../project/review/REV-15.04-2.md), a folder's words in a sentence, and
   [REV-p1211-1](../../project/review/REV-p1211-1.md), a docstring of the browser tests, all for the phase's close.
-- **Next:** `/np-plan wp 15.05` once the stack has merged. Its entry in the phase plan and the
+- **Next:** `/np-plan wp 15.05`. Its entry in the phase plan and the
   [design round's record](../../design/reviews/2026-12-30-assistant.md) say what it starts from.
 - **From another stream:** nothing is waited for. The class of a run (FR-49) is Phase 12's.
-- **Waiting on the author:** the merge of WP15.04's stack, and a look at its design round's page before it; later a model
-  service with its key before WP15.06.
+- **Waiting on the author:** a look at WP15.04's design round's page before WP15.05; later a model service with its key
+  before WP15.06.
