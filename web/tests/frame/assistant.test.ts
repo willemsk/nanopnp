@@ -9,9 +9,9 @@ import { type OpenPage, openPage } from "../page";
 import {
   COLUMN,
   CURRENT,
-  column,
   OLDER,
   opened,
+  SETUP,
   said,
   sent,
   serving,
@@ -53,7 +53,7 @@ test("test_ver153_e_undo_is_offered_for_the_last_edit_alone_and_sends_the_step_t
   const cases: [Standing, boolean[], string][] = [
     ["last", [true], "Changed"],
     ["later", [false], "Undo “Comparison comparison-1 added” first."],
-    ["gone", [false], "Can no longer be undone. Change the value back."],
+    ["gone", [false], "Undo is no longer available. Change the value back by hand."],
     ["undone", [], "Undone"],
     [null, [false], "Changed"],
   ];
@@ -126,19 +126,19 @@ test.each([
 test("test_ver153_e_a_refused_value_is_said_once_with_the_values_that_its_setting_takes", async () => {
   await opened(page);
   await eventually(said).toContain(
-    "The model of study tube-100mV was not set to npp. Use epnp-ns, pb, pb-linear, pnp, pnp-ns or poisson.",
+    "Could not set the model of study tube-100mV to npp. Use epnp-ns, pb, pb-linear, pnp, pnp-ns or poisson.",
   );
 });
 
 const STATES: [Solving["state"], string, string[]][] = [
-  ["waiting", "Waits for you", ["Details…", "Decline", "Approve"]],
-  ["queued", "In the queue", []],
+  ["waiting", "Needs approval", ["Details…", "Decline", "Approve"]],
+  ["queued", "Queued", []],
   ["running", "Running", []],
   ["declined", "Declined", []],
   ["finished", "Solved", ["Open run", "Continue"]],
   ["failed", "Failed", ["Open run"]],
   ["stopped", "Stopped", ["Show the budget"]],
-  ["gone", "No longer waits", []],
+  ["gone", "Closed", []],
 ];
 
 test("test_ver153_e_a_solve_says_how_it_stands_and_continue_stands_on_a_solved_one_alone", async () => {
@@ -164,10 +164,10 @@ test("test_ver153_e_a_solve_says_how_it_stands_and_continue_stands_on_a_solved_o
   }
   // That it is solved is in the title, so the card says only what *Continue* does.
   talked(page, () => [
-    { ...solve, stands: { ...(solve.stands as Solving), state: "finished", said: "It is solved.", request: null } },
+    { ...solve, stands: { ...(solve.stands as Solving), state: "finished", said: "Solved.", request: null } },
   ]);
-  await eventually(said).toContain("Continue sends one more request, so that the assistant reads the run.");
-  expect(said()).not.toContain("It is solved.");
+  await eventually(said).toContain("Continue sends one more request, so the assistant can read the run.");
+  expect(said()).not.toContain("Solved.");
 });
 
 test.each([
@@ -179,7 +179,7 @@ test.each([
   await opened(page);
   const stands: Solving = {
     state: "finished",
-    said: "It is solved.",
+    said: "Solved.",
     request: null,
     budget: null,
     run: null,
@@ -334,19 +334,19 @@ test.each([
 test("test_ver153_e_a_refused_key_leads_to_the_keys_box", async () => {
   await opened(page);
   talked(page, () => [{ kind: "ended", at, reason: "key", text: "models.example.org refused the key." }]);
-  await press("Paste another");
-  await eventually(() => column().dataset.page).toBe("service");
+  await press("Paste another key");
+  await found(SETUP);
   await eventually(() => (document.activeElement as HTMLElement).dataset.keyBox).toBe("");
 });
 
 // -- (f) One telling of a request ----------------------------------------------------------------------------------
 
 const notices = (): (string | null)[] => all(".np-Notice .np-NoticeText").map((each) => each.textContent);
-const ASKS = "An assistant asks for a run of tube-iv.";
+const ASKS = "An assistant requests a run of tube-iv.";
 
 test.each([
   ["the column folded", () => page.execute("app:toggle-assistant")],
-  ["the service's page shown", () => press("Service and conversations")],
+  ["the kept conversations shown", () => press("Conversations")],
   [
     "another conversation shown",
     async () => {
@@ -380,7 +380,7 @@ test("test_ver153_f_a_request_of_another_assistant_brings_its_notice_at_once", a
   const other = { ...view.requests[0], id: "e".repeat(16), actor: "claude-code 2.1.0", study: "tube-100mV" };
   page.answers["frame/requests"] = { ...view, requests: [...view.requests, other] };
   page.changed("frame:requests");
-  await eventually(notices).toEqual(["An assistant asks for a run of tube-100mV."]);
+  await eventually(notices).toEqual(["An assistant requests a run of tube-100mV."]);
 });
 
 test("test_ver153_f_a_request_that_comes_before_its_card_brings_no_notice_while_the_turn_runs", async () => {
@@ -407,7 +407,7 @@ test("test_ver153_f_a_card_that_waits_and_is_scrolled_away_is_told_of_under_the_
   const solve = recorded("solve");
   const many: Entry[] = Array.from({ length: 60 }, (_, line) => ({ kind: "words", at, text: `Line ${line}` }));
   talked(page, () => [solve, ...many]);
-  await eventually(away).toEqual(["Run of tube-iv waits for you.Show"]);
+  await eventually(away).toEqual(["Run of tube-iv needs approval.Show"]);
   expect(notices()).toEqual([]);
   await press("Show");
   await eventually(away).toEqual([]);
@@ -442,8 +442,8 @@ const told = (): (string | null | undefined)[] => [
   first(".np-TitleEnd [role='status']").textContent,
 ];
 const SILENT = [undefined, null, ""];
-const WAITS = ["waits", "Assistant, waits for you", "The assistant waits for you."];
-const ANSWERED = ["answered", "Assistant, has answered", "The assistant has answered."];
+const WAITS = ["waits", "Assistant, approval needed", "The assistant needs your approval."];
+const ANSWERED = ["answered", "Assistant, new answer", "The assistant has answered."];
 
 /** The recorded conversation with nothing that waits in it. */
 function answeredAll(): void {

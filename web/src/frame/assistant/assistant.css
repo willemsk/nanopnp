@@ -479,8 +479,8 @@
   margin-top: 3px;
 }
 
-/* The page of the service: it scrolls between the head and its foot, which keeps the switch and the bill in sight. */
-.np-ServicePage {
+/* The kept conversations, and what stands in the talk's place while the assistant is off: a page that scrolls. */
+.np-AssistantPage {
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -491,25 +491,37 @@
   font-size: var(--text-sm);
 }
 
-.np-ServicePage > * {
+.np-AssistantPage > * {
   flex: none;
 }
 
-.np-ServicePage p {
+.np-AssistantPage p,
+.np-ServiceSetup p {
   margin: 0;
 }
 
-/* The foot of a page: what it warns of, then its buttons at the right. */
-.np-AssistantFoot {
-  flex: none;
+/* The service in the settings, as wide as its boxes need. */
+.np-ServiceSetup {
+  display: grid;
+  gap: calc(var(--pad) + 4px);
+  max-width: 560px;
+}
+
+.np-ServiceSetup:focus-visible {
+  outline: none;
+}
+
+.np-SectionHead > .np-Preview {
+  margin-left: var(--gap);
+  vertical-align: 2px;
+}
+
+/* What the switch warns of, then its buttons. */
+.np-ServiceFoot {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
   gap: var(--gap);
-  padding: var(--pad) calc(var(--pad) + 4px);
-  border-top: 1px solid var(--line);
-  font-size: var(--text-sm);
 }
 
 .np-Bills {
@@ -559,9 +571,9 @@
   gap: var(--gap);
 }
 
-/* Where requests go: the room of its two lines, whatever it says. */
+/* Where requests go: the room of its line, whatever it says. */
 .np-GoesTo {
-  min-height: 2lh;
+  min-height: 1lh;
 }
 
 .np-ServicePair {
@@ -602,7 +614,7 @@
   gap: calc(var(--gap) - 2px);
 }
 
-.np-ServiceGroup > h3 {
+.np-ServiceGroup > :is(h3, h4) {
   margin: 0;
   font-size: var(--text-sm);
   font-weight: 600;
@@ -614,37 +626,94 @@
 }
 
 .np-KeptTalks {
+  display: grid;
+  gap: var(--gap);
   list-style: none;
-  margin: 0;
+  margin: 0 0 2px;
   padding: 0;
 }
 
-/* A conversation: its first words on a line of their own, then when it began and what it offers. */
+/* A conversation: a card with its first words, then when it began, its model and what it offers. */
 .np-KeptTalks > li {
+  position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  column-gap: var(--pad);
-  padding-block: 3px;
-  border-top: 1px solid var(--line);
+  gap: 2px var(--pad);
+  padding: 6px 6px 4px 10px;
+  border: 1px solid var(--control-edge);
+  border-radius: var(--radius);
 }
 
-.np-KeptAt {
-  color: var(--muted);
-  font-size: var(--text-xs);
+.np-KeptTalks > li[data-current] {
+  border-color: var(--accent);
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.np-KeptTalks > li:has(> .np-KeptName[data-hovered]) {
+  background: var(--sel);
 }
 
 .np-KeptName {
-  grid-column: 1 / -1;
   min-width: 0;
+  min-height: 24px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 500;
   text-align: start;
+  cursor: pointer;
+}
+
+/* The name's button reaches over its whole card, under the card's other buttons. */
+.np-KeptName::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+}
+
+.np-KeptName:focus-visible {
+  outline: none;
+}
+
+.np-KeptName:focus-visible::after {
+  outline: var(--focus-width) solid var(--focus);
+}
+
+.np-KeptName > span,
+.np-KeptAt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .np-KeptName > span {
   display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+.np-KeptNow {
+  padding-right: 4px;
+  color: var(--accent);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+
+.np-KeptAt {
+  grid-column: 1;
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+.np-KeptDoes {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 2px;
 }
 
 /* Stacked, below 768 px wide (WB-73), it stands under the views, at a height of its own in which its talk scrolls. */

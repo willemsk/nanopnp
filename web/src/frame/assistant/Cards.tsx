@@ -6,9 +6,10 @@ import { Button } from "react-aria-components";
 import { endedWords, titleOf } from "../asked";
 import { Icon } from "../icons";
 import { PendingButton } from "../PendingButton";
-import { Buttons, counted, leftOf, Over, Refusal, timeOf, useAnswer } from "../Requests";
+import { Buttons, leftOf, Over, Refusal, timeOf, useAnswer, usesOf } from "../Requests";
 import { store, useFrame } from "../store";
-import { begin, type Entry, type Solving, send, show, type WaitingDeletion } from "./held";
+import { begin, type Entry, type Solving, send, type WaitingDeletion } from "./held";
+import { setUp } from "./open";
 import { go, showSweep } from "./Said";
 
 type Of<K extends Entry["kind"]> = Extract<Entry, { kind: K }>;
@@ -106,10 +107,10 @@ const inSentence = (label: string): string =>
 
 /** A call that was refused or failed, with the value that it would have set. */
 export function RefusalLine({ entry: { label, item, value, message } }: { entry: Of<"refusal"> }) {
-  const what = label !== null && item !== null ? `The ${inSentence(label)} of ${itemWords(item)}` : null;
+  const what = label !== null && item !== null ? `the ${inSentence(label)} of ${itemWords(item)}` : null;
   return (
     <Line icon="close" tone="err">
-      {what !== null && `${what} was not set${value === null ? "" : ` to ${value}`}. `}
+      {what !== null && (value === null ? `Could not change ${what}. ` : `Could not set ${what} to ${value}. `)}
       {message}
     </Line>
   );
@@ -118,9 +119,11 @@ export function RefusalLine({ entry: { label, item, value, message } }: { entry:
 /** Why a step cannot be undone now: a later one is named as the menu Edit names it, for it may have no card. */
 function whyHeld({ kind, stands }: Of<"edit"> | Of<"deletion">, next: string | null): string | undefined {
   if (stands === "later")
-    return next === null ? "Undo the later step first." : `Undo “${next.replace(/^Assistant: /, "")}” first.`;
+    return next === null ? "Undo the later change first." : `Undo “${next.replace(/^Assistant: /, "")}” first.`;
   if (stands !== "gone") return undefined;
-  return kind === "edit" ? "Can no longer be undone. Change the value back." : "Can no longer be undone.";
+  return kind === "edit"
+    ? "Undo is no longer available. Change the value back by hand."
+    : "Undo is no longer available.";
 }
 
 /** *Undo* of the step that a card shows, held but for the last one, among `beside`, and under them why it is held. */
@@ -272,7 +275,7 @@ export function DeletionCard({ waiting }: { waiting: WaitingDeletion }) {
     run(() => send("answer", { id: waiting.id, yes: given }));
   };
   return (
-    <Card icon="delete" title={waiting.title} id={id} stands="Waits for you" tone="waits" data-deletion={waiting.id}>
+    <Card icon="delete" title={waiting.title} id={id} stands="Needs approval" tone="waits" data-deletion={waiting.id}>
       <p id={`${id}-said`}>{waiting.said}</p>
       <Refusal text={refusal} />
       <div className="np-CardActions">
@@ -300,19 +303,19 @@ export function DeletionCard({ waiting }: { waiting: WaitingDeletion }) {
 }
 
 const STATES: Record<Solving["state"], [string, Tone?, string?]> = {
-  waiting: ["Waits for you", "waits"],
-  queued: ["In the queue"],
+  waiting: ["Needs approval", "waits"],
+  queued: ["Queued"],
   running: ["Running"],
   declined: ["Declined"],
   finished: ["Solved", "ok", "copied"],
   failed: ["Failed", "err", "close"],
   stopped: ["Stopped", "warn", "warning"],
-  gone: ["No longer waits"],
+  gone: ["Closed"],
 };
 /** The states of which the title says all. */
 const SAID_BY_TITLE = new Set<Solving["state"]>(["queued", "running", "declined"]);
 /** What the server says of a solve that is solved and has no more to say. */
-const SOLVED = "It is solved.";
+const SOLVED = "Solved.";
 /** What the assistant reads once a solve has ended, by its kind. */
 const READS: Record<Of<"solve">["what"], string> = {
   study: "the run",
@@ -334,7 +337,7 @@ function Waits({ stands, title }: { stands: Solving; title: string }) {
     <>
       {request.points !== null && (
         <p>
-          {unbroken(`${request.forecast} ${timeOf(request)}`)} It counts as {counted(request.points)}.
+          {unbroken(`${request.forecast} ${timeOf(request)}`)} {usesOf(request.points)}
         </p>
       )}
       {budget !== null && <p>{unbroken(leftOf(budget))}</p>}
@@ -397,12 +400,12 @@ export function SolveCard({ entry, goOn }: { entry: Of<"solve">; goOn: ((words: 
   const stands = entry.stands;
   const state = stands?.state ?? "gone";
   const [label, tone, mark] = STATES[state];
-  const { run = null, sweep = null, said = "It no longer waits." } = stands ?? {};
+  const { run = null, sweep = null, said = "This request is closed." } = stands ?? {};
   const words = endedWords(entry);
   const goes = state === "finished" && goOn !== null;
   const told = [
     SAID_BY_TITLE.has(state) || (state === "finished" && said === SOLVED) ? "" : said,
-    goes ? `Continue sends one more request, so that the assistant reads ${READS[entry.what]}.` : "",
+    goes ? `Continue sends one more request, so the assistant can read ${READS[entry.what]}.` : "",
   ]
     .filter((each) => each !== "")
     .join(" ");
@@ -458,7 +461,7 @@ export function EndedLine({
   goOn: ((words: string) => void) | null;
 }) {
   const next: Record<string, [string, () => unknown] | undefined> = {
-    key: ["Paste another", () => show({ page: "service", change: true })],
+    key: ["Paste another key", () => setUp(true)],
     unreached: last === null ? undefined : ["Ask again", () => goOn?.(last)],
     error: last === null ? undefined : ["Ask again", () => goOn?.(last)],
     full: ["New conversation", () => void begin()],

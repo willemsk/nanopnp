@@ -36,31 +36,37 @@ NAMES: Mapping[str, Name] = {
     "list_project": Name("Read project", "Read the project", "Read the project"),
     "read_item": Name("Read item", "Read {}", "Read an item"),
     "forecast_study": Name(
-        "Forecast study", "Worked out what {} would build", "Worked out what a study would build"
+        "Forecast study",
+        "Checked what a run of {} would compute",
+        "Checked what a run would compute",
     ),
     "compare_runs": Name("Compare runs", "Compared {}", "Compared two runs"),
     "read_run": Name("Read run", "Read {}", "Read a run"),
     "read_sweep": Name("Read sweep", "Read {}", "Read a sweep"),
     "read_schema": Name(
-        "Read limits", "Read which values can be set", "Read which values can be set"
+        "Read limits", "Looked up the allowed values", "Looked up the allowed values"
     ),
-    "read_model_use": Name("Read model use", "Read what uses {}", "Read what uses a model"),
+    "read_model_use": Name(
+        "Read model use", "Checked where {} is used", "Checked where a model is used"
+    ),
     "read_results": Name("Read results", "Read the results of Analysis", "Read the results"),
     "read_solves": Name(
-        "Read solves", "Read how the solves stand", "Read the budget and how the solves stand"
+        "Read solves",
+        "Checked the status of the solves",
+        "Checked the budget and the status of the solves",
     ),
     "set_value": Name("Set value", "Set a value of {}", "Set a value"),
     "reset_value": Name("Reset value", "Reset a value of {}", "Reset a value"),
-    "new_study": Name("New study", "Made study {}", "Made a study"),
+    "new_study": Name("New study", "Created study {}", "Created a study"),
     "clone_study": Name("Copy study", "Copied {}", "Copied a study"),
-    "new_model": Name("New model", "Made {}", "Made a model"),
-    "fork_model": Name("Fork model", "Made the fork {}", "Forked a model"),
+    "new_model": Name("New model", "Created {}", "Created a model"),
+    "fork_model": Name("Fork model", "Created the fork {}", "Forked a model"),
     "fork_model_for_study": Name(
         "Fork model for study", "Forked a model of {}", "Forked a model for a study"
     ),
-    "derive_model": Name("Copy model", "Made the copy {}", "Copied a model"),
+    "derive_model": Name("Copy model", "Created the copy {}", "Copied a model"),
     "choose_physics": Name(
-        "Choose physics", "Chose the equations of physics model {}", "Chose the equations"
+        "Choose physics", "Set the equations of physics model {}", "Set the equations"
     ),
     "set_model_values": Name("Set model values", "Set values of {}", "Set values of a model"),
     "pair_model": Name(
@@ -82,12 +88,12 @@ NAMES: Mapping[str, Name] = {
     "write_default_results": Name(
         "Write first results", "Wrote the first results", "Wrote the first results"
     ),
-    "cancel_solve": Name("Withdraw solve", "Withdrew a request to solve", "Withdrew a request"),
+    "cancel_solve": Name("Withdraw solve", "Withdrew a request for a solve", "Withdrew a request"),
     "delete_study": Name("Delete study", "Deleted {}", "Deleted a study"),
     "delete_model": Name("Delete model", "Deleted {}", "Deleted a model"),
     "tidy_models": Name("Delete models", "Deleted {}", "Deleted several models"),
-    "run_study": Name("Run study", "Asked for a run of {}", "Asked for a run"),
-    "rebuild_run": Name("Repeat run", "Asked to repeat {}", "Asked to repeat a run"),
+    "run_study": Name("Run study", "Requested a run of {}", "Requested a run"),
+    "rebuild_run": Name("Repeat run", "Requested to repeat {}", "Requested to repeat a run"),
 }
 """Every offered action by its name, in the order of
 :data:`~nanopnp.agent.chat.offered.OFFERED`."""
@@ -116,7 +122,7 @@ def done(action: str, items: Sequence[str] = ()) -> str:
         return action
     words = found.done.format(_all(items)) if items else found.alone
     unchanged = ACTIONS[action].kind == "change" and action != "cancel_solve"
-    return f"{words}, which changed nothing" if unchanged else words
+    return f"{words} (no change)" if unchanged else words
 
 
 def item_words(item: str) -> str:

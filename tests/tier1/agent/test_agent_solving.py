@@ -443,7 +443,7 @@ def test_ver144_b_a_sweep_and_a_mesh_check_count_each_point_before_anyone_is_ask
         assert proposal.builds["solve"] == points
         words = proposal.words(_budget(root))
         assert f"{points} points" in words
-        assert f"counts as {points} solves" in words
+        assert f"Uses {points} solves" in words
     assert started == []
 
 
@@ -459,8 +459,8 @@ def test_ver143_a_the_question_states_the_forecast_and_the_budget_and_the_comman
 
     first, words = question()
     assert tuple(first.builds) == studies.preflight(TUBE).builds
-    assert "There is no estimate of its time" in words
-    assert "1 h 30 min and 9 solves left" in words
+    assert "No time estimate available." in words
+    assert "Remaining budget: 1 h 30 min, 9 solves." in words
     assert first.command(_budget(root)).endswith(f"{TUBE} --time-limit 5400s")
     assert first.command().endswith(f"{TUBE} --time-limit <time>")
     tube.run()
@@ -470,6 +470,6 @@ def test_ver143_a_the_question_states_the_forecast_and_the_budget_and_the_comman
     assert timed is not None
     assert moved.seconds == timed[0]
     assert moved.reuses
-    assert "By the times of earlier runs" in words
+    assert "based on earlier runs" in words
     with pytest.raises(NanopnpError, match="holds no study"):
         propose(tube.project, "study", "absent")

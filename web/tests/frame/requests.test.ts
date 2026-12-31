@@ -74,36 +74,36 @@ test("test_ver145_f_a_notice_tells_of_a_new_request_and_its_link_opens_the_dialo
   const only = { ...one, id: "a".repeat(16), what: "mesh-check", study: "tube-a" } as RequestView;
   page.answers["frame/requests"] = { ...given(), requests: [only] };
   page.changed("frame:requests");
-  await eventually(notices).toEqual(["An assistant asks for a mesh check of tube-a."]);
+  await eventually(notices).toEqual(["An assistant requests a mesh check of tube-a."]);
 
   // One notice stands for all: a second request takes its place.
   page.answers["frame/requests"] = { ...given(), requests: [only, { ...only, id: "b".repeat(16) }] };
   page.changed("frame:requests");
-  await eventually(notices).toEqual(["2 requests of an assistant wait for your answer."]);
+  await eventually(notices).toEqual(["2 assistant requests need your approval."]);
   await button("Answer", ".np-Notice");
   await eventually(shown).toEqual(["a".repeat(16), "b".repeat(16)]);
 
   page.answers["frame/requests"] = { ...given(), requests: [] };
   page.changed("frame:requests");
   await eventually(notices).toEqual([]);
-  await eventually(() => first(DIALOG).textContent).toContain("No request waits.");
+  await eventually(() => first(DIALOG).textContent).toContain("No pending requests.");
 });
 
 test("test_ver145_f_a_notice_that_stays_counts_again_in_its_place_as_a_request_is_answered", async () => {
   page.changed("frame:requests");
-  await eventually(notices).toEqual(["3 requests of an assistant wait for your answer."]);
+  await eventually(notices).toEqual(["3 assistant requests need your approval."]);
   const notice = first(".np-Notice");
   await page.execute("app:show-log");
   const told = () => all(`${PANEL} .np-LogPane *`).filter((each) => /assistant/.test(each.textContent ?? "")).length;
   await eventually(told).toBeGreaterThan(0);
   const before = told();
   gone(AGAIN);
-  await eventually(notices).toEqual(["2 requests of an assistant wait for your answer."]);
+  await eventually(notices).toEqual(["2 assistant requests need your approval."]);
   gone(SWEEP);
-  await eventually(notices).toEqual(["An assistant asks for a run of tube-100mV."]);
+  await eventually(notices).toEqual(["An assistant requests a run of tube-100mV."]);
   // The same notice, in the log's tab too: a new one for each answer would be told again each time.
   expect(first(".np-Notice")).toBe(notice);
-  await eventually(() => first(PANEL).textContent).toContain("An assistant asks for a run of tube-100mV.");
+  await eventually(() => first(PANEL).textContent).toContain("An assistant requests a run of tube-100mV.");
   expect(told()).toBe(before);
 });
 
@@ -146,13 +146,13 @@ test("test_ver145_f_each_request_says_who_asked_when_and_what_it_builds", async 
     "Run of tube-100mV",
   ]);
   for (const id of [SWEEP, AGAIN, RUN]) {
-    expect(said(id)).toContain(`Asked by ${asked(id).actor}`);
+    expect(said(id)).toContain(`Requested by ${asked(id).actor}`);
     expect(said(id)).toContain(asked(id).forecast);
   }
   expect(said(SWEEP)).toContain("9 days ago, on ");
-  expect(said(SWEEP)).toContain("Time by earlier runs: 12 min. It counts as 12 solves.");
+  expect(said(SWEEP)).toContain("Estimated time: 12 min, based on earlier runs. Uses 12 solves of the budget.");
   expect(said(AGAIN)).toContain((asked(AGAIN).run as string).split("/")[2]);
-  expect(said(RUN)).toContain("There is no estimate of the time. It counts as 1 solve.");
+  expect(said(RUN)).toContain("No time estimate available. Uses 1 solve of the budget.");
 });
 
 test("test_ver145_f_approve_sends_the_key_that_the_page_showed_and_the_request_goes", async () => {
@@ -169,7 +169,7 @@ test("test_ver145_f_approve_sends_the_key_that_the_page_showed_and_the_request_g
   // The pressed button went with its request, and the focus goes to the dialog's title.
   await eventually(() => document.activeElement?.textContent).toBe("Assistant's requests");
   // The dialog covers the notices, so it says itself that the press did something, and shows the queue.
-  await eventually(said).toBe("Approved: Run of tube-100mV. It is in the queue.Show the queue");
+  await eventually(said).toBe("Approved: Run of tube-100mV. Added to the queue.Show the queue");
   expect(first(`${DIALOG} .np-Said`).getAttribute("role")).toBe("status");
   expect(notices().filter((each) => each?.startsWith("Approved"))).toEqual([]);
   await button("Show the queue", DIALOG);
@@ -194,7 +194,7 @@ test("test_ver145_f_the_buttons_wait_until_the_list_is_read_again", async () => 
 });
 
 test("test_ver145_f_a_refusal_of_a_request_that_is_gone_is_said_where_it_can_be_read", async () => {
-  const refusal = "The request no longer waits.";
+  const refusal = "This request is closed.";
   const answeredElsewhere = (id: string) => () => {
     page.answers["frame/requests"] = { ...given(), requests: given().requests.filter((each) => each.id !== id) };
     throw { refusal };
@@ -304,20 +304,20 @@ test("test_ver145_f_a_request_still_worked_out_is_not_approved", async () => {
   Object.assign(asked(RUN), { working: true, points: null, builds: null, reuses: null, forecast: null, key: null });
   await opened();
   expect((await approve(RUN)).disabled).toBe(true);
-  expect(first(at(RUN)).textContent).toContain("The workbench is working out what it builds.");
+  expect(first(at(RUN)).textContent).toContain("Checking what this request computes…");
 });
 
 test("test_ver145_f_a_refusal_stands_at_its_request_with_the_new_forecast", async () => {
   await opened();
   page.answers["write/frame/approve-request"] = () => {
-    Object.assign(asked(RUN), { key: "new", forecast: "It builds mesh." });
+    Object.assign(asked(RUN), { key: "new", forecast: "Computes the mesh." });
     throw { refusal: "The study has changed since this page showed the request." };
   };
   await button("Approve", at(RUN));
   await eventually(() => all(`${at(RUN)} [role='alert']`).map((each) => each.textContent)).toEqual([
     "The study has changed since this page showed the request.",
   ]);
-  await eventually(() => first(at(RUN)).textContent).toContain("It builds mesh.");
+  await eventually(() => first(at(RUN)).textContent).toContain("Computes the mesh.");
   expect(all(`${at(AGAIN)} [role='alert']`)).toEqual([]);
   // The next press agrees to what stands there now.
   page.answers["write/frame/approve-request"] = null;
@@ -346,7 +346,7 @@ test("test_ver145_f_the_two_limits_are_set_with_no_request_waiting", async () =>
   page.answers["frame/requests"] = { budget: null, requests: [], stopped: [] };
   await page.execute("app:requests");
   await eventually(() => first(`${DIALOG} [data-budget-left]`).textContent).toBe(
-    "No budget is set, so no solve of an assistant starts.",
+    "No budget is set, so an assistant cannot start a solve.",
   );
   await settled(page);
   await typed("Time limit", "90min");
@@ -363,12 +363,12 @@ test("test_ver145_f_the_two_limits_are_set_with_no_request_waiting", async () =>
   };
   await button("Set budget", DIALOG);
   await eventually(() => first(`${DIALOG} [data-budget-left]`).textContent).toBe(
-    "Left: 1 h 30 min of 1 h 30 min, and 4 of 4 solves.",
+    "Remaining budget: 1 h 30 min of 1 h 30 min, 4 of 4 solves.",
   );
   await eventually(() => box("Time limit")).toBe("1.5h");
   const left = first(`${DIALOG} [data-budget-left]`);
   expect([left.getAttribute("role"), left.getAttribute("aria-live")]).toEqual(["status", "polite"]);
-  expect(first(`${DIALOG} form .np-InfoBox`).textContent).toContain("Type a time such as 90s, 30min or 2h.");
+  expect(first(`${DIALOG} form .np-InfoBox`).textContent).toContain("Enter a time such as 90s, 30min or 2h.");
   await button("Clear", DIALOG);
   await eventually(() => page.writes.map(({ values }) => values)).toEqual([
     { root: "/project", time_limit: "90min", solves: "4" },
@@ -382,7 +382,9 @@ test("test_ver145_f_a_budget_that_solves_run_on_is_cleared_only_after_a_question
   // The solve started after this page last read the budget, as an assistant's own server may start one.
   budget().solving = true;
   await button("Clear", DIALOG);
-  await eventually(() => first(QUESTION).textContent).toContain("The assistant's solves that wait or run are stopped.");
+  await eventually(() => first(QUESTION).textContent).toContain(
+    "This stops the assistant's queued and running solves.",
+  );
   // Its line is not said aloud each time that a solve spends some of it.
   await button("Cancel", QUESTION);
   await eventually(shown).toEqual([SWEEP, AGAIN, RUN]);
@@ -468,7 +470,7 @@ test("test_ver145_f_the_tab_sends_the_key_that_it_showed_and_the_focus_stays_in_
   };
   await button("Approve", row(RUN));
   await eventually(rows).toEqual([SWEEP, AGAIN]);
-  await eventually(notices).toContain("Approved: Run of tube-100mV. It is in the queue.");
+  await eventually(notices).toContain("Approved: Run of tube-100mV. Added to the queue.");
   expect(page.writes).toEqual([
     { name: "frame/approve-request", values: { root: "/project", id: RUN, key: KEY }, files: {} },
   ]);
@@ -502,7 +504,7 @@ test("test_ver145_f_a_row_says_why_it_cannot_be_approved_and_why_it_was_refused"
   expect((await press(SWEEP)).disabled).toBe(true);
   expect(described(await press(SWEEP))).toBe(`Sweep of tube-iv ${asked(SWEEP).blocked}`);
   expect((await press(AGAIN)).disabled).toBe(true);
-  expect(cells(AGAIN).slice(2, 5)).toEqual(["The workbench is working out what it builds.", "", ""]);
+  expect(cells(AGAIN).slice(2, 5)).toEqual(["Checking what this request computes…", "", ""]);
   page.answers["write/frame/approve-request"] = () => {
     Object.assign(asked(RUN), { key: "new", builds: { mesh: 1 } });
     throw { refusal: "The study has changed since this page showed the request." };
@@ -553,9 +555,9 @@ test("test_ver145_f_the_tab_sets_the_two_limits_with_no_request_waiting", async 
   page.answers["frame/requests"] = { budget: null, requests: [], stopped: [] };
   await page.execute("app:show-requests");
   await eventually(() => first(`${PANEL} [data-budget-left]`).textContent).toBe(
-    "No budget is set, so no solve of an assistant starts.",
+    "No budget is set, so an assistant cannot start a solve.",
   );
-  expect(first(PANEL).textContent).toContain("No request waits.");
+  expect(first(PANEL).textContent).toContain("No pending requests.");
   await settled(page);
   await typed("Time limit", "90min", PANEL);
   await typed("Number of solves", "4", PANEL);

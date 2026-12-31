@@ -362,7 +362,7 @@ def test_ver150_c_a_deletion_without_a_yes_changes_no_file(
     assert desk.files() == before
     assert read(desk.root)[0]["outcome"] == "refused"
     assert len(desk.stand_in.asked) == (2 if end == "no" else 1)
-    with pytest.raises(InvalidValueError, match="no longer waits"):
+    with pytest.raises(InvalidValueError, match="no longer pending"):
         desk.assistant.answer(desk.root, waiting.id, True)
 
 
@@ -749,7 +749,7 @@ def test_ver152_an_approved_solve_is_followed_to_its_run_on_the_card_and_by_read
     assert states == ["queued", "running", "finished"]
     [run] = desk.project.runs.of(TUBE)
     card = _card(desk)
-    assert (card.said, card.run) == ("It is solved.", run.relative_to(root).as_posix())
+    assert (card.said, card.run) == ("Solved.", run.relative_to(root).as_posix())
     [stands] = desk.call("read_solves", {})["data"]["requests"]
     assert (stands["state"], stands["run"]) == ("finished", card.run)
 
@@ -757,10 +757,10 @@ def test_ver152_an_approved_solve_is_followed_to_its_run_on_the_card_and_by_read
 @pytest.mark.parametrize(
     ("state", "message", "said"),
     [
-        ("declined", None, "You declined it."),
+        ("declined", None, "Declined."),
         ("failed", "The solve does not converge.", "The solve does not converge."),
-        ("stopped", "The time of the budget was used up, so the solve was stopped.", "used up"),
-        ("gone", None, "no longer waits"),
+        ("stopped", "The solve was stopped because the time budget ran out.", "ran out"),
+        ("gone", None, "is closed"),
     ],
 )
 def test_ver152_the_card_says_how_a_solve_ended(
@@ -905,7 +905,7 @@ def test_ver147_a_the_page_sees_the_complete_address_before_and_after_each_chang
     assert (state["on"], state["before"]) == (False, address)
     assert state["address"] == f"{here}/b/chat/completions"
     # A page left open shows the earlier address, and confirms nothing else.
-    with pytest.raises(InvalidValueError, match="by now"):
+    with pytest.raises(InvalidValueError, match="has changed to"):
         desk.write("enable", address=address)
     with pytest.raises(InvalidValueError, match="off for this project"):
         desk.write("send", text="Do it.")
@@ -924,13 +924,13 @@ def test_ver147_a_the_page_sees_the_complete_address_before_and_after_each_chang
 
 def test_ver148_the_key_of_one_address_is_shown_nowhere_and_held_for_no_other(desk: Desk) -> None:
     key, address = "sk-planted-0123456789abcdef", desk.read("state")["address"]
-    with pytest.raises(InvalidValueError, match="not held"):
+    with pytest.raises(InvalidValueError, match="not accepted"):
         desk.write("key", address=f"{address}/b", key=key)
     desk.write("key", address=address, key=key)
     assert desk.read("state")["key"] == "pasted"
     # Pasted into the wrong box, it would go into the service's file.
     here = desk.stand_in.address
-    with pytest.raises(InvalidValueError, match="holds the key") as refusal:
+    with pytest.raises(InvalidValueError, match="contains the key") as refusal:
         desk.write("service", address=here, format="openai", model=key)
     assert key not in str(refusal.value)
     desk.ask(Play(f"Your key is {key}."))
@@ -1076,7 +1076,7 @@ def test_ver149_c_a_conversation_is_read_while_the_assistant_is_off_and_until_it
     assert [each["stands"]["state"] for each in after if each["kind"] == "solve"] == ["gone"]
     desk.write("forget", conversation=kept["id"])
     for name in ("conversation", "sent"):
-        with pytest.raises(InvalidValueError, match="no longer kept"):
+        with pytest.raises(InvalidValueError, match="was deleted or cannot be read"):
             desk.read(name, id=kept["id"])
 
 
@@ -1096,8 +1096,8 @@ def test_ver153_k_the_question_before_a_studys_deletion_counts_the_runs_that_sta
     where = "in Settings \N{SINGLE RIGHT-POINTING ANGLE QUOTATION MARK} Runs and storage."
     said = {
         0: "It has no runs.",
-        1: f"Its run stays until you remove it {where}",
-        2: f"Its 2 runs stay until you remove them {where}",
+        1: f"Its run is kept. You can remove it {where}",
+        2: f"Its 2 runs are kept. You can remove them {where}",
     }
     for many, words in said.items():
         if many > 0:
@@ -1108,7 +1108,7 @@ def test_ver153_k_the_question_before_a_studys_deletion_counts_the_runs_that_sta
         asked = _asked_about(desk, "delete_study", {"study": TUBE})
         assert asked["title"] == f"Delete the study {TUBE}?"
         assert asked["said"] == (
-            "Its file and its sweep's setup are removed. Undo brings them back until the workbench "
+            "Its file and its sweep's setup are removed. You can undo this until the workbench "
             f"stops. {words}"
         )
 
@@ -1119,7 +1119,7 @@ def test_ver153_k_the_question_before_a_models_deletion_names_each_and_no_run(de
         models.new(kind, name)
     one = {
         "title": "Delete the continuum model one?",
-        "said": "Its file is removed from the project. Undo brings it back until the workbench "
+        "said": "Its file is removed from the project. You can undo this until the workbench "
         "stops. Nothing in the project uses one.",
     }
     for asked in (
@@ -1132,7 +1132,7 @@ def test_ver153_k_the_question_before_a_models_deletion_names_each_and_no_run(de
     assert asked["title"] == "Delete 3 models?"
     assert asked["said"] == (
         "Their files are removed from the project: continuum model one, physics model two and "
-        "physics model three. Undo brings them back until the workbench stops. Nothing that "
+        "physics model three. You can undo this until the workbench stops. Nothing that "
         "stays in the project uses them."
     )
 
@@ -1213,7 +1213,7 @@ def test_ver149_c_a_conversation_deleted_as_it_runs_is_not_read_from_memory(desk
     id_ = desk.read("conversation")["id"]
     assert desk.read("conversation", id=id_)["entries"]
     desk.write("forget", conversation=id_)
-    with pytest.raises(InvalidValueError, match="no longer kept"):
+    with pytest.raises(InvalidValueError, match="was deleted or cannot be read"):
         desk.read("conversation", id=id_)
     desk.stand_in.release()
 

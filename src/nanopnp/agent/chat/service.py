@@ -72,8 +72,9 @@ def address_of(text: str) -> str:
     # A refused address is not repeated, since a user may have typed a password or a key in it.
     if _ADDRESS.fullmatch(typed) is None:
         raise InvalidValueError(
-            "The address of the service does not read. Write https://, the host and the path, such "
-            "as https://models.example.org/v1, with no user, password, question mark, # or space.",
+            "The address of the service is not valid. Enter https://, the host and the path, "
+            "such as https://models.example.org/v1, without a user, password, question mark, # "
+            "or space.",
             rule=_RULE,
         )
     try:
@@ -81,7 +82,7 @@ def address_of(text: str) -> str:
         host, port = parts.hostname or "", parts.port
     except ValueError as error:
         raise InvalidValueError(
-            "The host or the port of the service's address does not read. A port is a number from "
+            "The host or the port of the service's address is not valid. A port is a number from "
             "1 to 65535.",
             rule=_RULE,
         ) from error
@@ -89,10 +90,10 @@ def address_of(text: str) -> str:
         raise InvalidValueError("The port of the service's address is 0. 1 ≤ port ≤ 65535.")
     if parts.scheme == "http" and not this_computer(host):
         raise InvalidValueError(
-            f"The service at {host} is on another computer, so its address must begin with "
-            "https://. With http://, anyone on the way can read the key and what is sent. Where "
-            "the service has no https address, make a tunnel to it, for example with ssh -L, and "
-            "give the tunnel's address on this computer.",
+            f"The service at {host} is on another computer, so its address must start with "
+            "https://. With http://, others on the network can read the key and your data. If "
+            "the service has no https address, create a tunnel to it, for example with ssh -L, "
+            "and enter the tunnel's address on this computer.",
             rule=_RULE,
         )
     return f"{parts.scheme}://{parts.netloc.lower()}{parts.path.rstrip('/')}"
@@ -102,7 +103,7 @@ def _model_of(text: str) -> str:
     name = text.strip()
     if not name or len(name) > _MODEL_MOST or not name.isprintable():
         raise InvalidValueError(
-            f"The model's name must be 1 to {_MODEL_MOST} characters on one line. Write it as the "
+            f"The model's name must be 1 to {_MODEL_MOST} characters on one line. Enter it as the "
             "service lists it."
         )
     return name
@@ -214,13 +215,13 @@ def switch_on(root: str | Path, endpoint: str) -> Service:
         service = read_service(root)
         if service is None:
             raise InvalidValueError(
-                "No service is set for this project, so the assistant stays off. Give its address, "
-                "its format and the model's name first."
+                "No service is set for this project, so the assistant stays off. Enter its "
+                "address, its format and the model's name first."
             )
         if endpoint != service.endpoint:
             raise InvalidValueError(
-                f"The service's address is {service.endpoint} by now, and not the one that you "
-                "were shown, so the assistant stays off. Look at the address and switch it on "
+                f"The service's address has changed to {service.endpoint} since the page showed "
+                "it, so the assistant stays off. Check the address and switch the assistant on "
                 "again.",
                 rule=("FR-57",),
             )

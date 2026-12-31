@@ -1,5 +1,5 @@
-// VER-153 (b), (c), (e) and (h), on the page's side: the page of the assistant's service, its switch and its key, and
-// the kept conversations, over the recorded project `assistant/assisted`.
+// VER-153 (b), (c), (e) and (h), on the page's side: the assistant's service, its switch and its key in
+// the settings, and the kept conversations and the way to the settings in the column, over the recorded project `assistant/assisted`.
 
 import { beforeAll, beforeEach, expect, test } from "vitest";
 import { userEvent } from "vitest/browser";
@@ -13,9 +13,12 @@ import {
   OLDER,
   opened,
   pageShown,
+  SETUP,
   said,
   sent,
   serving,
+  settingUp,
+  setupSaid,
   stated,
   within,
 } from "./assistant";
@@ -41,7 +44,7 @@ const OFF: Partial<AssistantState> = {
 const state = (): AssistantState => page.answers["assistant/state"] as AssistantState;
 /** The box whose label reads `name`. */
 async function box(name: string): Promise<HTMLInputElement> {
-  const label = await named<HTMLLabelElement>(`${COLUMN} label`, name);
+  const label = await named<HTMLLabelElement>(`${SETUP} label`, name);
   return first<HTMLInputElement>(`#${CSS.escape(label.htmlFor)}`);
 }
 async function typed(name: string, text: string): Promise<void> {
@@ -50,22 +53,23 @@ async function typed(name: string, text: string): Promise<void> {
   input.select();
   await userEvent.keyboard(`{Backspace}${text.replace(/[{[]/g, "$&$&")}`);
 }
-const keyBox = (): HTMLInputElement => first<HTMLInputElement>(`${COLUMN} [data-key-box]`);
-const press = (name: string): Promise<void> => button(name, COLUMN);
+const keyBox = (): HTMLInputElement => first<HTMLInputElement>(`${SETUP} [data-key-box]`);
+const press = (name: string): Promise<void> => button(name, SETUP);
+const inColumn = (name: string): Promise<void> => button(name, COLUMN);
+const inSetup = (selector: string): HTMLElement[] => all(`${SETUP} ${selector}`);
 const held = (name: string): boolean =>
-  within("button")
+  inSetup("button")
     .find((each) => each.textContent?.trim() === name)
     ?.hasAttribute("disabled") ?? false;
-const shownAddress = (): string => within("[data-address]")[0]?.textContent?.replace("Requests go to", "").trim() ?? "";
+const shownAddress = (): string =>
+  inSetup("[data-address]")[0]?.textContent?.replace("Requests go to", "").trim() ?? "";
 
 const SWITCH = "Switch on for this project";
 const KEY = "sk-planted-0123456789";
 
 test("test_ver153_c_the_switch_is_held_until_the_complete_address_stands_and_sends_the_key_then_itself", async () => {
   stated(page, OFF);
-  await opened(page);
-  expect(pageShown()).toBe("service");
-  expect(within("[data-words]")).toEqual([]);
+  await settingUp(page);
   expect(held(SWITCH)).toBe(true);
   await typed("Address", "https://models.example.org/v1/");
   await typed("Model", "large-chat");
@@ -88,14 +92,15 @@ test("test_ver153_c_the_switch_is_held_until_the_complete_address_stands_and_sen
     ["key", { address: ADDRESS, key: KEY }],
     ["enable", { address: ADDRESS }],
   ]);
+  // The settings close, and the column opens on the talk with the focus in its box for words.
   await eventually(pageShown).toBe("talk");
-  // The button that was pressed is gone, and the focus stays in the column.
+  expect(all(SETUP)).toEqual([]);
   await eventually(() => within("[data-words]")[0] === document.activeElement).toBe(true);
 });
 
 test("test_ver153_c_an_address_changed_again_holds_the_switch_until_its_own_answer", async () => {
   stated(page, OFF);
-  await opened(page);
+  await settingUp(page);
   await typed("Address", "https://models.example.org/v1");
   await typed("Model", "large-chat");
   await userEvent.tab();
@@ -117,7 +122,7 @@ test.each([
   ["key", 2],
 ])("test_ver153_c_nothing_is_sent_after_a_refusal_of_the_%s", async (refused, writes) => {
   stated(page, OFF);
-  await opened(page);
+  await settingUp(page);
   const refuse = (): never => {
     throw { refusal: "The disk is full." };
   };
@@ -131,36 +136,35 @@ test.each([
     await userEvent.keyboard(KEY);
     await press(SWITCH);
   }
-  await eventually(() => within("[role='alert']").map((each) => each.textContent)).toEqual(["The disk is full."]);
+  await eventually(() => inSetup("[role='alert']").map((each) => each.textContent)).toEqual(["The disk is full."]);
   await settled(page);
   expect(sent(page).map(([name]) => name)).toHaveLength(writes);
   expect(state().on).toBe(false);
-  expect(pageShown()).toBe("service");
+  expect(all(SETUP)).toHaveLength(1);
 });
 
 test("test_ver153_c_the_page_before_the_switch_says_what_goes_where_what_stays_and_what_it_may_cost", async () => {
   stated(page, { on: false, conversation: null });
-  await opened(page);
+  await settingUp(page);
   for (const words of [
     `Sent to ${HOST}`,
-    "Everything that you write to the assistant",
-    "names, settings, results and names of files",
-    "The whole conversation again with each request",
-    "Structure files, whole fields and the names of folders outside the project are never sent.",
-    "Conversations are kept until you delete them.",
-    "A deletion or a solve waits for you.",
+    "Your messages, and the assistant's instructions and list of actions",
+    "names, settings, results and file names",
+    "The full conversation so far, with every request",
+    "Never sent: structure files, full field data, and names of folders outside the project.",
+    "Conversations are stored until you delete them.",
+    "Deletions and solves need your approval.",
     "The service may bill you for each request.",
-    "Not yet tried on the twelve test tasks. Check its answers.",
+    "Not yet tested on our twelve trial tasks. Check its answers.",
   ])
-    expect(said()).toContain(words);
+    expect(setupSaid()).toContain(words);
   expect(shownAddress()).toBe(ADDRESS);
   await press(SWITCH);
   await eventually(() => sent(page)).toEqual([["enable", { address: ADDRESS }]]);
 });
 
 test("test_ver153_c_a_changed_address_shows_both_and_asks_again_with_no_box_for_words", async () => {
-  await opened(page);
-  await press("Service and conversations");
+  await settingUp(page);
   await press("Change…");
   await typed("Address", "http://localhost:11434/v1");
   page.answers["write/assistant/service"] = () => {
@@ -177,10 +181,9 @@ test("test_ver153_c_a_changed_address_shows_both_and_asks_again_with_no_box_for_
   keyBox().focus();
   await userEvent.keyboard(KEY);
   await press("Use this service");
-  await eventually(() => said()).toContain("The address changed");
-  expect(said()).toContain(`Before${ADDRESS}`);
-  expect(said()).toContain("Nowhttp://localhost:11434/v1/chat/completions");
-  expect(within("[data-words]")).toEqual([]);
+  await eventually(setupSaid).toContain("The address changed");
+  expect(setupSaid()).toContain(`Before${ADDRESS}`);
+  expect(setupSaid()).toContain("Nowhttp://localhost:11434/v1/chat/completions");
   // The key typed for the new address stays in its box until that address is switched on.
   expect(sent(page).map(([name]) => name)).toEqual(["service"]);
   expect(keyBox().value).toBe(KEY);
@@ -196,25 +199,24 @@ test("test_ver153_c_a_service_that_is_on_changes_at_a_press_alone_and_cancel_giv
   tags: ["ci"],
 }, async () => {
   stated(page, { running: true, key: "pasted" });
-  await opened(page);
-  await press("Service and conversations");
+  await settingUp(page);
   await press("Change…");
   const address = await box("Address");
   await eventually(() => document.activeElement === address).toBe(true);
   // The key held for the old address is said to stay behind before the press that changes it.
   await typed("Address", "https://other.example.org/v1");
   expect(shownAddress()).toBe("");
-  expect(said()).toContain("Next, you see the complete address and switch the assistant on for it.");
-  expect(said()).toContain("The key held is for the address before.");
+  expect(setupSaid()).toContain("Next, you confirm the full address and switch the assistant on.");
+  expect(setupSaid()).toContain("Your current key is for the previous address.");
   for (let count = 0; count < 9; count += 1) await userEvent.tab();
   await settled(page);
   expect(sent(page)).toEqual([]);
-  expect(said()).toContain("The answer on its way stops.");
+  expect(setupSaid()).toContain("This stops the answer in progress.");
   await press("Cancel");
   await eventually(shownAddress).toBe(ADDRESS);
   await press("Change…");
   expect((await box("Address")).value).toBe("https://models.example.org/v1");
-  expect(said()).not.toContain("The answer on its way stops.");
+  expect(setupSaid()).not.toContain("This stops the answer in progress.");
   await typed("Model", "small-chat");
   await userEvent.keyboard("{Escape}");
   await eventually(shownAddress).toBe(ADDRESS);
@@ -229,12 +231,12 @@ test("test_ver153_c_a_service_that_is_on_changes_at_a_press_alone_and_cancel_giv
     ["service", { address: "https://models.example.org/v1", format: "openai", model: "small-chat" }],
     ["key", { address: ADDRESS, key: KEY }],
   ]);
-  await eventually(() => said()).toContain("On for this project");
+  await eventually(setupSaid).toContain("On for this project");
 });
 
 test("test_ver153_b_a_key_that_was_sent_is_in_no_box_state_or_storage_of_the_page", async () => {
   stated(page, { on: false });
-  await opened(page);
+  await settingUp(page);
   keyBox().focus();
   await userEvent.keyboard(KEY);
   expect([keyBox().type, keyBox().autocomplete, keyBox().closest("form")]).toEqual(["password", "off", null]);
@@ -251,14 +253,13 @@ test("test_ver153_b_a_key_that_was_sent_is_in_no_box_state_or_storage_of_the_pag
 
 test("test_ver153_c_forget_key_and_switch_off_send_themselves_and_the_page_says_where_the_key_comes_from", async () => {
   stated(page, { key: "variable" });
-  await opened(page);
-  await press("Service and conversations");
-  await eventually(() => said()).toContain("From NANOPNP_ASSISTANT_KEY.");
+  await settingUp(page);
+  await eventually(setupSaid).toContain("From NANOPNP_ASSISTANT_KEY.");
   await press("Forget key");
-  await eventually(() => said()).toContain("None is sent.");
+  await eventually(setupSaid).toContain("No key is sent.");
   expect(held("Forget key")).toBe(true);
   await press("Switch off");
-  await eventually(() => said()).toContain(SWITCH);
+  await eventually(setupSaid).toContain(SWITCH);
   expect(sent(page)).toEqual([
     ["forget-key", {}],
     ["disable", {}],
@@ -274,7 +275,7 @@ test("test_ver153_e_a_conversation_is_deleted_only_after_a_question_that_no_sett
   page.answers["frame/settings"] = settings.map((each) => (each.id === "confirm" ? { ...each, value: false } : each));
   page.changed("frame:settings");
   await opened(page);
-  await press("Service and conversations");
+  await inColumn("Conversations");
   const many = (page.answers["assistant/conversations"] as KeptList).conversations.length;
   await eventually(listed).toHaveLength(many);
   const remove = `${COLUMN} [data-conversation='${OLDER}'] [aria-label^='Delete conversation']`;
@@ -296,29 +297,110 @@ test("test_ver153_e_an_earlier_conversation_names_its_own_model_and_its_day", as
   const talk = page.answers[key ?? ""] as Talk;
   page.answers[key ?? ""] = { ...talk, model: "older-chat" };
   await opened(page);
-  await press("Service and conversations");
-  // The list says which of them goes on.
+  await inColumn("Conversations");
+  // One card says that it is the current one, and each names its day and its model.
   await eventually(() =>
-    within("[data-conversation]:has(.np-KeptAt)")
-      .filter((each) => first(".np-KeptAt", each).textContent?.endsWith("(goes on)"))
-      .map((each) => each.dataset.conversation),
+    within("[data-conversation]:has(.np-KeptNow)").map((each) => each.dataset.conversation),
   ).toEqual([CURRENT]);
+  for (const card of within("[data-conversation]"))
+    expect(first(".np-KeptAt", card).textContent).toMatch(/^\d+ \w+, \d\d:\d\d · large-chat$/);
   await pressed(() => found(`${COLUMN} [data-conversation='${OLDER}'] .np-KeptName`));
   await eventually(() => within(".np-AssistantModel").map((each) => each.textContent)).toEqual(["older-chat"]);
   expect(first(`${COLUMN} .np-SayFoot`).textContent).toMatch(/^\d+ \w+, \d\d:\d\d\. Read only\./);
+});
+
+test("test_ver153_e_a_press_anywhere_on_a_conversations_card_opens_it_but_for_its_two_buttons", async () => {
+  await opened(page);
+  await inColumn("Conversations");
+  const card = await found(`${COLUMN} [data-conversation='${OLDER}']`);
+  card.scrollIntoView({ block: "center" });
+  const hit = (x: number, y: number): string | undefined =>
+    document.elementFromPoint(x, y)?.closest<HTMLElement>("button")?.className;
+  const box = card.getBoundingClientRect();
+  // Its empty corners, and the day under its name.
+  for (const [x, y] of [
+    [box.left + 4, box.top + 4],
+    [box.right - 4, box.top + 4],
+    [box.left + 20, box.bottom - 8],
+  ] as const)
+    expect(hit(x, y)).toBe("np-KeptName");
+  for (const does of card.querySelectorAll<HTMLElement>(".np-KeptDoes button")) {
+    const at = does.getBoundingClientRect();
+    expect(hit(at.x + at.width / 2, at.y + at.height / 2)).toBe(does.className);
+  }
+  await userEvent.click(card, { position: { x: 20, y: box.height - 8 } });
+  await eventually(pageShown).toBe("kept");
 });
 
 test("test_ver153_h_each_page_of_the_column_calls_the_assistant_a_preview", async () => {
   await opened(page);
   const preview = (): string[] => within(".np-AssistantHead .np-Preview").map((each) => each.textContent ?? "");
   expect([pageShown(), preview()]).toEqual(["talk", ["Preview"]]);
-  await press("Service and conversations");
-  await eventually(() => [pageShown(), preview()]).toEqual(["service", ["Preview"]]);
+  await inColumn("Conversations");
+  await eventually(() => [pageShown(), preview()]).toEqual(["conversations", ["Preview"]]);
   await pressed(() => found(`${COLUMN} [data-conversation='${OLDER}'] .np-KeptName`));
   await eventually(() => [pageShown(), preview()]).toEqual(["kept", ["Preview"]]);
-  await press("Back to the conversations");
-  await press("Back to the conversation");
+  await inColumn("Back to the conversations");
+  await inColumn("Back to the conversation");
   await eventually(pageShown).toBe("talk");
   stated(page, { on: false });
-  await eventually(() => [pageShown(), preview()]).toEqual(["service", ["Preview"]]);
+  await eventually(() => [pageShown(), preview()]).toEqual(["off", ["Preview"]]);
+  await settingUp(page);
+  expect(all(".np-SettingsSection .np-Preview").map((each) => each.textContent)).toEqual(["Preview"]);
+});
+
+test.each([
+  ["not set", OFF, "Not set up", "Set up in Settings…"],
+  ["set", { on: false }, "Off for this project", "Switch on in Settings…"],
+  ["changed", { on: false, before: "https://other.example.org/v1" }, "The address changed", "Switch on in Settings…"],
+] as const)(
+  "test_ver153_c_the_column_of_a_service_that_is_%s_has_no_box_for_words_and_leads_to_the_settings",
+  async (_, change, why, way) => {
+    stated(page, change);
+    await opened(page);
+    expect(pageShown()).toBe("off");
+    expect(within(":is([data-words], [data-key-box], input)")).toEqual([]);
+    expect(said()).toContain(why);
+    expect(within("[data-conversation]").length).toBeGreaterThan(0);
+    await eventually(() => document.activeElement?.textContent).toBe(way);
+    await inColumn(way);
+    await found(SETUP);
+    // The settings show this section alone, with the focus on its first control.
+    await eventually(() => document.activeElement?.closest(SETUP) !== null).toBe(true);
+    expect(all(".np-SettingsSection h3").map((each) => each.textContent)).toEqual(["AssistantPreview"]);
+    await page.quiet();
+    expect(sent(page)).toEqual([]);
+  },
+);
+
+test("test_ver153_c_the_gear_and_the_search_of_the_settings_find_the_section", async () => {
+  await opened(page);
+  await inColumn("Assistant settings");
+  await found(SETUP);
+  const { store } = await import("../../src/frame/store");
+  const heads = (): (string | null)[] => all(".np-SettingsSection h3").map((each) => each.textContent);
+  page.answers["frame/store"] = null;
+  // Unlike the search that the gear opens them with, an empty one lists it among the other sections.
+  store.set({ dialog: null, opening: "" });
+  await eventually(() => all(SETUP)).toEqual([]);
+  await page.execute("app:settings");
+  await eventually(heads).toContain("AssistantPreview");
+  expect(heads().length).toBeGreaterThan(3);
+  store.set({ dialog: null });
+  await page.execute("app:settings", { search: "model format" });
+  await eventually(heads).toEqual(["AssistantPreview"]);
+});
+
+test("test_ver153_b_a_key_that_was_typed_and_not_sent_goes_as_the_settings_close", async () => {
+  stated(page, { on: false });
+  await settingUp(page);
+  keyBox().focus();
+  await userEvent.keyboard(KEY);
+  await userEvent.keyboard("{Escape}");
+  await eventually(() => all(SETUP)).toEqual([]);
+  await settled(page);
+  expect(sent(page)).toEqual([]);
+  expect(document.documentElement.outerHTML).not.toContain(KEY);
+  await settingUp(page);
+  expect(keyBox().value).toBe("");
 });

@@ -214,17 +214,21 @@ def test_ver147_d_an_answer_that_fills_the_context_says_so() -> None:
 @pytest.mark.parametrize(
     ("played", "reason", "words"),
     [
-        (Play(status=500, error="Busy."), "error", "answered with the error 500: “Busy.”"),
-        (Play(status=404, error="No model."), "error", "status 404). It says: No model."),
-        (Play(status=400, error="The maximum context length is 4096."), "full", "Begin a new one"),
-        (Play(status=413), "full", "Begin a new one"),
+        (Play(status=500, error="Busy."), "error", "returned error 500: “Busy.”"),
+        (
+            Play(status=404, error="No model."),
+            "error",
+            "status 404). Message from the service: No model.",
+        ),
+        (Play(status=400, error="The maximum context length is 4096."), "full", "Start a new one"),
+        (Play(status=413), "full", "Start a new one"),
         (Play(status=401, error="Wrong key ends in 6789"), "key", "status 401"),
         (Play(status=403, error="Wrong key ends in 6789"), "key", "status 403"),
-        (Play(raw=b"<html>"), "error", "does not read"),
-        (Play(raw=b"{}"), "error", "does not read"),
-        (Play(raw=b"[" * 100_000), "error", "does not read"),
-        (Play(raw=b'{"error": "No model."}'), "error", "It says: No model."),
-        (Play("Half", broken=True), "unreached", "broke off"),
+        (Play(raw=b"<html>"), "error", "does not match the selected format"),
+        (Play(raw=b"{}"), "error", "does not match the selected format"),
+        (Play(raw=b"[" * 100_000), "error", "does not match the selected format"),
+        (Play(raw=b'{"error": "No model."}'), "error", "Message from the service: No model."),
+        (Play("Half", broken=True), "unreached", "was lost"),
     ],
     ids=[
         "500",
@@ -410,7 +414,7 @@ def test_ver147_b_a_host_that_the_computer_exempts_goes_past_the_proxy(
     proxied("http://127.0.0.1:1")
     monkeypatch.setattr(urllib.request, "proxy_bypass", lambda host: host == HOST)
     monkeypatch.setattr(socket, "create_connection", connected)
-    with pytest.raises(ServiceError, match="was not reached"):
+    with pytest.raises(ServiceError, match="Cannot reach"):
         post(ENDPOINT, b"{}", None, Line())
     assert reached == [(HOST, 443)]
 
@@ -434,7 +438,7 @@ def test_ver147_b_an_address_of_ipv6_is_not_read_as_another_host_and_port(
 
     monkeypatch.setattr(urllib.request, "getproxies", dict)
     monkeypatch.setattr(socket, "create_connection", connected)
-    with pytest.raises(ServiceError, match="was not reached"):
+    with pytest.raises(ServiceError, match="Cannot reach"):
         post(endpoint, b"{}", None, Line())
     assert asked == [reached]
 
@@ -447,10 +451,10 @@ def test_ver147_d_a_host_or_a_proxy_that_is_not_reached_is_named(
 
     monkeypatch.setattr(socket, "create_connection", refused)
     proxied("http://127.0.0.1:1")
-    with pytest.raises(ServiceError, match="proxy that this computer names"):
+    with pytest.raises(ServiceError, match="https proxy set on this computer"):
         post(ENDPOINT, b"{}", None, Line())
     # The library refuses this name before any connection, with an error of its own.
-    with pytest.raises(ServiceError, match=r"models\.\.example\.org was not reached"):
+    with pytest.raises(ServiceError, match=r"Cannot reach models\.\.example\.org"):
         post("https://models..example.org/v1/messages", b"{}", None, Line())
 
 

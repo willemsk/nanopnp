@@ -273,8 +273,9 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
   drop its key wait on no other write, as those of the console do. The page reaches the assistant
   through the named reads and writes of the workbench's own plugin `assistant`, and no route is added for it. From
   WP15.05 the frame itself draws the assistant's column beside the views, since the column takes part in the frame's
-  folds, its narrow layouts and its focus, and the plugin registers its view *Sent data* alone. The plugin interface
-  offers no such column to other plugins. Its reads
+  folds, its narrow layouts and its focus, and the plugin registers its view *Sent data* alone. The frame's settings window draws the service, its
+  key and its switch from the same reads and writes, as a section that holds no setting of the server's list
+  (RUL-15.05-9). The plugin interface offers no such column and no such section to other plugins. Its reads
   give the service with the complete address that a request goes to, what runs and what waits, each conversation as it
   stands, and the exact text of each request sent; the list and the conversations are read also while the assistant is
   off. From WP15.05 they also give the words that the page shows and does not make: what each call did, with the two

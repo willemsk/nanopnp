@@ -182,6 +182,9 @@ export class Frozen {
     this.root.dataset.comments = "";
     this.root.dataset.side = "right";
     this.root.setAttribute("role", "dialog");
+    // The window can be frozen with a dialog of the page open, which makes all outside it inert and keeps the focus,
+    // but for a layer that says that it stands above it.
+    this.root.setAttribute("data-react-aria-top-layer", "true");
     this.root.setAttribute("aria-label", "Comment Mode");
     this.root.style.colorScheme = this.workbench.state.theme();
     this.picture.src = this.address;

@@ -101,8 +101,8 @@ export function tellOf({ requests: every, stopped }: RequestsView, inSight: Read
   told = new Set(requests.map(({ id }) => id));
   const text =
     requests.length === 1
-      ? `An assistant asks for ${ASKED[requests[0].what]} of ${requests[0].study}.`
-      : `${requests.length} requests of an assistant wait for your answer.`;
+      ? `An assistant requests ${ASKED[requests[0].what]} of ${requests[0].study}.`
+      : `${requests.length} assistant requests need your approval.`;
   if (requests.length > 0 && !fresh) {
     if (shown === null || shown.text === text) return;
     shown = { id: shown.id, text };

@@ -431,7 +431,7 @@ each call write to any file of the user's. The skill ships in the wheel: `nanopn
 that the user names, and the server offers it to a program that takes a skill from a server (RUL-15.02-3), and
 offers its actions without it where the installed library, which calls that part provisional, does not take it.
 
-NOTE (FR-57, what leaves the computer, and the key; RUL-P15.1-7, RUL-P15.1-8, RUL-P15.1-11; RUL-15.05-1): the user enables the
+NOTE (FR-57, what leaves the computer, and the key; RUL-P15.1-7, RUL-P15.1-8, RUL-P15.1-11; RUL-15.05-1; RUL-15.05-9): the user enables the
 assistant for each project apart. Before that, nothing is sent. The setting shows the address that will be reached, and
 a changed address asks again. A list shows all that was sent. A structure file, a whole field and a folder's path SHALL
 NOT be sent. The workbench's server reaches the endpoint and the page never does (ADR-004), in one of two formats, the
@@ -448,7 +448,9 @@ may be the user's own. One gap is known: in a sentence without quotation marks, 
 project's, the user's own nor a linked input's, nor above one of these, ends where the sentence seems to go on, so the
 last words of a folder's name that holds a space can be sent, as *and Jones* of *Smith and Jones*. A conversation, which
 holds all that was sent, is kept in the user's own settings folder until the user deletes it, after which an answer still
-awaited does not write it back, and is in no project and no export.
+awaited does not write it back, and is in no project and no export. From WP15.05 the address, the format, the model, the
+key and the switch stand in the section *Assistant* of the settings window, for the open project alone, and the
+assistant's column leads there (RUL-15.05-9).
 
 NOTE (FR-57, numbers and solves; RUL-P15.1-6, RUL-P15.1-9; RUL-15.05-1 to RUL-15.05-5): a number read from a stored run,
 or from the project's settings, is written by the workbench as the library gives it and linked to where it was read. Any

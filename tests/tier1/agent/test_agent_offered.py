@@ -96,6 +96,6 @@ def test_ver153_k_a_run_is_named_by_its_study_and_two_of_one_study_by_their_fold
 
 
 def test_ver153_k_a_change_that_no_card_tells_of_is_said_to_have_changed_nothing() -> None:
-    assert done("set_layers", ("tube",)).endswith(", which changed nothing")
+    assert done("set_layers", ("tube",)).endswith(" (no change)")
     # A withdrawn request has no card either, and is gone.
     assert done("cancel_solve") == "Withdrew a request"

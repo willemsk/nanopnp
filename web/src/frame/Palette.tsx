@@ -31,7 +31,7 @@ const recent: string[] = [];
 const AREAS: [string, RegExp][] = [
   [
     "Project",
-    /^app:(new-project|open-project|open-library|new-study|import-case|export|requests|reload|settings|quit)$/,
+    /^app:(new-project|open-project|open-library|new-study|import-case|export|requests|reload|settings|assistant-settings|quit)$/,
   ],
   ["Edit", /^app:(undo|redo)$/],
   [

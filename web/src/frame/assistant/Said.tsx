@@ -76,7 +76,7 @@ function Linked({ part, of }: { part: Part; of: Source }) {
                     </Fragment>
                   ))}
                 </dl>
-                {part.changed && <p>The project holds another value by now.</p>}
+                {part.changed && <p>The value in the project has changed since.</p>}
                 <div className="np-LinkedWays">
                   {ways(of).map(([label, lead]) => (
                     <Button
@@ -102,7 +102,7 @@ function Linked({ part, of }: { part: Part; of: Source }) {
 }
 
 const Marked = ({ text }: { text: string }) => (
-  <span className="np-Marked" title="Not from a run or a setting. The model wrote this number.">
+  <span className="np-Marked" title="Written by the model, not read from a run or a setting.">
     {text}
     <span aria-hidden="true">?</span>
     <span className="sr-only"> (not from a run or a setting)</span>
@@ -219,9 +219,10 @@ function counted(parts: Part[]): string | null {
   const marked = parts.filter(({ kind }) => kind === "marked").length;
   if (marked === 0) return null;
   if (marked > 1 && !parts.some(({ kind }) => kind === "linked"))
-    return `None of the ${marked} numbers is from a run or a setting. Check them before you use them.`;
-  if (marked === 1) return "1 number is not from a run or a setting. Check it before you use it.";
-  return `${marked} numbers are not from a run or a setting. Check them before you use them.`;
+    return `All ${marked} numbers were written by the model, not read from a run or a setting. Check them before you use them.`;
+  if (marked === 1)
+    return "1 number was written by the model, not read from a run or a setting. Check it before you use it.";
+  return `${marked} numbers were written by the model, not read from a run or a setting. Check them before you use them.`;
 }
 
 /** One answer of the assistant's. */

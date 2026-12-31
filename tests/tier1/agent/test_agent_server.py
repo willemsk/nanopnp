@@ -340,7 +340,7 @@ def test_ver143_a_an_accepted_question_starts_one_solve_and_the_question_names_i
     assert _ended(solves).state == "cancelled"
     assert len(started) == 1
     [question] = shown
-    for words in (TUBE, "It builds", "no estimate", "1 solve", "10 h and 20 solves left"):
+    for words in (TUBE, "Computes", "No time estimate", "1 solve", "10 h, 20 solves."):
         assert words in question, words
     outcomes = [(line["action"], line["outcome"]) for line in read(root)]
     asked = [("run_study", "asked")] if mode == "auto" else []
