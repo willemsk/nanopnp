@@ -1,0 +1,1 @@
+* **Update**: PDB2PQR turns side chains to clear clashes with the hydrogens it adds, which moves heavy atoms from the γ position out, and in a chain's last residue the terminal oxygen too ([3. Charge and electrostatics](../07-software-stack/03-charge-and-electrostatics.md))
