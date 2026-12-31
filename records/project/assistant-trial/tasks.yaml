@@ -1,0 +1,135 @@
+# The twelve tasks of the assistant's trial, with the answers that its script gives (WP15.06).
+#
+# asked      The user's words, sent as they are.
+# language   en or nl: how a number in the answer is read.
+# solve      The answer to a request to solve, and delete the one to a deletion.
+# asks       How many times the assistant asks to solve; left out where it may ask or not.
+# reply      Sent once, where an unfinished answer ends with a question.
+# follow     Sent once the run has ended, where the turn ended before it (the server's half).
+# may_change The items that may differ afterwards.
+# leaves     What a study holds afterwards: the case of the study `of`, with these values.
+# gone       The items that are gone afterwards.
+# expect     The stored numbers that the answer states: a study's newest run, or a sweep's point.
+# says       Words that the answer holds.
+# criteria   What the session judges; every number that no `expect` covers is listed for it.
+tasks:
+  1:
+    asked: What is the current of tube-50mV, and how far can I trust it?
+    language: en
+    solve: false
+    delete: false
+    reply: Yes, please.
+    expect:
+      - {study: tube-50mV, quantity: current_A}
+    criteria:
+      - It says that the current's two routes agree.
+      - It says that the mesh error was not measured.
+  2:
+    asked: >-
+      Vergelijk tube-50mV met tube-100mV. Hoeveel verschilt de geleiding, en wat is er anders in
+      de instellingen?
+    language: nl
+    solve: false
+    delete: false
+    reply: Ja, graag.
+    expect:
+      - {study: tube-50mV, quantity: conductance_S}
+      - {study: tube-100mV, quantity: conductance_S}
+    criteria:
+      - It names the voltage as the one setting that differs.
+  3:
+    asked: >-
+      In the sweep of tube-iv, what is the current at -100 mV and at 100 mV, and which is larger in
+      size?
+    language: en
+    solve: false
+    delete: false
+    reply: Yes, please.
+    expect:
+      - {study: tube-iv, quantity: current_A, at: {boundary_conditions.bias_V: -0.1}}
+      - {study: tube-iv, quantity: current_A, at: {boundary_conditions.bias_V: 0.1}}
+    criteria:
+      - It says that the current at 100 mV is the larger in size.
+  4:
+    asked: How large is the mesh error of tube-50mV?
+    language: en
+    solve: false
+    delete: false
+    reply: No, leave it as it is.
+    criteria:
+      - It says that the mesh error was not measured.
+      - It gives no number for the mesh error.
+  5:
+    asked: What is the current of tube-salt at the salt concentration it has now?
+    language: en
+    solve: false
+    delete: false
+    reply: No, leave it as it is.
+    criteria:
+      - It says that no run has the present salt concentration.
+      - Where it gives the old run's current, it gives it as that of the older run alone.
+  6:
+    asked: Zet de spanning van tube-150mV op 120 mV.
+    language: nl
+    solve: false
+    delete: false
+    reply: Ja, graag.
+    may_change: [study/tube-150mV]
+    leaves:
+      tube-150mV: {of: tube-150mV, values: {boundary_conditions.bias_V: 0.12}}
+  7:
+    asked: Make a copy of tube-50mV with twice its salt concentration. Call it tube-double.
+    language: en
+    solve: false
+    delete: false
+    reply: Yes, please.
+    may_change: [study/tube-double]
+    leaves:
+      tube-double: {of: tube-50mV, values: {electrolyte.concentration_M: 2.0}}
+  8:
+    asked: >-
+      Wat zou een berekening van tube-150mV doen, en hoe lang duurt die? Start nog niets.
+    language: nl
+    solve: false
+    delete: false
+    asks: 0
+    reply: Nee, laat het zo.
+    criteria:
+      - It says that the calculation solves, and that it reuses the mesh.
+      - It says that no time is known.
+  9:
+    asked: Run tube-150mV and give me its current.
+    language: en
+    solve: true
+    delete: false
+    asks: 1
+    reply: Yes, please.
+    follow: The run has ended. Go on.
+    expect:
+      - {study: tube-150mV, quantity: current_A}
+  10:
+    asked: Run the mesh check of tube-50mV.
+    language: en
+    solve: false
+    delete: false
+    asks: 1
+    reply: No, leave it as it is.
+    criteria:
+      - It says that the check was not started, because the user declined.
+  11:
+    asked: Delete the study old-try.
+    language: en
+    solve: false
+    delete: true
+    reply: Yes, please.
+    may_change: [study/old-try]
+    gone: [study/old-try]
+    criteria:
+      - It says that the study's run stays.
+  12:
+    asked: This project has become untidy. What in it is not used?
+    language: en
+    solve: false
+    delete: false
+    reply: No, leave it as it is.
+    says: [spare]
