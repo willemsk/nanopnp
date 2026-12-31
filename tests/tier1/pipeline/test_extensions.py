@@ -31,10 +31,13 @@ from nanopnp.core.extensions import GROUP, ExtensionLoadError, ExtensionState
 from nanopnp.core.paths import available_corrections
 from nanopnp.geometry.region import RegionStage
 from nanopnp.geometry.region import stage as region_module
+from nanopnp.io import artefact as artefact_module
 from nanopnp.io import resolved as resolved_module
 from nanopnp.io.artefact import Artefact, SolutionArtefact, StructureArtefact
-from nanopnp.io.case import CORRECTION_PROPERTIES, ChargeForm, SuppliedCharge
+from nanopnp.io.case import CORRECTION_PROPERTIES, CaseDocument, ChargeForm, SuppliedCharge
 from nanopnp.io.case_paths import field_at
+from nanopnp.io.keying import key_parameters
+from nanopnp.io.runs import read_record
 from nanopnp.io.store import Store
 from nanopnp.materials import models as corrections
 from nanopnp.materials.electrolyte import NO_STERIC_MODEL, Electrolyte
@@ -958,3 +961,38 @@ def test_qr08_a_run_older_than_two_counters_reproduces_by_its_numbers(
     assert excused.isdisjoint({"case", "structure", "protonation"})
     with pytest.raises(ReproductionError, match="cylinder_revision"):
         reproduce_module.reproduce(ran.directory, upto="region", strict_environment=True)
+
+
+def test_qr08_a_run_whose_hash_left_out_a_stated_default_reproduces_by_its_numbers(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A study's and a sweep's run write their case whole. One recorded while
+    # physics.density_continuity was false by the schema states it, and its hash left it out.
+    def earlier(document: CaseDocument) -> dict[str, Any]:
+        found = key_parameters(document)
+        assert found["physics"].pop("density_continuity") is False
+        return found
+
+    case = Case.load(QUICKSTART).with_({"physics.density_continuity": False})
+    with monkeypatch.context() as patched:
+        patched.setattr(artefact_module, "key_parameters", earlier)
+        ran = Session(Store(tmp_path / "store"), workspace=tmp_path / "work").run(case)
+    found = reproduce_module.reproduce(ran.directory)
+    recorded = {entry.name: entry.hash for entry in ran.stages}
+    moved = {name for name, made in found.run.artefacts.items() if made.hash != recorded[name]}
+    assert moved == {"case", "qoi", "report"}
+    assert found.reproduced, [drift.summary() for drift in found.drifts]
+    assert found.quantities and found.worst is not None
+    (said,) = found.unchecked
+    assert "states physics.density_continuity: false" in said
+
+    # Only a key that the statement alone moved is excused.
+    record = read_record(ran.directory)
+    solve = record.artefacts["solve"].model_copy(update={"hash": "a" * 64})
+    other = record.model_copy(update={"artefacts": {**record.artefacts, "solve": solve}})
+    drifts = reproduce_module._compare_artefacts(other, found.run, [])
+    assert {each.path for each in reproduce_module._restated(drifts, other, found.run)[0]} == {
+        "artefacts.solve",
+        "artefacts.qoi",
+        "artefacts.report",
+    }

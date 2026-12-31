@@ -68,6 +68,9 @@ class Extraction:
     solve_at
         The run's last rung, to solve again at another bias; given only where ``outputs`` names
         a word that needs it.
+    equal_reservoirs
+        Whether the two reservoirs hold the same salt. Where they do not, water and ions move at
+        no bias, and a ratio to the bias is undefined.
     """
 
     solution: ModelSolution
@@ -79,6 +82,7 @@ class Extraction:
     parameters: Mapping[str, Canonicalisable]
     indicator: GridFunction | None = None
     solve_at: BiasSolver | None = None
+    equal_reservoirs: bool = True
 
 
 ALWAYS_KEYS = frozenset(
@@ -296,6 +300,9 @@ def _water_conductance(extraction: Extraction) -> Mapping[str, Canonicalisable]:
             "The run solved for no flow, so there is no water flow to divide by the bias.",
             rule=("FR-61",),
         )
+    if not extraction.equal_reservoirs:
+        # The ratio diverges near zero bias, as the ions' chord conductance does.
+        return {"water_conductance_m3_Vs": None}
     return {"water_conductance_m3_Vs": pore_post.water_conductance(flow, extraction.bias_V)}
 
 

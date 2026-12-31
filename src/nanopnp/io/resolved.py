@@ -232,6 +232,9 @@ class ResolvedCase:
         if self.unfit_terms:
             # A solve stored before such a term was left out whole assembled a part of it.
             recorded["unfit_terms"] = list(self.unfit_terms)
+        if self.stabilisation == "willems2020" and options.get("density_continuity"):
+            # A solve stored before grad-div penalised the density's transport left it out.
+            recorded["grad_div"] = "whole residual"
         if self.extensions:
             # Only one in use is named: its digest keys what its edited code would not give.
             recorded["extensions"] = [each.summary() for each in self.extensions]

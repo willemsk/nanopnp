@@ -12,6 +12,7 @@ import numpy as np
 import pytest
 import yaml
 
+from nanopnp import Case
 from nanopnp.charge.fields import load_field
 from nanopnp.core.constants import ELEMENTARY_CHARGE
 from nanopnp.core.errors import InvalidValueError
@@ -38,11 +39,13 @@ from nanopnp_dev.reference_files import (
     TABLES,
     WALL_FILE,
     WALL_SOURCE,
+    check_case,
     judge,
     main,
     make_charge,
     make_tables,
     missing,
+    stamped,
 )
 from nanopnp_dev.reference_index import (
     CURRENT_COLUMNS,
@@ -422,6 +425,19 @@ def test_ver156_a_short_or_missing_file_of_the_archive_is_named(
     frames = _frames(archive / "frames")
     (frames / FRAMES[3]).unlink()
     assert missing(archive, "check") == [f"frames/{FRAMES[3]} is not there."]
+
+
+def test_ver156_a_finished_solve_stands_for_no_other_charge_file(tmp_path: Path) -> None:
+    # The case names the file by its path alone: taken up again after the file was made anew, the
+    # earlier solve's numbers would be recorded beside the new file's digest.
+    charge = tmp_path / "charge.yaml"
+    charge.write_text("one", encoding="utf-8")
+    case = check_case(tmp_path / "frames.pqr", charge)
+    before = stamped(case, [charge], "abc")
+    assert stamped(case, [charge], "abc") == before != stamped(case, [charge], "def")
+    assert Case.loads(before).dumps() == case.dumps()
+    charge.write_text("two", encoding="utf-8")
+    assert stamped(case, [charge], "abc") != before
 
 
 def test_ver156_the_record_judges_each_quantity_by_its_own_limit() -> None:

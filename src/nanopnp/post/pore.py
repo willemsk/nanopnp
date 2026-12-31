@@ -235,6 +235,7 @@ def pore_quadrature(data: MeshData, *, degree: int = 10) -> PoreQuadrature:
     edges = _wall_edges(data)
     low, high = float(edges[..., 1].min()), float(edges[..., 1].max())
     pieces = _between(data.vertices[data.triangles[_fluid_triangles(data)]], low, high)
+    pieces = _cut_at_steps(pieces, edges)
     centres = pieces.mean(axis=1)
     walls = radius(data, centres[:, 1])
     if np.any(np.isnan(walls)):
@@ -281,6 +282,32 @@ def _between(corners: np.ndarray, low: float, high: float) -> np.ndarray:
         polygon = _above(polygon * (1.0, -1.0), -high) * (1.0, -1.0)
         parts += [polygon[[0, k, k + 1]][None] for k in range(1, len(polygon) - 1)]
     return np.concatenate(parts)
+
+
+def _cut_at_steps(corners: np.ndarray, edges: np.ndarray) -> np.ndarray:
+    # Where the wall turns back over a pocket, its innermost crossing steps at one height, and a
+    # triangle of the pocket that spans it lies in the pore on one side of that height alone.
+    import numpy as np
+
+    heights = np.unique(edges[..., 1])[1:-1]
+    # Each height's crossing from above, and from below by the same rule upside down.
+    ends = np.stack([innermost(edges, heights), innermost(edges * (1.0, -1.0), -heights)])
+    steps = np.abs(ends[0] - ends[1]) > TOL_NM
+    for height, near, far in zip(
+        heights[steps], ends.min(axis=0)[steps], ends.max(axis=0)[steps], strict=True
+    ):
+        r, z = corners[..., 0], corners[..., 1]
+        cut = (z.min(axis=1) < height - TOL_NM) & (z.max(axis=1) > height + TOL_NM)
+        cut &= (r.max(axis=1) > near) & (r.min(axis=1) < far)
+        parts = [corners[~cut]]
+        for triangle in corners[cut]:
+            for polygon in (
+                _above(triangle, height),
+                _above(triangle * (1.0, -1.0), -height) * (1.0, -1.0),
+            ):
+                parts += [polygon[[0, k, k + 1]][None] for k in range(1, len(polygon) - 1)]
+        corners = np.concatenate(parts)
+    return corners
 
 
 def _above(polygon: np.ndarray, height: float) -> np.ndarray:

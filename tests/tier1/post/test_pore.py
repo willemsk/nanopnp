@@ -96,13 +96,13 @@ def _solution(mesh: Mesh) -> ModelSolution:
     return ModelSolution(model=model, space=model.space(mesh), state=state)
 
 
-def _body_mesh() -> Mesh:
+def _body_mesh(wall_nm: tuple[tuple[float, float], ...] = BODY_NM) -> Mesh:
     # A tapered lumen through a body that stands out of the membrane into the cis reservoir. No
     # seam lies in the fluid at the body's two ends, so those heights cut triangles.
     import netgen.occ as occ
     import ngsolve as ngs
 
-    (r0, z0), (r1, z1) = BODY_NM
+    z0, z1 = wall_nm[0][1], wall_nm[-1][1]
 
     def face(points: list[tuple[float, float]], name: str) -> occ.Shape:
         path = occ.WorkPlane().MoveTo(*points[0])
@@ -112,7 +112,7 @@ def _body_mesh() -> Mesh:
         found.name = name
         return found
 
-    body = face([(r0, z0), (OUTER_NM, z0), (OUTER_NM, z1), (r1, z1)], "protein")
+    body = face([wall_nm[0], (OUTER_NM, z0), (OUTER_NM, z1), *reversed(wall_nm[1:])], "protein")
     membrane = face([(OUTER_NM, -1.0), (10.0, -1.0), (10.0, 1.0), (OUTER_NM, 1.0)], "membrane")
     box = face([(0.0, -9.0), (10.0, -9.0), (10.0, 11.0), (0.0, 11.0)], "electrolyte")
     fluid = box - body - membrane
@@ -192,6 +192,17 @@ def test_ver154_no_point_lies_beyond_the_wall_or_the_mouths(subject: Subject) ->
     assert np.all(
         (quadrature.z_nm > subject.wall_nm[0][1]) & (quadrature.z_nm < subject.wall_nm[1][1])
     )
+
+
+def test_ver154_the_fluid_behind_a_lip_of_the_wall_is_left_out_at_the_lips_height() -> None:
+    # The wall's innermost crossing steps from the lip to the wall behind it. A triangle of the
+    # pocket that spans the step, taken whole, puts fluid behind the lip in the pore, or drops
+    # fluid above it.
+    lip_nm = ((2.0, -3.0), (2.0, 0.0), (3.0, -1.5), (3.0, 3.0))
+    found = pore_quadrature(from_ngsolve(_body_mesh(lip_nm)))
+    exact = np.pi * (2.0**2 * 3.0 + 3.0**2 * 3.0)
+    assert abs(found.volume_nm3 - exact) < EXACT * exact
+    assert np.all(found.r_nm < np.where(found.z_nm < 0.0, 2.0, 3.0))
 
 
 def test_ver154_each_ions_mean_carries_the_volumes_jacobian(subject: Subject) -> None:

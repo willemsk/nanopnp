@@ -2148,6 +2148,7 @@ NAMED = {
     "bias_V": "bias",
     "currents_A.Cl-": "Cl⁻ current",
     "currents_A.Na+": "Na⁺ current",
+    "pore_concentrations_M.Na+": "pore concentrations (Na⁺)",
 }
 """How a table names each number that the tube's runs record, an ion's charge raised."""
 
@@ -2165,19 +2166,21 @@ def test_ver142_d_the_numbers_of_two_runs_are_the_librarys_less_those_that_are_e
     assert unshared[0].key == "clamp_activations", "the first value of 0 is no count"
     from_zero = replace(unshared[0], second=3.0, difference=3.0)
     swapped = {equal.key: equal, from_zero.key: from_zero}
-    planted = [swapped.get(each.key, each) for each in library]
+    # The tube's runs record no average, and an ion's number is not always its current.
+    mean = QuantityDifference("pore_concentrations_M.Na+", 0.15, 0.5, 0.35, 0.35 / 0.15)
+    planted = [*(swapped.get(each.key, each) for each in library), mean]
     monkeypatch.setattr(marks, "quantity_differences", lambda one, two: planted)
     table = bench.side.reads()["numbers"](bench.context(), data="tube-bias", item="", title="")
     assert isinstance(table, dict)
     kept = [each for each in planted if each.first != each.second]
-    assert equal in planted and from_zero in kept and len(kept) == len(library) - 1 > 1
+    assert equal in planted and from_zero in kept and len(kept) == len(library) > 2
     names = [NAMED.get(each.key, "") for each in kept if each.key in NAMED]
     assert [row[0] for row in table["rows"] if row[0] in NAMED.values()] == names
     assert len(table["rows"]) == len(kept)
     heads = ["Quantity", "First", "Second", "Difference", "Unit", "Share of first (%)"]
     assert table["columns"] == heads
     for each, row, values in zip(kept, table["rows"], table["values"], strict=True):
-        shown = "current_A" if each.key.startswith("currents_A.") else each.key
+        shown = each.key.partition(".")[0]
         unit, factor = Look().display(unit_of(shown))
         assert row[4] == unit
         read = [value / factor for value in values[1:4]]

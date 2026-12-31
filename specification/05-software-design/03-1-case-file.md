@@ -965,7 +965,7 @@ ion's mean concentration, the volume and the volume of the wall's layer; `pore_c
 in that layer, 0.5 nm deep by the exact distance to the wall, and beyond it; `pore_potential` the potential averaged
 over 201 evenly spaced cross-sections with its extrema, each at least 1 % of the profile's range and 1 µV in prominence, and the largest of them in magnitude as two scalars, `null`
 where there is none; each average includes the `2πr` (NUM-27). `water_conductance` writes `Q_EOF / V_bias`, `null` at
-zero bias, needs the flow, and reads no wall. The pore is the fluid between the lowest and the highest point of the
+zero bias and between unequal reservoirs (NUM-27's NOTE on them), needs the flow, and reads no wall. The pore is the fluid between the lowest and the highest point of the
 mesh's `wall` boundary, nearer the axis than the wall's innermost crossing at each height. A run SHALL refuse the first
 three words on a mesh that names no `wall`, or whose `wall` leaves a gap between its two ends. The layer's depth and the
 number of cross-sections enter stage 11's key where such a word is asked for. The electrostatic models provide `fields` alone, so a case naming one of

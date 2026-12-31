@@ -12,6 +12,7 @@ from typing import Any, cast
 
 from nanopnp.core.errors import EXIT_GATE, InvalidValueError, MissingFileError, NanopnpError, listed
 from nanopnp.core.hashing import Canonicalisable, canonical, decode_floats
+from nanopnp.core.quantities import BY_ION
 from nanopnp.io.artefact import SWEEP_SCHEMA, SweepArtefact
 from nanopnp.io.stamps import KEPT_RUNS, Stamped
 from nanopnp.io.store import atomic_write_bytes
@@ -255,12 +256,8 @@ def _mesh_errors(
     return produced, notes
 
 
-_BY_ION = frozenset({"currents_A", "pore_concentrations_M"})
-"""The keys whose value is a number for each ion, by the ion's name."""
-
-
 def _ladder_quantities(members: Sequence[MemberResult]) -> list[tuple[str, list[float]]]:
-    # Each number in every member, and each ion's of _BY_ION; never a key every run
+    # Each number in every member, and each ion's of BY_ION; never a key every run
     # writes, nor another nested record.
     records = [dict(member.quantities or {}) for member in members]
     found: list[tuple[str, list[float]]] = []
@@ -273,7 +270,7 @@ def _ladder_quantities(members: Sequence[MemberResult]) -> list[tuple[str, list[
             continue
         nested = [record.get(name) for record in records]
         mappings = [dict(value) for value in nested if isinstance(value, Mapping)]
-        if name not in _BY_ION or len(mappings) != len(nested):
+        if name not in BY_ION or len(mappings) != len(nested):
             continue
         for species in sorted(mappings[0]):
             by_ion = _numbers([mapping.get(species) for mapping in mappings])

@@ -247,13 +247,14 @@ class QoIStage:
 
         report(progress, 0.5, "extracting the scalar quantities")
         check_cancelled(cancel, "the scalar extraction")
+        equal_reservoirs = prepared.resolved.reservoir_ratio is None
         quantities = qoi_post.extract(
             solution,
             measures,
             indicator,
             # With trans grounded the bias sits on cis, and the +z current responds to its negative.
             bias_V=bias_V,
-            equal_reservoirs=prepared.resolved.reservoir_ratio is None,
+            equal_reservoirs=equal_reservoirs,
         )
 
         extraction = Extraction(
@@ -265,6 +266,7 @@ class QoIStage:
             quantities=quantities,
             parameters=prepared.parameters,
             indicator=indicator,
+            equal_reservoirs=equal_reservoirs,
             solve_at=(
                 _bias_solver(prepared.resolved, rung, cancel)
                 if SOLVING_OUTPUTS & set(prepared.outputs)

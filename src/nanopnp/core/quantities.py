@@ -9,6 +9,7 @@ from typing import Literal
 from nanopnp.core.constants import ELEMENTARY_CHARGE
 
 __all__ = [
+    "BY_ION",
     "DISPLAY",
     "FIELDS",
     "LISTED_WHOLE",
@@ -114,6 +115,9 @@ UNITS: dict[str, Unit] = {
     )
 }
 """Every unit a key may name by its suffix, by suffix."""
+
+BY_ION = frozenset({"currents_A", "pore_concentrations_M"})
+"""The recorded keys whose value is a number for each ion, by the ion's name."""
 
 LISTED_WHOLE = 8
 """The longest list that a printed line or a table's cell writes out; a longer one is counted."""
