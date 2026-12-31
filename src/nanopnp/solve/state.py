@@ -262,8 +262,9 @@ def single_rung(
     supplied: dict[str, Expression] = {}
     # ``wall_distance_nm`` goes to every model that reads ``d``: handed none, it would saturate
     # the wall factors (PHY-02).
-    if fields.charge is not None and "fixed_charge" in declared.coefficients:
-        supplied["fixed_charge"] = fields.charge.assemble(model.scales)
+    charge = fields.source
+    if charge is not None and "fixed_charge" in declared.coefficients:
+        supplied["fixed_charge"] = charge.assemble(model.scales)
     if fields.eps_r is not None and "solid_fraction" in declared.coefficients:
         supplied["solid_fraction"] = fields.eps_r.chi()
         supplied["solid_fraction_gradient"] = fields.eps_r.chi_gradient()
@@ -313,6 +314,7 @@ def ladder(
     if resolved.continuation == "none":
         return (single_rung(resolved, mesh, measures, distance, fields),)
     # Neither deposited nor supplied charge leaves the stage-4 ramp empty (FR-27).
+    charge = fields.source
     return default_ladder(
         mesh,
         concentration_M=resolved.concentration_M,
@@ -328,7 +330,7 @@ def ladder(
         # the membrane
         # keeps the electrolyte's eps_r, 24 times too large (PHY-03, PHY-20).
         solid_permittivities=dict(resolved.document.physics.solid_permittivities),
-        fixed_charge_field=(None if fields.charge is None else fields.charge.fixed_charge_C_m3()),
+        fixed_charge_field=None if charge is None else charge.fixed_charge_C_m3(),
         solid_fraction=None if fields.eps_r is None else fields.eps_r.chi(),
         solid_fraction_gradient=None if fields.eps_r is None else fields.eps_r.chi_gradient(),
         surface_charge_C_m2=resolved.wall_charge_C_m2,

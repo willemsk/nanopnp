@@ -61,9 +61,26 @@ guard. If any check exceeds tolerance, `nanopnp` exits with code `4`, naming the
 measured discrepancy, and location. All measurements are recorded in the manifest's `charge`
 section.
 
-If a supplied field passes the producer check but fails the consumer check, the grid has finer
-features than your mesh can resolve. Either refine the mesh in the charged region or use a slightly
-broader smearing width.
+If a supplied field fails the quadrature check, or passes the producer check but fails the consumer
+check, the grid has finer features than your mesh can resolve. Deposit the map as described below,
+refine the mesh in the charged region, or use a slightly broader smearing width.
+
+## Maps finer than the mesh {#deposit}
+
+By default, `nanopnp` samples a supplied charge map at points inside each mesh cell. The charges of a
+protein change sign over hundredths of a nanometre, so sampling them on an ordinary mesh misses part
+of the charge, and the run is refused. Set `deposit: true` to hand the charge of every grid point,
+whole, to the mesh cell that contains it:
+
+```yaml
+inputs:
+  charge: {path: charge.field.yaml, format: field1, deposit: true}
+```
+
+The total charge is then kept however coarse the mesh is, and the manifest records
+`interpolation: deposited`. The setting works for a map in a file and for an analytic `form`. All the
+checks above still run, with two differences: charge near the axis is kept, so `axis_cutoff_nm` has
+no effect, and a grid point that carries charge outside the mesh is refused.
 
 *(Structure-derived charges deposited directly from PQR files follow a slightly different
 conservation report without an axis guard; see

@@ -1,7 +1,8 @@
 # The charge lattice exported from 2wcd.case.yaml's stage 7, supplied back as a
 # field through inputs.charge. Stage 7 samples a supplied field at quadrature
 # points, and on this mesh the lattice's structure is finer than an element, so
-# its quadrature-agreement gate refuses it. Within nanopnp, deposit from the PQR.
+# its quadrature-agreement gate refuses it. resupplied-deposited.case.yaml is the
+# same case with inputs.charge.deposit, which runs.
 schema: nanopnp/case/v0.10
 name: 2wcd-resupplied
 structure:

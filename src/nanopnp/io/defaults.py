@@ -87,6 +87,11 @@ CONFIGURATION_PATHS: dict[str, str] = {
         "the idealised pore's shape is geometry the case declares (section 5.3.1 NOTE on "
         "geometry.pore); it is recorded with the region, not a model switch"
     ),
+    "inputs.charge.deposit": (
+        "how a fixed-charge field the case supplies is put on the mesh (section 5.3.1 NOTE on "
+        "inputs.charge), by the projection a structure's charge takes; it is recorded with the "
+        "charge's conservation, not a model switch"
+    ),
     "inputs.charge.form.name": (
         "the analytic form of a fixed-charge field the case supplies (section 5.3.1 NOTE on "
         "inputs.charge); it is recorded with the charge, not a model switch"

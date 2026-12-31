@@ -12,7 +12,9 @@ from nanopnp.charge.fields.balance import (
     check_conservation,
     check_deposit_conservation,
     conservation,
+    default_planes,
     deposit_conservation,
+    placed_conservation,
 )
 from nanopnp.charge.fields.document import (
     CANONICAL_UNITS,
@@ -70,8 +72,10 @@ __all__ = [
     "check_deposit_conservation",
     "conservation",
     "create_form",
+    "default_planes",
     "deposit_conservation",
     "load_document",
     "load_field",
     "load_grid",
+    "placed_conservation",
 ]

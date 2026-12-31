@@ -71,13 +71,14 @@ def deployed_coefficient(
         read = read_fields(resolved)
     fields = case_fields(resolved, read, charge_artefact, mesh, measures=measures)
     if quantity == "charge":
-        if fields.charge is None:
+        charge = fields.source
+        if charge is None:
             raise UnknownNameError(
                 f"The case {resolved.name!r} carries no fixed charge. It neither deposits one in "
                 "stage 7 nor supplies one through inputs.charge, so there is nothing to draw.",
                 case_paths=("inputs.charge",),
             )
-        assembled = fields.charge.fixed_charge_C_m3()
+        assembled = charge.fixed_charge_C_m3()
         return DeployedCoefficient(
             mesh=mesh,
             coefficient=assembled.density,

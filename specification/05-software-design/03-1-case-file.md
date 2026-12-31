@@ -663,6 +663,11 @@ before the key existed, so no document that ran is refused (WP41 D1, REV-06).
 of forms when the case is resolved, so the run's manifest and its solve key name the package of a form an
 installed package registered. Such a form SHALL NOT be named by a header document, which records no package:
 the document is refused naming `inputs.charge.form`. A case form is in the model frame and declares none.
+`inputs.charge.deposit` (off by default; RUL-12.02-1; WP12.02) hands the charge of each grid point, of a document's map
+and of a form alike, whole to the mesh cell that holds it, instead of sampling the map (PHY-18's and PHY-19's NOTEs). It
+enters the case's hash and stage 7's key only where it is set; that key then holds `deposit` in place of the sampling
+rule's order and the header's `axis_cutoff_nm`, which no longer apply, while the record still shows the header as
+declared. A grid point that carries charge outside the mesh SHALL be refused, as a structure's is.
 An analytic form that carries a charge (`gaussian_ring`'s `charge_e`) need not equal `q_net_e`, the
 field's integral over `r ≥ 0`, planar for an areal density and `2πr`-weighted for a volume density: an
 areal ring on the axis integrates to half its charge. A charge and a `q_net_e` of opposite sign, or one
