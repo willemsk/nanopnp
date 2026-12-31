@@ -969,7 +969,7 @@ def test_ver123_j_a_recipe_its_row_cannot_give_is_refused_in_words_and_writes_no
     _refused(bench, "Set count >= 2", field="axis-count:0", value=1)
     _refused(bench, "Type a whole number", field="axis-count:0", value=2.5)
     # Made and planned, a mistyped count would keep the form from coming back to be corrected.
-    _refused(bench, "10,000 at most", field="axis-count:0", value=1_000_000)
+    _refused(bench, "at most 10,000", field="axis-count:0", value=1_000_000)
     _refused(bench, "Type a number", field="axis-start:0", value=None)
     _crossed(bench, bench.project.items("physics")[0], "models.physics")
     for form in ("linear", "log", "symmetric"):
@@ -1030,7 +1030,7 @@ def test_ver123_j_a_sample_takes_no_row_or_range_it_cannot_draw(bench: Bench) ->
     _refused(bench, needs, field="range-min:0", value=0.0)
     _refused(bench, "Set minimum < maximum", field="range-min:0", value=0.2)
     _refused(bench, "whole number of 1 or more", field="sample-count", value=0)
-    _refused(bench, "10,000 at most", field="sample-count", value=1_000_000)
+    _refused(bench, "at most 10,000", field="sample-count", value=1_000_000)
 
 
 def test_ver123_j_a_sweep_in_another_form_is_said_so_and_no_write_changes_it(bench: Bench) -> None:
@@ -2938,7 +2938,7 @@ def test_study_side_an_output_the_study_misnames_goes_as_another_is_pressed(benc
 
 @pytest.mark.parametrize(
     ("thickness", "said"),
-    [(-5, "It must be > 0 nm."), ("wide", "holds \u201cwide\u201d")],
+    [(-5, "It must be > 0 nm."), ("wide", "contains \u201cwide\u201d")],
 )
 def test_study_side_a_model_outside_the_project_is_named_and_no_model_of_its_name_is_linked(
     bench: Bench, tmp_path: Path, thickness: object, said: str
@@ -2956,7 +2956,7 @@ def test_study_side_a_model_outside_the_project_is_named_and_no_model_of_its_nam
         form = bench.pane("overview")
         [line] = _notes(form)["problem"]["lines"]
         assert said in line and str(outside) in line
-        assert "is no model of this project. Correct it in that file." in line
+        assert "is not in this project. Correct it in that file." in line
         assert "to-field" not in _actions(form)
         assert _actions(form)["run"]["held"] == "Correct Membrane thickness first."
         # Nor is the project's model shown, opened or chosen for it.

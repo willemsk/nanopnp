@@ -234,7 +234,7 @@ def _picture(artefact: Artefact, layer: str) -> ImageModel:
     reduced = reduced_map(artefact)
     if reduced is None:
         raise ComputedValueError(
-            f"The symmetry stage's artefact {artefact.hash[:12]} holds no map."
+            f"The symmetry stage's artefact {artefact.hash[:12]} contains no map."
         )
     return reduced_image(reduced.r_nm, reduced.z_nm, getattr(reduced, layer), quantity=layer)
 

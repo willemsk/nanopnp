@@ -166,7 +166,7 @@ def plane(  # noqa: PLR0913 - each a view's look, keyword alone
         empty = ("No continuum model is open.",)
         return Plane(frame, ("r (nm)", "z (nm)"), _extent([], blank), (), empty)
     if model.problem() is not None:
-        refused = (f"{MODEL_BLOCKED}, so nothing is drawn. The pane says why.",)
+        refused = (f"{MODEL_BLOCKED}, so nothing is drawn. The reason is in the properties pane.",)
         return Plane(frame, ("r (nm)", "z (nm)"), _extent([], blank), (), refused)
     held = model.artefacts()
     if tool in MESO_TOOLS:
@@ -208,7 +208,9 @@ def plane(  # noqa: PLR0913 - each a view's look, keyword alone
     # A domain picked, in Region or as Mesh's part, is drawn picked over the rest.
     outlines, drawing = _region_layers(held, filled=tool == "region", picked=pick)
     notes = (
-        [] if outlines else [_unbuilt(model, "The region is not built yet: build it to draw it.")]
+        []
+        if outlines
+        else [_unbuilt(model, "The region is not built yet. Build it to see it here.")]
     )
     extent = _extent(outlines, blank)
     if tool == "region":
@@ -223,7 +225,7 @@ def plane(  # noqa: PLR0913 - each a view's look, keyword alone
             layers.append({"id": "names", "kind": "names", "title": "Domain names", "names": names})
         return Plane("model", ("r (nm)", "z (nm)"), extent, tuple(layers), tuple(notes))
     if "mesh" not in held:
-        notes.append(_unbuilt(model, "The mesh is not built yet: build it to draw it."))
+        notes.append(_unbuilt(model, "The mesh is not built yet. Build it to see it here."))
         return Plane("model", ("r (nm)", "z (nm)"), extent, tuple(outlines), tuple(notes))
     over = [] if drawing is None or not pick else _part_lines(drawing, pick)
     elements = _elements(held["mesh"])

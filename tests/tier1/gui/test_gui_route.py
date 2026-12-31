@@ -96,7 +96,7 @@ def test_ver126_i_each_step_gives_its_control_and_why_next_waits(clean: Route, r
     step = route.at("structure")
     assert route.read["study"] is None
     assert step["target"]["panel"] == "first-study"
-    assert step["held"] == "The project holds no study yet."
+    assert step["held"] == "The project has no study yet."
 
     name = project.first_study(ring)
     model = MolecularModel(project, name, route.opened.bench.queue)
@@ -148,7 +148,7 @@ def test_ver126_i_each_step_gives_its_control_and_why_next_waits(clean: Route, r
     assert route.done() == ["structure", "charges", "mesh"]
     assert _lit(step) == ("physics/epnp-ns-nacl", "physics:electrolyte", SALT)
     assert step["held"] is None
-    assert _said(step["lines"][0]).startswith("The study takes 0.15 M. Keep it")
+    assert _said(step["lines"][0]).startswith("The salt concentration is 0.15 M. Keep it")
     # The step after it waits: the preset's 0 V has no conductance.
     bias = route.step("bias")
     assert _lit(bias) == (f"study/{name}", "study:setup", BIAS)
@@ -194,12 +194,12 @@ def test_ver126_i_a_bias_set_with_nothing_built_skips_no_step(clean: Route, ring
     entry = _entry(clean, name)
     clean.at("queue")
     assert clean.step("structure")["lines"] == [
-        "The run reads the structure and finds its axis on its way."
+        "The run loads the structure and finds its axis, so there is nothing to build first."
     ]
     for cause in ("refused", "dropped"):
         entry.status, entry.cause = "failed", cause
         assert clean.at("structure")["target"]["action"] == "save-prepared"
-        assert "does not stand along the z axis yet" in clean.step("structure")["lines"][0]
+        assert "is not aligned with it yet" in clean.step("structure")["lines"][0]
         assert clean.done() == ["salt", "bias", "run"]
 
 
@@ -220,14 +220,14 @@ def test_ver126_i_a_study_with_no_structure_file_is_not_said_to_have_one(
     project.studies.new("needs", "blank", name, "epnp-ns-nacl")
     step = _of(clean, "needs", "structure")
     assert _lit(step) == ("molecular/blank", *field[1:])
-    assert step["held"] == "The molecular model names no structure file."
+    assert step["held"] == "The molecular model has no structure file."
 
     cylinder = project.library.take("presets", "continuum", "cylinder-2nm")
     project.studies.new("own", "blank", cylinder, "epnp-ns-nacl")
     for each in ("structure", "charges"):
         step = _of(clean, "own", each)
         assert step["done"] and step["held"] is None
-        assert "reads no structure" in step["lines"][0]
+        assert "uses no structure" in step["lines"][0]
     assert _of(clean, "own", "mesh")["held"] == "The mesh is not built yet."
 
 

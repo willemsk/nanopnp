@@ -219,14 +219,14 @@ def section_current_chart(
             )
         elif departure is not None:
             said.append(
-                f"{label}: each section's current is the run's within {science(departure, 2)} "
-                "of its largest species current."
+                f"{label}: the current through each section matches the run's current within "
+                f"{science(departure, 2)} of its largest species current."
             )
     if spans:
         said.insert(
             0,
-            f"The current is read through sections between the membrane's faces, "
-            f"{' and '.join(spans)}. A section at or beyond a face does not part the two "
+            "The current is calculated through sections between the membrane's faces, "
+            f"{' and '.join(spans)}. A section at or beyond a face does not separate the two "
             "electrodes, so it has no current here.",
         )
     panel = Panel(Axis("z (nm)"), Axis(f"current ({unit})"))
@@ -581,7 +581,7 @@ def point_chart(
                 )
     words = _axis_words(look, axis, units)[0]
     panel = Panel(Axis(words, exact=axis != _BIAS), Axis(f"{name} ({unit})" if unit else name))
-    notes = () if series else ("No probe is read over the sweep's points yet.",)
+    notes = () if series else ("No probe has values for the sweep's points yet.",)
     return Chart(
         (panel,),
         tuple(series),
@@ -624,7 +624,7 @@ def iv_chart(choices: tuple[RunChoice, ...], picked: Path | None = None) -> Char
     picked_choice = next((choice for choice in choices if choice.directory == picked), None)
     if picked_choice is not None and picked_choice.conductance_S is not None:
         notes.append(
-            f"The shown run records a conductance, the current over the bias, of "
+            "The conductance of the shown run is its current divided by its bias, "
             f"{picked_choice.conductance_S * 1e9:.4g} nS."
         )
     panel = Panel(Axis("bias (mV)"), Axis("current (nA)"))

@@ -55,7 +55,7 @@ StepId = Literal["structure", "charges", "mesh", "salt", "bias", "run", "queue",
 
 STEPS: dict[StepId, str] = {
     "structure": "Load a structure",
-    "charges": "Give it its charges",
+    "charges": "Assign the charges",
     "mesh": "Build the mesh",
     "salt": "Set the salt",
     "bias": "Set the bias",
@@ -68,8 +68,8 @@ STEPS: dict[StepId, str] = {
 BUILDING = "The build is running. Wait until it ends."
 RUNNING = "The run has not ended yet."
 NOT_STARTED = "No run has started. Press Run study first."
-NO_STRUCTURE = "The continuum model gives the pore, so the study reads no structure."
-NO_BIAS = "At 0 V there is no conductance. Set a bias that is not 0."
+NO_STRUCTURE = "The pore comes from the continuum model, so the study uses no structure."
+NO_BIAS = "The conductance cannot be calculated at 0 V. Set a bias other than 0."
 
 
 class _Part(BaseModel):
@@ -167,14 +167,18 @@ def _unstarted(project: Project) -> RouteView:
         id="structure",
         title=STEPS["structure"],
         lines=[
-            "Drop a structure file, choose one, fetch one by its PDB ID, or use the example pore.",
-            "It makes a study and the three models that the study pairs.",
+            "A calculation starts from the atomic structure of a pore. Drop a structure file, "
+            "choose one, fetch one by its PDB ID, or use the example pore.",
+            "This creates a study with its three models: molecular, continuum and physics.",
         ]
         if empty
-        else ["The project holds models and no study. Make a study that pairs three of them."],
+        else [
+            "The project has models but no study yet. Create a study that uses one model of "
+            "each kind."
+        ],
         target=RouteTarget(panel="first-study" if empty else "new-study"),
         done=False,
-        held="The project holds no study yet.",
+        held="The project has no study yet.",
         link=None if empty else to_study(project),
     )
     later = [
@@ -184,7 +188,7 @@ def _unstarted(project: Project) -> RouteView:
             lines=[],
             target=RouteTarget(),
             done=False,
-            held="The project holds no study yet.",
+            held="The project has no study yet.",
         )
         for each, title in STEPS.items()
         if each != "structure"
@@ -241,8 +245,8 @@ class _Steps:
             self.step(
                 "bias",
                 [
-                    "Type the voltage across the pore, such as 0.05 V. It is set for this study "
-                    "alone.",
+                    "The bias is the voltage across the pore, and it drives the ionic current. "
+                    "Enter a value, such as 0.05 V. It applies to this study only.",
                 ],
                 self.value_at(BIAS, SETUP_TOOL),
                 bias,
@@ -416,12 +420,12 @@ class _Steps:
         )
         if self.bare and (self.own_pore or self.built("structure", model)):
             return self.given("structure", NO_STRUCTURE, target)
-        why = "The molecular model names no structure file."
+        why = "The molecular model has no structure file."
         if source is not None:
             why = f"The structure file {source.name} does not exist."
         lines = [
-            "The study needs a structure file.",
-            "Choose one in the lit field: it becomes the molecular model's structure.",
+            "The study needs the atomic structure of a pore.",
+            "Choose a structure file in the highlighted field to add it to the molecular model.",
         ]
         return self.step("structure", lines, target, _Held(why), done=False)
 
@@ -430,7 +434,8 @@ class _Steps:
         if model is not None and model.pqr() is not None:
             return self.given(
                 "structure",
-                "A PQR file gives the atoms where they stand: there is nothing to prepare.",
+                "A PQR file already gives the position of each atom, so there is nothing to "
+                "prepare.",
                 RouteTarget(
                     item=f"molecular/{model.name}",
                     tool="molecular:prepare",
@@ -442,11 +447,14 @@ class _Steps:
             return unnamed
         built = self.built(stage, model)
         if passes or built:
-            lines = ["The structure is loaded and stands along the z axis."]
+            lines = ["The structure is loaded and aligned with the z axis."]
             if not self.walks(stage):
                 lines = [NO_STRUCTURE]
             elif not built and self.standing is None:
-                lines = ["The run reads the structure and finds its axis on its way."]
+                lines = [
+                    "The run loads the structure and finds its axis, so there is nothing to "
+                    "build first."
+                ]
             target = self.tool(model, "molecular:prepare", "build")
             return self.step("structure", lines, target, _Held(), done=True)
         refusal = None if model is None else model.refusal()
@@ -459,13 +467,15 @@ class _Steps:
             "The structure is not prepared yet." if tilted else "The ensemble is not built yet.",
         )
         lines = [
-            "The structure stands along the z axis.",
-            "Press Build: it reads the chains and finds the symmetry axis.",
+            "The structure is aligned with the z axis.",
+            "Press Build to load its chains and find the symmetry axis that they share.",
         ]
         if tilted:
             lines = [
-                "The pore of this file does not stand along the z axis yet.",
-                "Press Save prepared: it turns the pore, and keeps your file as it is.",
+                "The equations are solved around the z axis, but the pore in this file is not "
+                "aligned with it yet.",
+                "Press Save prepared to align the pore in a copy. Your original file stays as it "
+                "is.",
             ]
         target = self.tool(model, "molecular:prepare", "save-prepared" if tilted else "build")
         return self.step("structure", lines, target, held, done=False)
@@ -475,7 +485,7 @@ class _Steps:
         if model is not None and model.pqr() is not None:
             return self.given(
                 "charges",
-                "The PQR file gives each atom its charge: there is nothing to build.",
+                "The PQR file already gives the charge of each atom, so there is nothing to build.",
                 RouteTarget(
                     item=f"molecular/{model.name}", tool="molecular:protonation", field="charge.ph"
                 ),
@@ -483,15 +493,16 @@ class _Steps:
         if model is not None and self.bare and self.own_pore:
             return self.given(
                 "charges",
-                "The study reads no structure, so there are no charges to build.",
+                "The study uses no structure, so there are no charges to build.",
                 RouteTarget(
                     item=f"molecular/{model.name}", tool="molecular:protonation", field="charge.ph"
                 ),
             )
         done = passes or self.built("protonation", model)
         lines = [
-            "Press Build molecular model: it gives each residue its charge at the pH shown.",
-            "A whole pore takes a minute or two.",
+            "The charge of a protein depends on the pH. Press Build molecular model to assign a "
+            "charge to each residue at the pH shown.",
+            "This takes a minute or two for a whole pore.",
         ]
         held = _Held()
         if not done:
@@ -503,9 +514,10 @@ class _Steps:
         model = self.continuum
         done = passes or self.built("mesh", model)
         lines = [
-            "Press Build mesh: it draws the pore's outline, the membrane and the reservoirs, and "
-            "divides them into triangles.",
-            "Each size starts at the reference model's.",
+            "The equations are solved on a mesh: the pore, the membrane and the reservoirs, "
+            "divided into small triangles.",
+            "Press Build mesh to create it. The element sizes are already set to those of the "
+            "reference model, so you can start without changing them.",
         ]
         held = _Held() if done else self.unbuilt(model, None, "The mesh is not built yet.")
         target = self.tool(model, "continuum:mesh", "build")
@@ -558,15 +570,19 @@ class _Steps:
     def salt_lines(self) -> list[str]:
         value = self.value(SALT)
         now = "" if value is None else self.look.text(value, path_symbol(SALT), exact=True)
-        kept = f"The study takes {now}. Keep it, or type another." if now else "Type a value."
-        return [f"{kept} The corrections hold for {self.salt_range()}."]
+        kept = (
+            f"The salt concentration is {now}. Keep it or enter another value."
+            if now
+            else "Enter the salt concentration."
+        )
+        return [f"{kept} The corrections are valid for {self.salt_range()}."]
 
     def salt_held(self) -> _Held:
         value = self.value(SALT)
         low, high = self.salts
         if value is None:
             found = self.blocked
-            why = "The salt has no value." if found is None else found.reason
+            why = "The salt concentration is not set." if found is None else found.reason
             return _Held(f"{why} Set {self.salt_range()}.")
         if value > 0 and value >= low and (high is None or value <= high):
             return _Held()
@@ -576,7 +592,7 @@ class _Steps:
     def bias_held(self) -> _Held:
         value = self.value(BIAS)
         if value is None:
-            return _Held("The bias has no value. Set one that is not 0.")
+            return _Held("The bias is not set. Set a bias other than 0.")
         return _Held(NO_BIAS) if value == 0 else _Held()
 
     # -- the run -------------------------------------------------------------------------------
@@ -592,8 +608,9 @@ class _Steps:
         else:
             held = _Held(NOT_STARTED)
         lines = [
-            "Press Run study. A whole pore at the published mesh can take tens of minutes.",
-            "The run goes on if you close this page.",
+            "Press Run study to solve the equations. For a whole pore with the published mesh, "
+            "this can take tens of minutes.",
+            "The run continues if you close this page.",
         ]
         target = RouteTarget(item=self.item, tool="study:runs", action="run")
         return self.step("run", lines, target, held, done=self.ran)
@@ -609,11 +626,14 @@ class _Steps:
         else:
             why, link = self.failure(entry)
         lines = [
-            "The queue shows the run and how far it is.",
-            "You can go on working in the project meanwhile.",
+            "The queue shows the progress of the run.",
+            "You can continue working in the project in the meantime.",
         ]
         if entry is not None and entry.ended:
-            lines = ["The run ended without a result.", "Press Retry in the queue once it can run."]
+            lines = [
+                "The run ended without a result.",
+                "Press Retry in the queue when the study can run again.",
+            ]
         held = _Held(why, link)
         target = RouteTarget(panel="queue")
         return self.step("queue", lines, target, held, done=self.standing is not None)
@@ -623,7 +643,7 @@ class _Steps:
             return "The run was stopped before it ended.", None
         refusal = None if entry.run is None else entry.run.refusal
         if refusal is None:
-            return "The run failed. The log says why.", None
+            return "The run failed. See the log for the reason.", None
         cause = blocked_by(self.model, refusal, self.look)
         return f"The run failed. {cause.reason}", next(iter(to_field(cause)), None)
 
@@ -640,7 +660,7 @@ class _Steps:
         if all(said):
             lines.insert(0, f"The conductance is {said[0]}, at {said[1]}.")
         else:
-            lines.insert(0, "The run records no conductance.")
+            lines.insert(0, "No conductance was recorded for this run.")
         folder = run.relative_to(self.model.project.root).as_posix()
         target = RouteTarget(panel="analysis:quantities", run=folder)
         return self.step("conductance", lines, target, _Held(), done=False)

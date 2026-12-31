@@ -57,12 +57,13 @@ class Misread:
     def at_field(self, look: Look) -> str:
         """Return what the field says: the file, its text, and what replaces it."""
         do = "Turn it on or off" if self.takes == "on or off" else f"Type {self._taken(look)}"
-        return f"The file {self.file} holds “{self.text}”. {do}: it replaces “{self.text}”."
+        return f"The file {self.file} contains “{self.text}”. {do} to replace it."
 
     def said(self, look: Look) -> str:
         """Return what the file holds and what the value takes, as the problems list says it."""
         return (
-            f"The file {self.file} holds “{self.text}”, and this value takes {self._taken(look)}."
+            f"The file {self.file} contains “{self.text}”, but this value must be "
+            f"{self._taken(look)}."
         )
 
     @property

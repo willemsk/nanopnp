@@ -127,13 +127,13 @@ def _probe_rows(model: MesoModel, charges: ResidueCharges, point: tuple[float, f
 
 def _near_rows(model: MesoModel, look: MesoLook) -> Residues:
     if "density" not in model.walked():
-        note = "This model draws no density, so no atom is named near a point."
+        note = "This model has no density map, so atoms near a point cannot be listed."
     elif "density" not in model.artefacts():
-        note = "Build the density to name the residues near a point."
+        note = "Build the density to list the residues near a point."
     elif look.point is None:
         note = (
-            "Probe a point of the map to name the residues whose atoms reach it first at any "
-            "angle about the axis. Each has its distance in its own atom's kernel width."
+            "Probe a point on the map to list the residues with the nearest atoms, at any angle "
+            "around the axis. Each distance is in kernel widths of the residue's own atom."
         )
     else:
         name = _names(model)
@@ -141,7 +141,7 @@ def _near_rows(model: MesoModel, look: MesoLook) -> Residues:
             ResidueRow(key, (f"{key} {name(key)}".strip(), widths))
             for key, widths in near(model, *look.point)
         )
-        note = "" if rows else "No atom is near the point."
+        note = "" if rows else "No atoms near this point."
         return Residues(DENSITY_COLUMNS, ("", ""), rows, note)
     return Residues(DENSITY_COLUMNS, ("", ""), (), note)
 
@@ -150,7 +150,7 @@ def _moved_rows(model: MesoModel) -> Residues:
     units = ("", "", "", "", "e")
     atoms, moved = model.residue_atoms(), model.moved()
     if atoms is None or moved is None:
-        note = "Edit the outline to list the residues the edit moves across it."
+        note = "Edit the outline to list the residues that it moves in or out of the protein."
         return Residues(OUTLINE_COLUMNS, units, (), note)
     rows = []
     for which, counted in (("out", moved.out), ("in", moved.in_)):
@@ -163,7 +163,7 @@ def _moved_rows(model: MesoModel) -> Residues:
                 float(count.charge_e),
             )
             rows.append(ResidueRow(key, cells))
-    note = "" if rows else "No atom crosses the outline either way."
+    note = "" if rows else "No atoms cross the outline."
     return Residues(OUTLINE_COLUMNS, units, tuple(rows), note)
 
 
@@ -172,11 +172,11 @@ def _charge_rows(model: MesoModel) -> Residues:
     charges = model.charges()
     if charges is None:
         note = (
-            "Correct the value the form names, then build the charge."
+            "Correct the value marked in the form, then build the charge map."
             if model.problem() is not None
             else "Build the charge map to list its residues."
             if model.artefacts().get("charge") is None
-            else "The charge does not come from a structure, so no residue is listed."
+            else "The charge does not come from a structure, so there are no residues to list."
         )
         return Residues(CHARGE_COLUMNS, units, (), note)
     rows = tuple(

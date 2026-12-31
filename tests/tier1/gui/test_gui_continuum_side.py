@@ -381,7 +381,8 @@ def test_a_word_where_a_number_belongs_is_shown_as_the_file_holds_it_and_a_numbe
         if each["path"] == "geometry.reservoir.radius_nm"
     )
     assert (
-        problem["message"] == f"The file {file} holds “wide”, and this value takes a length in nm."
+        problem["message"]
+        == f"The file {file} contains “wide”, but this value must be a length in nm."
     )
     # The walk that opens the project stops at the same value: it is one problem, not two.
     booted = Opened(boot_project(Project.open(bench.project.root)))

@@ -101,14 +101,14 @@ FIELDS: dict[str, Field] = {
     "geometry.pore.radius_nm": Field("Pore radius", "number", unit="nm"),
     "numerics.mesh.backend": Field("Mesher", "choice"),
     "numerics.mesh.size_scale": Field("Size scale", "number"),
-    "numerics.mesh.maxh_nm": Field("Global size", "number", unit="nm", hint="the table's"),
-    "numerics.mesh.sizes.protein_nm": Field("Protein", "number", unit="nm", hint="the table's"),
+    "numerics.mesh.maxh_nm": Field("Global size", "number", unit="nm", hint="default size"),
+    "numerics.mesh.sizes.protein_nm": Field("Protein", "number", unit="nm", hint="default size"),
     "numerics.mesh.sizes.electrolyte_nm": Field(
-        "Electrolyte", "number", unit="nm", hint="the table's"
+        "Electrolyte", "number", unit="nm", hint="default size"
     ),
-    "numerics.mesh.sizes.arc_nm": Field("Outer boundary", "number", unit="nm", hint="the table's"),
+    "numerics.mesh.sizes.arc_nm": Field("Outer boundary", "number", unit="nm", hint="default size"),
     "numerics.mesh.sizes.axis_in_pore_nm": Field(
-        "Axis in the pore", "number", unit="nm", hint="the table's"
+        "Axis in the pore", "number", unit="nm", hint="default size"
     ),
     "numerics.mesh.wall_h_nm": Field("Wall", "number", unit="nm", hint="auto"),
     "physics.model": Field("Model", "choice"),
@@ -149,9 +149,9 @@ FIELDS: dict[str, Field] = {
         "Water diameter", "number", unit="nm", hint="default"
     ),
     "numerics.wall_distance.sources": Field(
-        "Wall boundaries", help="The word wall, or boundary names joined by |."
+        "Wall boundaries", help="Enter the word wall, or boundary names separated by |."
     ),
-    "numerics.wall_distance.max_distance_nm": Field("Distance cap", "number", unit="nm"),
+    "numerics.wall_distance.max_distance_nm": Field("Distance limit", "number", unit="nm"),
     "boundary_conditions.bias_V": Field("Bias", "number", unit="V"),
     "boundary_conditions.ground": Field("Grounded side", "choice"),
     "boundary_conditions.walls.ion_flux": Field("Ion flux at walls", "choice"),

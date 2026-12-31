@@ -34,7 +34,7 @@ PLOT_TICKS = 5
 
 NICE_STEPS = (1.0, 2.0, 2.5, 5.0, 10.0, 20.0)
 """The multiples of a power of ten a plot's tick step is chosen from."""
-REFUSED_SHOWN = "The shown study is blocked. The pane says why."
+REFUSED_SHOWN = "The shown study is blocked. The reason is in the properties pane."
 """What a Physics view says where the shown case does not resolve."""
 
 

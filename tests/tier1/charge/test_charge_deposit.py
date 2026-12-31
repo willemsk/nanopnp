@@ -428,18 +428,18 @@ def test_qr12_each_deposit_check_carries_its_numbers_and_the_workbench_words_it(
         (1.5, 0.3)
     )
     assert {name: each.title for name, each in worded.items() if each is not None} == {
-        "net charge": "The structure carries no net charge",
+        "net charge": "The structure has no net charge",
         "lattice extent": "The charge map was not made",
         "quadrature": "The charge map was not made",
         "producer leg": "The charge map was not made",
         "consumer leg": "The charge map was not made",
         "cumulative charge (lattice)": "The charge map was not made",
         "cumulative charge (mesh)": "The charge map was not made",
-        "solid share": "The structure's charge lies outside the pore's solid",
+        "solid share": "The structure's charge is outside the pore's solid",
         "mesh coverage": "Charge falls outside the mesh",
     }
     assert all(each is not None and each.field is None for each in worded.values())
     mesh = worded["cumulative charge (mesh)"]
     assert mesh is not None
-    assert "the mesh carries" in mesh.lines[0]
-    assert "Report it" in mesh.lines[1]
+    assert "the charge on the mesh" in mesh.lines[0]
+    assert "Report the problem" in mesh.lines[1]

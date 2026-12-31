@@ -329,8 +329,8 @@ def test_ver125_f_a_word_in_place_of_a_concentration_is_told_the_unit_shown(benc
             said[look.units] = fields["electrolyte.concentration_M"]["refusal"]
     finally:
         location.write_bytes(before)
-    assert "Type a concentration in M: " in said["natural"]
-    assert said["si"] == said["natural"].replace("in M: ", "in mol m⁻³: ")
+    assert "Type a concentration in M to replace it." in said["natural"]
+    assert said["si"] == said["natural"].replace("in M to", "in mol m⁻³ to")
 
 
 def test_physics_side_a_value_of_a_model_outside_the_project_is_said_with_its_file(
@@ -1303,7 +1303,7 @@ def test_ver127_a_composed_models_equations_are_written_from_its_own_terms(bench
     assert _written_terms(bench) == in_force and "Body force" not in in_force
     scene = bench.side.equations(bench.context(), bench.name)
     assert isinstance(scene, dict)
-    assert _chips(scene)[1]["Body force"]["why"] == "Not among this model's terms."
+    assert _chips(scene)[1]["Body force"]["why"] == "Not part of this model."
 
     bench.set("equations", field="physics.dielectric_gradient_forces", value=True)
     blocks, in_force = _composed_scene(bench, "Body force")
@@ -1907,7 +1907,7 @@ def test_ver129_b_a_list_the_solve_refuses_is_put_right_by_its_chip(bench: Bench
     body["physics"]["terms"] = own
     location.write_text(yaml.safe_dump(body), encoding="utf-8")
     chip = _chips(_scene(bench))[0]["Poisson"]
-    assert (chip["state"], chip["why"]) == ("off", "Not among this model's terms.")
+    assert (chip["state"], chip["why"]) == ("off", "Not part of this model.")
     _press(bench, "Poisson")
     assert bench.leaf(TERMS_PATH) is None
 

@@ -182,7 +182,7 @@ class AnalysisModel:
         ]
         count = found["count"]
         if count > len(lines):
-            lines.append(f"{count - len(lines)} more counted in the manifest and not described")
+            lines.append(f"{count - len(lines)} more counted in the manifest but not described")
         return lines
 
     def solve_hash(self, run: Path) -> str | None:

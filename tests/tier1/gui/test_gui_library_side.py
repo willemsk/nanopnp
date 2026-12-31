@@ -464,7 +464,7 @@ def test_ver120_e_a_project_with_no_study_calls_no_model_unused(
     assert held.rows("library/use:unused") == {}
     held.refused(
         lambda context: held.library.tidy(context, held.root, [f"physics/{TUBE}"]),
-        "holds no study",
+        "has no study",
     )
 
 

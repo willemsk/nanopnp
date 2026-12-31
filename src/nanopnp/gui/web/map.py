@@ -202,7 +202,7 @@ class ProjectMap:
             try:
                 text, tip = headline(self.project, study.name, self.look)
             except REFUSED:
-                text, tip = None, "The study's runs do not read."
+                text, tip = None, "The study's runs cannot be read."
             found.append(MapColumn(study=study.name, headline=text, tip=tip))
         return tuple(found)
 
@@ -250,7 +250,7 @@ class ProjectMap:
             line = what_it_is(self.project, kind, self.project.path(kind, model.name), self.look)
             state, word, tip = "none", "", ""
         except REFUSED as error:
-            line, state, word = "", "blocked", "does not load"
+            line, state, word = "", "blocked", "cannot be loaded"
             tip = plain(without_root(str(error), self.project.root), self.look)
         apart = self._naming(model.item)
         return MapCell(

@@ -155,7 +155,7 @@ class _Place:
     def blocked(self, reason: str) -> Blocked:
         if self.outside:
             reason = (
-                f"{reason} The model that sets it, {self.outside}, is no model of this project. "
+                f"{reason} The model that sets it, {self.outside}, is not in this project. "
                 "Correct it in that file."
             )
         return Blocked(reason, self.path, self.item, self.tool)
@@ -187,7 +187,7 @@ def _reason(refusal: Refusal, path: str | None, look: Look) -> str:
     lines = [line.removeprefix("<document>: ") for line in lines]
     if path is None:
         kept = [line for line in lines if not _HEAD.search(line)]
-        said = kept[0] if kept else (lines[0] if lines else "A check refused it.")
+        said = kept[0] if kept else (lines[0] if lines else "A check failed.")
         return typeset(labelled(said, refusal.case_paths))
     line = next((line for line in lines if line.startswith(path)), None)
     if line is None:

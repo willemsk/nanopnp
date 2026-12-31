@@ -63,8 +63,8 @@ TRACED = ("cartoon", "backbone", "putty")
 PARTS = ("draws", "of", "style", "colour", "tint", "opacity", "shown")
 ADDED = Layer(draws="tool", style="ball_and_stick")
 """The layer *Add layer* appends: the tool's residues, picked or edited, as balls and sticks."""
-ONE_LEAST = "A structure is drawn in one layer at least."
-NAMES_HINT = "Name residues as GLU 57, 57, 60-64 or A:57, with commas between."
+ONE_LEAST = "A structure needs at least one layer."
+NAMES_HINT = "Enter residues as GLU 57, 57, 60-64 or A:57, separated by commas."
 _NUMBER = re.compile(r"^(-?\d+)([A-Za-z]?)$")
 _RANGE = re.compile(r"^(-?\d+)\s*-\s*(-?\d+)$")
 
@@ -214,7 +214,7 @@ def section(
                     label="Residues or chain",
                     kind="text",
                     value=layer.of or None,
-                    help="A chain, as A, or residues, as GLU 57, 60-64.",
+                    help="Enter a chain, such as A, or residues, such as GLU 57, 60-64.",
                     held=held,
                 )
             )
@@ -265,7 +265,7 @@ def section(
                 ],
             )
         )
-    full = f"A structure is drawn in {MAX_LAYERS} layers at most."
+    full = f"A structure can have at most {MAX_LAYERS} layers."
     return FormSection(
         title="Layers",
         tables=[FormTable(id="layers", title="Layers", rows=rows)],
@@ -322,12 +322,12 @@ def acted(layers: Sequence[Layer], action: str) -> list[Layer] | None:
     verb, _, what = action.partition(":")
     if verb == "add-layer":
         if len(layers) >= MAX_LAYERS:
-            raise InvalidValueError(f"A structure is drawn in {MAX_LAYERS} layers at most.")
+            raise InvalidValueError(f"A structure can have at most {MAX_LAYERS} layers.")
         return [*layers, ADDED]
     if verb == "remove-layer" and what.isdigit():
         index = int(what)
         if index >= len(layers):
-            raise InvalidValueError(f"The list holds no layer {index + 1}.")
+            raise InvalidValueError(f"There is no layer {index + 1}.")
         if len(layers) == 1:
             raise InvalidValueError(ONE_LEAST)
         return [*layers[:index], *layers[index + 1 :]]
@@ -408,4 +408,4 @@ def _refused(part: str, value: object) -> str:
         return f"An opacity is a number, 0.1 ≤ opacity ≤ 1, not {value}."
     if part == "tint":
         return f"A colour is # and six hex digits, such as #5b3fd6, not {value}."
-    return "A layer's residues or chain take 256 characters at most."
+    return "The residues or chain of a layer can have at most 256 characters."
