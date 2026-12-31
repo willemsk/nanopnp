@@ -51,6 +51,7 @@ from nanopnp.gui.web.physics.chosen import (
     _reason,
     _said,
     _ways_out,
+    followed,
 )
 from nanopnp.gui.web.plane import (
     STAND_IN_M,
@@ -65,7 +66,6 @@ from nanopnp.gui.web.plane import (
 )
 from nanopnp.gui.web.screens import CORRECTED
 from nanopnp.io import case as schema
-from nanopnp.io import switches
 from nanopnp.io.case_paths import substitute, value_at
 from nanopnp.io.models import ModelKind, leaves, owner_of
 from nanopnp.io.project import INPUTS_FOLDER
@@ -488,7 +488,8 @@ class PhysicsModel(BuiltModel):
                 conflict = _conflict_on(record, self)
                 if conflict is not None:
                     return _conflict_text(record, conflict)
-            return self._followed(path) if record.by_rule else None
+            # A model that takes the switch off alone says that it does, in place of the rule.
+            return self._followed(path) if record.by_rule and honoured != (False,) else None
         if path == ORDERS[0] and self.shown(path) == PRIMITIVE_ORDER:
             # The two orders stand one under the other and are equal: the first says it for both.
             return self._followed(path)
@@ -505,11 +506,11 @@ class PhysicsModel(BuiltModel):
 
     def _followed(self, path: str) -> str | None:
         # What a key left unset follows, or None where it is set or another line says it.
-        if not switches.LOG_WHERE_FLOW or self.own(path) is not None:
+        if not followed(path) or self.own(path) is not None:
             return None
         value, solved = self.shown(path), self._solved(path)
-        own = _reason(value, self.shown)
-        reason = own if solved is None else _reason(value, partial(value_at, solved[0]))
+        own = _reason(path, value, self.shown)
+        reason = own if solved is None else _reason(path, value, partial(value_at, solved[0]))
         if value is False and reason != "without flow" and self.held(path) is not None:
             return None
         # The study's cause is no value of this form.

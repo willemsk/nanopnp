@@ -15,7 +15,7 @@ from nanopnp.io.case_paths import UnknownCasePathError, read_default
 from nanopnp.io.case_paths import value_at as case_value_at
 from nanopnp.io.models import METADATA_KEYS, Kind, leaves, owner_of
 from nanopnp.io.switches import SWITCHES, log_by_default
-from nanopnp.io.unknowns import LOG_VARIABLES, Unknowns, document_unknowns
+from nanopnp.io.unknowns import DENSITY_CONTINUITY, LOG_VARIABLES, Unknowns, document_unknowns
 
 SwitchValue: TypeAlias = Any
 
@@ -268,6 +268,8 @@ def deviations(
         value = value_at(document, path)
         if path == LOG_VARIABLES:
             default, value = solved.log_default, solved.log_variables
+        elif path == DENSITY_CONTINUITY:
+            default, value = solved.continuity_default, solved.density_continuity
         if default != value:
             found.append(Deviation(path=path, validated=default, value=value))
     return tuple(sorted(found, key=lambda deviation: deviation.path))
@@ -322,7 +324,7 @@ def _default_of(path: str, stated: Callable[[str], object]) -> tuple[bool, Switc
         return True, log_by_default(
             flow=flow is None or bool(flow), stabilisation="none" if mode is None else str(mode)
         )
-    if path in SWITCH_PATHS:
+    if path in SWITCH_PATHS and path != DENSITY_CONTINUITY:
         try:
             return True, to_jsonable_python(value_at(VALIDATED_DEFAULT_CASE, path))
         except UnknownSwitchPathError:

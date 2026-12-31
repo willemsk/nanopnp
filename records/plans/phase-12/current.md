@@ -1,6 +1,6 @@
 # Phase 12: where the stream stands
 
-**Status: WP12.02 is planned and reviewed, 31 December 2026; its plan waits for the author's merge. WP12.01 is merged.**
+**Status: WP12.02 is being built, 31 December 2026; its plan is merged. WP12.01 is merged.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 12's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -29,11 +29,11 @@ on those currents before they become public, and your approval of the moved numb
   RUL-P12.1-12](../../../specification/history/phase-12.1-validation-of-the-published-model-planned.md)), `v0.10`.
 - **Merged:** [WP12.01](wp12.01-the-water-at-rest.md), the water at rest (VER-138; [RUL-12.01-1 to
   RUL-12.01-11](../../../specification/history/wp12.01-the-water-at-rest.md)), as #1226.
-- **Planned:** [WP12.02](wp12.02-the-pores-averages-and-the-reference-files.md) (FR-61, VER-154 to VER-157; [RUL-12.02-1 to
+- **Being built:** [WP12.02](wp12.02-the-pores-averages-and-the-reference-files.md) (FR-61, VER-154 to VER-157; [RUL-12.02-1 to
   RUL-12.02-4](../../../specification/history/wp12.02-the-pores-averages-and-the-reference-files.md)).
-- **Next:** once the author has merged the plan, `/np-implement wp 12.02`.
+- **Next:** `/np-implement wp 12.02` goes on from its [hand-off note](wp12.02-handoff.md).
 - **From another stream:** nothing is waited for. WP15.05 also records answers under `web/tests/answers/`; the later merge
   records them again. Phase 15's trust summary shows a run's class once WP12.06 has merged.
-- **Waiting on the author:** for WP12.02, the six compressed tables and the word on the measured currents, with a session
+- **Waiting on the author:** for WP12.02, the approval of the check numbers that the switch-over moves, with a session
   on their computer only if the check's solves do not fit the cloud machine; for WP12.04, one session on the computer
   that holds the trajectory; before WP12.05, the two salts of a PlyAB measurement.

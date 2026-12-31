@@ -11,7 +11,7 @@ from typing import Any
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.scaling import NM_PER_M, Scales
 from nanopnp.core.typing import Expression, FESpace, GridFunction, IntegralTerm, Mesh, Option
-from nanopnp.io.switches import SWITCHES, away, conflicts, in_force, switch
+from nanopnp.io.switches import SWITCHES, Switch, away, conflicts, in_force, switch
 from nanopnp.io.vocabulary import (
     POTENTIAL,
     PRESSURE,
@@ -22,6 +22,7 @@ from nanopnp.io.vocabulary import (
 )
 from nanopnp.materials.electrolyte import NO_STERIC_MODEL, VALIDATED_STERIC_MODEL, Electrolyte
 from nanopnp.materials.fields import SolidBlend
+from nanopnp.materials.models import applies_any
 from nanopnp.mesh.primitives import DEFAULT_BOUNDARIES, ELECTROLYTE_DOMAINS, CoupledBoundaries
 from nanopnp.numerics.gates import (
     FieldSampler,
@@ -44,6 +45,7 @@ from nanopnp.physics.coefficients import (
 from nanopnp.physics.coupled import (
     BODY_FORCE,
     COUPLED_TERMS,
+    DENSITY_CONTINUITY,
     PRESSURE_CONSTRAINT,
     SOURCES,
     STABILISATION,
@@ -101,6 +103,10 @@ class CoupledModel:
         Whether the Navier-Stokes block is solved; False gives ``pnp``.
     migration
         Whether each ion drifts in the electric field; off is a deviation from the validated model.
+    density_continuity
+        Whether the continuity row keeps the water's mass, ``div(rho u) = 0``, rather than its
+        volume. It does not follow the density as a case's unset key does, so a caller who wants
+        the validated model's row states it.
     dielectric_gradient_forces
         Assembled together and never alone; a deviation from the validated model, default off.
     log_variables
@@ -166,7 +172,7 @@ class CoupledModel:
                 ),
             )
         listed = {term.name for term in self.terms}
-        for record in away(self.switch_values(), stabilisation=self.stabilisation):
+        for record in self._away():
             missing = [name for name in record.terms if name not in listed]
             if getattr(self, record.name) and missing:
                 raise InvalidValueError(
@@ -179,6 +185,19 @@ class CoupledModel:
     def switch_values(self) -> dict[str, bool]:
         """Return the value of each switch record, by its name."""
         return {record.name: bool(getattr(self, record.name)) for record in SWITCHES}
+
+    @property
+    def density_fit(self) -> bool:
+        """Whether the model lists the density continuity and a fit moves its density."""
+        density = self.electrolyte.switches.density
+        return any(term.name == DENSITY_CONTINUITY for term in self.terms) and applies_any(
+            density.model, "density", concentration=density.concentration, wall=density.wall
+        )
+
+    def _away(self) -> tuple[Switch, ...]:
+        return away(
+            self.switch_values(), stabilisation=self.stabilisation, density_fit=self.density_fit
+        )
 
     @property
     def resolved_velocity_order(self) -> int:
@@ -309,9 +328,7 @@ class CoupledModel:
         }
 
     def _deviations(self) -> set[str]:
-        deviations = {
-            record.path for record in away(self.switch_values(), stabilisation=self.stabilisation)
-        }
+        deviations = {record.path for record in self._away()}
         if not self.steric or self.electrolyte.switches.steric != VALIDATED_STERIC_MODEL:
             deviations.add("electrolyte.corrections.steric.model")
         return deviations

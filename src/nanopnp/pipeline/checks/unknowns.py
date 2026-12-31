@@ -17,9 +17,9 @@ from nanopnp.io.unknowns import (
     Unknowns,
     document_unknowns,
 )
-from nanopnp.materials.models import applies_part
+from nanopnp.materials.models import applies_any, applies_part
 from nanopnp.physics.coupled import BODY_FORCE
-from nanopnp.physics.registry import declaration
+from nanopnp.physics.registry import MODELS, declaration
 
 PRIMITIVE_IONS = (
     f"set {LOG_VARIABLES}: false, with {POTENTIAL_ORDER} and {CONCENTRATION_ORDER} at "
@@ -48,10 +48,30 @@ def fitted_permittivity(document: CaseDocument) -> list[str]:
     return found
 
 
+def fitted_density(document: CaseDocument) -> bool:
+    """Return whether the model admits the density continuity and a fit moves the density."""
+    if document.physics.model not in MODELS.names():
+        return False  # refused by name elsewhere
+    declared = declaration(document.physics.model)
+    if True not in declared.switches["density_continuity"]:
+        return False
+    density = document.electrolyte.corrections.density
+    asked = {
+        part: getattr(density, part)
+        and f"electrolyte.corrections.density.{part}" not in declared.unread
+        for part in ("concentration", "wall")
+    }
+    try:
+        return applies_any(density.model, "density", **asked)
+    except MissingFileError:
+        # Taken to hold a fit until resolution finds it, as in fitted_permittivity.
+        return any(asked.values())
+
+
 def case_unknowns(document: CaseDocument) -> Unknowns:
-    """Return what a case solves for: the ions' unknown and the order of each scalar field."""
+    """Return what a case solves for: the ions' unknown, the orders and the flow's continuity."""
     forced = "analyte_force" in document.outputs and bool(fitted_permittivity(document))
-    return document_unknowns(document, refuses_log=forced)
+    return document_unknowns(document, refuses_log=forced, density_fit=fitted_density(document))
 
 
 def default_run(document: CaseDocument, path: str) -> tuple[bool, FieldValue]:
@@ -76,6 +96,10 @@ def solved_for(document: CaseDocument) -> tuple[Unknowns, bool]:
 
 def switch_values(document: CaseDocument) -> dict[str, bool]:
     """Return the value of each switch record as the case solves it, by its name."""
-    values = {record.name: bool(value_at(document, record.path)) for record in SWITCHES}
-    solved = next(record for record in SWITCHES if record.path == LOG_VARIABLES)
-    return {**values, solved.name: case_unknowns(document).log_variables}
+    solved = case_unknowns(document)
+    return {
+        record.name: bool(
+            solved.at(record.path) if record.by_rule else value_at(document, record.path)
+        )
+        for record in SWITCHES
+    }

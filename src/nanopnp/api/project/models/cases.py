@@ -112,19 +112,22 @@ class _ModelCases:
         held = _body(location)
         own = dict(leaves(read_model_file("physics", location, rebase=False).body))
         wanted: dict[str, FieldValue | None] = {"physics.model": model}
-        for record in SWITCHES:
-            path = record.path
-            honoured = declared.switches[record.name]
-            # What the model reads unset, beside the values that are set for it above.
-            _, unset = read_default(path, {**own, **wanted}.get)
-            value = unset if own.get(path) is None else own[path]
-            if value not in honoured:
-                wanted[path] = None if honoured[0] == unset else honoured[0]
+        dropped: dict[str, FieldValue | None] = {}
         for path, value in own.items():
             if path in declared.unread:
                 has_default, default = schema_default(path)
                 if has_default and value != default:
-                    wanted[path] = None
+                    dropped[path] = None
+        for record in SWITCHES:
+            path = record.path
+            honoured = declared.switches[record.name]
+            # What the model reads unset, beside the values that are set for it above and without
+            # those that it does not read.
+            _, unset = read_default(path, {**own, **dropped, **wanted}.get)
+            value = unset if own.get(path) is None else own[path]
+            if value not in honoured:
+                wanted[path] = None if honoured[0] == unset else honoured[0]
+        wanted.update(dropped)
         if not declared.solids and "physics.solid_permittivities" in own:
             wanted["physics.solid_permittivities"] = None
         if "surface_charge" not in declared.coefficients and (

@@ -350,7 +350,10 @@ def solver_group(
             else not_run("no solve ran, so Newton had no starting point to record")
         ),
         "model": document.physics.model,
-        "physics_switches": document.physics.model_dump(mode="json"),
+        "physics_switches": {
+            **document.physics.model_dump(mode="json"),
+            "density_continuity": solved.density_continuity,
+        },
         "elements": {**numerics.elements.model_dump(mode="json"), "phi": solved.phi, "c": solved.c},
         "log_variables": solved.log_variables,
         "continuation": numerics.continuation,

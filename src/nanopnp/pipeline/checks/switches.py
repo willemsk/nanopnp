@@ -10,18 +10,22 @@ from nanopnp.io.case import CaseDocument, CaseValidationError, Charge
 from nanopnp.io.case_paths import case_fields, schema_default, value_at
 from nanopnp.io.switches import SWITCHES, Conflict, away, conflicts, switch
 from nanopnp.io.unknowns import LOG_VARIABLES
-from nanopnp.materials.models import PropertyKind, applies_part
+from nanopnp.materials.models import PropertyKind, applies_any, applies_part
 from nanopnp.mesh.ingest import SOLID_MATERIALS, fluid_permittivity_refusal, permittivity_paths
 from nanopnp.physics.registry import MODELS, composed, declaration
-from nanopnp.pipeline.checks.unknowns import PRIMITIVE_IONS, switch_values
+from nanopnp.pipeline.checks.unknowns import PRIMITIVE_IONS, fitted_density, switch_values
 
 
 def _check_ladder_can_honour(document: CaseDocument) -> None:
-    # default_ladder reads one switch from the case, the ions' unknown. Flow is on from the
-    # stage-6 rung and the others sit at the CoupledModel defaults, so a case setting one would
-    # be ignored.
+    # default_ladder reads two switches from the case, the ions' unknown and the density
+    # continuity. Flow is on from the stage-6 rung and the others sit at the CoupledModel
+    # defaults, so a case setting one would be ignored.
     fixed = [record for record in SWITCHES if not record.on_ladder]
-    set_off = away(switch_values(document), stabilisation=document.numerics.stabilisation)
+    set_off = away(
+        switch_values(document),
+        stabilisation=document.numerics.stabilisation,
+        density_fit=fitted_density(document),
+    )
     mismatched = [record for record in set_off if record in fixed]
     if not mismatched:
         return
@@ -302,9 +306,8 @@ def _check_switch_partners(document: CaseDocument) -> None:
     constant_density = (
         (not physics.variable_density or physics.density_continuity)
         and f"{density_path}.concentration" not in decl.unread
-        and not any(
-            getattr(density, part) and applies_part(density.model, "density", part)
-            for part in ("concentration", "wall")
+        and not applies_any(
+            density.model, "density", concentration=density.concentration, wall=density.wall
         )
     )
     if not physics.variable_density and constant_density:
@@ -333,9 +336,11 @@ def _check_switch_partners(document: CaseDocument) -> None:
         physics.dielectric_gradient_forces
         and not blended
         and permittivity_path not in decl.unread
-        and not any(
-            getattr(permittivity, part) and applies_part(permittivity.model, "permittivity", part)
-            for part in ("concentration", "wall")
+        and not applies_any(
+            permittivity.model,
+            "permittivity",
+            concentration=permittivity.concentration,
+            wall=permittivity.wall,
         )
     ):
         paths.append("physics.dielectric_gradient_forces")

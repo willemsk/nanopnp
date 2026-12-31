@@ -284,6 +284,27 @@ def test_ver126_i_a_run_that_states_no_unknown_of_its_ions_never_stands_for_its_
     assert project.runs.standing(TUBE) is None
 
 
+def test_ver126_i_a_run_that_balanced_its_flow_otherwise_never_stands_for_its_study(
+    copied: Solved,
+) -> None:
+    # An unset key moves no case hash, so a run solved under the other default of the continuity
+    # would show its flow as the study's. A manifest from before the key solved without the term.
+    project, run = copied.project, copied.project.root / copied.runs["own"]
+    manifest = Manifest.from_document(json.loads((run / "manifest.json").read_text("utf-8")))
+    record = json.loads((run / "run.json").read_text("utf-8"))
+    held = manifest.solver["physics_switches"]
+    assert isinstance(held, dict) and held["density_continuity"] is False
+    before = {key: value for key, value in held.items() if key != "density_continuity"}
+    for switches, stands in ((before, True), ({**held, "density_continuity": True}, False)):
+        other = dataclasses.replace(
+            manifest, solver={**manifest.solver, "physics_switches": switches}
+        )
+        assert other.case_hash == manifest.case_hash
+        other.write(run)
+        (run / "run.json").write_text(json.dumps({**record, "manifest": other.hash}), "utf-8")
+        assert project.runs.standing(TUBE) == (run if stands else None)
+
+
 def test_ver119_c_the_impact_without_values_names_the_studies_and_their_finished_runs(
     copied: Solved,
 ) -> None:

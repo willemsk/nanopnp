@@ -38,7 +38,7 @@ from nanopnp.io.project import FOLDERS, PROJECT_FILENAME, in_item_folder, item_f
 from nanopnp.io.runs import RUN_RECORD_FILENAME
 from nanopnp.io.stamps import KEPT_RUNS, Stamped, stamp_of
 from nanopnp.io.store import atomic_write_bytes
-from nanopnp.io.unknowns import LOG_VARIABLES
+from nanopnp.io.unknowns import DENSITY_CONTINUITY, LOG_VARIABLES
 from nanopnp.pipeline.run import case_project, check_run, recorded_base
 from nanopnp.sweep.collect import DATASET_FILENAME
 from nanopnp.sweep.plan import read_plan
@@ -322,6 +322,7 @@ class _Recorded:
     overrides: tuple[str, ...]
     case_hash: str
     states_unknown: bool
+    density_continuity: bool
 
 
 def _run_stamp(run: Path) -> Hashable:
@@ -333,6 +334,7 @@ def _run_stamp(run: Path) -> Hashable:
 def _read_recorded(run: Path) -> _Recorded:
     manifest, record = check_run(run)
     overrides = manifest.inputs.get("overrides")
+    switches = manifest.solver.get("physics_switches")
     return _Recorded(
         directory=run,
         written=Path(record.directory),
@@ -342,6 +344,9 @@ def _read_recorded(run: Path) -> _Recorded:
         overrides=tuple(overrides) if isinstance(overrides, Mapping) else (),
         case_hash=manifest.case_hash,
         states_unknown=LOG_VARIABLES.rpartition(".")[2] in manifest.solver,
+        # A manifest without the key is of a version that did not have the term.
+        density_continuity=isinstance(switches, Mapping)
+        and bool(switches.get(DENSITY_CONTINUITY.rpartition(".")[2])),
     )
 
 

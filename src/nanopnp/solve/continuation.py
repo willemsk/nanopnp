@@ -585,6 +585,7 @@ def default_ladder(  # noqa: C901, PLR0913
     switches: CorrectionSwitches | None = None,
     stabilisation: str = "none",
     log_variables: bool = False,
+    density_continuity: bool = False,
     velocity_order: int | None = None,
     pressure_order: int = 1,
 ) -> tuple[Rung, ...]:
@@ -607,6 +608,9 @@ def default_ladder(  # noqa: C901, PLR0913
     log_variables
         Whether every rung that solves transport solves for ``ln c~_i``. It does not follow the
         flow as a case's unset key does, so a caller passes the case's.
+    density_continuity
+        Whether every ``epnp-ns`` rung that solves the flow keeps the water's mass; a caller
+        passes the case's.
     """
     import ngsolve as ngs
 
@@ -671,6 +675,8 @@ def default_ladder(  # noqa: C901, PLR0913
             # Every rung too: a late change of unknown takes the logarithm of a primitive
             # concentration, which may stand below zero.
             log_variables=log_variables,
+            # The corrected rungs with the flow alone: a classical density is constant.
+            density_continuity=density_continuity and flow and name == targets[0],
         )
 
     classical = CorrectionSwitches.classical()

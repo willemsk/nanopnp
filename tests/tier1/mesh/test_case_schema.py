@@ -357,19 +357,23 @@ def test_fr25_a_switch_the_ladder_cannot_honour_is_refused_not_dropped(
 
 
 # NUM-18, NUM-02
-def test_num18_the_ladder_takes_the_ions_unknown_and_refuses_each_other_switch() -> None:
+def test_num18_the_ladder_takes_two_switches_as_set_and_refuses_each_other() -> None:
     # A ladder that refused it would leave the logarithms without its start, and a refusal that
     # listed it among the switches held fixed would send the user to turn it off.
     text = REFERENCE_CASE.replace(" analyte_force,", "").replace(
         "stabilisation: none", "stabilisation: none\n  log_variables: true"
     )
+    text = text.replace("inertia: true", "inertia: true\n  density_continuity: true")
     resolved = resolve(loads_case(text))
     assert resolved.continuation == "default_ladder"
     assert resolved.model_options["log_variables"] is True
+    assert resolved.model_options["density_continuity"] is True
     with pytest.raises(CaseValidationError, match=r"physics\.inertia") as raised:
         resolve(loads_case(text.replace("inertia: true", "inertia: false")))
     assert "numerics.log_variables" not in str(raised.value)
-    assert [record.name for record in SWITCHES if record.on_ladder] == ["log_variables"]
+    assert "physics.density_continuity" not in str(raised.value)
+    taken = [record.name for record in SWITCHES if record.on_ladder]
+    assert taken == ["density_continuity", "log_variables"]
 
 
 def test_fr25_the_same_switch_on_a_single_rung_resolves_and_is_carried() -> None:

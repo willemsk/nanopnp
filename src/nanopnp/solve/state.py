@@ -334,9 +334,10 @@ def ladder(
         surface_charge_C_m2=resolved.wall_charge_C_m2,
         reservoir_ratio=resolved.reservoir_ratio,
         # From ``model_options`` so the ladder and ``single_rung`` cannot differ in order
-        # or mode (NUM-03, NUM-13), or in the ions' unknown (NUM-02).
+        # or mode (NUM-03, NUM-13), in the ions' unknown (NUM-02) or in the continuity (PHY-07).
         stabilisation=resolved.stabilisation,
         log_variables=bool(resolved.model_options.get("log_variables", False)),
+        density_continuity=bool(resolved.model_options.get("density_continuity", False)),
         velocity_order=resolved.model_options.get("velocity_order"),
         pressure_order=resolved.model_options.get("pressure_order", 1),
     )

@@ -1560,6 +1560,7 @@ def test_ver129_a_a_switch_at_its_equation_says_what_its_forms_field_said(bench:
 
 
 LOG = "numerics.log_variables"
+CONTINUITY = "physics.density_continuity"
 ORDERS = ("numerics.elements.phi", "numerics.elements.c")
 FORCES = "physics.dielectric_gradient_forces"
 
@@ -1726,6 +1727,44 @@ def test_ver82_physics_side_a_change_of_model_writes_no_unknown_that_follows_it(
     bench.project.models.set_value("physics", bench.name, LOG, True)
     bench.project.models.choose_physics(bench.name, "pb")
     assert bench.leaf(LOG) is None
+
+
+def test_ver82_physics_side_the_switch_of_the_continuity_says_what_an_unset_key_follows(
+    bench: Bench, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("nanopnp.io.switches.MASS_BY_DEFAULT", True)
+    models, density = bench.project.models, "electrolyte.corrections.density.model"
+
+    def said() -> tuple[bool, list[str]]:
+        switch = _switches(_scene(bench))[CONTINUITY][1]["switch"]
+        assert switch["changed"] is None and not switch["resets"]
+        return switch["on"], switch["notes"]
+
+    models.choose_physics(bench.name, "epnp-ns")
+    models.set_value("physics", bench.name, density, "willems2020_nacl")
+    followed = "Density continuity: Default on with flow and a varying density"
+    assert said() == (True, [followed])
+    # Beside a constant density the chip itself says why it cannot be on.
+    for path, value, back, why in (
+        (FLOW, False, None, ["Density continuity: Default off without flow"]),
+        ("physics.variable_density", False, None, []),
+        (
+            density,
+            "none",
+            "willems2020_nacl",
+            ["Density continuity: Default off without a density fit"],
+        ),
+    ):
+        models.set_value("physics", bench.name, path, value)
+        assert said() == (False, why), path
+        models.set_value("physics", bench.name, path, back)
+    # A model without the term holds the switch off for its own reason, and a model chosen and
+    # left again writes no value that would then stand as a deviation.
+    models.choose_physics(bench.name, "pnp-ns")
+    assert said() == (False, [])
+    assert bench.leaf(CONTINUITY) is None
+    models.choose_physics(bench.name, "epnp-ns")
+    assert bench.leaf(CONTINUITY) is None
 
 
 def test_ver129_a_a_refused_switch_whose_term_is_out_is_turned_off_at_its_chip(

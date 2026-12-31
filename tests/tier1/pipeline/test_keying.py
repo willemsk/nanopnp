@@ -25,7 +25,7 @@ FORM = {
 OFF_DEFAULT: dict[str, Any] = {
     "numerics.mesh.sizes": {"protein_nm": 0.2},
     "numerics.log_variables": False,
-    "physics.density_continuity": True,
+    "physics.density_continuity": False,
     "physics.migration": False,
     "physics.terms": ["Poisson"],
     "electrolyte.trans_concentration_M": 0.5,
@@ -102,14 +102,14 @@ def test_the_solve_key_leaves_out_a_zero_wall_charge_and_one_salt() -> None:
     charged = plain
     for path in (
         "boundary_conditions.wall_charge_C_m2",
-        "physics.density_continuity",
         "physics.migration",
         "numerics.log_variables",
     ):
         charged = _moved(charged, path)
     salted = _moved(charged, "electrolyte.trans_concentration_M").model_dump(by_alias=True)
-    # The ladder holds the switch at its default; a single rung runs it as given.
+    # The ladder holds migration at its default; a single rung runs it as given.
     salted["numerics"]["continuation"] = "none"
+    salted["physics"]["density_continuity"] = True
     recorded = resolve(CaseDocument.model_validate(salted)).solve_provenance
     assert recorded["wall_charge_C_m2"] == OFF_DEFAULT["boundary_conditions.wall_charge_C_m2"]
     assert recorded["trans_concentration_M"] == OFF_DEFAULT["electrolyte.trans_concentration_M"]

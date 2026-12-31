@@ -16,8 +16,10 @@ if TYPE_CHECKING:
     from nanopnp.physics.kernel import Context, Side
 
 __all__ = [
+    "DENSITY_CONTINUITY",
     "continuity",
     "density_continuity",
+    "density_transport",
     "dielectric_force",
     "hoop_stress",
     "inertia_force",
@@ -30,6 +32,9 @@ __all__ = [
     "pressure_constraint",
     "viscous_stress",
 ]
+
+DENSITY_CONTINUITY = "Density continuity"
+"""The name of the term that adds :func:`density_continuity` to the continuity row."""
 
 
 def viscous_stress(context: Context) -> Expression:
@@ -75,22 +80,26 @@ def continuity(context: Context) -> Expression:
     return rate if trial.density is None else trial.density * rate
 
 
-def density_continuity(context: Context) -> Expression | None:
-    """Return the density's transport ``u~ . grad(rho~)``; None for a constant density."""
-    trial = context.trial
-    density = trial.density
+def density_transport(context: Context, side: Side) -> Expression | None:
+    """Return ``u~ . grad(rho~)`` on ``side``; None for a constant density."""
+    density = side.density
     # A density that no fit moves is a number: its gradient is zero.
     if density is None or isinstance(density, int | float):
         return None
-    coefficients = trial.coefficients
+    coefficients = side.coefficients
     gradient = state_gradient(
         context.ops,
         density,
         coefficients,
-        trial.variables,
+        side.variables,
         reads_wall=coefficients.density_reads_wall,
     )
-    return context.ops.dot(trial.functions[VELOCITY], gradient)
+    return context.ops.dot(side.functions[VELOCITY], gradient)
+
+
+def density_continuity(context: Context) -> Expression | None:
+    """Return the density continuity residual, :func:`density_transport` on the trial side."""
+    return density_transport(context, context.trial)
 
 
 def inertia_force(context: Context, side: Side) -> Expression:

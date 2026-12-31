@@ -31,10 +31,12 @@ from nanopnp.io.case import (
 )
 from nanopnp.io.unknowns import (
     CONCENTRATION_ORDER,
+    DENSITY_CONTINUITY,
     LOG_VARIABLES,
     POTENTIAL_ORDER,
     UNKNOWN_KEYS,
     choose,
+    names_density_fit,
 )
 
 
@@ -417,14 +419,22 @@ def read_default(path: str, stated: Callable[[str], object]) -> tuple[bool, Fiel
         found = given(other)
         return None if found is None else str(found)
 
-    log = given(LOG_VARIABLES)
+    log, mass = given(LOG_VARIABLES), given(DENSITY_CONTINUITY)
+    density = "electrolyte.corrections.density"
     found = choose(
         flow=bool(given("physics.flow")),
+        variable_density=bool(given("physics.variable_density")),
+        density_fit=names_density_fit(
+            str(given(f"{density}.model")),
+            concentration=bool(given(f"{density}.concentration")),
+            wall=bool(given(f"{density}.wall")),
+        ),
         stabilisation=str(given("numerics.stabilisation")),
         refuses_log=bool(given("physics.dielectric_gradient_forces")),
         log_variables=None if log is None else bool(log),
         phi=order(POTENTIAL_ORDER),
         c=order(CONCENTRATION_ORDER),
+        density_continuity=None if mass is None else bool(mass),
     )
     return True, found.at(path)
 
