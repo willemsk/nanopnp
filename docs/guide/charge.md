@@ -82,8 +82,9 @@ For every frame, the protonation artefact records:
 - **Turned side chains:** where a hydrogen that PDB2PQR adds would clash with a neighbour, PDB2PQR
   turns that residue's side chain. This is more likely at acidic pH, where many carboxyl groups gain a
   proton. The density and the charge use the side chain where PDB2PQR put it, and the run warns and
-  records each such residue. The run stops if the turn would also pull the terminal oxygen of a
-  chain's last residue out of place; turn that side chain in your structure, or change `charge.ph`.
+  records each such residue. The run stops if the turn also pulls the terminal oxygen of a chain's
+  last residue out of place. In that case, complete that side chain in your structure and turn it
+  away from its neighbours, or change `charge.ph`.
 
 Inspect this record with `nanopnp stage protonation case.yaml --json`, or export the protonated
 charges and radii as a multi-model PQR file with `--export protein.pqr`.
@@ -120,7 +121,9 @@ inputs:
 Omit PDB2PQR/PROPKA keys under `charge:` when supplying a PQR file, but keep your `structure:`
 section so stages 1–6 can still build the pore geometry. Stage 7 superposes each PQR frame onto the
 aligned structure's C-alpha atoms and verifies that heavy atoms match and every atom carries a
-positive radius; mismatched structures or frame counts are rejected. For multi-frame PQR files,
+positive radius; mismatched structures or frame counts are rejected. A side chain that the PQR holds
+turned but not distorted is accepted, with the same warning and record as above, so an exported PQR
+reads back. For multi-frame PQR files,
 enclose each frame between `MODEL` and `ENDMDL` records (concatenated files without `MODEL` records
 are rejected to prevent charges from summing across frames). If you also use `charge.edits`, assign
 each subunit its own chain identifier. Because deposition depends only on atomic positions, charges,

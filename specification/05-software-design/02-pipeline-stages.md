@@ -253,12 +253,18 @@ turns a residue about its side-chain bonds, the Cα–Cβ bond first, until no a
 another, which moves atoms from the γ position out. The flags of PHY-16 step 3 leave this on. On the
 prepared 2WCD at pH 4.5 it turns `GLU 246` of chains C and E, moving atoms by up to 0.95 Å. A turned
 side chain SHALL be accepted and carried at the positions the PQR holds: heavy atoms beyond Cβ may
-lie elsewhere where the residue's Cα and side chain hold the same elements and the same distances
-between atoms one bond and two bonds apart, within 0.01 Å. Backbone atoms and Cβ are compared as
-above, so a frame out of order is still refused. A turn about Cα–Cβ in a chain's last residue moves
-its terminal oxygen too, out of the carboxylate, and SHALL be refused naming the residue. The record
-holds each turned residue with its frames, the count of atoms moved and the farthest, and the stage
-warns.
+lie elsewhere where the residue's `N`, Cα, `C` and Cβ meet the criterion above, and its `N`, Cα and
+side chain are joined by bonds and hold the same elements and the same distances between atoms one
+bond and two bonds apart, within 0.01 Å. `N` closes a proline's ring. Backbone atoms and Cβ are
+compared as above, so a frame out of order is still refused. A side chain that the structure holds in
+part, and that the PQR holds completed and turned, SHALL be refused naming the residue and the remedy.
+In a chain's last residue PDB2PQR's turn about Cα–Cβ moves the terminal oxygen too, out of the
+carboxylate, whether or not the structure holds the atoms that turned. Such a residue SHALL be refused
+by name: an oxygen that the structure holds is compared with it, and one that the PQR adds SHALL have a
+C–O bond within 0.07 Å of the other's, lie within 0.1 Å of the plane of Cα, `C` and the other, and
+stand more than 1.9 Å from the other. A turn that moves the oxygen by 0.2 Å or more breaks one of the
+three. A turned last residue whose carboxylate is whole is accepted. The record holds each turned residue with its frames, the count of atoms moved and the
+farthest, and the stage warns.
 
 #### 5.2.1 Contour conditioning and its gate
 

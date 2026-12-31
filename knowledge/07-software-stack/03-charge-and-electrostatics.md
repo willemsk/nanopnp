@@ -28,11 +28,18 @@ verified:
   at: '2026-10-16T00:00:00Z'
 - by: process:tests/tier1/charge/test_protonation.py::test_ver57_propka_reads_its_parameters_on_every_supported_python
   at: '2026-10-16T00:00:00Z'
+- by: process:tests/tier1/charge/test_protonation.py::test_ver57_a_side_chain_pdb2pqr_turns_off_a_clash_is_kept_and_recorded
+  at: '2026-12-31T00:00:00Z'
+- by: process:tests/tier1/charge/test_protonation.py::test_ver57_a_terminal_oxygen_turned_with_a_rebuilt_side_chain_is_refused
+  at: '2026-12-31T00:00:00Z'
 - by: process:tests/tier2/pipeline/test_protonation_2wcd.py::test_ver57_q_net_of_the_prepared_dodecamer_is_its_golden
   at: '2026-10-16T00:00:00Z'
 - by: process:arithmetic
   at: '2026-10-14T00:00:00Z'
 sources:
+- id: pdb2pqr-debump
+  resource: https://github.com/Electrostatics/pdb2pqr
+  title: PDB2PQR 3.8.0 source, the debumping of side chains
 - id: wp17-plan
   resource: records/plans/phase-2/wp17-case-schema-v2.md
   title: WP17 case schema v2 plan (PyPI wheel metadata)
@@ -132,16 +139,20 @@ frame).
   no other heavy atom moves. On the prepared dodecamer of the tests it is 138, worst 0.397 Å. Match
   heavy atoms by position within a residue, never by name, and leave the flippable atoms out of any
   tight positional criterion **[verified][^wp27-plan]**, 1 October 2026 (WP27).
-- **Debumping turns side chains** (3.8.0, measured 31 December 2026). Unless `--nodebump` is passed,
-  `Debump.debump_biomolecule` runs after the hydrogens are added. Where an added atom lies too near
-  another (under 1.0 Å between hydrogens, 1.5 Å between a hydrogen and a heavy atom), it rotates the
-  residue about a side-chain torsion, the Cα–Cβ one first, so atoms from γ out move while the backbone
-  and Cβ do not. `--noopt` does not stop it. On the prepared 2WCD at pH 4.5 the proton of `GLU 246`
-  in chains C and E lands 0.95 Å and 0.84 Å from `HD2` of `HIS 292`, and the side chain turns, by up
-  to 0.95 Å at a carboxyl oxygen
+- **Debumping turns side chains** (3.8.0, 31 December 2026). Unless `--nodebump` is passed,
+  `Debump.debump_biomolecule` runs after missing heavy atoms are rebuilt and again after the hydrogens
+  are added. Where an added atom lies too near another (under 1.0 Å between hydrogens, 1.5 Å between a
+  hydrogen and a heavy atom), it rotates the residue about a side-chain torsion in steps of 5°, so
+  atoms from γ out move while the backbone and Cβ do not. `--noopt` does not stop it **[verified][^pdb2pqr-debump]**. `GLU 246` of the prepared 2WCD's chain E,
+  beside `HIS 292` at pH 4.5, turns so, by up to 0.95 Å at a carboxyl oxygen
   **[tested: tests/tier1/charge/test_protonation.py::test_ver57_a_side_chain_pdb2pqr_turns_off_a_clash_is_kept_and_recorded]**.
-  In a chain's last residue `OXT` counts as beyond Cβ (`Residue.get_moveable_names`), so the Cα–Cβ
-  turn takes it out of the carboxylate.
+  Its proton had landed 0.84 Å from `HD2` of `HIS 292`; chain C's lands at 0.95 Å and turns too
+  **[verified][^pdb2pqr-debump]**.
+- **A terminal oxygen turns with the last side chain.** `OXT` counts as beyond Cβ
+  (`Residue.get_moveable_names`), so in a chain's last residue the Cα–Cβ turn takes it out of the
+  carboxylate. Where PDB2PQR rebuilt the side chain, no atom it was given moves, and the PQR alone
+  shows it: `PHE 50` of 2WCD, cut at Cβ and last in its chain, gets its `OXT` 3.9 Å from its carbon
+  **[tested: tests/tier1/charge/test_protonation.py::test_ver57_a_terminal_oxygen_turned_with_a_rebuilt_side_chain_is_refused]**.
 - **Fused columns.** The PQR is written in PDB fixed columns, so a coordinate at or below −100 Å
   runs into its neighbour (`-37.705-115.041`). `pdb2pqr.io.read_pqr` splits on whitespace and
   cannot read PDB2PQR's own output in that case.
@@ -322,4 +333,5 @@ cores, on `apbs-binary` 3.4.1.1 from the `apbs` dependency group.
 [^wp27-plan]: `records/plans/phase-3/wp27-protonation.md`, Design §1 (PDB2PQR 3.7.1 and PROPKA 3.5.1 as a per-frame driver, measured while planning WP27, and `get_common_string_rep` and `get_pqr_string` read from the 3.7.1 source).
 [^rev175]: `records/project/review/REV-175.md` (pdb2pqr 3.8.0's `CHARMM.DAT` compared byte for byte with 3.7.1's).
 [^run-apbs]: `src/nanopnp_dev/apbs.py`, `run_apbs` (each map unlinked once APBS has read it); the size measured while planning WP29, `records/plans/phase-3/wp29-val06-apbs.md`.
+[^pdb2pqr-debump]: PDB2PQR 3.8.0's source, `debump.py`, `residue.py`, `config.py` and `main.py`, and its run on the prepared 2WCD at pH 4.5 (`records/code_reviews/pr1255.md`).
 [^wp29-plan]: `records/plans/phase-3/wp29-val06-apbs.md`, Design and Outcomes (APBS 3.4.1 driven by maps, measured while planning and implementing WP29).

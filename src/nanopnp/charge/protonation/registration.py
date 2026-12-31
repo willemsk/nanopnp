@@ -46,11 +46,27 @@ it, and the group is not symmetric about that bond, so a flipped atom lands
 the registration tolerance; the rest of each residue fixes where it is.
 """
 
-BACKBONE: frozenset[str] = frozenset({"N", "CA", "C", "O", "OXT", "OT1", "OT2"})
+TERMINAL_OXYGENS: frozenset[str] = frozenset({"OXT", "OT2", "OC2", "O2", "O''"})
+"""The second carboxyl oxygen of a chain's last residue, as force fields and PDB2PQR name it."""
+
+BACKBONE_OXYGENS: frozenset[str] = frozenset({"O", "OT1", "OC1", "O1", "O'"}) | TERMINAL_OXYGENS
+"""The backbone oxygens, by the same names."""
+
+BACKBONE: frozenset[str] = frozenset({"N", "CA", "C"}) | BACKBONE_OXYGENS
 """Backbone heavy atoms, by the names of the input and of PDB2PQR's output."""
 
-TERMINAL_OXYGENS: frozenset[str] = frozenset({"OXT", "OT2"})
-"""The second carboxyl oxygen of a chain's last residue, as the input or ``--ffout`` names it."""
+ANCHORS: frozenset[str] = frozenset({"N", "CA", "C", "CB"})
+"""The atoms that a turn about a side-chain bond leaves in place."""
+
+CARBOXYLATE_BOND_A = 0.07
+CARBOXYLATE_PLANE_A = 0.1
+"""How far a carboxylate's two C-O bonds may differ, and an oxygen lie from the plane of the rest.
+
+Over every turn in PDB2PQR's steps of 5 degrees (``DEBUMP_ANGLE_STEP_SIZE``), on ideal geometry with
+the bonds given up to 0.02 Å apart, an oxygen within both limits that is also not on the other one
+has moved by less than 0.2 Å. The oxygens PDB2PQR adds to 2WCD differ by at most 0.02 Å and lie in
+the plane (measured).
+"""
 
 BOND_A = 1.9
 """Two heavy atoms of one residue closer than this are bonded; C-S, the longest, is 1.8 Å."""
@@ -122,7 +138,8 @@ class _Reference:
     # Indices of the heavy atoms of :data:`FLIPPABLE`, which are not held to the tolerance.
     flippable: np.ndarray
     flippable_residue: list[ResidueKey]
-    # Each residue's C-alpha and side-chain heavy atoms, flippable ones included.
+    # Each residue's N, C-alpha and side-chain heavy atoms, flippable ones included. N
+    # closes a proline's ring.
     side_chain: dict[ResidueKey, list[int]]
     # Each residue's one C-alpha, as an ensemble atom index.
     calpha: dict[ResidueKey, int]
@@ -165,7 +182,7 @@ def _reference(ensemble: AlignedEnsemble) -> _Reference:
             continue
         if parent in FLIPPABLE:
             flippable_elements[(key, _element(str(name)))] += 1
-        if name == "CA" or name not in BACKBONE:
+        if _is_side(str(name)):
             side_chain.setdefault(key, []).append(atom)
         if name in FLIPPABLE.get(parent, ()):
             flippable.append(atom)
@@ -217,14 +234,18 @@ def _residue_mismatch(frame: PQRFrame, reference: _Reference) -> str | None:
     return None
 
 
-def _covalent_distances(positions: np.ndarray) -> np.ndarray:
+def _covalent_distances(positions: np.ndarray) -> np.ndarray | None:
     # The distances of the pairs one bond apart, then of those two apart, each sorted:
-    # what a turn about a bond keeps, whatever the atoms are called.
+    # what a turn about a bond keeps, whatever the atoms are called. None where the bonds
+    # do not join every atom, because nothing would then hold the ones left out.
     import numpy as np
+    from scipy.sparse.csgraph import connected_components
     from scipy.spatial.distance import pdist, squareform
 
     distance = squareform(pdist(positions))
     bonded = (distance < BOND_A) & ~np.eye(len(positions), dtype=bool)
+    if connected_components(bonded, directed=False)[0] != 1:
+        return None
     two_apart = (bonded.astype(int) @ bonded.astype(int) > 0) & ~bonded
     upper = np.triu(np.ones_like(bonded), k=1)
     return np.concatenate([np.sort(distance[bonded & upper]), np.sort(distance[two_apart & upper])])
@@ -241,57 +262,99 @@ def _same_side_chain(
     if Counter(map(_element, ensemble_names)) != Counter(map(_element, pqr_names)):
         return False
     before, after = _covalent_distances(ensemble_A), _covalent_distances(pqr_A)
-    return before.shape == after.shape and bool(
-        np.all(np.abs(before - after) <= REGISTRATION_TOLERANCE_A)
+    if before is None or after is None or before.shape != after.shape:
+        return False
+    return bool(np.all(np.abs(before - after) <= REGISTRATION_TOLERANCE_A))
+
+
+def _is_carboxylate(
+    calpha: np.ndarray, carbon: np.ndarray, first: np.ndarray, second: np.ndarray
+) -> bool:
+    import numpy as np
+
+    bonds = np.linalg.norm(first - carbon), np.linalg.norm(second - carbon)
+    normal = np.cross(calpha - carbon, first - carbon)
+    level = abs((second - carbon) @ normal) < CARBOXYLATE_PLANE_A * np.linalg.norm(normal)
+    # A turn can lay one oxygen on the other, in the plane and at its bond length.
+    return bool(
+        np.linalg.norm(second - first) > BOND_A
+        and abs(bonds[0] - bonds[1]) <= CARBOXYLATE_BOND_A
+        and level
     )
+
+
+def _is_side(name: str) -> bool:
+    return name in ("N", "CA") or name not in BACKBONE
 
 
 def _turned_side_chains(
     frame: PQRFrame,
     positions: np.ndarray,
-    keys: Sequence[ResidueKey],
-    candidates: np.ndarray,
+    own: Mapping[ResidueKey, Sequence[int]],
     target_A: np.ndarray,
     reference: _Reference,
     failed: np.ndarray,
-) -> tuple[np.ndarray, list[ResidueKey]]:
+) -> np.ndarray:
     # PDB2PQR's debumping turns a side chain about its own bonds to clear a clash with a
-    # hydrogen it added, which moves every atom beyond C-beta and nothing else.  Returns
-    # which of the failed rows are so explained, and each residue whose first torsion
-    # turned although it ends a chain: PDB2PQR turns the terminal oxygen with it, out of
-    # the carboxylate.
+    # hydrogen it added, which moves atoms beyond C-beta and, in a chain's last residue,
+    # the terminal oxygen. Returns which of the failed rows a turn explains.
     import numpy as np
 
-    rows: dict[ResidueKey, list[int]] = {}
+    rows: dict[ResidueKey, dict[str, int]] = {}
     for row in failed.tolist():
-        name = reference.heavy_name[row]
-        if name not in BACKBONE and name != "CB":
-            rows.setdefault(reference.heavy_residue[row], []).append(row)
-    own: dict[ResidueKey, list[int]] = {}
-    for atom in candidates.tolist():
-        if keys[atom] in rows:
-            own.setdefault(keys[atom], []).append(atom)
+        rows.setdefault(reference.heavy_residue[row], {})[reference.heavy_name[row]] = row
+    held: dict[ResidueKey, set[str]] = {}
+    for key, name in zip(reference.heavy_residue, reference.heavy_name, strict=True):
+        if key in rows:
+            held.setdefault(key, set()).add(name)
     turned = np.zeros(len(reference.heavy), dtype=bool)
-    terminal: list[ResidueKey] = []
     for key, found in rows.items():
-        atoms = own.get(key, [])
-        names = [str(frame.name[atom]) for atom in atoms]
-        side = [index for index, name in enumerate(names) if name == "CA" or name not in BACKBONE]
-        before = reference.side_chain.get(key, [])
-        if not _same_side_chain(
+        moved = found.keys() - TERMINAL_OXYGENS
+        if not moved or moved & (BACKBONE | ANCHORS) or not held[key] >= ANCHORS:
+            continue
+        side = [atom for atom in own.get(key, ()) if _is_side(str(frame.name[atom]))]
+        before = reference.side_chain[key]
+        if _same_side_chain(
             [reference.names[atom] for atom in before],
             target_A[before],
-            [names[index] for index in side],
-            positions[[atoms[index] for index in side]],
+            [str(frame.name[atom]) for atom in side],
+            positions[side],
         ):
-            continue
-        # A gamma atom moves only by the first torsion, about C-alpha to C-beta.
-        first = any(reference.heavy_name[row][1:2] == "G" for row in found)
-        if first and not TERMINAL_OXYGENS.isdisjoint(names):
-            terminal.append(key)
-            continue
-        turned[found] = True
-    return turned, terminal
+            turned[list(found.values())] = True
+    return turned
+
+
+def _dragged_oxygens(
+    frame: PQRFrame,
+    positions: np.ndarray,
+    own: Mapping[ResidueKey, Sequence[int]],
+    reference: _Reference,
+    turned: np.ndarray,
+) -> list[ResidueKey]:
+    # Each residue whose terminal oxygen a turn took out of the carboxylate. Where the
+    # ensemble holds that oxygen it is among the turned rows. One the PQR adds has no
+    # position to be compared with, so it is held to the shape of a carboxylate.
+    held = Counter(
+        key
+        for key, name in zip(reference.heavy_residue, reference.heavy_name, strict=True)
+        if name in BACKBONE_OXYGENS
+    )
+    dragged = [
+        reference.heavy_residue[row]
+        for row in turned.nonzero()[0].tolist()
+        if reference.heavy_name[row] in TERMINAL_OXYGENS
+    ]
+    for key in reference.calpha:
+        at = {str(frame.name[atom]): positions[atom] for atom in own.get(key, ())}
+        oxygens = [at[name] for name in at if name in BACKBONE_OXYGENS]
+        if (
+            len(oxygens) == 2
+            and held[key] < 2
+            and {"CA", "C"} <= at.keys()
+            and not _is_carboxylate(at["CA"], at["C"], *oxygens)
+        ):
+            dragged.append(key)
+    return dragged
 
 
 def _kabsch(moving: np.ndarray, fixed: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -354,6 +417,8 @@ def _check(
     candidates: np.ndarray,
     target_A: np.ndarray,
     reference: _Reference,
+    *,
+    supplied: bool,
 ) -> tuple[float, str | None, tuple[ResidueKey, ...]]:
     # The worst residual, the failure if any, and the residues whose side chain turned.
     import numpy as np
@@ -373,27 +438,18 @@ def _check(
         dtype=bool,
     )
     worst = float(distance[ok].max()) if ok.any() else float("inf")
-    turned, terminal = _turned_side_chains(
-        frame, positions, keys, candidates, target_A, reference, np.flatnonzero(~ok)
-    )
-    if terminal:
-        chain, resid, icode = terminal[0]
-        label = _residue_label(reference.residues[terminal[0]], resid, icode, chain)
-        failure = (
-            f"the side chain of {label}, the last residue of its chain, is turned about "
-            "C-alpha to C-beta, and PDB2PQR turns the terminal oxygen with it, out of the "
-            "carboxylate. Turn that side chain away from its neighbours in the structure, "
-            "or change charge.ph"
-        )
-        return worst, failure, ()
+    own: dict[ResidueKey, list[int]] = {}
+    for atom in candidates.tolist():
+        own.setdefault(keys[atom], []).append(atom)
+    turned = _turned_side_chains(frame, positions, own, target_A, reference, np.flatnonzero(~ok))
     unexplained = np.flatnonzero(~ok & ~turned)
     if unexplained.size:
         first = int(unexplained[0])
         key = reference.heavy_residue[first]
-        own = [int(atom) for atom in candidates if keys[int(atom)] == key]
+        atoms = own.get(key, [])
         gap = (
-            float(np.linalg.norm(positions[own] - fixed[first], axis=1).min())
-            if own
+            float(np.linalg.norm(positions[atoms] - fixed[first], axis=1).min())
+            if atoms
             else float("inf")
         )
         chain, resid, icode = key
@@ -403,6 +459,31 @@ def _check(
             f"the first is {reference.heavy_name[first]} of "
             f"{_residue_label(reference.residues[key], resid, icode, chain)}, {gap:.4f} Å "
             "from the nearest"
+        )
+        side = [atom for atom in atoms if _is_side(str(frame.name[atom]))]
+        failed = {
+            reference.heavy_name[row]
+            for row in unexplained.tolist()
+            if reference.heavy_residue[row] == key
+        }
+        if len(side) > len(reference.side_chain.get(key, ())) and failed.isdisjoint(
+            (BACKBONE | ANCHORS) - TERMINAL_OXYGENS
+        ):
+            failure += (
+                ". The structure lacks atoms of that side chain, and the PQR holds it completed "
+                "and turned. Complete the side chain in the structure"
+            )
+        return worst, failure, ()
+    dragged = _dragged_oxygens(frame, positions, own, reference, turned)
+    if dragged:
+        chain, resid, icode = key = dragged[0]
+        failure = (
+            f"the terminal oxygen of {_residue_label(reference.residues[key], resid, icode, chain)}"
+            " does not lie in the plane of its carboxylate, at the length of its bond. PDB2PQR "
+            "turns that oxygen with the side chain of a chain's last residue, to clear a clash "
+            "with an atom it adds. Complete that side chain in the structure and turn it away "
+            "from its neighbours, or "
+            + ("put the oxygen back in place in the PQR" if supplied else "change charge.ph")
         )
         return worst, failure, ()
     matched = matched[~turned]
@@ -453,7 +534,9 @@ def _register(
         )
 
     positions = frame.positions_A
-    worst, failure, turned = _check(frame, positions, keys, candidates, target_A, reference)
+    worst, failure, turned = _check(
+        frame, positions, keys, candidates, target_A, reference, supplied=may_move
+    )
     if failure is None or not may_move:
         return result(positions, False, worst, failure, turned)
     calpha: dict[ResidueKey, list[int]] = {}
@@ -475,7 +558,9 @@ def _register(
     pqr_atoms = np.array([pair[1] for pair in pairs], dtype=np.intp)
     rotation, shift = _kabsch(positions[pqr_atoms], target_A[ensemble_atoms])
     positions = np.round(positions @ rotation.T + shift, COORDINATE_DECIMALS)
-    worst, failure, turned = _check(frame, positions, keys, candidates, target_A, reference)
+    worst, failure, turned = _check(
+        frame, positions, keys, candidates, target_A, reference, supplied=may_move
+    )
     return result(positions, True, worst, failure, turned)
 
 
