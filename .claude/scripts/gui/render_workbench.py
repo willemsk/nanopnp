@@ -56,7 +56,10 @@ of the pore's whole project (``pore.py``), built once into ``<git dir>/wp8.08/po
 digest of its script, so that a changed script builds afresh; ``{"project": "empty"}`` a new project
 with no item (``empty.py``); ``{"project": "asked", "variant": "three"}`` a project in which an
 assistant's requests wait, built afresh as its variant says, with that variant's budget in the
-server's settings folder (``asked.py``); ``{"project": "fine"}`` a copy of the finely meshed tube
+server's settings folder (``asked.py``); ``{"project": "assisted", "variant": "talk", "live":
+true}`` that project with the conversations of its variant, whose model service this process plays
+until its servers stop, or, without ``live``, one that nothing answers (``assisted.py``);
+``{"project": "fine"}`` a copy of the finely meshed tube
 (``fine.py``); ``{"project": "big"}`` the one build of the big project (``big.py``), served where it
 lies, about 17 minutes to build; ``{"project": "solved"}`` a project of its own solved as the state
 ``solved`` is (``solved.py``), which outlives the server under ``<out>/projects/<server>/solved``
@@ -92,6 +95,7 @@ from nanopnp.gui.workbench import server
 from nanopnp.gui.workbench.app import STATIC
 from nanopnp.gui.workbench.interface import ARRAYS_MEDIA_TYPE
 from nanopnp.io.project import Workspace
+from nanopnp_dev.stand_in import StandIn
 
 HERE = Path(__file__).resolve().parent
 SHOOT = HERE / "shoot.cjs"
@@ -249,18 +253,24 @@ def fixture_folder() -> Path:
     return Path(common) / "wp8.01" / "fixture"
 
 
-PROJECTS = ("pore", "solved", "empty", "asked", "fine", "big")
+PROJECTS = ("pore", "solved", "empty", "asked", "assisted", "fine", "big")
 """The projects a states file's server may open, each a kept script's of this folder."""
 
-BUILT_IN_PLACE = ("solved", "empty", "asked")
+BUILT_IN_PLACE = ("solved", "empty", "asked", "assisted")
 """The projects built afresh for each server where it serves them, not copied from one built once:
-their records name their folders whole (``solved.py``), or a budget's file is named by the
-project's path (``asked.py``)."""
+their records name their folders whole (``solved.py``), or a budget's or a conversation's file is
+named by the project's path (``asked.py``, ``assisted.py``)."""
 
 SERVED_IN_PLACE = ("big",)
 """The projects built once, where every server serves them: too long a build to make afresh, and
 their records name their folders whole. A measure puts back what it changes."""
 
+
+HELD_S = 3600.0
+"""How long the played service holds an answer that a state waits for, longer than a run."""
+
+SERVICES: list[StandIn] = []
+"""The model services that this process plays for its servers, which :func:`stop` ends."""
 
 BUILDING = threading.Lock()
 """Held while a project is built, which the servers' threads start at once."""
@@ -279,7 +289,10 @@ def project_folder(name: str, out: Path, server: str, variant: str | None = None
         shutil.rmtree(copy, ignore_errors=True)
         # One solve at a time: two threads of one process in NGSolve crash, or solve to NaN.
         with BUILDING:
-            kept_script(name).build(copy, *([] if variant is None else [variant]))
+            # An assisted project's variant is its conversations', held once its server is known.
+            kept_script(name).build(
+                copy, *([] if variant is None or name == "assisted" else [variant])
+            )
         return copy
     digest = hashlib.sha256((HERE / f"{name}.py").read_bytes()).hexdigest()[:12]
     cache = fixture_folder().parent.parent / "wp8.08" / f"{name}-{digest}"
@@ -325,7 +338,7 @@ def start(
     listed = SPEC["servers"] if servers is None else servers
     state, recent = listed[name].get("state"), listed[name]["recent"]
     project, terms = listed[name].get("project"), listed[name].get("terms", False)
-    variant = listed[name].get("variant")
+    variant, live = listed[name].get("variant"), listed[name].get("live", False)
     opened = (
         ["--state", state]
         if project is None
@@ -360,6 +373,13 @@ def start(
         # In a process of its own, so that the budget goes to the server's settings folder.
         budget = [sys.executable, str(HERE / "asked.py"), "budget", opened[1], variant]
         subprocess.run(budget, env=environment, check=True)
+    if project == "assisted":
+        talk = [sys.executable, str(HERE / "assisted.py"), "converse", opened[1], variant]
+        if live:
+            service = StandIn(otherwise=kept_script("assisted").answer, hold_s=HELD_S)
+            SERVICES.append(service.__enter__())
+            talk += ["--address", service.address]
+        subprocess.run(talk, env=environment, check=True)
     process = subprocess.Popen(
         [
             sys.executable,
@@ -742,7 +762,7 @@ def _asked(spec: dict[str, Any], script_args: list[str]) -> dict[str, Any]:
 
 
 def stop(servers: list[subprocess.Popen[str]]) -> None:
-    """Stop each server by closing its input, killing one that outlives the wait."""
+    """Close each server's input, kill one that outlives the wait, and end the played services."""
     for process in servers:
         if process.stdin is not None:
             process.stdin.close()
@@ -751,6 +771,8 @@ def stop(servers: list[subprocess.Popen[str]]) -> None:
             process.wait(STOP_WITHIN_S)
         except subprocess.TimeoutExpired:
             process.kill()
+    while SERVICES:
+        SERVICES.pop().__exit__(None, None, None)
 
 
 def main(argv: list[str]) -> int:

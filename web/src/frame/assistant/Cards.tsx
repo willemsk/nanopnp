@@ -181,7 +181,7 @@ export function EditCard({ entry }: { entry: Of<"edit"> }) {
         problems.map((problem) => (
           <p className="np-CardProblem" key={problem}>
             <Icon name="warning" size={14} />
-            <span>{problem}</span>
+            <span>{unbroken(problem)}</span>
           </p>
         ))}
       {entry.message !== null && <Refusal text={entry.message} />}
@@ -289,10 +289,10 @@ function Waits({ stands, title }: { stands: Solving; title: string }) {
     <>
       {request.points !== null && (
         <p>
-          {request.forecast} {timeOf(request)} It counts as {counted(request.points)}.
+          {unbroken(`${request.forecast} ${timeOf(request)}`)} It counts as {counted(request.points)}.
         </p>
       )}
-      {budget !== null && <p>{leftOf(budget)}</p>}
+      {budget !== null && <p>{unbroken(leftOf(budget))}</p>}
       {held !== null && (
         <p className="np-CardProblem" id={`${id}-why`}>
           <Icon name="warning" size={14} />
@@ -321,6 +321,10 @@ function Waits({ stands, title }: { stands: Solving; title: string }) {
     </>
   );
 }
+
+/** A text whose numbers keep their units on their line, as a narrow column breaks it. */
+const unbroken = (text: string): string =>
+  text.replace(/(\d) (?=(?:s|min|h|nm|mV|V|nA|nS|M|K|%)(?![\w]))/g, "$1\u00a0");
 
 const NOTHING = {
   id: "",

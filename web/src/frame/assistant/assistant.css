@@ -354,7 +354,7 @@
 /* A number that the workbench wrote is underlined, and one that the model wrote is dashed, with a question mark. */
 .np-Linked {
   display: inline;
-  padding: 2px 0;
+  padding: 3px 0;
   border: 0;
   background: none;
   color: var(--accent);

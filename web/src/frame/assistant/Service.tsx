@@ -232,6 +232,7 @@ function Conversations() {
           <li key={talk.id} data-conversation={talk.id}>
             <Button
               className="np-Link np-KeptName"
+              data-user-words=""
               onPress={() => show(talk.current ? { page: "talk" } : { page: "kept", id: talk.id })}
             >
               <span title={talk.words}>{talk.words}</span>

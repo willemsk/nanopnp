@@ -338,7 +338,21 @@ test("test_ver142_k_a_comparison_selected_opens_the_table_of_its_numbers", async
 
 test("test_ver153_j_two_runs_compared_from_elsewhere_show_analysis_with_the_table_of_their_numbers", async () => {
   await page.execute("app:suite-study");
-  page.answers["write/analysis/compare-runs"] = { select: TWO_RUNS, tool: "analysis:data" };
+  // The comparison is new: no tree that was read before the write lists it.
+  const whole = tree();
+  const without = (nodes: Node[]): Node[] =>
+    nodes
+      .filter((node) => node.id !== TWO_RUNS)
+      .map((node) => (node.nodes === undefined ? node : { ...node, nodes: without(node.nodes) }));
+  page.answers["analysis/tree"] = {
+    ...whole,
+    branches: whole.branches.map((branch) => ({ ...branch, nodes: without(branch.nodes) })),
+  };
+  page.answers["write/analysis/compare-runs"] = () => {
+    page.answers["analysis/tree"] = whole;
+    page.changed("analysis:results");
+    return { select: TWO_RUNS, tool: "analysis:data" };
+  };
   const [first, second] = ["runs/charged-tube/b", "runs/charged-tube/a"];
   await page.execute("analysis:compare-runs", { first, second });
   await eventually(() => written("compare-runs")).toEqual([{ root: "/project", first, second }]);

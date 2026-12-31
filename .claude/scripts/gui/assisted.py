@@ -56,6 +56,7 @@ UNRUN = "Which studies have no run?"
 SALTS = "Set up three salts"
 DELETE = f"Delete {OTHER}, and run {SWEPT}."
 SLOW = "Read every run and say what differs."
+BUSY = "Which run took longest?"
 
 VARIANTS: dict[str, tuple[tuple[str, ...], ...]] = {
     "kept": ((SALTS,), (UNRUN,), (COMPARE, EDITS, GROWS, MORE)),
@@ -248,6 +249,10 @@ def _slow(step: int, results: list[dict[str, Any]]) -> Play:
     return Play("Each run is at another bias.", held=True)
 
 
+def _busy(step: int, results: list[dict[str, Any]]) -> Play:
+    return Play(status=500, error="The model is overloaded.")
+
+
 _REPLIES: dict[str, Callable[[int, list[dict[str, Any]]], Play]] = {
     COMPARE: _compare,
     EDITS: _edits,
@@ -258,6 +263,7 @@ _REPLIES: dict[str, Callable[[int, list[dict[str, Any]]], Play]] = {
     SALTS: _salts,
     DELETE: _delete,
     SLOW: _slow,
+    BUSY: _busy,
 }
 
 
