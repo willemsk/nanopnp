@@ -68,13 +68,20 @@ $ nanopnp run resupplied.case.yaml --store store --run-dir run-resupplied --upto
 `resupplied.case.yaml` feeds the exported `charge.field.yaml` back through `inputs.charge`. Stage 7
 aborts with exit code `4` at its **quadrature-agreement check**: because atomic fixed charge
 oscillates in sign over hundredths of a nanometre—far finer than a mesh triangle—point-sampling the
-grid at quadrature points causes severe aliasing. Projecting directly from atomic PQR coordinates
-eliminates this aliasing. Use exported charge grids for visualisation or ultra-fine external meshes,
-and reuse PQR files inside `nanopnp`.
+grid at quadrature points causes severe aliasing.
+
+<!-- example: run -->
+```console
+$ nanopnp run resupplied-deposited.case.yaml --store store --run-dir run-resupplied-deposited --upto charge
+```
+
+`resupplied-deposited.case.yaml` is the same case with `inputs.charge.deposit: true`. The charge of each
+grid point then goes whole to the mesh cell that contains it, as a structure's own charge does, so the
+mesh keeps the full charge and stage 7 accepts the grid.
 
 ## Automated verification
 
-`tests/tier2/examples/test_examples_07_pdb_to_charged_run.py` runs both blocks above verbatim and checks
+`tests/tier2/examples/test_examples_07_pdb_to_charged_run.py` runs the blocks above verbatim and checks
 that:
 
 - the full `2WCD` workflow completes with zero model deviations;
@@ -82,8 +89,9 @@ that:
   conservation check passes;
 - the negatively charged pore is cation-selective (`t+ > 0.5`) with dual-route current agreement;
 - reloading `2wcd.pqr` produces a byte-identical charge deposit;
-- `switches.case.yaml` builds an `exclusion` domain and records both deviations; and
-- reloading `charge.field.yaml` is caught and rejected by the quadrature-agreement gate.
+- `switches.case.yaml` builds an `exclusion` domain and records both deviations;
+- reloading `charge.field.yaml` is caught and rejected by the quadrature-agreement gate; and
+- depositing the same grid keeps `Q_net` and passes every conservation check.
 
 ## Next steps
 

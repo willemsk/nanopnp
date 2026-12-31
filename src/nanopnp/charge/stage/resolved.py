@@ -4,11 +4,17 @@ from __future__ import annotations
 
 import logging
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from nanopnp.charge.deposit import SOLID_SHARE_MIN, UNCOVERED_TOL, DepositedCharge
+from nanopnp.charge.deposit import (
+    SOLID_SHARE_MIN,
+    UNCOVERED_TOL,
+    DepositedCharge,
+    deposit,
+    mesh_geometry_digest,
+)
 from nanopnp.charge.dielectric import (
     DERIVED_CONSTANTS,
     DERIVED_SOURCE,
@@ -31,10 +37,11 @@ from nanopnp.charge.fields import (
     check_conservation,
     conservation,
     load_field,
+    placed_conservation,
 )
 from nanopnp.charge.kernel import KERNEL_ID, PLANE_COUNT, kernel_parameters
 from nanopnp.core.constants import ELEMENTARY_CHARGE
-from nanopnp.core.errors import MissingFileError, UnknownNameError
+from nanopnp.core.errors import ComputedValueError, MissingFileError, UnknownNameError
 from nanopnp.core.hashing import Canonicalisable, file_hash
 from nanopnp.core.stages import CancelToken, Progress, check_cancelled, report
 from nanopnp.density.grid import read_grid
@@ -49,6 +56,7 @@ from nanopnp.geometry.region import (
 from nanopnp.io.artefact import REGION_SCHEMA, Artefact, ChargeGridArtefact
 from nanopnp.io.case import stored_artefact_refused
 from nanopnp.io.defaults import ContributedDeviation
+from nanopnp.mesh.adapter import from_ngsolve
 from nanopnp.numerics.measures import AXISYMMETRIC, Measures
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -99,12 +107,35 @@ class ResolvedFields:
         The fixed-charge field, or None if the case has none.
     eps_r
         The solid-fraction field, or None if the case has none.
+    placed
+        A supplied charge map deposited on the mesh, where the case asks for that. ``charge`` then
+        still holds the map, which the key is over.
     """
 
     charge: ChargeField | DepositedCharge | None
     conservation: ConservationReport | None
     eps_r: SolidFractionField | DerivedSolidFraction | None
     material_means: tuple[MaterialMean, ...]
+    placed: DepositedCharge | None = None
+
+    @property
+    def source(self) -> ChargeField | DepositedCharge | None:
+        """Return the fixed charge as a solve assembles it, or None if the case has none.
+
+        Raises
+        ------
+        ComputedValueError
+            If the case deposits a supplied map that is not on the mesh yet.
+        """
+        if self.placed is not None:
+            return self.placed
+        if isinstance(self.charge, ChargeField) and self.charge.deposit:
+            raise ComputedValueError(
+                "The case sets inputs.charge.deposit, and the supplied charge map is not on the "
+                "mesh yet, so there is no fixed charge to assemble.",
+                case_paths=("inputs.charge.deposit",),
+            )
+        return self.charge
 
     def parameters(self) -> dict[str, Canonicalisable]:
         """Return what keys the artefact: each field's contents and declarations, not its bytes."""
@@ -115,11 +146,16 @@ class ResolvedFields:
             entry: dict[str, Canonicalisable] = {
                 "quantity": field.document.quantity,
                 "units": field.document.units,
-                "axis_cutoff_nm": field.document.axis_cutoff_nm,
                 "q_net_e": field.document.q_net_e,
                 "grid": field.grid.descriptor(),
                 "grid_digest": field.grid.digest(),
             }
+            if isinstance(field, ChargeField) and field.deposit:
+                # Neither the axis guard nor a sampling rule applies; the gates key the order.
+                entry["deposit"] = True
+                entries[name] = entry
+                continue
+            entry["axis_cutoff_nm"] = field.document.axis_cutoff_nm
             if isinstance(field, ChargeField):
                 # The rule the solve assembles the source with (PHY-19): a change
                 # of it moves the converged charge.
@@ -148,6 +184,7 @@ class ResolvedFields:
                 "conservation": (
                     self.conservation.summary() if self.conservation is not None else None
                 ),
+                **({} if self.placed is None else {"deposit": self.placed.deposit.summary()}),
             }
         if isinstance(self.eps_r, DerivedSolidFraction):
             record["eps_r"] = derived_summary(self.eps_r, self.material_means)
@@ -202,6 +239,8 @@ def read_fields(resolved: ResolvedCase) -> ResolvedFields:
         if supplied.form is not None
         else load_field(_field_path(supplied, key="charge"))
     )
+    if charge is not None and supplied is not None:
+        charge = replace(charge, deposit=supplied.deposit)
     eps_r = (
         None
         if resolved.eps_r is None
@@ -284,6 +323,21 @@ def check_stored_frame(
     )
 
 
+def place(
+    charge: ChargeField, mesh: Mesh, order: int, *, cancel: CancelToken | None = None
+) -> DepositedCharge:
+    """Return a supplied charge map deposited on the mesh, each grid point's charge kept whole.
+
+    Raises
+    ------
+    ChargeFieldError
+        If a grid point that carries charge lies on no element of the mesh.
+    """
+    found = deposit(charge.areal_grid(), from_ngsolve(mesh), order, cancel=cancel)
+    # The arrays put a vertex within round-off of the axis on it, which moves their digest.
+    return DepositedCharge.bind(replace(found, geometry_digest=mesh_geometry_digest(mesh)), mesh)
+
+
 def gate_fields(
     resolved: ResolvedCase,
     supplied: ResolvedFields,
@@ -302,12 +356,18 @@ def gate_fields(
     """
     charge = supplied.charge
     report_: ConservationReport | None = None
+    placed: DepositedCharge | None = None
     # A deposited charge was gated by the stage that deposited it, against its
     # source atoms; only a supplied one is gated here.
     if isinstance(charge, ChargeField):
         check_cancelled(cancel, "the charge conservation gate")
         report(progress, 0.2, "assembling the fixed charge and checking its conservation")
-        report_ = check_conservation(conservation(charge, mesh, measures))
+        if charge.deposit:
+            placed = place(charge, mesh, measures.element_order, cancel=cancel)
+            measured = placed_conservation(charge, placed.volume_density_C_m3(), mesh, measures)
+        else:
+            measured = conservation(charge, mesh, measures)
+        report_ = check_conservation(measured)
         logger.info(
             "fixed charge %r: Q_grid %.6g e, Q_mesh %.6g e, consumer leg %.3g, producer leg %s",
             charge.document.name,
@@ -332,7 +392,9 @@ def gate_fields(
             solids=resolved.document.physics.solid_permittivities,
         )
     report(progress, 1.0, "the supplied fields passed their gates")
-    return ResolvedFields(charge=charge, conservation=report_, eps_r=eps_r, material_means=means)
+    return ResolvedFields(
+        charge=charge, conservation=report_, eps_r=eps_r, material_means=means, placed=placed
+    )
 
 
 def load_fields(

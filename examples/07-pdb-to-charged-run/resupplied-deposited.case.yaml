@@ -1,0 +1,27 @@
+# The charge lattice exported from 2wcd.case.yaml's stage 7, supplied back as a
+# field through inputs.charge, as in resupplied.case.yaml. With deposit: true the
+# charge of each lattice point goes whole to the mesh cell that holds it, so the
+# mesh keeps the charge however fine the lattice is, and stage 7 accepts it.
+schema: nanopnp/case/v0.10
+name: 2wcd-resupplied-deposited
+structure:
+  source: {path: 2wcd-prepared.pdb}
+  symmetry: {point_group: C12}
+inputs:
+  charge: {path: charge.field.yaml, format: field1, deposit: true}
+electrolyte:
+  species: [{name: Na+, z: +1}, {name: Cl-, z: -1}]
+  concentration_M: 0.15
+  parameters: willems2020_nacl
+  corrections:
+    diffusivity:  {model: willems2020_nacl}
+    mobility:     {model: willems2020_nacl}
+    viscosity:    {model: willems2020_nacl}
+    permittivity: {model: willems2020_nacl}
+    density:      {model: willems2020_nacl}
+    steric:       {model: borukhov}
+boundary_conditions: {bias_V: 0.05, ground: cis}
+physics: {model: epnp-ns, solid_permittivities: {protein: 20.0, membrane: 3.2}}
+numerics:
+  mesh: {size_scale: 4.0}
+outputs: [current, transport_numbers]

@@ -103,6 +103,14 @@ class SuppliedCharge(SuppliedArtefact):
         default=None,
         description="An analytic form written in the case; give exactly one of path and form.",
     )
+    deposit: Annotated[bool, KEYED_WHEN_SET] = Field(
+        default=False,
+        description=(
+            "Hand each grid point's charge whole to the mesh cell that holds it, as a structure's "
+            "own charge is. The mesh then keeps the charge of a map finer than its cells, which "
+            "is refused where the map is sampled. The header's axis_cutoff_nm does not apply."
+        ),
+    )
 
     @model_validator(mode="after")
     def _exactly_one_source(self) -> SuppliedCharge:

@@ -399,6 +399,9 @@ LEAVES: dict[str, Leaf] = {
     "inputs.charge.groups": Leaf(
         "stage", "charge", "domain group mapping for supplied charge field in stage 7"
     ),
+    "inputs.charge.deposit": Leaf(
+        "stage", "charge", "whether stage 7 hands a supplied map's charge to the cells holding it"
+    ),
     "inputs.charge.form.name": Leaf(
         "stage", "charge", "registered analytic form of the fixed-charge field evaluated by stage 7"
     ),

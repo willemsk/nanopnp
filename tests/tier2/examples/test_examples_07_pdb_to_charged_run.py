@@ -116,6 +116,7 @@ def test_ver46_07_the_prepared_entry_walks_every_stage_to_a_charged_solve(ran: R
         ("nanopnp", "run"),
         ("nanopnp", "run"),
         ("nanopnp", "inspect"),
+        ("nanopnp", "run"),
     ]
     artefacts = _artefacts(example, "run")
     assert set(walk_order()) <= set(artefacts), sorted(artefacts)
@@ -237,7 +238,7 @@ def test_ver46_07_both_switches_are_deviations_and_mesh_an_exclusion_material(ra
     assert isinstance(report, dict)
     for leg in ("producer", "consumer", "quadrature_agreement"):
         assert abs(report[leg]["relative_error"]) < report[leg]["tolerance"], leg
-    assert "run-switches" in walked[-1].stdout
+    assert "run-switches" in walked[7].stdout
 
 
 def test_ver46_07_the_exported_charge_is_an_areal_density_declaring_q_net(ran: Ran) -> None:
@@ -258,6 +259,18 @@ def test_ver46_07_the_resupplied_lattice_is_refused_by_the_quadrature_gate(ran: 
     assert "Traceback" not in result.stderr
     assert "under-resolves the supplied field" in result.stderr, result.stderr
     assert re.search(r"between the assembly order and three orders above it", result.stderr)
+
+
+# QR-03, VER-155
+def test_ver46_07_the_same_lattice_deposited_keeps_the_structures_charge(ran: Ran) -> None:
+    example = ran[0]
+    record = _charge_record(example, "run-resupplied-deposited")
+    report = record["conservation"]
+    assert isinstance(report, dict)
+    assert report["interpolation"] == "deposited"
+    q_net = _charge_record(example, "run")["q_net_e"]
+    assert report["q_mesh_e"] == pytest.approx(q_net, rel=1e-6)
+    assert report["per_plane"]["worst_relative_error"] < 1e-3
 
 
 def test_ver62_07_the_charged_run_holds_the_number_stability_golden(

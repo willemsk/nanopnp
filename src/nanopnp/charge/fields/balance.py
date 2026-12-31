@@ -59,6 +59,9 @@ size ``h``, 6e-4 on ClyA's 0.1 nm protein elements, where the ramp's kinks leave
 ``h/(16 s) = 0.03`` (§4.4 NOTE on the producer path).
 """
 
+SMOOTH_WEIGHT = "1/2 erfc((z - p)/s)"
+"""The per-plane weight of a deposited charge, as its record names it."""
+
 
 def _relative(deviation: float, reference: float) -> float:
     if reference == 0.0:
@@ -74,8 +77,13 @@ class ConservationReport:
     ----------
     q_net_C
         Declared net charge in C, or None when none was declared.
+    ramp_nm
+        The width of the per-plane weight: of the ramp, or the ``s`` of ``1/2 erfc((z - p)/s)``
+        where the map is ``deposited``.
     charge_key
         The document key of the charge the field's form states, if it states one.
+    deposited
+        Whether the mesh side is the map deposited, rather than sampled.
     """
 
     q_net_C: float | None
@@ -90,6 +98,7 @@ class ConservationReport:
     mesh_cumulative_C: tuple[float, ...]
     ramp_nm: float
     charge_key: str | None = None
+    deposited: bool = False
 
     @property
     def reference_C(self) -> float:
@@ -155,12 +164,13 @@ class ConservationReport:
             "axis_guard_deficit_e": self.guard_deficit_C / ELEMENTARY_CHARGE,
             "boundary_ring": {**self.ring.summary(), "ratio": self.ring_ratio},
             "per_plane": {
-                "ramp_nm": self.ramp_nm,
+                "weight": SMOOTH_WEIGHT if self.deposited else "linear ramp",
+                "smoothing_nm" if self.deposited else "ramp_nm": self.ramp_nm,
                 "count": len(self.planes_nm),
                 "worst_plane_z_nm": plane,
                 "worst_relative_error": plane_error,
             },
-            "interpolation": "bilinear",
+            "interpolation": "deposited" if self.deposited else "bilinear",
         }
 
 
@@ -194,6 +204,86 @@ def conservation(
         mesh_cumulative_C=field.mesh_cumulative_C(mesh, measures, planes, ramp_nm=ramp_nm),
         ramp_nm=ramp_nm,
         charge_key=field.document.form_charge_key,
+    )
+
+
+def placed_conservation(
+    field: ChargeField,
+    density_C_m3: Expression,
+    mesh: Mesh,
+    measures: Measures,
+    *,
+    planes_nm: Sequence[float] | None = None,
+) -> ConservationReport:
+    """Measure the conservation check of a map deposited on the mesh, without gating it.
+
+    Parameters
+    ----------
+    density_C_m3
+        The deposited charge, as the solve assembles it.
+    """
+    planes = tuple(planes_nm) if planes_nm is not None else default_planes(field)
+    return ConservationReport(
+        q_net_C=field.document.q_net_C,
+        q_grid_C=field.planar_integral_C(),
+        q_mesh_C=_mesh_charge_C(density_C_m3, mesh, measures),
+        q_mesh_refined_C=_mesh_charge_C(density_C_m3, mesh, measures, refined=True),
+        guard_deficit_C=field.guard_deficit_C(),
+        ring=field.grid.boundary_ring_maximum(),
+        interior_maximum=field.grid.interior_maximum(),
+        planes_nm=planes,
+        grid_cumulative_C=_smooth_grid_C(field.areal_grid(), planes, PLANE_SMOOTHING_NM),
+        mesh_cumulative_C=_smooth_mesh_C(density_C_m3, mesh, measures, planes, PLANE_SMOOTHING_NM),
+        ramp_nm=PLANE_SMOOTHING_NM,
+        charge_key=field.document.form_charge_key,
+        deposited=True,
+    )
+
+
+def _mesh_charge_C(
+    density_C_m3: Expression,
+    mesh: Mesh,
+    measures: Measures,
+    *,
+    refined: bool = False,
+    what: str = "the deposited fixed charge",
+) -> float:
+    extra = measures.bonus_order() + QUADRATURE_REFINEMENT if refined else 0
+    # nm^3 -> m^3 for the (r dr dz) of the measure, and the 2 pi of the volume element.
+    return (
+        2.0 * math.pi * 1e-27 * measures.integrate(density_C_m3, mesh, extra_order=extra, what=what)
+    )
+
+
+def _smooth_mesh_C(
+    density_C_m3: Expression,
+    mesh: Mesh,
+    measures: Measures,
+    planes_nm: Sequence[float],
+    smoothing_nm: float,
+) -> tuple[float, ...]:
+    import ngsolve as ngs
+
+    return tuple(
+        _mesh_charge_C(
+            density_C_m3 * 0.5 * (1.0 - ngs.erf((ngs.y - plane) / smoothing_nm)),
+            mesh,
+            measures,
+            what=f"the deposited charge below z = {plane:g} nm",
+        )
+        for plane in planes_nm
+    )
+
+
+def _smooth_grid_C(
+    grid: RadialGrid, planes_nm: Sequence[float], smoothing_nm: float
+) -> tuple[float, ...]:
+    import numpy as np
+    from scipy.special import erfc
+
+    return tuple(
+        grid.integral(z_weight=0.5 * erfc((np.asarray(grid.z_nm) - plane) / smoothing_nm))
+        for plane in planes_nm
     )
 
 
@@ -279,7 +369,7 @@ class DepositConservation:
             "boundary_ring": {**self.ring.summary(), "ratio": self.ring_ratio},
             "per_plane": {
                 "reference": "source atoms, in closed form",
-                "weight": "1/2 erfc((z - p)/s)",
+                "weight": SMOOTH_WEIGHT,
                 "smoothing_nm": self.smoothing_nm,
                 "count": len(self.planes_nm),
                 "planes_nm": list(self.planes_nm),
@@ -304,37 +394,13 @@ def deposit_conservation(
     smoothing_nm: float | None = None,
 ) -> DepositConservation:
     """Measure the conservation check for a deposited charge, without gating it."""
-    import ngsolve as ngs
-    import numpy as np
-    from scipy.special import erfc
-
     smoothing = PLANE_SMOOTHING_NM if smoothing_nm is None else smoothing_nm
     planes = tuple(planes_nm) if planes_nm is not None else atoms.planes_nm()
-
-    def mesh_charge(integrand: Expression, *, extra: int = 0, what: str) -> float:
-        return (
-            2.0
-            * math.pi
-            * 1e-27
-            * measures.integrate(integrand, mesh, extra_order=extra, what=what)
-        )
-
-    mesh_cumulative = tuple(
-        mesh_charge(
-            density_C_m3 * 0.5 * (1.0 - ngs.erf((ngs.y - plane) / smoothing)),
-            what=f"the deposited charge below z = {plane:g} nm",
-        )
-        for plane in planes
-    )
     return DepositConservation(
         q_net_C=atoms.q_net_e() * ELEMENTARY_CHARGE,
         q_grid_C=grid.planar_integral(),
-        q_mesh_C=mesh_charge(density_C_m3, what="the deposited fixed charge"),
-        q_mesh_refined_C=mesh_charge(
-            density_C_m3,
-            extra=measures.bonus_order() + QUADRATURE_REFINEMENT,
-            what="the deposited fixed charge, refined",
-        ),
+        q_mesh_C=_mesh_charge_C(density_C_m3, mesh, measures),
+        q_mesh_refined_C=_mesh_charge_C(density_C_m3, mesh, measures, refined=True),
         guard_deficit_C=grid.integral(
             weights={"r": grid.truncated_weights("r", DEFAULT_AXIS_CUTOFF_NM)}
         ),
@@ -346,11 +412,8 @@ def deposit_conservation(
             value * ELEMENTARY_CHARGE
             for value in atoms.cumulative_e(planes, smoothing_nm=smoothing)
         ),
-        grid_cumulative_C=tuple(
-            grid.integral(z_weight=0.5 * erfc((np.asarray(grid.z_nm) - plane) / smoothing))
-            for plane in planes
-        ),
-        mesh_cumulative_C=mesh_cumulative,
+        grid_cumulative_C=_smooth_grid_C(grid, planes, smoothing),
+        mesh_cumulative_C=_smooth_mesh_C(density_C_m3, mesh, measures, planes, smoothing),
     )
 
 
@@ -485,7 +548,13 @@ def check_conservation(report: ConservationReport) -> ConservationReport:
             quantity=f"The charge integral moves by {report.quadrature_error:.3g} of the "
             "reference charge between the assembly order and three orders above it, against "
             f"the {QUADRATURE_TOL:g} this gate allows. The conservation check below it then "
-            "measures the quadrature on this mesh, and its number cannot be defended.",
+            "measures the quadrature on this mesh, and its number cannot be defended."
+            + (
+                ""
+                if report.deposited
+                else " Set inputs.charge.deposit: true, which hands each grid point's charge to "
+                "the mesh cell that holds it, or refine the mesh."
+            ),
         )
     producer = report.producer_error
     declared_C = report.q_net_C

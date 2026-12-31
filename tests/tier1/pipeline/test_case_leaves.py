@@ -927,6 +927,8 @@ def test_ver71_stage_leaves_move_their_consumers_key(tmp_path: Path) -> None:
     ]:
         doc = put(doc_f, f"inputs.charge.form.{p}", v)
         assert stage_key("charge", resolve(loads_case(yaml.safe_dump(doc)))) != k_form, p
+    doc_d = put(doc_f, "inputs.charge.deposit", True)
+    assert stage_key("charge", resolve(loads_case(yaml.safe_dump(doc_d)))) != k_form
 
     doc_e = put(pdb_base, "inputs.eps_r.path", str(eps_yaml))
     assert stage_key("charge", resolve(loads_case(yaml.safe_dump(doc_e)))) != k_base_charge
@@ -995,7 +997,7 @@ def test_ver71_stage_leaves_move_their_consumers_key(tmp_path: Path) -> None:
         | {f"inputs.mesh.{k}" for k in ("path", "format", "groups")}
         # Its key is the stored artefact (test_mesh_ingest: a mesh named by store key).
         | {"inputs.mesh.artefact"}
-        | {f"inputs.charge.{k}" for k in ("path", "format", "groups")}
+        | {f"inputs.charge.{k}" for k in ("path", "format", "groups", "deposit")}
         | {f"inputs.charge.form.{k}" for k in form}
         | {"inputs.charge.form.axis_cutoff_nm"}
         | {f"inputs.eps_r.{k}" for k in ("path", "format", "groups")}

@@ -187,10 +187,12 @@ $ nanopnp stage charge case.yaml --store store --export charge.field.yaml
 ```
 
 This writes the export lattice as a `nanopnp/field/v0.5` areal charge density (with array data in
-`charge.field.npz`), or as `.dx`, `.mrc`, or `.ccp4` for external tools. Note that feeding this
-high-resolution lattice back through `inputs.charge` onto the same coarse mesh will be rejected by
-the quadrature-agreement check due to aliasing; to reuse charges within `nanopnp`, supply the PQR
-file instead.
+`charge.field.npz`), or as `.dx`, `.mrc`, or `.ccp4` for external tools.
+
+To reuse the charge within `nanopnp`, supply either the PQR file or this lattice with
+`inputs.charge.deposit: true` ([Maps finer than the mesh](fields.md#deposit)). Without that setting
+the lattice is sampled, and the quadrature-agreement check rejects it on a mesh coarser than its
+features.
 
 ### Exporting the solid fraction
 

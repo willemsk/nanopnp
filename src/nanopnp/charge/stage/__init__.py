@@ -11,6 +11,7 @@ from nanopnp.charge.stage.resolved import (
     derived_parameters,
     frame_shift_nm,
     gate_parameters,
+    place,
     read_fields,
     smoothed_dielectric_deviations,
 )
@@ -47,6 +48,7 @@ __all__ = [
     "fixed_charge_density",
     "frame_shift_nm",
     "gate_parameters",
+    "place",
     "read_fields",
     "require_charge_artefact",
     "smoothed_dielectric_deviations",

@@ -383,6 +383,10 @@ PHY-16 step 5 is a volume density, regular on the axis, and needs neither. Depos
 conserve charge by renormalising each atom's kernel to `q_i e` on the deployed mesh
 (§8.2.4 D2).
 
+NOTE (PHY-18, a supplied map deposited; RUL-12.02-1): under `inputs.charge.deposit: true` nothing is divided by `r`:
+the charge of each grid point is handed whole to the mesh cell that holds it, so neither the `1/(2πr)` factor nor the
+axis guard applies, a volume density is first multiplied by `2πr`, and the charge recorded as lost to the guard is 0.
+
 **PHY-19.** The conservation assertion of step 7 SHALL be evaluated on the deployed finite-element
 mesh, not on the source Cartesian grid. Per-z-slice cumulative charge SHALL additionally be checked
 against the PQR sorted by z.
@@ -432,6 +436,14 @@ NGSolve's own estimate for the source was order 3, and on a 0.5 nm alternating f
 mesh resolves it put the solved charge 1.2 × 10⁻² from the grid's while the order-8 gate passed at
 2 × 10⁻⁵ (WP41 D2, REV-07). A deposited charge keeps the model's default: its total is exact there,
 and its per-entry order is NUM-07's open question.
+
+NOTE (PHY-19, a supplied map deposited; VER-155; RUL-12.02-1): a case MAY set `inputs.charge.deposit: true`, and a
+supplied map then takes the producer path's projection (PHY-16 step 6) in place of the sampling rule. Every gate of the
+supplied field stays, at its tolerance. Both sides of the per-plane check are taken under the producer path's weight
+`½ erfc((z − p)/s)`, `s` = 0.5 nm, because the kinks of the consumer path's ramp alone cost more than the tolerance on a
+field that is a polynomial in each element; its reference stays the grid, since a map holds no atoms. The solve, a
+restored state, the exported density and the drawn map SHALL read the one deposited field. The default stays the
+sampling rule, whose refusal of a map that the mesh under-resolves SHALL name this setting.
 
 NOTE (PHY-19, the producer path's conservation report, FR-14, QR-03): for a deposited charge, the producer leg compares the trapezoid integral of the exported
 lattice with `Q_net`, the mean over frames of `Σ q_i`. The consumer leg compares the deployed field,

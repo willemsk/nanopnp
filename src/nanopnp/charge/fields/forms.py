@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, ClassVar
 
@@ -221,11 +221,19 @@ CHARGE_FORMS.register("slab", Form(_slab))
 
 @dataclass(frozen=True)
 class ChargeField:
-    """A supplied fixed-charge field, ready to be assembled onto a mesh."""
+    """A supplied fixed-charge field, ready to be assembled onto a mesh.
+
+    Parameters
+    ----------
+    deposit
+        Whether a solve hands each grid point's charge to the mesh cell that holds it, in place of
+        sampling the map; :func:`nanopnp.charge.stage.place` does so.
+    """
 
     document: FieldDocument
     grid: RadialGrid
     source: Path | None
+    deposit: bool = False
     quadrature_order: ClassVar[int] = FIELD_QUADRATURE_ORDER
 
     def __post_init__(self) -> None:
@@ -264,12 +272,24 @@ class ChargeField:
         return self.fixed_charge_C_m3().scaled(1.0 / scales.charge_density_C_m3)
 
     def guard_deficit_C(self) -> float:
-        """Return the charge the axis guard deletes, in coulombs, measured on the grid."""
-        if not self.is_areal:
+        """Return the charge the axis guard deletes, in coulombs, measured on the grid.
+
+        It deletes none of a map that is deposited, since nothing is then divided by r.
+        """
+        if self.deposit or not self.is_areal:
             return 0.0
         return self.grid.integral(
             weights={"r": self.grid.truncated_weights("r", self.document.axis_cutoff_nm)}
         )
+
+    def areal_grid(self) -> RadialGrid:
+        """Return the grid as an areal density in C m^-2, a volume one times ``2πr``."""
+        import numpy as np
+
+        if self.is_areal:
+            return self.grid
+        jacobian = 2.0 * np.pi * self.grid.r_nm * 1e-9
+        return replace(self.grid, values=self.grid.values * jacobian[None, :])
 
     def planar_integral_C(self) -> float:
         """Return the source grid's own charge, Q_grid, in coulombs."""

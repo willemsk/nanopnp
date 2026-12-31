@@ -45,6 +45,7 @@ from nanopnp.charge.stage.resolved import (
     gate_fields,
     gate_parameters,
     load_fields,
+    place,
     produced_gates,
     produced_parameters,
     read_fields,
@@ -178,7 +179,11 @@ def fixed_charge_density(
         return deposited_charge(resolved, charge_artefact, mesh).volume_density_C_m3()
     if supplied is None or supplied.charge is None:
         return None
-    return supplied.charge.volume_density_C_m3()
+    charge = supplied.charge
+    if supplied.placed is None and isinstance(charge, ChargeField) and charge.deposit:
+        return place(charge, mesh, _element_order(resolved)).volume_density_C_m3()
+    source = supplied.source
+    return None if source is None else source.volume_density_C_m3()
 
 
 class FieldStage:
