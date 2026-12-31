@@ -157,7 +157,16 @@ export interface FrameSizes {
   focus: boolean;
   /** The frame's "queue", "log", "problems" or "changes", or a plugin's tab, `<plugin>:<noun>`. */
   bottom_tab: string;
+  /** The assistant's column, folded until the user opens it. */
+  assistant_px: number;
+  assistant_open: boolean;
 }
+
+/**
+ * How much room the window's width leaves the assistant's column (WB-103): `wide` for every pane beside it, `narrow`
+ * where the properties fold for it, and `tight` where the tree folds too once the user unfolds the properties.
+ */
+export type Room = "wide" | "narrow" | "tight";
 
 export type Dialog =
   | null
@@ -317,6 +326,9 @@ export interface FrameState {
   glossary: GlossaryTerm[];
   history: HistoryView;
   frame: FrameSizes;
+  room: Room;
+  /** Whether the user unfolded the properties beside the assistant's column in a narrow window: never saved. */
+  besideAssistant: boolean;
   suite: string;
   /** The tool selected in the tree under the selected item, by its id; null for the item's first tool. */
   tool: string | null;
@@ -364,14 +376,41 @@ export const FRAME_DEFAULTS: FrameSizes = {
   bottom_folded: true,
   focus: false,
   bottom_tab: "queue",
+  assistant_px: 316,
+  assistant_open: false,
 };
 
-/** Which panes are folded as drawn: each by its own fold, all three under *Focus*. */
-export const folds = (frame: FrameSizes): { rail: boolean; properties: boolean; bottom: boolean } => ({
-  rail: frame.rail_folded || frame.focus,
-  properties: frame.properties_folded || frame.focus,
-  bottom: frame.bottom_folded || frame.focus,
-});
+/** The window's widths under which the properties fold for the assistant, and between which the tree may (WB-103). */
+const NARROW_PX = 1360;
+const TIGHT_PX = [960, 1124] as const;
+
+const roomOf = (width: number): Room =>
+  width >= TIGHT_PX[0] && width < TIGHT_PX[1] ? "tight" : width < NARROW_PX ? "narrow" : "wide";
+
+/** Which panes are folded as drawn. */
+export interface Folds {
+  rail: boolean;
+  properties: boolean;
+  bottom: boolean;
+  assistant: boolean;
+}
+
+/**
+ * Which panes are folded as drawn: each by its own fold, all of them under *Focus*, and in a narrow window the
+ * properties, or the tree in their place, while the assistant's column is open. The folds saved stay as they are, so
+ * that each pane is as it was once the column closes.
+ */
+export function folds(frame: FrameSizes): Folds {
+  const { room, besideAssistant, project } = current;
+  const assistant = !frame.assistant_open || frame.focus || project?.name == null;
+  const gives = !assistant && room !== "wide";
+  return {
+    rail: frame.rail_folded || frame.focus || (gives && besideAssistant && room === "tight"),
+    properties: frame.properties_folded || frame.focus || (gives && !besideAssistant),
+    bottom: frame.bottom_folded || frame.focus,
+    assistant,
+  };
+}
 
 const OWNER = "frame";
 /** The tab's storage key of the restarts' notices still open when a rebuild reloads the page, as a JSON list of texts. */
@@ -453,6 +492,8 @@ let current: FrameState = {
   glossary: [],
   history: { undo: null, redo: null },
   frame: { ...FRAME_DEFAULTS },
+  room: roomOf(window.innerWidth),
+  besideAssistant: false,
   suite: "molecular",
   tool: null,
   tree: null,
@@ -477,6 +518,11 @@ function set(patch: Partial<FrameState>): void {
   current = { ...current, ...patch };
   for (const listener of [...listeners]) listener();
 }
+
+window.addEventListener("resize", () => {
+  const room = roomOf(window.innerWidth);
+  if (room !== current.room) set({ room });
+});
 
 const read = <T>(name: string, parameters?: Record<string, string | number>): Promise<T> =>
   server.read<T>(OWNER, name, parameters);
@@ -763,14 +809,31 @@ export const store = {
 
 /**
  * Fold or unfold a pane, or set its size. Under *Focus*, each pane first keeps the fold *Focus* draws and *Focus*
- * ends, so that a pane unfolded from it is the one pane shown.
+ * ends, so that a pane unfolded from it is the one pane shown. The properties unfolded while the assistant's column
+ * folds them stay beside it, until they or the column fold, or the tree that they folded in turn is unfolded.
  */
 export function setFrame(patch: Partial<FrameSizes>): void {
-  const frame = current.frame;
+  const { frame, room } = current;
   const base = frame.focus
-    ? { ...frame, rail_folded: true, properties_folded: true, bottom_folded: true, focus: false }
+    ? {
+        ...frame,
+        rail_folded: true,
+        properties_folded: true,
+        bottom_folded: true,
+        assistant_open: false,
+        focus: false,
+      }
     : frame;
-  set({ frame: { ...base, ...patch } });
+  const next = { ...base, ...patch };
+  let { besideAssistant } = current;
+  if (patch.properties_folded === false && next.assistant_open && room !== "wide") besideAssistant = true;
+  if (
+    patch.properties_folded === true ||
+    patch.assistant_open !== undefined ||
+    (patch.rail_folded === false && room === "tight")
+  )
+    besideAssistant = false;
+  set({ frame: next, besideAssistant });
 }
 
 const ITEM_KINDS = ["molecular", "continuum", "physics", "study"];

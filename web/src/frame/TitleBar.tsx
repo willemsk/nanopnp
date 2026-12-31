@@ -1,18 +1,28 @@
 // The title bar: the product, its menus with their chords, *View*'s ending with the shown suite's other layouts,
 // *Edit*'s naming the steps of the project's history, each menu ending with the plugins' commands it lists after a
 // separator (D8), the project open and the suite shown, the count of values
-// changed from their defaults (WB-03, WB-28), and the palette's door. It is drawn again as a command is added, removed
+// changed from their defaults (WB-03, WB-28), the button of the assistant's column, and the palette's door. It is drawn again as a command is added, removed
 // or rebound and as the layout changes, so that its chords and the commands that apply are now's.
 
 import { useEffect, useReducer } from "react";
-import { Button, Menu, MenuItem, MenuTrigger, Popover, Separator } from "react-aria-components";
+import {
+  Button,
+  Menu,
+  MenuItem,
+  MenuTrigger,
+  Popover,
+  Separator,
+  Tooltip,
+  TooltipTrigger,
+} from "react-aria-components";
 import { commands } from "../platform/commands";
 import { suitebox } from "../platform/suites";
 import { workspace } from "../platform/workspace";
 import type { Command } from "../workbench-api";
 import { chordOf } from "./commands";
+import { Icon } from "./icons";
 import { layoutCommandsOf } from "./layouts";
-import { type HistoryView, setFrame, useFrame } from "./store";
+import { folds, type HistoryView, setFrame, useFrame } from "./store";
 
 // Each menu's commands in order, by the name a plugin's command gives it; `-` a separator.
 const MENUS: [string, NonNullable<Command["menu"]>, string[]][] = [
@@ -41,6 +51,7 @@ const MENUS: [string, NonNullable<Command["menu"]>, string[]][] = [
       "-",
       "app:toggle-rail",
       "app:toggle-bottom",
+      "app:toggle-assistant",
       "app:bottom-taller",
       "app:bottom-shorter",
       "app:show-changes",
@@ -103,6 +114,28 @@ function CommandMenu({ title, ids, history }: { title: string; ids: string[]; hi
   );
 }
 
+/** The button that opens and folds the assistant's column. */
+function AssistantButton({ open }: { open: boolean }) {
+  const chord = chordOf("app:toggle-assistant");
+  return (
+    <TooltipTrigger delay={300}>
+      <Button
+        className="np-Button np-AssistantButton"
+        data-assistant-button=""
+        aria-expanded={open}
+        onPress={() => void commands.execute("app:toggle-assistant").catch((error: unknown) => console.warn(error))}
+      >
+        <Icon name="assistant" size={14} />
+        Assistant
+      </Button>
+      <Tooltip className="np-Tooltip" offset={4}>
+        {open ? "Fold the assistant" : "Open the assistant"}
+        {chord && <kbd>{chord}</kbd>}
+      </Tooltip>
+    </TooltipTrigger>
+  );
+}
+
 export function TitleBar() {
   const state = useFrame();
   const [, redraw] = useReducer((n: number) => n + 1, 0);
@@ -156,6 +189,7 @@ export function TitleBar() {
             {changed} changed
           </Button>
         )}
+        {state.project?.name != null && <AssistantButton open={!folds(state.frame).assistant} />}
         <Button className="np-Button np-PaletteButton" onPress={() => void commands.execute("app:palette")}>
           Commands
           <kbd>{chordOf("app:palette") ?? ""}</kbd>

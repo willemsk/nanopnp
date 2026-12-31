@@ -9,7 +9,7 @@ description: "Specifies the workbench project: a plain folder of models, studies
 NOTE (the project, FR-32, FR-34, FR-35, FR-39, IF-02, QR-08; §8.2.17 S11; §8.2.31 AG6; WB-54, WB-60; §8.2.33 AI9
 to AI14; §8.2.38 AN5; §8.2.45 AU3; WP5.19, WP5.21; WB-13, WP8.04): a workbench
 **project** is a folder: `nanopnp-project.yaml` (`nanopnp/project/v0.10`, which holds the item index, the open items, the current item,
-the workbench's `workspace` (the frame's sizes and folds, the suite shown and each suite's dock, a tree of view ids), the project's settings and the molecular model each continuum model
+the workbench's `workspace` (the frame's sizes and folds, the assistant's column among them only where it was opened or moved, the suite shown and each suite's dock, a tree of view ids), the project's settings and the molecular model each continuum model
 is built alone over where one was chosen (`built_with`; §5.3.1's NOTE on model files), each molecular model's
 layers where they were set (`layers`, one to eight a model, which a rename carries, a deletion drops, an export
 holds and the history undoes, a file without the key reading as one with none; a layer's `shown` is written only where

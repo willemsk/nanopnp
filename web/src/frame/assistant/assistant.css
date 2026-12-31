@@ -1,0 +1,56 @@
+/* The assistant's column (FR-57), after the frame's own styles, whose tokens and controls it uses. The grid's areas for
+   it stand in frame.css. */
+
+/* The assistant's column (WB-103): its head, a page that scrolls and its foot, at the right of the views. */
+.np-Assistant {
+  grid-area: assistant;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+}
+
+.np-Assistant:focus-visible {
+  outline-offset: calc(-1 * var(--focus-width));
+}
+
+.np-AssistantHead {
+  flex: none;
+  gap: calc(var(--gap) - 2px);
+  padding-left: calc(var(--pad) + 4px);
+  min-height: calc(var(--row) + 10px);
+  border-bottom: 1px solid var(--line);
+}
+
+.np-AssistantHead > .np-PaneHead {
+  flex: none;
+  padding: 0;
+}
+
+/* Beside the assistant's name until it has passed its trial. */
+.np-Preview {
+  flex: none;
+  padding: 0 5px;
+  border: 1px solid var(--control-edge);
+  border-radius: 3px;
+  font-size: var(--text-xs);
+}
+
+.np-AssistantModel {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+/* Stacked, below 768 px wide (WB-73), it stands under the views, at a height of its own in which its talk scrolls. */
+@media (width < 768px) {
+  .np-Assistant {
+    height: max(480px, 85vh);
+    border-top: 1px solid var(--line);
+  }
+}

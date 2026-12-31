@@ -116,6 +116,12 @@ BOTTOM_PX_LIMITS = (120, 560)
 PROPERTIES_PX_LIMITS = (200, 560)
 """The narrowest and widest properties pane of the rebuilt workbench, in pixels."""
 
+ASSISTANT_PX = 316
+"""The width at which the assistant's column opens, in pixels (RUL-15.05-6)."""
+
+ASSISTANT_PX_LIMITS = (280, 560)
+"""The narrowest and widest column of the assistant, in pixels."""
+
 BOTTOM_TAB = r"^[a-z][a-z0-9-]*(:[\w-]+)?$"
 """The bottom panel's tab shown: the frame's `queue`, `requests`, `log`, `problems` or `changes`, or
 a plugin's `<plugin>:<noun>`."""
@@ -132,6 +138,15 @@ class FrameSizes(_Strict):
     bottom_folded: bool = True
     focus: bool = False
     bottom_tab: str = Field(default="queue", max_length=64, pattern=BOTTOM_TAB)
+    # Written only where they are not the defaults, so that an earlier nanopnp, which knows neither,
+    # opens every project whose assistant was left folded at its first width.
+    assistant_px: int = Field(
+        default=ASSISTANT_PX,
+        ge=ASSISTANT_PX_LIMITS[0],
+        le=ASSISTANT_PX_LIMITS[1],
+        exclude_if=lambda given: given == ASSISTANT_PX,
+    )
+    assistant_open: bool = Field(default=False, exclude_if=lambda given: not given)
 
 
 class DockTabs(_Strict):

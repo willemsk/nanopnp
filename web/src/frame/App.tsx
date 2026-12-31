@@ -1,6 +1,6 @@
 // The frame (WB-65, WB-103): the title bar, the suites' bar, then the project tree, the properties and the view
-// area side by side, and the bottom panel, with their separators; then the palette, the settings, the help and the
-// dialogs. A folded pane takes no width, its separator gone; the panes are drawn wider in a wide window, and
+// area side by side, the assistant's column at their right, and the bottom panel, with their separators; then the
+// palette, the settings, the help and the dialogs. A folded pane takes no width, its separator gone; the panes are drawn wider in a wide window, and
 // narrower where the window would leave the views under their least width. From 768 to 960 px the tree and the
 // properties are drawn in a drawer over the views instead (WB-104). It draws no view of its own.
 
@@ -8,6 +8,7 @@ import { type CSSProperties, useEffect, useLayoutEffect, useRef, useState, useSy
 import { Button, Dialog, DialogTrigger, Modal, ModalOverlay, Tooltip, TooltipTrigger } from "react-aria-components";
 import { workspace } from "../platform/workspace";
 import { ActivityBar } from "./ActivityBar";
+import { AssistantColumn } from "./assistant/Column";
 import { BottomPanel } from "./BottomPanel";
 import { Dialogs } from "./Dialogs";
 import { Help } from "./Help";
@@ -39,25 +40,29 @@ const GROW_FROM_PX = 1440;
  * default takes of that width, and no wider than its greatest size. The growth is added, so that a drag moves the
  * pane's edge with the pointer.
  */
-function grown(size: number, width: number, pane: "rail_px" | "properties_px"): number {
+function grown(size: number, width: number, pane: "rail_px" | "properties_px" | "assistant_px"): number {
   const more = Math.round((Math.max(0, width - GROW_FROM_PX) * FRAME_DEFAULTS[pane]) / GROW_FROM_PX);
   return Math.min(LIMITS[pane][1], size + more);
 }
 
+/** The panes beside the views, in the order in which they give way in a narrow window. */
+const SIDES = ["properties_px", "rail_px", "assistant_px"] as const;
+type Widths = Record<(typeof SIDES)[number], number>;
+
 /**
- * The widths the tree and the properties are drawn at in a window `width` wide: grown in a wide window, else the
- * properties narrowed to their least, then the tree to its, until the view area keeps its least width. The sizes
- * kept are not changed.
+ * The widths that the panes `shown` beside the views are drawn at in a window `width` wide, 0 for one that is not:
+ * grown in a wide window, else each in turn narrowed to its least until the view area keeps its least width. The
+ * sizes kept are not changed.
  */
-function drawnWidths(width: number, rail: number | null, properties: number | null): [number, number] {
-  const room =
-    width - BAR_PX - VIEWS_MIN_PX - (rail === null ? 0 : SEPARATOR_PX) - (properties === null ? 0 : SEPARATOR_PX);
-  let r = rail === null ? 0 : grown(rail, width, "rail_px");
-  let p = properties === null ? 0 : grown(properties, width, "properties_px");
-  const over = (): number => r + p - room;
-  if (properties !== null && over() > 0) p = Math.max(LIMITS.properties_px[0], p - over());
-  if (rail !== null && over() > 0) r = Math.max(LIMITS.rail_px[0], r - over());
-  return [r, p];
+function drawnWidths(width: number, frame: FrameSizes, shown: readonly (typeof SIDES)[number][]): Widths {
+  const widths: Widths = { properties_px: 0, rail_px: 0, assistant_px: 0 };
+  for (const side of shown) widths[side] = grown(frame[side], width, side);
+  const taken = (): number => shown.reduce((sum, side) => sum + widths[side] + SEPARATOR_PX, 0);
+  for (const side of SIDES) {
+    const over = taken() - (width - BAR_PX - VIEWS_MIN_PX);
+    if (shown.includes(side) && over > 0) widths[side] = Math.max(LIMITS[side][0], widths[side] - over);
+  }
+  return widths;
 }
 
 /** The widths at which the tree and the properties are drawn in the drawer (WB-104). */
@@ -96,11 +101,11 @@ function Drawer({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  widths: [number, number];
+  widths: Widths;
 }) {
   const name = "Project and properties";
   const place = useDrawerPlace(open);
-  const style = { "--np-rail": `${widths[0]}px`, "--np-properties": `${widths[1]}px` } as CSSProperties;
+  const style = { "--np-rail": `${widths.rail_px}px`, "--np-properties": `${widths.properties_px}px` } as CSSProperties;
   return (
     <DialogTrigger isOpen={open} onOpenChange={onOpenChange}>
       <TooltipTrigger delay={300}>
@@ -211,27 +216,36 @@ export function App({ onWorkspace }: { onWorkspace: (element: HTMLElement) => vo
   }, [drawer]);
   const folded = folds(frame);
   // A pane folded over the focus gives it to the views, so that it is never left on the page's body (WCAG 2.2
-  // 2.4.3): the views' tab shown, else the area itself.
+  // 2.4.3): the views' tab shown, else the area itself. The assistant's column gives it back to its button.
   const hides = useRef(folded);
   useEffect(() => {
     const was = hides.current;
     hides.current = folded;
-    const more = (folded.rail && !was.rail) || (folded.properties && !was.properties) || (folded.bottom && !was.bottom);
+    const more = (Object.keys(folded) as (keyof typeof folded)[]).some((pane) => folded[pane] && !was[pane]);
     const at = document.activeElement;
     if (!more || (at instanceof HTMLElement && at !== document.body && at.checkVisibility())) return;
+    if (folded.assistant && !was.assistant && !frame.focus) {
+      document.querySelector<HTMLElement>("[data-assistant-button]")?.focus();
+      return;
+    }
     const views = document.querySelector<HTMLElement>("[data-region='views']");
     (views?.querySelector<HTMLElement>(".lm-TabBar-tab.lm-mod-current") ?? views)?.focus();
-  }, [folded]);
-  const [rail, properties] = drawnWidths(
+  }, [folded, frame.focus]);
+  // In the drawer's widths the tree and the properties stand over the views, and the assistant alone beside them.
+  const widths = drawnWidths(
     width,
-    folded.rail ? null : frame.rail_px,
-    folded.properties ? null : frame.properties_px,
+    frame,
+    SIDES.filter((side) =>
+      side === "assistant_px" ? !folded.assistant : !drawer && !(side === "rail_px" ? folded.rail : folded.properties),
+    ),
   );
   const style = {
-    "--np-rail": `${rail}px`,
+    "--np-rail": `${widths.rail_px}px`,
     "--np-rsep": folded.rail ? "0px" : `${SEPARATOR_PX}px`,
-    "--np-properties": `${properties}px`,
+    "--np-properties": `${widths.properties_px}px`,
     "--np-psep": folded.properties ? "0px" : `${SEPARATOR_PX}px`,
+    "--np-assistant": `${widths.assistant_px}px`,
+    "--np-asep": folded.assistant ? "0px" : `${SEPARATOR_PX}px`,
     "--np-bottom": folded.bottom ? "auto" : `${frame.bottom_px}px`,
     // The notices stand above the panel, open or folded, so that one that stays covers none of its controls.
     "--np-notices": folded.bottom ? "48px" : `${frame.bottom_px + 16}px`,
@@ -252,7 +266,7 @@ export function App({ onWorkspace }: { onWorkspace: (element: HTMLElement) => vo
             <Drawer
               open={opened}
               onOpenChange={setOpened}
-              widths={drawnWidths(width, frame.rail_px, frame.properties_px)}
+              widths={drawnWidths(width, frame, ["properties_px", "rail_px"])}
             />
           )
         }
@@ -265,6 +279,12 @@ export function App({ onWorkspace }: { onWorkspace: (element: HTMLElement) => vo
         <Separator size="properties_px" label="Resize the properties" vertical sign={1} />
       )}
       <ViewArea onWorkspace={onWorkspace} />
+      {!folded.assistant && (
+        <>
+          <Separator size="assistant_px" label="Resize the assistant" vertical sign={-1} />
+          <AssistantColumn />
+        </>
+      )}
       {!folded.bottom && <Separator size="bottom_px" label="Resize the bottom panel" vertical={false} sign={-1} />}
       <BottomPanel />
       <Notices />

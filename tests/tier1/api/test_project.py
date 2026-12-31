@@ -7,7 +7,7 @@ import json
 import subprocess
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 from urllib.parse import quote
 
 import pytest
@@ -142,6 +142,26 @@ def test_ver109_an_earlier_project_is_refused_unchanged_and_opens_once_edited_as
     path.write_text(yaml.safe_dump(raw, sort_keys=False), encoding="utf-8")
     opened = Project.open(project.root)
     assert opened.items("study") == ("charged-tube",) and opened.problems() == ()
+
+
+def test_ver153_h_the_assistants_column_is_written_only_where_it_was_opened_or_moved(
+    tmp_path: Path,
+) -> None:
+    # A nanopnp from before the assistant refuses a key that it does not know.
+    project = Project.create(tmp_path / "tubes")
+
+    def written(**frame: int | bool) -> dict[str, Any]:
+        project.window.save_workspace(Workspace(frame=FrameSizes(rail_px=300, **frame)))
+        assert Project.open(project.root).window.workspace.frame == FrameSizes(rail_px=300, **frame)
+        text = (project.root / PROJECT_FILENAME).read_text(encoding="utf-8")
+        return dict(yaml.safe_load(text)["workspace"]["frame"])
+
+    folded = written()
+    assert folded["rail_px"] == 300
+    assert not {"assistant_open", "assistant_px"} & set(folded)
+    assert (FrameSizes().assistant_px, FrameSizes().assistant_open) == (316, False)
+    assert written(assistant_open=True) == {**folded, "assistant_open": True}
+    assert written(assistant_px=400) == {**folded, "assistant_px": 400}
 
 
 def test_fr32_a_project_file_keeps_its_workspace(tmp_path: Path) -> None:
