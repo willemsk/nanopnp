@@ -563,7 +563,7 @@ function SearchControl({
         <span aria-hidden="true">▾</span>
       </Button>
       <Popover className="np-Popover">
-        <ListBox className="np-ListBox" renderEmptyState={() => <span className="np-Option">None matches.</span>}>
+        <ListBox className="np-ListBox" renderEmptyState={() => <span className="np-Option">No matches.</span>}>
           {(field.choices ?? []).map((choice) => (
             <ListBoxItem key={choice.value} id={choice.value} className="np-Option" textValue={choice.label}>
               {timed(choice.label)}

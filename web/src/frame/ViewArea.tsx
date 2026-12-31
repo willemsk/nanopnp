@@ -44,7 +44,11 @@ function StartPage() {
           <h2 className="np-SubHead">Begin</h2>
           <ul className="np-StartList">
             {action("app:new-project", "New project…", "An empty project in a new folder.", true)}
-            {action("app:import-case", "New project from a case…", "A case file, its models and inputs, as a project.")}
+            {action(
+              "app:import-case",
+              "New project from a case…",
+              "A project with the models and inputs of a case file.",
+            )}
             {action("app:open-project", "Open project…", "A project folder on this computer.")}
           </ul>
           <h2 className="np-SubHead">Guided route</h2>
@@ -52,7 +56,7 @@ function StartPage() {
             {action(
               "app:route",
               "From a structure to a conductance…",
-              "A new project, then each step in turn, from your own structure or the example pore.",
+              "Creates a project and guides you through each step, from your own structure or the example pore.",
             )}
           </ul>
         </div>
@@ -85,7 +89,7 @@ function NoTools({ title }: { title: string }) {
   return (
     <section className="np-Banner" role="status" data-no-tools="">
       <p>
-        <strong>{title} has no tool: its plugin did not load.</strong>
+        <strong>{title} has no tools, because its plugin did not load.</strong>
       </p>
       <Button className="np-Button" onPress={() => void commands.execute("workspace:show-plugins")}>
         Show plugins

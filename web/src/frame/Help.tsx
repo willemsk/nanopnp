@@ -20,22 +20,22 @@ function Start() {
   return (
     <>
       <p>
-        A <Term id="project" /> holds the models you build and the <Term id="study">studies</Term> that use them. The{" "}
-        <Term id="suite">suites</Term> on the left go from a structure to a result: Molecular, Meso, Continuum and
-        Physics build the models. Study runs them, and Analysis shows the results.
+        A <Term id="project" /> contains the models you build and the <Term id="study">studies</Term> that use them. The{" "}
+        <Term id="suite">suites</Term> on the left take you from a structure to a result. Molecular, Meso, Continuum and
+        Physics build the models, Study runs them, and Analysis shows the results.
       </p>
       <ol className="np-Steps">
         <li>
           Create a project, or one from a <Term id="case-file" />, from the start page or the File menu.
         </li>
-        <li>Pick an item in the project tree. Its values are in the properties.</li>
+        <li>Select an item in the project tree to see its values in the properties panel.</li>
         <li>
-          A value changed from its default carries a <Term id="changed-mark">diamond</Term>. The title bar counts them,
-          and opens their list.
+          A <Term id="changed-mark">diamond</Term> marks a value changed from its default. The title bar shows how many
+          there are, and opens the list.
         </li>
         <li>
-          The <Term id="queue" />, the log and the problems are in the bottom panel. A <Term id="blocked" /> build names
-          the field to fix.
+          The <Term id="queue" />, the log and the problems are in the bottom panel. A <Term id="blocked" /> build shows
+          which field to fix.
         </li>
       </ol>
       <p>

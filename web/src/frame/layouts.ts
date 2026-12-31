@@ -56,7 +56,7 @@ export function syncLayoutCommands(): void {
           store.askFirst({
             asked: args?.asked === true,
             title: `${label}?`,
-            text: "Every view of this suite closes, and this layout's views open.",
+            text: "Replaces all open views in this suite.",
             action: label,
             run: () => {
               workspace.closeAll();

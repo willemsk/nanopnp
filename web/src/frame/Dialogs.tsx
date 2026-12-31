@@ -294,7 +294,7 @@ function NewProject() {
       <Browse label="Create it in" path={folder} setPath={setFolder} />
       {path && (
         <p className="np-Muted">
-          The project's folder: <code>{path}</code>
+          Project folder: <code>{path}</code>
         </p>
       )}
     </Ask>
@@ -366,7 +366,7 @@ function NewStudy() {
       why={
         name === ""
           ? "Name the study."
-          : `Choose a ${missing?.[1].toLowerCase() ?? "model"}: the project holds none. Create one first.`
+          : `The project has no ${missing?.[1].toLowerCase() ?? "model"}. Create one first.`
       }
       act={async () => {
         const answer = await store.write<{ select: string; tool: string }>("new-study", { name, ...chosen });
@@ -376,7 +376,7 @@ function NewStudy() {
       }}
     >
       <p className="np-Muted">
-        A <Term id="study" /> pairs one model of each kind.
+        A <Term id="study" /> combines a molecular, a continuum and a physics model.
       </p>
       <div className="np-Pairs">
         <TextField value={name} onChange={setName} className="np-Text np-Beside" autoFocus>
@@ -416,7 +416,7 @@ function CloneStudy() {
       }}
     >
       <p className="np-Muted">
-        The clone uses the same three models and holds a copy of {opening}'s own values and its sweep. It has no run.
+        The clone uses the same three models and has a copy of {opening}'s own values and sweep. It has no runs.
       </p>
       <TextField value={name} onChange={setName} className="np-Text np-Stacked" autoFocus>
         <Label className="np-Label">Name</Label>
@@ -460,7 +460,7 @@ function NameModel({ dialog, opening }: { dialog: Which; opening: string }) {
         else naming(answer.select);
       }}
     >
-      {dialog === "clone-model" && <p className="np-Muted">The clone holds a copy of {model}'s own values.</p>}
+      {dialog === "clone-model" && <p className="np-Muted">The clone has a copy of {model}'s own values.</p>}
       <TextField value={name} onChange={setName} className="np-Text np-Stacked" autoFocus>
         <Label className="np-Label">Name</Label>
         <Input className="np-Input" placeholder={`my-${kind.slice(kind.indexOf(":") + 1)}`} />
@@ -492,17 +492,17 @@ function Inputs({ link, setLink }: { link: boolean; setLink: (link: boolean) => 
   return (
     <RadioGroup className="np-Radios" value={link ? "link" : "copy"} onChange={(value) => setLink(value === "link")}>
       <Label className="np-Label">The case's input files</Label>
-      <Explained name="Copy them into the project" help="The project then stands alone.">
+      <Explained name="Copy to project" help="Project is self-contained.">
         {(about) => (
           <Radio value="copy" className="np-Radio" aria-describedby={about}>
-            Copy them into the project
+            Copy to project
           </Radio>
         )}
       </Explained>
-      <Explained name="Link them where they lie" help="A file moved later breaks its link.">
+      <Explained name="Link to originals" help="Links break if files move.">
         {(about) => (
           <Radio value="link" className="np-Radio" aria-describedby={about}>
-            Link them where they lie
+            Link to originals
           </Radio>
         )}
       </Explained>
@@ -533,7 +533,7 @@ function ImportCase() {
       }
     >
       <p className="np-Muted">
-        A <Term id="case-file" /> describes one complete run; its models and inputs come into the project.
+        A <Term id="case-file" /> describes one complete run. Its models and input files are added to the project.
       </p>
       <Browse label="Case file" path={path} setPath={setPath} files={CASE_FILES} autoFocus />
       <Inputs link={link} setLink={setLink} />
@@ -558,11 +558,11 @@ function Export() {
         A copy of the <Term id="project" /> with its inputs, run records and results.
       </p>
       <Browse label="Export to the new folder" path={path} setPath={setPath} autoFocus />
-      <Explained name="Include the store" help="Nothing is computed again.">
+      <Explained name="Include the storage folder" help="Avoids computing results again.">
         {(about) => (
           <Switch className="np-Switch" isSelected={withStore} onChange={setWithStore} aria-describedby={about}>
             <span className="np-Switch-track" aria-hidden="true" />
-            <span>Include the store</span>
+            <span>Include the storage folder</span>
           </Switch>
         )}
       </Explained>
@@ -579,9 +579,9 @@ function Quit() {
         Quit the workbench?
       </Heading>
       <p>
-        The workbench's server stops, and this page stops answering.
-        {running.length > 0 && ` These stop before they finish: ${running.map(plainEntry).join("; ")}.`} To leave the
-        server and its runs going, close this tab instead, and open its address again later.
+        Stops the workbench's server, and this page with it.
+        {running.length > 0 && ` These running entries stop before they finish: ${running.map(plainEntry).join("; ")}.`}{" "}
+        To keep the server and its runs going, close this tab instead, and open the same address again later.
       </p>
       <div className="np-DialogActions">
         <Button className="np-Button" onPress={close} autoFocus>

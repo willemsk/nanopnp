@@ -217,7 +217,7 @@ function nodeItem(tree: ServedTree, node: TreeNode, icon: string | undefined): R
       <TreeItemContent>
         <span className="np-Row" data-node={node.id}>
           {children.length > 0 ? (
-            <Button slot="chevron" className="np-Chevron" aria-label={`Show or hide what ${node.label} holds`}>
+            <Button slot="chevron" className="np-Chevron" aria-label={`Show or hide the contents of ${node.label}`}>
               <Icon name="chevron" size={14} />
             </Button>
           ) : (

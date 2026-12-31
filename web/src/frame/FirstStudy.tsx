@@ -74,7 +74,7 @@ export function FirstStudy() {
       const work: FirstWork =
         share < 1
           ? { ...now.work, text: `Sending ${file.name}, ${sent} %`, sent }
-          : { text: `Making a study of ${file.name}…`, sent: null };
+          : { text: `Creating a study from ${file.name}…`, sent: null };
       store.set({ first: { ...now, work } });
     };
     make({ text: `Sending ${file.name}, 0 %`, sent: 0, stop }, () =>
@@ -82,10 +82,13 @@ export function FirstStudy() {
     );
   };
   const named = (what: string, values: Record<string, unknown>): void =>
-    make({ text: `Making a study of ${what}…`, sent: null }, () => store.write(WRITE, values));
+    make({ text: `Creating a study from ${what}…`, sent: null }, () => store.write(WRITE, values));
   const fetchEntry = (): void => {
     const id = entry.trim();
-    if (id !== "") named(`${id.toUpperCase()}, fetched from the databank`, { pdb_id: id });
+    if (id === "") return;
+    make({ text: `Fetching ${id.toUpperCase()} and creating a study from it…`, sent: null }, () =>
+      store.write(WRITE, { pdb_id: id }),
+    );
   };
 
   return (
@@ -118,8 +121,8 @@ export function FirstStudy() {
         Start from a structure
       </h1>
       <p className="np-FirstText">
-        One structure makes a study: a molecular model of the file, a continuum model of the defaults and the ePNP-NS
-        model in NaCl.
+        Creates a study from one structure. The study has a molecular model of the file, a continuum model with default
+        values and the ePNP-NS physics model in NaCl.
       </p>
       <div className="np-FirstDrop">
         <p>Drop a structure file here, such as a .pdb or .cif file.</p>
@@ -213,7 +216,7 @@ export function FirstStudy() {
             Use the example pore
           </Button>
           <p className="np-Muted">
-            ClyA, twelve chains of PDB entry 2WCD. It takes some minutes to prepare, and tens of minutes to solve.
+            ClyA, twelve chains of PDB entry 2WCD. Takes a few minutes to prepare and tens of minutes to solve.
           </p>
         </div>
       </div>
@@ -251,7 +254,7 @@ export function FirstStudy() {
           className="np-Link"
           onPress={() => void commands.execute("library:show", { node: "library/sources:project" })}
         >
-          Make a model, or take a shipped one, in the Library
+          Create a model or use a shipped one in the Library
         </Button>
       </p>
     </section>

@@ -23,7 +23,9 @@ beforeEach(() => page.fresh());
 
 test("test_ver102_w_a_suite_whose_plugin_did_not_load_says_so_and_shows_the_plugins", async () => {
   await page.execute("app:suite-meso");
-  await eventually(() => first("[data-no-tools]").textContent).toContain("Meso has no tool: its plugin did not load.");
+  await eventually(() => first("[data-no-tools]").textContent).toContain(
+    "Meso has no tools, because its plugin did not load.",
+  );
   await button("Show plugins", "[data-no-tools]");
   await eventually(() => all("[data-view-id]").some((each) => each.textContent?.includes(ABSENT))).toBe(true);
 });

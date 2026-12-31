@@ -620,13 +620,13 @@ const WORKSPACE: Command[] = [
     // Held in a narrow window, whose areas stand one under another (WB-162).
     enabled: () => workspace.canSplit("right"),
     keys: ["Accel \\"],
-    run: () => refuse(workspace.split("right"), "The active view is alone in its area."),
+    run: () => refuse(workspace.split("right"), "Cannot split this area, because it has only one view."),
   },
   {
     id: "workspace:split-down",
     label: "Split down",
     enabled: () => workspace.canSplit("down"),
-    run: () => refuse(workspace.split("down"), "The active view is alone in its area."),
+    run: () => refuse(workspace.split("down"), "Cannot split this area, because it has only one view."),
   },
   {
     id: "workspace:move-to-next",
@@ -662,7 +662,7 @@ const WORKSPACE: Command[] = [
   {
     id: "workspace:close-others",
     label: "Close other views",
-    run: () => refuse(workspace.closeOthers(), "The active view is alone in its area."),
+    run: () => refuse(workspace.closeOthers(), "This area has no other views to close."),
   },
   ...(
     [
@@ -684,7 +684,7 @@ const WORKSPACE: Command[] = [
       store.askFirst({
         asked: args?.asked === true,
         title: "Reset layout?",
-        text: "This suite's default views and pane sizes come back. Its other views close.",
+        text: "Restores the default views and pane sizes of this suite. Closes its other views.",
         action: "Reset layout",
         run: () => {
           workspace.closeAll();

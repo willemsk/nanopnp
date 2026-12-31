@@ -112,10 +112,10 @@ test("test_ver102_z_a_choices_symbol_explains_it_and_leaves_the_choice_as_it_was
   const radio = (value: string): HTMLInputElement => first(`${DIALOG} input[type='radio'][value='${value}']`);
   await eventually(() => radio("copy").checked).toBe(true);
   await page.quiet();
-  const symbol = (): Promise<HTMLElement> => named(`${DIALOG} button`, "About Link them where they lie");
+  const symbol = (): Promise<HTMLElement> => named(`${DIALOG} button`, "About Link to originals");
   await pressed(symbol);
   const box = await found(`${DIALOG} .np-InfoBox:popover-open`);
-  expect(box.textContent).toBe("A file moved later breaks its link.");
+  expect(box.textContent).toBe("Links break if files move.");
   expect(radio("link").getAttribute("aria-describedby")?.split(" ")).toContain(box.id);
   await focused(symbol);
   // Up from the second choice's symbol is the group's way to that choice.
