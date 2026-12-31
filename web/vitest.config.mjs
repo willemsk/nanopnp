@@ -22,7 +22,10 @@ function browser() {
 }
 
 // The same as `tests/gui/gui_server.py`'s BROWSER_ARGS: WebGL in software, and text without subpixels.
-const ARGS = ["--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader", "--disable-lcd-text"];
+const DRAWING = ["--enable-unsafe-swiftshader", "--use-gl=angle", "--use-angle=swiftshader", "--disable-lcd-text"];
+// A key scrolls at once: Chromium drops the scroll's animation, and so the scroll, where the frame after the key takes
+// longer than it, some 0.15 s, as on a busy computer.
+const ARGS = [...DRAWING, "--disable-smooth-scrolling"];
 
 // What the built front end holds beside its modules, and the recorded answers, each sent from where it lies, as it is:
 // Vite would rewrite a script it serves itself.
