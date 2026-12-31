@@ -32,6 +32,7 @@ __all__ = [
     "PoreQuadrature",
     "PotentialProfile",
     "check_wall",
+    "innermost",
     "peaks",
     "pore_averages",
     "pore_quadrature",
@@ -183,9 +184,20 @@ def radius(data: MeshData, z_nm: np.ndarray) -> np.ndarray:
     NoPoreError
         If the mesh names no wall.
     """
+    return innermost(_wall_edges(data), z_nm)
+
+
+def innermost(edges: np.ndarray, z_nm: np.ndarray) -> np.ndarray:
+    """Return the smallest r at which edges cross each height, in nm, and NaN where none does.
+
+    Parameters
+    ----------
+    edges
+        ``(k, 2, 2)`` pairs of ends, as (r, z) in nm. An edge's lower end counts as crossed and
+        its upper end does not, so a height that two edges share is crossed once.
+    """
     import numpy as np
 
-    edges = _wall_edges(data)
     heights = np.atleast_1d(np.asarray(z_nm, dtype=np.float64))
     (r0, z0), (r1, z1) = edges[:, 0].T, edges[:, 1].T
     lower, upper = np.minimum(z0, z1), np.maximum(z0, z1)

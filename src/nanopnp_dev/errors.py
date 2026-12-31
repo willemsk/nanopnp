@@ -72,6 +72,8 @@ _ABSTRACT_METHOD = (
     "overrides: a programmer's contract, no value is refused"
 )
 
+_SCRIPT_EXIT = "a script's exit through Python's process protocol, which reads a bare SystemExit"
+
 _MEASUREMENT = (
     "nanopnp_dev/modularity.py adds no import edge of its own (VER-61), so it cannot import the "
     "package's error classes and refuses a malformed record or argument with a built-in class"
@@ -143,12 +145,10 @@ BUILTIN_RAISES: dict[str, str] = {
     "nanopnp_dev/connections.py:hook: OSError": "the watch on connections refuses a call of "
     "Python's socket module, whose caller, in the standard library or a package above it, reads "
     "a connection that failed by this class",
-    "nanopnp_dev/costs.py:<module>: SystemExit": "the cost-study script's exit through Python's "
-    "process protocol, which reads the code main returns and a bare SystemExit's class",
-    "nanopnp_dev/speedup.py:<module>: SystemExit": "the speed-up script's exit through Python's "
-    "process protocol, which reads the code main returns and a bare SystemExit's class",
-    "nanopnp_dev/paper.py:<module>: SystemExit": "the comparison script's exit through Python's "
-    "process protocol, which reads the code main returns and a bare SystemExit's class",
+    "nanopnp_dev/costs.py:<module>: SystemExit": _SCRIPT_EXIT,
+    "nanopnp_dev/speedup.py:<module>: SystemExit": _SCRIPT_EXIT,
+    "nanopnp_dev/paper.py:<module>: SystemExit": _SCRIPT_EXIT,
+    "nanopnp_dev/reference_files.py:<module>: SystemExit": _SCRIPT_EXIT,
     "physics/kernel.py:variables: RuntimeError": _UNWIRED_TERM,
     "physics/kernel.py:coefficients: RuntimeError": _UNWIRED_TERM,
     "physics/kernel.py:require_species: RuntimeError": _UNWIRED_TERM,
