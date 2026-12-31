@@ -135,7 +135,7 @@ validated default.
 | `migration` | `physics.migration` | true | Migration | | |
 | `variable_density` | `physics.variable_density` | true | Variable density | | |
 | `inertia` | `physics.inertia` | true | Inertia | | |
-| `density_continuity` | `physics.density_continuity` | false | Density continuity | `flow`, `variable_density` | |
+| `density_continuity` | `physics.density_continuity` | by rule: true with the flow and a density that a fit moves | Density continuity | `flow`, `variable_density` | |
 | `dielectric_gradient_forces` | `physics.dielectric_gradient_forces` | false | Dielectric decrement, Dielectric-gradient force | `flow` | |
 | `log_variables` | `numerics.log_variables` | by rule: true with the flow, but not under `willems2020` | | | `dielectric_gradient_forces` |
 
@@ -147,10 +147,15 @@ because no record names either term alone. The `requires` and `excludes` fields 
 `CoupledModel.__post_init__` without adding new ones, and the case validator rejects the same conflicts.
 `variable_density` and `inertia` declare no `requires` constraint: their terms already depend on `flow` through its
 record, and `epnp-ns` with `flow` off and both at their defaults must remain valid, which a `requires` constraint would
-reject. The `log_variables` record activates no term; it belongs to the numerical settings, and its field `on_ladder`
-says that the NUM-18 ladder takes it as the case sets it, where the ladder rejects every other switch set away from its
-default. Its field `by_rule` says that its default depends on the case: `log_by_default` gives it from the flow and the
-stabilisation mode, and the schema leaves the key unset so that a stated value can be told from the default (NUM-02). Each model declaration names the switch records it honours, using
+reject. The `log_variables` record activates no term, because it belongs to the numerical settings.
+
+Two records have the fields `on_ladder` and `by_rule`, `log_variables` and `density_continuity`. `on_ladder` says that
+the NUM-18 ladder takes the switch as the case sets it, where the ladder rejects every other switch set away from its
+default. `by_rule` says that the default depends on the case, and the schema leaves the key unset so that a stated value
+can be told from the default. `log_by_default` gives the first from the flow and the stabilisation mode (NUM-02), and
+`continuity_by_default` gives the second from the flow, the variable density and a density fit that applies (PHY-07).
+
+Each model declaration names the switch records it honours, using
 the value sets in §5.4.3's NOTE. Any value set away from its default is recorded as a deviation in the manifest (FR-25),
 read directly from the switch record.
 

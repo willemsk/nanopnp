@@ -232,7 +232,7 @@ def _ways_out(record: Switch, conflict: Conflict) -> str:
 
 def followed(path: str) -> bool:
     """Return whether an unset key follows a rule that is in force."""
-    return switches.MASS_BY_DEFAULT if path == DENSITY_CONTINUITY else switches.LOG_WHERE_FLOW
+    return path == DENSITY_CONTINUITY or switches.LOG_WHERE_FLOW
 
 
 def _reason(path: str, value: object, read: Callable[[str], object]) -> str:

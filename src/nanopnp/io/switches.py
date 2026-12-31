@@ -28,9 +28,6 @@ __all__ = [
 LOG_WHERE_FLOW = True
 """Whether a case that solves the flow solves for the logarithms of the ions by default."""
 
-MASS_BY_DEFAULT = False
-"""Whether a flow of varying density keeps its mass, rather than its volume, by default."""
-
 PRIMITIVE_MODES = frozenset({"willems2020"})
 """The stabilisation modes whose ions stay primitive by default: those that admit equal orders.
 
@@ -50,7 +47,7 @@ def continuity_by_default(*, flow: bool, variable_density: bool, density_fit: bo
     density_fit
         Whether the model has the term and a fit that moves the density applies.
     """
-    return MASS_BY_DEFAULT and flow and variable_density and density_fit
+    return flow and variable_density and density_fit
 
 
 @dataclass(frozen=True)

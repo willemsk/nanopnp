@@ -116,7 +116,7 @@ schema: nanopnp/golden/v0.5
 
 case: clya-0.5M-plus50mV
 # From: uv run nanopnp validate case-hash docs/validation/cases/clya-0.5M-plus50mV.case.yaml
-case_hash: eeab3e0e773bccaf1b8e5a7462b914a4df5b7f9259ef46e6d15e3d78adde1192
+case_hash: b195f52f35a5797aed0cbc32e18d6d9a2f91a3b7b762b8b4b1e3a404f320e5e0
 
 probe: clya-reference
 # From: uv run nanopnp validate export-grid <the probe document>

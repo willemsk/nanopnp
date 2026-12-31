@@ -69,7 +69,7 @@ SOLVE_PROBES: tuple[tuple[str, tuple[Any, ...]], ...] = (
     ("physics.migration", (False,)),
     ("physics.variable_density", (True, False)),
     ("physics.inertia", (True, False)),
-    ("physics.density_continuity", (True,)),
+    ("physics.density_continuity", (False,)),
     ("physics.dielectric_gradient_forces", (True,)),
     ("physics.solid_permittivities", ({"membrane": 4.0},)),
     ("numerics.elements.phi", ("P1", "P3")),

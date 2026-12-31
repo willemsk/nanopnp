@@ -32,7 +32,7 @@ from nanopnp.io.case_paths import (
     schema_default,
 )
 from nanopnp.io.defaults import SWITCH_PATHS, VALIDATED_DEFAULT_CASE, value_at
-from nanopnp.io.switches import MASS_BY_DEFAULT, PRIMITIVE_MODES, governing, switch_at
+from nanopnp.io.switches import PRIMITIVE_MODES, governing, switch_at
 from nanopnp.io.unknowns import DENSITY_CONTINUITY
 from nanopnp.physics.coupled import STABILISATION
 from nanopnp.physics.registry import TERMS, Control, composes, controls
@@ -203,8 +203,6 @@ def _validated(path: str) -> str:
     if record is None or not record.by_rule:
         return _flow(value_at(VALIDATED_DEFAULT_CASE, path))
     if path == DENSITY_CONTINUITY:
-        if not MASS_BY_DEFAULT:
-            return "false"
         return "true with the flow and a density that a fit moves; else false"
     modes = " or ".join(f"`{mode}`" for mode in sorted(PRIMITIVE_MODES))
     return f"true with the flow, but not under {modes}; else false"

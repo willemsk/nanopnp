@@ -93,11 +93,12 @@ def test_num04_the_density_continuity_moves_no_compared_quantity_by_the_bound(
         result = Session(store).run(Case.load(path))
         assert not result.manifest.deviations, result.manifest.deviations
         run = reopen(result.directory, store=store)
-        off = _quantities(run, run.solution, clya=name in FROZEN)
-        solution = switched(run, density_continuity=True)
+        assert run.solution.model.provenance["switches"]["density_continuity"] is True
+        on = _quantities(run, run.solution, clya=name in FROZEN)
+        solution = switched(run, density_continuity=False)
         assert solution.newton is not None and solution.newton.converged
-        assert solution.model.provenance["switches"]["density_continuity"] is True
-        on = _quantities(run, solution, clya=name in FROZEN)
+        assert solution.model.provenance["switches"]["density_continuity"] is False
+        off = _quantities(run, solution, clya=name in FROZEN)
     table = {}
     for key in sorted(off.keys() & on.keys()):
         a, b = off[key], on[key]

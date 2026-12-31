@@ -132,28 +132,28 @@
   {
    "id": "Velocity continuity",
    "title": "Velocity continuity",
-   "latex": "\\varrho\\, \\nabla \\cdot \\mathbf{u} = 0",
+   "latex": "\\mathbf{u} \\cdot \\nabla \\varrho + \\varrho\\, \\nabla \\cdot \\mathbf{u} = 0",
    "defines": [],
    "notes": [],
    "unverified": [],
-   "marked": "\\varrho\\, \\nabla \\cdot \\mathbf{u} = 0",
+   "marked": "\\htmlData{term=0}{\\mathbf{u} \\cdot \\nabla \\varrho +} \\varrho\\, \\nabla \\cdot \\mathbf{u} = 0",
    "terms": [
     {"name": "Velocity continuity", "state": "fixed", "why": "It is the main part of its equation, which cannot be solved without it.", "verified": true, "mark": null, "write": null, "leads": null, "switch": null},
     {
      "name": "Density continuity",
-     "state": "off",
-     "why": "Density continuity is off.",
+     "state": "on",
+     "why": null,
      "verified": true,
-     "mark": null,
-     "write": {"field": "physics.density_continuity", "value": true},
+     "mark": 0,
+     "write": {"field": "physics.density_continuity", "value": false},
      "leads": null,
      "switch": {
       "field": "physics.density_continuity",
-      "on": false,
+      "on": true,
       "changed": null,
       "resets": false,
       "help": null,
-      "notes": [],
+      "notes": ["Density continuity: Default on with flow and a varying density"],
       "tone": null
      }
     }
@@ -286,22 +286,6 @@
    },
    "latex": "+ \\frac{D_i(\\langle c \\rangle, d)\\, c_i}{R T}\\, \\nabla \\mu_i^{\\mathrm{ex}}",
    "goes": "Goes to Nernst–Planck.",
-   "package": "nanopnp",
-   "drops": false
-  },
-  {
-   "term": {
-    "name": "Density continuity",
-    "state": "off",
-    "why": "Density continuity is off.",
-    "verified": true,
-    "mark": null,
-    "write": null,
-    "leads": {"item": "physics/spare", "field": "physics.density_continuity", "label": "Density continuity"},
-    "switch": null
-   },
-   "latex": "\\mathbf{u} \\cdot \\nabla \\varrho +",
-   "goes": "Goes to Velocity continuity.",
    "package": "nanopnp",
    "drops": false
   },

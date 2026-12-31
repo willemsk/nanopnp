@@ -154,8 +154,9 @@ Cauchy stress tensor `σ = −p I + η[∇u + (∇u)ᵀ]` (neglecting the bulk-d
 In contrast, the non-diffusive variable-density incompressible system of
 [Axelsson et al. (2015)][axelsson2015] imposes `u·∇ϱ = 0` alongside `∇·u = 0` (which is
 overdetermined in a diffusive electrolyte where `ϱ` depends on spatially varying ion
-concentrations rather than being purely advected by `u`). Under `physics.density_continuity: false`
-(retained by default per `RUL-7.09-1` until Phase 12 settles the COMSOL continuity row), omitting
+concentrations rather than being purely advected by `u`). By default the
+continuity row is mass conservation, `ϱ ∇·u + u·∇ϱ = 0`, so that the reduction above holds as solved
+(`RUL-12.02-3`). Under `physics.density_continuity: false`, a deviation from the default, omitting
 `u·∇ϱ` from the continuity row leaves the discrepancy `u(u·∇ϱ)` between `∇·(ϱ u ⊗ u)` and
 `ϱ (u·∇)u`.
 

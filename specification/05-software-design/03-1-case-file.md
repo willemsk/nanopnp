@@ -72,7 +72,7 @@ physics:                            # the named model of PHY-21
   variable_density: true
   inertia: true                      # PHY-22; the reference model retained it
   dielectric_gradient_forces: false  # PHY-23; off in the validated model
-  density_continuity: false         # PHY-07's NOTE; a deviation when true
+  # density_continuity: false        # optional: keeps the water's volume, not its mass; unset, by PHY-07's rule
   solid_permittivities: {protein: 20.0, membrane: 3.2}   # PHY-20; the only place they are set
   # names: {phi: V, c_Na: sodium}  # optional; the model's names of its fields (the NOTE on `physics.names`)
   # terms: [Poisson, Nernst–Planck, Migration, ...]  # optional; the terms of a composed model (the NOTE on `physics.terms`)
@@ -132,7 +132,7 @@ physics:                            # the named model of PHY-21
   variable_density: true
   inertia: true                      # PHY-22; the reference model retained it
   dielectric_gradient_forces: false  # PHY-23; off in the validated model
-  density_continuity: false         # PHY-07's NOTE; a deviation when true
+  # density_continuity: false        # optional: keeps the water's volume, not its mass; unset, by PHY-07's rule
   solid_permittivities: {protein: 20.0, membrane: 3.2}   # PHY-20; the only place they are set
 
 numerics:
@@ -880,8 +880,9 @@ deviation in the FR-25 manifest. `true` excludes `physics.dielectric_gradient_fo
 - **The solve's key:** `log_variables` enters it where it is solved as `true`, and the orders always as solved.
 
 NOTE (`physics.density_continuity`, PHY-07, NUM-04; RUL-7.09-1, RUL-12.02-3): `true` adds PHY-07's density continuity,
-`u·∇ϱ`, to the continuity row, and `false` leaves it out. The default follows a rule, which until WP12.02's switch-over
-gives `false` in every case; a value that differs from the default is a deviation in the FR-25 manifest. `true` requires
+`u·∇ϱ`, to the continuity row, so that the water keeps its mass, and `false` leaves it out, so that it keeps its volume.
+The default is `true` where the case solves the flow with a density that varies and `false` elsewhere, by PHY-07's NOTE;
+a value that differs from the default is a deviation in the FR-25 manifest. `true` requires
 `physics.flow`, `physics.variable_density` and a density correction with a fit that applies, and a case that sets it
 without one of them SHALL be refused naming it and what it lacks. Either value of `numerics.continuation` takes it
 (NUM-18's NOTE).
@@ -889,7 +890,8 @@ without one of them SHALL be refused naming it and what it lacks. Either value o
 - **Unset:** The key may be left unset or null. The resolved case and the manifest hold what was solved, so a finished
   run whose balance is not the one that its study now solves does not stand for the study.
 - **The case's hash:** An unset key is left out, and a stated one is in it.
-- **The solve's key:** The term enters it where it is solved as `true`, so a case solved without it keeps its key.
+- **The solve's key:** The term enters it where it is solved as `true`, so a case solved without it keeps its key. A case
+  from before the rule that stated nothing keeps its hash, and its solve is run again under a new key.
 
 NOTE (`physics.migration`, PHY-04, PHY-22; RUL-0.1127-8, RUL-0.1127-13; VER-133): `false` takes each ion's drift in the
 field, the term *Migration*, out of its flux; it is a deviation in the FR-25 manifest. The electrostatic models admit

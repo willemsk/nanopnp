@@ -213,6 +213,7 @@ def test_ver24_the_model_and_the_case_agree_on_the_switches_they_share() -> None
         electrolyte=resolved.electrolyte,
         concentration_M=resolved.concentration_M,
         inertia=False,
+        density_continuity=True,
         dielectric_gradient_forces=True,
     )
     from_model = set(model.provenance["deviations_from_validated_default"])

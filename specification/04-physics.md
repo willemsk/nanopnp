@@ -156,11 +156,12 @@ NOTE (PHY-07, the density continuity as a switch; RUL-7.09-1, RUL-12.02-3): the 
 reference does not solve it. Its interface assembles `−ϱ ∇·u` against the pressure's test function, and the hand-added
 term enters with the opposite sign, so its net row is `ϱ ∇·u − u·∇ϱ = 0`, which conserves neither the mass nor the volume
 (`knowledge/09-comsol-reference-settings/04-physics-settings.md`, C.8). That row is not built, an exception to §1.6 that
-the author ruled. Until WP12.02's switch-over the default assembles velocity continuity alone, `ϱ ∇·u = 0` (NUM-04), and
-from then on mass continuity where the flow and a varying density are solved.
-`physics.density_continuity: true` adds the kernel term `Density continuity`, `u·∇ϱ` in the same row, so the row
-reads `∇·(ϱu) = 0`. It requires `physics.flow` and `physics.variable_density`, and on it is a deviation that the
-FR-25 manifest records. Its effect is measured as NUM-04's NOTE says.
+the author ruled. The kernel term `Density continuity` adds `u·∇ϱ` to the row of velocity continuity, `ϱ ∇·u`, so the row
+reads `∇·(ϱu) = 0`. It is in force by default wherever the flow and a varying density are solved: where `physics.flow` and
+`physics.variable_density` are on, the model lists the term, and a fit of the density's correction applies. Elsewhere the
+density has no gradient and the term is zero. `physics.density_continuity: false` leaves it out, so that the row is
+`ϱ ∇·u = 0`, which keeps the water's volume; where the term is the default, that is a deviation that the FR-25 manifest
+records. `true` requires what the default does. Its effect is measured as NUM-04's NOTE says.
 
 **PHY-08.** The body force SHALL be the electrostatic force on the mobile ionic charge only:
 
@@ -565,7 +566,7 @@ the correction registry, with "off" a named model rather than a code branch.
 | `physics.migration` | on | no drift of the ions in the field: `z_i μ_i c_i ∇φ` is left out of `J_i` (PHY-04) |
 | `physics.variable_density` | on | constant-density Stokes/NS |
 | `physics.inertia` | on | Stokes flow (reference model retained inertia; Re ≈ 6 × 10⁻⁴) |
-| `physics.density_continuity` | off | the continuity row is `ϱ ∇·u = 0`, without `u·∇ϱ` (PHY-07's NOTE) |
+| `physics.density_continuity` | on where the flow and a varying density are solved (PHY-07's NOTE), else off | the continuity row is `ϱ ∇·u = 0`, without `u·∇ϱ` |
 | `physics.dielectric_gradient_forces` | off | no Korteweg–Helmholtz body force, no dielectric-decrement term in the NP flux |
 
 "On" is the validated default of `io/defaults.py`: `willems2020_nacl` for each property and `borukhov`

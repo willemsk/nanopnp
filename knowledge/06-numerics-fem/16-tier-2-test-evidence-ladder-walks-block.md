@@ -48,6 +48,8 @@ verified:
   at: '2026-11-26T00:00:00Z'
 - by: process:tests/tier2/solve/test_guard_numbers.py::test_ver80_a_flow_without_inertia_holds_its_numbers
   at: '2026-11-26T00:00:00Z'
+- by: process:tests/tier2/solve/test_guard_numbers.py::test_ver80_a_flow_that_keeps_its_volume_holds_its_numbers
+  at: '2026-12-31T00:00:00Z'
 ---
 
 ## Tier-2 test evidence: ladder walks, block systems and extraction routes
@@ -67,11 +69,12 @@ verified:
 ### The guard walks of VER-80 against the default
 
 Each guard walk is example 02's ePNP-NS case with one setting off its validated default, on the mesh
-`11ec2860…` that `example-02-epnpns` pins, recorded in `linux-x86_64/X86_V3` on WP12.01's tree (RUL-12.01-9). A *shift* is the
+`11ec2860…` that `example-02-epnpns` pins, recorded in `linux-x86_64/X86_V3` on WP12.02's tree (RUL-12.02-5). A *shift* is the
 relative difference of the walk's stored value from the default walk's stored value on the same mesh, both read from
 `tests/tier2/data/number_stability.json`; the seconds are one walk on one thread on WP6.08's tree (its plan,
 *Grounding* D1), where they were measured. WP12.01 made the default solve for the logarithms of the concentrations and
-turned `guard-log`, the log branch, into `guard-primitive`, its opposite.
+turned `guard-log`, the log branch, into `guard-primitive`, its opposite. WP12.02 made the default keep the water's mass
+and turned `guard-density-continuity` from `true` into `false`.
 
 | Walk | Setting | Path | Stabilisation | Seconds | Shift of `current_A` | of `eof_m3_s` |
 |---|---|---|---|---|---|---|
@@ -79,17 +82,17 @@ turned `guard-log`, the log branch, into `guard-primitive`, its opposite.
 | `guard-primitive` | `numerics.log_variables: false` | single rung | none | not measured | 6.5e-6 | 1.0e-5 |
 | `guard-willems2020` | `numerics.stabilisation: willems2020` | ladder | willems2020 | 69 | 6.7e-3 | 1.7e-2 |
 | `guard-supg` | `numerics.stabilisation: supg` | ladder | supg | 34 | 6.9e-3 | 8.9e-3 |
-| `guard-constant-density` | `physics.variable_density: false` | single rung | none | 9 | 1.0e-8 | 1.8e-8 |
-| `guard-no-inertia` | `physics.inertia: false` | single rung | none | 9 | 5.2e-12 | 4.7e-9 |
-| `guard-density-continuity` | `physics.density_continuity: true` | single rung | none | not measured | 3.6e-6 | 2.3e-4 |
+| `guard-constant-density` | `physics.variable_density: false` | single rung | none | 9 | 3.6e-6 | 2.3e-4 |
+| `guard-no-inertia` | `physics.inertia: false` | single rung | none | 9 | 5.2e-12 | 4.6e-9 |
+| `guard-density-continuity` | `physics.density_continuity: false` | single rung | none | not measured | 3.6e-6 | 2.3e-4 |
 
 - **[tested: tests/tier2/solve/test_guard_numbers.py::test_ver80_a_flow_without_inertia_holds_its_numbers]** Without
   inertia the stored numbers lie within VER-62's 10⁻⁸ of the default's, so the walk shows a broken path but not an
   ignored switch; its descriptor assertion, `inertia: false` in the solved model, is what shows the switch was taken.
-- **[tested: tests/tier2/solve/test_guard_numbers.py::test_ver80_a_constant_density_flow_holds_its_numbers]** At constant
-  density the current moves 1.0e-8 and the flow 1.8e-8, at most twice the tolerance: the walk shows a broken path, and an
-  ignored switch by the flow alone and narrowly, so its descriptor assertion is what shows that the switch was taken.
-  (With the concentrations as unknowns, before WP12.01, they moved 3.6e-8 and 2.8e-8.)
+- **[tested: tests/tier2/solve/test_guard_numbers.py::test_ver80_a_constant_density_flow_holds_its_numbers]** A constant
+  density has no gradient, so this walk also solves without the density continuity, and almost all of its shift is that
+  term's. Against `guard-density-continuity`, which leaves out the term alone, the current moves by 1.0e-8 and the flow by
+  1.8e-8, at most twice the tolerance. The descriptor assertion is what tells the two switches apart.
 - **[tested: tests/tier2/solve/test_guard_numbers.py::test_ver80_the_primitive_ions_hold_their_numbers]**
   **[tested: tests/tier2/solve/test_guard_numbers.py::test_ver80_the_willems2020_stabilisation_holds_its_numbers]**
   **[tested: tests/tier2/solve/test_guard_numbers.py::test_ver80_supg_holds_its_numbers]** The ions' unknown, the
@@ -97,6 +100,9 @@ turned `guard-log`, the log branch, into `guard-primitive`, its opposite.
   two stabilised modes by 6.7e-3 to 7.7e-3: an ignored setting fails each of the four by orders of magnitude. Most of
   `guard-dielectric`'s shift is its third-order ions on a coarse mesh: at second order the forces moved the current by
   1.1e-3 and the flow by 2.7e-3.
+- **[tested: tests/tier2/solve/test_guard_numbers.py::test_ver80_a_flow_that_keeps_its_volume_holds_its_numbers]** Keeping
+  the water's volume in place of its mass moves the flow by 2.3e-4 and the current by 3.6e-6, so an ignored
+  `physics.density_continuity` fails the walk by more than two orders of magnitude.
 - **[tested: tests/tier2/solve/test_guard_numbers.py::test_ver80_dielectric_gradient_forces_hold_their_numbers]** Run again
   on WP6.08's tree with VER-62's seven walks (43 tests, under the gate's SIMD cap, one thread a worker), each of
   the six repeated its stored values with a largest relative drift of 0.000e+00.

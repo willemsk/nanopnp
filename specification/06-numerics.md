@@ -113,19 +113,22 @@ d̂iv u = ∂_r u_r + u_r/r + ∂_z u_z
 
 Under `physics.inertia` the left side gains `+ ∫ ϱ (u·∇)u·v r dr dz` (`ϱ = ϱ₀` with
 `physics.variable_density` off), and under `physics.variable_density` the continuity row reads
-`−∫ q ϱ d̂iv u r dr dz`; constant-density Stokes is both off.
+`−∫ q (ϱ d̂iv u + u·∇ϱ) r dr dz`; constant-density Stokes is both off.
 
-NOTE (NUM-04, PHY-07; §8.2.37 AM2; RUL-7.09-1 to RUL-7.09-3): PHY-07's density continuity, the reference's
-hand-added `∫ (u·∇ϱ) q r dr dz`, is assembled only under `physics.density_continuity`, off by default, as the
-term `Density continuity`, where the continuity row reads `−∫ q (ϱ d̂iv u + u·∇ϱ) r dr dz`; under mass
-continuity `∇·(ϱu) = 0`, conservative momentum advection `∇·(ϱu⊗u)` reduces identically to the assembled
-`ϱ(u·∇)u` (PHY-07); by default, with `u·∇ϱ` omitted from continuity, the two differ by `u(u·∇ϱ)`. WP7.09 measured the term's effect on each
-quantity VAL-16 and VAL-17 compare, on the five frozen ClyA cases as they are and on example 02's charged
-pore, against a bound of 10⁻³ relative: the largest change is the electro-osmotic flow rate's, 2.25 × 10⁻⁴ on
-example 02 (1.15 × 10⁻⁴ on the ClyA cases, at 0.05 M and −200 mV); the currents, the transport number and the
-in-pore averages change by 4.13 × 10⁻⁶ or less. No compared quantity moves, so REV-223 is closed; Phase 12's
-comparison with the reference report settles which continuity the model states. The default stays off
-(§8.2.51 BA3, BA5; §8.2.53 BC7).
+NOTE (NUM-04, PHY-07; §8.2.37 AM2; RUL-7.09-1 to RUL-7.09-3; RUL-12.02-3): the part `u·∇ϱ` of the continuity row is the
+term `Density continuity`, in force by PHY-07's rule. Under mass continuity
+`∇·(ϱu) = 0`, conservative momentum advection `∇·(ϱu⊗u)` reduces identically to the assembled `ϱ(u·∇)u` (PHY-07); with
+`physics.density_continuity: false` the row reads `−∫ q ϱ d̂iv u r dr dz`, and the two differ by `u(u·∇ϱ)`. WP7.09
+measured the term's effect on each quantity VAL-16 and VAL-17 compare, on the five frozen ClyA cases as they are and on
+example 02's charged pore, against a bound of 10⁻³ relative: the largest change is the electro-osmotic flow rate's,
+2.25 × 10⁻⁴ on example 02 (1.15 × 10⁻⁴ on the ClyA cases, at 0.05 M and −200 mV); the currents, the transport number and
+the in-pore averages change by 4.13 × 10⁻⁶ or less. No compared quantity moves by the bound, so REV-223 is closed. On the
+walks of VER-62 the term moves more, and still less than the bound: the flow rate by up to 3.57 × 10⁻⁴ (example 03 at
+−100 mV; 3.58 × 10⁻⁴ on a mesh of half the size), and on example 07 the current by 2.95 × 10⁻⁵ and chloride's by
+6.70 × 10⁻⁵, of which the coarse mesh gives a part (the current moves by 1.40 × 10⁻⁵ at half its `size_scale`; WP12.02).
+The flow rate is the volume that crosses the membrane's band, whose water is about 10⁻³ denser than the reservoir's.
+WP12.02 read the reference's own row in its report, and the author ruled mass continuity the default, which the reference
+does not solve (PHY-07's NOTE; RUL-12.02-5; §8.2.51 BA3, BA5; §8.2.53 BC7).
 
 **NUM-05.** The cylindrical hoop-strain term `2η u_r v_r / r²` SHALL be assembled. After
 multiplication by the `r` weight it appears as `2η u_r v_r / r`, which is integrable because
