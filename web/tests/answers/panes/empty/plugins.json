@@ -24,6 +24,17 @@
    "error": null
   },
   {
+   "name": "assistant",
+   "title": "Assistant",
+   "package": "nanopnp",
+   "version": "0.0.0",
+   "base": "plugins/assistant/",
+   "api": 0,
+   "module": "index.js",
+   "styles": [],
+   "error": null
+  },
+  {
    "name": "console",
    "title": "Console",
    "package": "nanopnp",

@@ -8,6 +8,7 @@ from typing import TYPE_CHECKING, Literal, Protocol
 
 from nanopnp.core.plugins import PluginKind, PluginSuite
 from nanopnp.gui.workbench.suites.analysis import AnalysisSide
+from nanopnp.gui.workbench.suites.assistant import AssistantSide
 from nanopnp.gui.workbench.suites.console import ConsoleSide
 from nanopnp.gui.workbench.suites.continuum import ContinuumSide
 from nanopnp.gui.workbench.suites.library import LibrarySide
@@ -39,6 +40,7 @@ class Side(Protocol):
 SIDES: Mapping[str, Callable[[Opened], Side]] = MappingProxyType(
     {
         "analysis": AnalysisSide,
+        "assistant": AssistantSide,
         "console": ConsoleSide,
         "continuum": ContinuumSide,
         "library": LibrarySide,

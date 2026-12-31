@@ -216,9 +216,9 @@ cancels the upload and rejects with `AbortError`.
 
 - **Python registration failures** (import errors, exceptions, or duplicate names) abort `nanopnp`
   with exit code `3`, just like any extension ([Extensions](extensions.md)). A name that the
-  workbench uses fails when `nanopnp gui` starts: its own plugins (`about`, `analysis`, `console`,
-  `continuum`, `library`, `meso`, `molecular`, `physics`, `study`, `views`) and `frame`, `app`, and
-  `workspace`.
+  workbench uses fails when `nanopnp gui` starts: its own plugins (`about`, `analysis`,
+  `assistant`, `console`, `continuum`, `library`, `meso`, `molecular`, `physics`, `study`, `views`)
+  and `frame`, `app`, and `workspace`.
 - **Front-end failures** (missing files, mismatched API version, evaluation errors, or an
   `activate()` call that throws or exceeds 10 seconds) are isolated: the workbench unloads the
   offending plugin, displays its error reason in the plugin list and browser console, and continues

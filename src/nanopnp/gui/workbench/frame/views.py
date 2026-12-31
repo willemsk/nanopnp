@@ -74,6 +74,8 @@ UNRECORDED: frozenset[tuple[str, str]] = frozenset(
         ("console", "run"),
         ("console", "interrupt"),
         ("console", "restart"),
+        *(("assistant", name) for name in ("service", "enable", "disable", "key", "forget-key")),
+        *(("assistant", name) for name in ("send", "stop", "undo", "answer", "new", "forget")),
     }
 )
 """The writes the history does not record, by plugin and name: an export writes outside the
@@ -81,8 +83,9 @@ project, Quit stops the workbench, a clean-up removes stored results a run rebui
 deleted studies, which nothing brings back, the layout, a setting and the item open are no edits, so
 that the project's files are not read for them, an assistant's request answered and the budget of
 its solves are no part of the project's items, a notebook written is the user's own file, which no
-undo takes back once Marimo has it, and the console's code runs in a process of its own, whose
-changes the follower finds as another program's."""
+undo takes back once Marimo has it, the console's code runs in a process of its own, whose
+changes the follower finds as another program's, and the assistant's writes change its service, its
+conversation and its key, which is kept nowhere, while each edit that it makes is a step already."""
 
 LIBRARY_HELD = f"The environment variable {LIBRARY_VARIABLE} names the folder in use."
 """Why the setting of the library's folder cannot be changed while the variable is set."""
