@@ -17,6 +17,9 @@ build. With your approval, it can also run studies. `nanopnp` offers two ways to
     `nanopnp` nor the workbench's *Undo* can bring anything back. Keep your projects in git or in a
     backup before you let an assistant change them.
 
+This page is about assistants that run in a program of their own. The workbench also has
+[an assistant built in](workbench/assistant.md), which uses a model service that you choose.
+
 ## The skill
 
 The skill follows the [Agent Skills](https://agentskills.io) format. It teaches an assistant the
