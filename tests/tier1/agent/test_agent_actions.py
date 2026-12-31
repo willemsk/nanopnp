@@ -236,6 +236,29 @@ def test_ver139_c_a_sweeps_reading_holds_its_dataset_and_a_waiting_ones_points(
     assert [point["status"] for point in waiting["points"]] == ["not_run"] * 4
 
 
+def test_ver139_c_a_listing_names_the_run_of_the_study_as_it_is_now(tube: Tube) -> None:
+    # An assistant would give an old current as that of a study whose own value has changed since.
+    project, salt = tube.project, "electrolyte.concentration_M"
+    run, _ = tube.run()
+    project.studies.clone(TUBE, "none-yet")
+
+    def listed(study: str = TUBE) -> tuple[str | None, list[bool | None]]:
+        outcome = asked(project.root, "list_project", {})
+        [held] = [each for each in _read(outcome.payload)["studies"] if each["name"] == study]
+        return held["standing"], [each["stale"] for each in held["runs"]]
+
+    named = run.relative_to(project.root).as_posix()
+    assert listed() == (named, [False])
+    assert listed("none-yet") == (None, [])
+    project.studies.set_value(TUBE, salt, 0.3)
+    assert listed() == (None, [False])
+    project.studies.set_value(TUBE, salt, None)
+    assert listed() == (named, [False])
+    file = project.path("study", TUBE)
+    file.write_text(file.read_text("utf-8").replace(f"physics/{TUBE}", "physics/gone"), "utf-8")
+    assert listed()[0] is None
+
+
 def test_ver139_a_reading_says_what_each_change_would_act_on(solved: Solved) -> None:
     project = solved.project
     storage = _answer(solved, "read_storage")

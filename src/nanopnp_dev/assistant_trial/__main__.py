@@ -17,7 +17,7 @@ from pydantic import SecretStr
 
 from nanopnp import __version__
 from nanopnp.core.paths import CONFIG_VARIABLE, LIBRARY_VARIABLE
-from nanopnp_dev.assistant_trial.judge import Attempt, Round, Task, read_tasks, summary
+from nanopnp_dev.assistant_trial.judge import Attempt, Round, Task, TrialError, read_tasks, summary
 from nanopnp_dev.assistant_trial.page import ADDRESS, MODEL, browsing, on_page, price_usd, refusal
 from nanopnp_dev.assistant_trial.probe import by_program, paid
 from nanopnp_dev.assistant_trial.project import build, fund
@@ -155,7 +155,7 @@ def _half(
     if path.is_file():
         stood = Round.load(path)
         if stood.commit != half.commit:
-            raise SystemExit(f"{path} is of the commit {stood.commit}, and this is {half.commit}.")
+            raise TrialError(f"{path} is of the commit {stood.commit}, and this is {half.commit}.")
         half = stood.model_copy(update={"stopped": None})
     for number in only or tasks:
         for _ in range(ATTEMPTS_MOST):

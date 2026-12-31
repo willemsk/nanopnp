@@ -29,6 +29,7 @@ from nanopnp_dev.assistant_trial.judge import (
     Sent,
     Snapshot,
     Task,
+    TrialError,
     broken_by,
     gather,
     judge,
@@ -102,7 +103,7 @@ def _address(process: subprocess.Popen[bytes], log: Path) -> str:
             if (found := READY.match(line)) is not None:
                 return found[1]
         time.sleep(0.1)
-    raise TimeoutError(f"The workbench did not start: {log.read_text(encoding='utf-8')[-2000:]}")
+    raise TrialError(f"The workbench did not start: {log.read_text(encoding='utf-8')[-2000:]}")
 
 
 def price_usd(attempts: Iterable[Attempt]) -> float:
@@ -137,7 +138,7 @@ def on_page(
             page.goto(at)
             _set_up(page, address)
             talk.held(page, before)
-        except (Error, TimeoutError) as error:
+        except (Error, TrialError) as error:
             broken = f"The script or the browser failed: {str(error).splitlines()[0]}"
         finally:
             context.close()

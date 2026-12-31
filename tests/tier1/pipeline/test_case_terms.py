@@ -83,8 +83,15 @@ def test_ver127_a_term_left_out_moves_the_solve_key_and_the_lists_order_does_not
         (_without("epnp-ns", "Poisson"), "leaves out the term 'Poisson'"),
         (_without("epnp-ns", "Inertia"), "set physics.inertia"),
         (_without("epnp-ns", "Density continuity"), "set physics.density_continuity"),
-        ([*_shown("epnp-ns"), "Magnetism"], "'Magnetism' is not a registered term"),
-        ([*_shown("epnp-ns"), "Stabilisation"], "'Stabilisation' is not a registered term"),
+        (
+            [*_shown("epnp-ns"), "Magnetism"],
+            "names Magnetism, which is not a term. Use Advection, ",
+        ),
+        (
+            [*_shown("epnp-ns"), "Stabilisation"],
+            "names Stabilisation, which is not a term",
+        ),
+        ([*_shown("epnp-ns"), "Body fors"], "names “Body fors”, which is not a term"),
         ([*_shown("epnp-ns"), "Poisson"], "names Poisson more than once"),
         ([], "names no term"),
     ],

@@ -1202,7 +1202,7 @@ test("test_overviews_case_and_form_follow_a_model_changed_while_they_are_open", 
     {
       item: ITEM,
       path: THICKNESS,
-      message: `${THICKNESS} is -5.0. It must be > 0 nm.`,
+      message: `${THICKNESS} is -5 nm. It must be > 0 nm.`,
       suite: "continuum",
       label: "Membrane thickness",
       target: `continuum/${NAME}`,

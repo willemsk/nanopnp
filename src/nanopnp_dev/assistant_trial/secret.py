@@ -8,7 +8,7 @@ from pathlib import Path
 
 from pydantic import SecretStr
 
-from nanopnp.core.errors import NanopnpError
+from nanopnp.core.errors import EXIT_CASE, EXIT_GATE, NanopnpError
 
 __all__ = ["KEY", "Guard", "KeyFoundError", "KeyMissingError", "key_of", "stripped"]
 
@@ -19,9 +19,13 @@ KEY = "ANT_TEST_KEY"
 class KeyMissingError(NanopnpError):
     """No key was given, and there is no terminal to ask for it on."""
 
+    exit_code = EXIT_CASE
+
 
 class KeyFoundError(NanopnpError):
     """A file or a text holds the key."""
+
+    exit_code = EXIT_GATE
 
 
 def key_of(held: str | None) -> SecretStr:
@@ -68,7 +72,7 @@ class Guard:
             If it does, and nothing is written.
         """
         if self._key and self._key in text:
-            raise KeyFoundError(f"The key stands in what would be written to {path}.")
+            raise KeyFoundError(f"The text for {path} holds the key, and is not written.")
         path.write_text(text, encoding="utf-8")
 
     def search(self, *folders: Path) -> int:

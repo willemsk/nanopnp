@@ -495,7 +495,10 @@ test("test_ver126_n_delete_on_a_study_says_its_runs_and_sends_nothing_before_the
   const dialog = first("[role='alertdialog']").textContent ?? "";
   expect(dialog).toContain(`Delete the study ${name}?`);
   expect(dialog).toContain("Its file and its sweep's setup are removed.");
-  expect(dialog).toContain("Its 12 runs stay until you remove them in Settings › Runs and storage.");
+  // A deletion that did not say it can be undone read as final.
+  expect(dialog).toContain(
+    "Its 12 runs stay until you remove them in Settings › Runs and storage. You can undo this until the workbench stops.",
+  );
   const asked = { root: "/project", study: name, check: true };
   expect(sent()).toEqual([asked]);
   await eventually(() => document.activeElement?.textContent).toBe("Cancel");

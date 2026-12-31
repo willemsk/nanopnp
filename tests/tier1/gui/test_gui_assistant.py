@@ -1170,7 +1170,10 @@ def test_ver153_k_a_refused_value_is_said_without_the_count_and_the_file_of_its_
     assert desk.call("set_value", model)["status"] == "refused"
     [refusal] = [each for each in desk.entries() if each["kind"] == "refusal"]
     assert (refusal["label"], refusal["item"]) == ("Model", STUDY)
-    assert refusal["message"] == "Use epnp-ns, pb, pb-linear, pnp, pnp-ns or poisson."
+    assert refusal["message"] == (
+        "Model is npp, which is not a physics model. Use epnp-ns, pb, pb-linear, pnp, pnp-ns or "
+        "poisson."
+    )
     assert not {"<", "\n", "yaml"} & set(refusal["message"].split())
 
 
