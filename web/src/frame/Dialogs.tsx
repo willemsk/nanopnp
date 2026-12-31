@@ -579,7 +579,7 @@ function Quit() {
         Quit the workbench?
       </Heading>
       <p>
-        Stops the workbench's server, and this page with it.
+        Stops the workbench's server. This page then stops working.
         {running.length > 0 && ` These running entries stop before they finish: ${running.map(plainEntry).join("; ")}.`}{" "}
         To keep the server and its runs going, close this tab instead, and open the same address again later.
       </p>
