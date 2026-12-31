@@ -16,7 +16,7 @@ export interface Item {
   under: Item[] | null;
 }
 
-export type Align = "left" | "right" | "center" | null;
+type Align = "left" | "right" | "center" | null;
 
 export type Block =
   | { kind: "paragraph" | "heading"; of: Inline[] }

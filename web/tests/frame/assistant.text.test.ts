@@ -5,7 +5,7 @@ import { beforeAll, beforeEach, expect, test } from "vitest";
 import type { Entry, Part } from "../../src/frame/assistant/held";
 import { type Block, blocks, type Inline } from "../../src/frame/assistant/markdown";
 import { type OpenPage, openPage } from "../page";
-import { COLUMN, opened, talked, within } from "./assistant";
+import { COLUMN, opened, taking, talked, within } from "./assistant";
 import { all, button, eventually, first, found, pressed } from "./frame";
 
 const text = (of: string): Part => ({ kind: "text", text: of, of: null, changed: false });
@@ -143,60 +143,47 @@ test("test_ver153_d_html_a_link_and_an_image_are_shown_as_typed_and_draw_no_elem
 });
 
 test("test_ver153_d_a_linked_number_shows_its_text_and_opens_its_whole_value_and_each_source", async () => {
-  const { commands } = await import("../../src/platform/commands");
-  const taken = ["analysis:show-run", "app:show-field", "app:show-tool", "app:suite-analysis"].map((id) => ({
-    id,
-    command: commands.get(id),
-  }));
-  const { execute } = commands;
-  commands.execute = async (id, args = {}) => {
-    if (!taken.some((each) => each.id === id)) return execute.call(commands, id, args);
-    ran.push([id, args]);
-    return undefined;
-  };
-  try {
-    const other = "runs/tube-iv/000000000003";
-    const cases: [Part, string[], [string, unknown][]][] = [
-      [NUMBER, ["Run", "charged-tube, 000000000001"], [["Open run", ["analysis:show-run", { run: RUN }]]]],
+  const LEADS = ["analysis:show-run", "app:show-field", "app:show-tool", "app:suite-analysis"];
+  await taking(LEADS, (id, args) => ran.push([id, args]));
+  const other = "runs/tube-iv/000000000003";
+  const cases: [Part, string[], [string, unknown][]][] = [
+    [NUMBER, ["Run", "charged-tube, 000000000001"], [["Open run", ["analysis:show-run", { run: RUN }]]]],
+    [
+      linked("2 %", { of: { kind: "run", names: [RUN, other], path: null } }),
+      ["Run", "tube-iv, 000000000003"],
       [
-        linked("2 %", { of: { kind: "run", names: [RUN, other], path: null } }),
-        ["Run", "tube-iv, 000000000003"],
-        [
-          ["Open run of charged-tube", ["analysis:show-run", { run: RUN }]],
-          ["Open run of tube-iv", ["analysis:show-run", { run: other }]],
-        ],
+        ["Open run of charged-tube", ["analysis:show-run", { run: RUN }]],
+        ["Open run of tube-iv", ["analysis:show-run", { run: other }]],
       ],
-      [
-        linked("10 mV", { of: { kind: "item", names: ["study/tube-iv"], path: "b.bias_V" }, changed: true }),
-        ["Study", "tube-iv", "The project holds another value by now."],
-        [["Show value", ["app:show-field", { item: "study/tube-iv", path: "b.bias_V" }]]],
-      ],
-      [
-        linked("12", { of: { kind: "sweep", names: ["sweeps/tube-iv"], path: null } }),
-        ["Sweep", "tube-iv"],
-        [["Open sweep", ["app:show-tool", { item: "study/tube-iv", tool: "study:runs" }]]],
-      ],
-      [
-        linked("3", { of: { kind: "results", names: ["results"], path: "cuts/axis/at_nm" } }),
-        ["Results", "cuts/axis/at_nm"],
-        [["Open Analysis", ["app:suite-analysis", {}]]],
-      ],
-    ];
-    for (const [part, words, ways] of cases) {
-      const drawn = await answered(text("It is "), part, text("."));
-      expect(drawn.textContent).toBe(`It is ${part.shown}${part.changed ? " (changed since)" : ""}.`);
-      for (const [label, command] of ways) {
-        await pressed(`${COLUMN} [data-linked]`);
-        const box = await found(".np-LinkedDialog");
-        expect(box.textContent).toContain(`Current${part.stored}`);
-        for (const each of words) expect(box.textContent).toContain(each);
-        await button(label, ".np-LinkedDialog");
-        await eventually(() => all(".np-LinkedDialog")).toEqual([]);
-        expect(ran.splice(0)).toEqual([command]);
-      }
+    ],
+    [
+      linked("10 mV", { of: { kind: "item", names: ["study/tube-iv"], path: "b.bias_V" }, changed: true }),
+      ["Study", "tube-iv", "The project holds another value by now."],
+      [["Show value", ["app:show-field", { item: "study/tube-iv", path: "b.bias_V" }]]],
+    ],
+    [
+      linked("12", { of: { kind: "sweep", names: ["sweeps/tube-iv"], path: null } }),
+      ["Sweep", "tube-iv"],
+      [["Open sweep", ["app:show-tool", { item: "study/tube-iv", tool: "study:runs" }]]],
+    ],
+    [
+      linked("3", { of: { kind: "results", names: ["results"], path: "cuts/axis/at_nm" } }),
+      ["Results", "cuts/axis/at_nm"],
+      [["Open Analysis", ["app:suite-analysis", {}]]],
+    ],
+  ];
+  for (const [part, words, ways] of cases) {
+    const drawn = await answered(text("It is "), part, text("."));
+    expect(drawn.textContent).toBe(`It is ${part.shown}${part.changed ? " (changed since)" : ""}.`);
+    for (const [label, command] of ways) {
+      await pressed(`${COLUMN} [data-linked]`);
+      const box = await found(".np-LinkedDialog");
+      expect(box.textContent).toContain(`Current${part.stored}`);
+      for (const each of words) expect(box.textContent).toContain(each);
+      await button(label, ".np-LinkedDialog");
+      await eventually(() => all(".np-LinkedDialog")).toEqual([]);
+      expect(ran.splice(0)).toEqual([command]);
     }
-  } finally {
-    commands.execute = execute;
   }
 });
 

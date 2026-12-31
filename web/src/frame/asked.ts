@@ -60,7 +60,13 @@ const KINDS: Record<RequestView["what"], string> = {
 };
 
 /** What a request asks for, as its title says it: `Sweep of tube-iv`. */
-export const titleOf = ({ what, study }: RequestView): string => `${KINDS[what]} of ${study}`;
+export const titleOf = ({ what, study }: Pick<RequestView, "what" | "study">): string => `${KINDS[what]} of ${study}`;
+
+/** The user's words that let the assistant go on once a solve has ended: `The sweep of tube-iv has ended. Go on.` */
+export const endedWords = (request: Pick<RequestView, "what" | "study">): string => {
+  const title = titleOf(request);
+  return `The ${title.charAt(0).toLowerCase()}${title.slice(1)} has ended. Go on.`;
+};
 
 const ASKED: Record<RequestView["what"], string> = {
   study: "a run",
@@ -80,14 +86,17 @@ notices.onWithdrawn((id) => {
 
 /**
  * Say in one notice which requests wait: again for a new one, in other words where one was answered, and no more once
- * none waits. Say of each whose solves the budget stopped since the last read that it did, and why.
+ * none waits. A request of `inSight`, whose card the assistant's column shows, counts as not told of and is named by no
+ * notice, so that it brings one as soon as its card is out of sight. Say of each request whose solves the budget
+ * stopped since the last read that it did, and why.
  */
-export function tellOf({ requests, stopped }: RequestsView): void {
+export function tellOf({ requests: every, stopped }: RequestsView, inSight: ReadonlySet<string> = new Set()): void {
   for (const { id, said } of stopped) {
     if (stops === null || stops.has(id)) continue;
     notices.notify("frame", said, { label: "Show the budget", command: "app:requests" });
   }
   stops = new Set(stopped.map(({ id }) => id));
+  const requests = every.filter(({ id }) => !inSight.has(id));
   const fresh = requests.some(({ id }) => !told.has(id));
   told = new Set(requests.map(({ id }) => id));
   const text =

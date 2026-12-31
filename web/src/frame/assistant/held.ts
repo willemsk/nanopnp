@@ -4,7 +4,7 @@
 
 import { server } from "../../platform/server";
 import { reasonOf } from "../../platform/words";
-import type { BudgetView, RequestView } from "../asked";
+import { type BudgetView, type RequestView, tellOf } from "../asked";
 import { folds, latest, ofLaidOut, Stale, store } from "../store";
 
 const OWNER = "assistant";
@@ -75,7 +75,7 @@ export interface Solving {
 /** How the step of an edit stands in the project's history; null where it made none. */
 export type Standing = "last" | "later" | "undone" | "gone" | null;
 
-export interface EditedValue {
+interface EditedValue {
   path: string;
   label: string;
   before: string | null;
@@ -160,11 +160,11 @@ export function hostOf(address: string | null | undefined): string {
   }
 }
 
-export const readState = (): Promise<void> =>
+const readState = (): Promise<void> =>
   latest<AssistantState>("state", (assistant) => store.set({ assistant }), { owner: OWNER, key: "assistant/state" });
 
 /** Read the current conversation; its key is its own, since `page` is of the same read. */
-export const readTalk = (): Promise<void> =>
+const readTalk = (): Promise<void> =>
   latest<Talk>("conversation", (talk) => store.set({ talk }), { owner: OWNER, key: "assistant/talk" });
 
 export const readKept = (): Promise<void> =>
@@ -195,6 +195,42 @@ export async function readShown(): Promise<void> {
   await Promise.all([readTalk(), readKept(), ...(showing.page === "kept" ? [readPage(showing.id)] : [])]);
 }
 
+/** Whether the column shows the talk that goes on: the assistant is on, and none of its other pages is shown. */
+function talkInSight(): boolean {
+  const { frame, showing, assistant } = store.get();
+  return !folds(frame).assistant && showing.page === "talk" && assistant?.on === true;
+}
+
+/** Who the page's own assistant is, before the name of its model, in a request that it leaves. */
+const OWN = "the assistant in the workbench, ";
+
+/**
+ * The requests whose cards are in sight. While a turn runs, a request of the page's own assistant counts as one from
+ * the moment that the page hears of it: its card follows with the next read of the talk.
+ */
+function cardsInSight(): ReadonlySet<string> {
+  const { talk, assistant, requests } = store.get();
+  if (!talkInSight()) return new Set();
+  const cards = (talk?.entries ?? []).flatMap((entry) => (entry.kind === "solve" ? [entry.request] : []));
+  const coming = assistant?.running === true ? (requests?.requests ?? []) : [];
+  return new Set([...cards, ...coming.filter(({ actor }) => actor.startsWith(OWN)).map(({ id }) => id)]);
+}
+
+/** Tell of the requests that wait as they change, and as a card comes in sight or goes out of it. */
+function tellAsTheyMove(): void {
+  let told: unknown[] = [];
+  store.subscribe(() => {
+    const { requests, talk } = store.get();
+    // Before the open column has its talk, whose cards it holds is not known.
+    if (requests === null || (talkInSight() && talk === null)) return;
+    const inSight = cardsInSight();
+    const now = [requests, [...inSight].sort().join()];
+    if (now.every((each, at) => each === told[at])) return;
+    told = now;
+    tellOf(requests, inSight);
+  });
+}
+
 const logged = (work: Promise<unknown>, what: string): void =>
   void work.catch((error: unknown) => console.error(`${what} was not read`, error));
 
@@ -204,8 +240,16 @@ export function show(showing: Showing): void {
   logged(readShown(), "the assistant's page");
 }
 
+/** Go on with the conversation that is current, in a new one, or leave a page, with the talk shown. */
+export async function begin(): Promise<string | null> {
+  const refusal = await send("new");
+  if (refusal === null) store.set({ showing: { page: "talk" } });
+  return refusal;
+}
+
 /** Read the assistant's state once, and again on its topic; read the conversation while the column is open. */
 export async function startAssistant(): Promise<void> {
+  tellAsTheyMove();
   server.on(`${OWNER}:state`, () => logged(readState(), "the assistant's state"));
   for (const topic of [`${OWNER}:conversation`, "frame:history", "frame:requests"])
     server.on(topic, () => logged(readShown(), "the assistant's conversation"));

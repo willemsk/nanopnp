@@ -1,6 +1,7 @@
 // What the assistant's component tests share: the page over the recorded project `assistant/assisted`, its column, and
 // the assistant's state and conversation as the server's own writes would change them.
 
+import { onTestFinished } from "vitest";
 import type { AssistantState, Entry, KeptList, Service, Talk } from "../../src/frame/assistant/held";
 import type { OpenPage } from "../page";
 import { all, first, found } from "./frame";
@@ -86,4 +87,18 @@ export function serving(page: OpenPage): void {
     page.answers["assistant/conversations"] = { ...list, conversations };
     return page.answers["assistant/conversations"];
   };
+}
+
+/** Until the test's end, hand each run of a command of `ids` to `run`, in the place of what it does. */
+export async function taking(ids: string[], run: (id: string, args: unknown) => void): Promise<void> {
+  const { commands } = await import("../../src/platform/commands");
+  const { execute } = commands;
+  commands.execute = async (id, args = {}) => {
+    if (!ids.includes(id)) return execute.call(commands, id, args);
+    run(id, args);
+    return undefined;
+  };
+  onTestFinished(() => {
+    commands.execute = execute;
+  });
 }

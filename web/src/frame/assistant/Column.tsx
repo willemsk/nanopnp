@@ -8,9 +8,9 @@ import { Button, Tooltip, TooltipTrigger } from "react-aria-components";
 import { Icon } from "../icons";
 import { SizeMenu } from "../PaneHead";
 import { useFrame } from "../store";
-import { readShown, type Showing, show } from "./held";
+import { begin, readShown, type Showing, show } from "./held";
 import { ServicePage } from "./Service";
-import { Entries } from "./Talk";
+import { KeptPage, TalkPage } from "./Talk";
 
 function HeadButton({ name, icon, press }: { name: string; icon: string; press: () => void }) {
   return (
@@ -36,7 +36,10 @@ function Head({ page, model }: { page: Showing["page"]; model: string | null }) 
         {model ?? "Off"}
       </span>
       {page === "talk" && (
-        <HeadButton name="Service and conversations" icon="settings" press={() => show({ page: "service" })} />
+        <>
+          <HeadButton name="New conversation" icon="add" press={() => void begin()} />
+          <HeadButton name="Service and conversations" icon="settings" press={() => show({ page: "service" })} />
+        </>
       )}
       {page === "service" && on && (
         <HeadButton name="Back to the conversation" icon="back" press={() => show({ page: "talk" })} />
@@ -62,8 +65,8 @@ export function AssistantColumn() {
       {assistant !== null && page === "service" && (
         <ServicePage key={showing.page === "service" && showing.change ? "change" : "service"} state={assistant} />
       )}
-      {page === "talk" && <Entries talk={talk} />}
-      {page === "kept" && <Entries talk={kept} />}
+      {assistant !== null && page === "talk" && <TalkPage state={assistant} talk={talk} />}
+      {page === "kept" && <KeptPage talk={kept} />}
     </section>
   );
 }
