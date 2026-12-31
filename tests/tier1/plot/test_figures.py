@@ -417,6 +417,8 @@ def test_fr61_qoi_rows_name_the_pores_numbers_and_say_why_one_has_no_value() -> 
     assert [row["value"] for row in at_zero] == ["no peak", "no peak", "none at zero bias"]
     (unequal,) = qoi_rows(record | empty | {"bias_V": 0.05}, keys=["water_conductance_m3_Vs"])
     assert unequal["value"] == "none between unequal reservoirs"
+    # A part of a record that leaves out the bias gives no reason, and not a guessed one.
+    assert qoi_rows({"water_conductance_m3_Vs": None}) == []
 
 
 def test_lumen_window_follows_the_lumen_not_the_proteins_outer_face() -> None:

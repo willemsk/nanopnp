@@ -242,7 +242,11 @@ def _reason(path: str, value: object, read: Callable[[str], object]) -> str:
     if path == DENSITY_CONTINUITY:
         if value is True:
             return "with flow and Variable density on"
-        return "as Density is none" if read(VARIABLE_DENSITY) else "as Variable density is off"
+        if not read(VARIABLE_DENSITY):
+            return "as Variable density is off"
+        # A correction that names a model still applies nothing with both of its parts off.
+        named = read(DENSITY_CORRECTION) != "none"
+        return "as both parts of Density are off" if named else "as Density is none"
     if value is True:
         return "with flow"
     mode = str(read("numerics.stabilisation"))
