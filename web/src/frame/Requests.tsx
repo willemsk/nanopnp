@@ -38,19 +38,23 @@ function useMinutes(): void {
 const dated = (at: Date): string =>
   at.toLocaleString("en-GB", { day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
-const counted = (solves: number): string => (solves === 1 ? "1 solve" : `${solves} solves`);
+export const counted = (solves: number): string => (solves === 1 ? "1 solve" : `${solves} solves`);
 
 /** How long a request takes, by the server's estimate. */
-function timeOf({ builds, time }: RequestView): string {
+export function timeOf({ builds, time }: RequestView): string {
   if (time === null) return "There is no estimate of the time.";
   return Object.keys(builds ?? {}).length === 0 ? "It takes little time." : `Time by earlier runs: ${time}.`;
 }
 
-/** Where a request is answered: the dialog says what came of it in a line of its own, the tab in a notice. */
-type Place = "dialog" | "tab";
+/**
+ * Where a request is answered: the dialog says what came of it in a line of its own and the tab in a notice. The card in
+ * the assistant's talk says nothing of an answer that was taken, because the card itself changes.
+ */
+type Place = "dialog" | "tab" | "card";
 
 /** Say what came of an answer given in `place`; the open dialog covers the notices. */
 function say(place: Place, said: Said): void {
+  if (place === "card") return;
   if (place === "dialog" && store.get().dialog === "requests") store.set({ said });
   else notices.notify("frame", said.text, said.link);
 }
@@ -68,7 +72,7 @@ interface Answer {
 }
 
 /** What the user answers `request` with in `place`; `answered` hears that it waits no more, once its item is gone. */
-function useAnswer(request: RequestView, place: Place, answered: () => void): Answer {
+export function useAnswer(request: RequestView, place: Place, answered: () => void): Answer {
   const [refusal, setRefusal] = useState<string | null>(null);
   const [acting, setActing] = useState<Answering | null>(null);
   const give = (name: Answering): void => {
@@ -116,8 +120,12 @@ function useAnswer(request: RequestView, place: Place, answered: () => void): An
   return { refusal, acting, held, give };
 }
 
+/** What the budget still holds, in a sentence. */
+export const leftOf = ({ left, limit, left_solves, solves }: BudgetView): string =>
+  `Left: ${left} of ${limit}, and ${left_solves} of ${counted(solves)}.`;
+
 /** *Decline* and *Approve*, described by the element `title` names, and by `why` where it cannot be approved. */
-function Buttons({
+export function Buttons({
   request,
   answer,
   title,
@@ -153,7 +161,7 @@ function Buttons({
   );
 }
 
-const Refusal = ({ text }: { text: string | null }) =>
+export const Refusal = ({ text }: { text: string | null }) =>
   text !== null && (
     <p className="np-Refusal" role="alert">
       {text}
@@ -161,7 +169,7 @@ const Refusal = ({ text }: { text: string | null }) =>
   );
 
 /** That a solve is likely to take longer than the time left. */
-const Over = ({ text, id }: { text: string; id: string }) => (
+export const Over = ({ text, id }: { text: string; id: string }) => (
   <p className="np-Over" id={id}>
     <span aria-hidden="true">▲</span> {text}
   </p>
@@ -370,9 +378,7 @@ function Budget({ budget, place }: { budget: BudgetView | null; place: Place }) 
       </div>
       {/* Said as the user changes it, and not as a solve spends it, every 2 s. */}
       <p data-budget-left role="status" aria-live={budget?.solving ? "off" : "polite"}>
-        {budget === null
-          ? "No budget is set, so no solve of an assistant starts."
-          : `Left: ${budget.left} of ${budget.limit}, and ${budget.left_solves} of ${counted(budget.solves)}.`}
+        {budget === null ? "No budget is set, so no solve of an assistant starts." : leftOf(budget)}
       </p>
       <div className="np-BudgetRow">
         <TextField value={time} onChange={(value) => setTyped({ ...typed, time: value })} className="np-Text">

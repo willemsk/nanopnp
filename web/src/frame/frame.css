@@ -2553,7 +2553,8 @@ code {
 /* The notices: at the foot of the view area, above the bottom panel, each with its link and its close */
 .np-Notices {
   position: fixed;
-  right: 16px;
+  /* Beside the assistant's column, whose box for words stands where they would. */
+  right: calc(16px + var(--np-assistant) + var(--np-asep));
   bottom: min(var(--np-notices), 100vh - 160px);
   z-index: 50;
   max-width: min(420px, calc(100vw - 32px));
@@ -2562,6 +2563,7 @@ code {
 /* Stacked, the panel is a part of the page that scrolls, and the notices stand at the window's foot. */
 @media (width < 768px) {
   .np-Notices {
+    right: 16px;
     bottom: 48px;
   }
 }

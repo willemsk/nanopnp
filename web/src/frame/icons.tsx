@@ -5,6 +5,7 @@
 
 import {
   ArrowLeft,
+  ArrowUp,
   Atom,
   ChartLine,
   ChartScatter,
@@ -45,6 +46,7 @@ import {
   Trash2,
   Triangle,
   TriangleAlert,
+  Undo2,
   Unlink,
   Variable,
   X,
@@ -109,6 +111,8 @@ const CONTROL_ICONS: Record<string, string> = {
   info: Info,
   assistant: MessageSquare,
   settings: Settings,
+  send: ArrowUp,
+  undo: Undo2,
   back: ArrowLeft,
 };
 

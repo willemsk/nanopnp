@@ -8,7 +8,7 @@ import { notices } from "../platform/notices";
 import { Refused, server } from "../platform/server";
 import { reasonOf } from "../platform/words";
 import type { Sending } from "../workbench-api";
-import { type RequestsView, tellOf } from "./asked";
+import type { RequestsView } from "./asked";
 import type { AssistantState, KeptList, Showing, Talk } from "./assistant/held";
 
 export interface Item {
@@ -330,6 +330,8 @@ export interface FrameState {
   page: Talk | null;
   /** Which page the assistant's column shows. */
   showing: Showing;
+  /** What the user has written to the assistant and not sent, which stays as the column folds. */
+  draft: string;
   log: Line[];
   settings: SettingView[];
   theme: ThemeView | null;
@@ -501,6 +503,7 @@ let current: FrameState = {
   kept: null,
   page: null,
   showing: { page: "talk" },
+  draft: "",
   log: [],
   settings: [],
   theme: null,
@@ -707,10 +710,8 @@ export const store = {
   /** Read the requests of an assistant, which tells the server that this page shows them. */
   async requests(): Promise<void> {
     try {
-      await latest<RequestsView>("requests", (requests) => {
-        set({ requests, unread: null });
-        tellOf(requests);
-      });
+      // `startAssistant` tells of them in a notice, once it knows whose cards are in sight.
+      await latest<RequestsView>("requests", (requests) => set({ requests, unread: null }));
     } catch (error) {
       set({ unread: reasonOf(error) });
       throw error;
