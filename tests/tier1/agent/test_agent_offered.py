@@ -1,4 +1,4 @@
-"""Which actions the assistant in the page is offered, and the words that it is given (VER-150)."""
+"""Which actions the assistant in the page is offered, and their words (VER-150, VER-153)."""
 
 from __future__ import annotations
 
@@ -6,6 +6,7 @@ import json
 import re
 
 from nanopnp.agent.actions import ACTIONS
+from nanopnp.agent.chat.named import NAMES, done, named
 from nanopnp.agent.chat.numbers import SOURCES, Had, checked
 from nanopnp.agent.chat.offered import NOT_IN_PAGE, OFFERED, SUMMARIES, forms
 from nanopnp.agent.chat.words import INSTRUCTIONS
@@ -70,3 +71,31 @@ def test_ver150_b_the_instructions_name_offered_actions_alone_and_a_reference_th
     }
     (part,) = checked(reference, had, (), lambda *_: None)
     assert (part.kind, part.value, part.unit) == ("linked", 1e-9, "ampere")
+
+
+def test_ver153_k_each_offered_action_has_its_plain_name_and_its_words_and_no_other_has() -> None:
+    assert list(NAMES) == list(OFFERED)
+    assert len({each.name for each in NAMES.values()}) == len(NAMES)
+    for action, each in NAMES.items():
+        for text in (each.name, done(action), done(action, ("study/a",))):
+            assert text[:1].isupper() and "_" not in text and "{" not in text, action
+            assert not text.endswith(".")
+    # One that the page lacks, and one that the model made up, keep the name that the model gave.
+    for action in ("export_figure", "make_{coffee}"):
+        assert (named(action), done(action, ("study/a",))) == (action, action)
+
+
+def test_ver153_k_a_run_is_named_by_its_study_and_two_of_one_study_by_their_folders_too() -> None:
+    first, second, other = "runs/tube/0a1b", "runs/tube/2c3d", "runs/tube-iv/4e5f"
+    assert done("read_run", (first,)) == "Read the run of tube"
+    assert done("compare_runs", (first, other)) == "Compared the runs of tube and tube-iv"
+    assert done("compare_runs", (first, second)) == "Compared the runs 0a1b and 2c3d of tube"
+    assert done("read_sweep", ("sweeps/tube-iv",)) == "Read the sweep tube-iv"
+    assert done("read_item", ("physics/tube",)) == "Read physics model tube"
+    assert done("read_item", ("study/tube",)) == "Read study tube"
+
+
+def test_ver153_k_a_change_that_no_card_tells_of_is_said_to_have_changed_nothing() -> None:
+    assert done("set_layers", ("tube",)).endswith(", which changed nothing")
+    # A withdrawn request has no card either, and is gone.
+    assert done("cancel_solve") == "Withdrew a request"

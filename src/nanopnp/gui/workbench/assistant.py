@@ -46,6 +46,7 @@ from nanopnp.gui.workbench.held import disown_runs, refuse_busy
 from nanopnp.gui.workbench.interface import Context, Host
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from nanopnp.api.project.runs import DeletedStudy
     from nanopnp.gui.workbench.history import Standing, Step
     from nanopnp.gui.workbench.opened import Opened
     from nanopnp.gui.workbench.requests import SolveView
@@ -58,6 +59,7 @@ __all__ = [
     "STOP_WAIT_S",
     "Assistant",
     "Waiting",
+    "asked_by",
 ]
 
 logger = logging.getLogger(__name__)
@@ -89,10 +91,14 @@ class Waiting:
     ----------
     items
         What it deletes, each as ``<kind>/<name>``.
+    runs, sweeps
+        How many runs and sweeps of a study stay; None for models, which have none.
     """
 
     action: str
     items: tuple[str, ...]
+    runs: int | None = None
+    sweeps: int | None = None
     id: str = field(default_factory=lambda: secrets.token_hex(8))
     at: datetime = field(default_factory=lambda: datetime.now(UTC))
     yes: bool = False
@@ -347,8 +353,7 @@ class Assistant:
             conversation = self.conversation(context.project.root)
         if conversation is None:
             return {}
-        asked = [each.request for each in conversation.shown if isinstance(each, Solve)]
-        return self._opened.requests.stands(context, tuple(dict.fromkeys(asked)))
+        return self._opened.requests.stands(context, asked_by(conversation))
 
     # What the workbench calls.
 
@@ -422,6 +427,12 @@ class Assistant:
 
     def _told(self) -> None:
         _publish(self._opened, (STATE_TOPIC, CONVERSATION_TOPIC))
+
+
+def asked_by(conversation: Conversation) -> tuple[str, ...]:
+    """Return the id of each request to solve that a conversation left, in order."""
+    asked = [each.request for each in conversation.shown if isinstance(each, Solve)]
+    return tuple(dict.fromkeys(asked))
 
 
 class _Hands:
@@ -568,17 +579,21 @@ class _Hands:
             # Which the action refuses in its own words, before it looks at the project.
             return Done(call.perform())
         items = _deletes(call)
+        stays: DeletedStudy | None = None
         try:
             project = Project.open(self._root, index=False)
             missing = [each for each in items if not _holds(project, each)]
             if not missing:
                 self._refuse_busy(items)
-                _check_deletion(call.name, project, items)
+                stays = _check_deletion(call.name, project, items)
         except (NanopnpError, OSError, ValueError) as error:
             return _refused(call, str(error))
         if missing:
             return _refused(call, f"The project holds no {listed(missing, 'or')}.")
-        waiting = self.waiting = Waiting(call.name, items)
+        waiting = Waiting(call.name, items)
+        if stays is not None:
+            waiting.runs, waiting.sweeps = len(stays.runs), len(stays.sweeps)
+        self.waiting = waiting
         if self._left:
             # The turn ended before what waits could be seen from outside.
             waiting.settled.set()
@@ -641,11 +656,11 @@ def _deletes(call: Call) -> tuple[str, ...]:
     return tuple(dict.fromkeys(given["models"]))
 
 
-def _check_deletion(name: str, project: Project, items: Sequence[str]) -> None:
-    # Refuses what the deletion would be refused for, so that the user is not asked for nothing.
+def _check_deletion(name: str, project: Project, items: Sequence[str]) -> DeletedStudy | None:
+    # Refuses what the deletion would be refused for, so that the user is not asked for nothing,
+    # and returns what stays of a study.
     if name == "delete_study":
-        project.studies.delete(split_reference(items[0])[1], check=True)
-        return
+        return project.studies.delete(split_reference(items[0])[1], check=True)
     models: list[tuple[ModelKind, str]] = []
     for each in items:
         kind, named = split_reference(each)
@@ -656,6 +671,7 @@ def _check_deletion(name: str, project: Project, items: Sequence[str]) -> None:
         project.models.delete(*models[0], check=True)
     else:
         project.models.tidy(models, check=True)
+    return None
 
 
 def _holds(project: Project, item: str) -> bool:

@@ -14,17 +14,20 @@ from nanopnp.agent.chat.conversation import (
     Refusal,
     Solve,
     Spoken,
+    Step,
     listed_conversations,
 )
+from nanopnp.agent.chat.named import done, item_words, named
 from nanopnp.agent.chat.outgoing import FOLDER, LEFT_OUT, PROJECT, SHORT
 from nanopnp.agent.chat.service import read_service
 from nanopnp.agent.record import sendable
-from nanopnp.core.errors import InvalidValueError
+from nanopnp.api.project import split_reference
+from nanopnp.core.errors import InvalidValueError, listed
 from nanopnp.core.paths import without_root
 from nanopnp.gui.web.fields import label_of, plain
 from nanopnp.gui.web.library import value_words
 from nanopnp.gui.web.numbers import known, typeset, with_unit
-from nanopnp.gui.workbench.assistant import PLUGIN, STATE_TOPIC
+from nanopnp.gui.workbench.assistant import BY, PLUGIN, STATE_TOPIC, asked_by
 from nanopnp.gui.workbench.suites.served import project_of, refused
 from nanopnp.io.variables import unit_symbol
 
@@ -35,7 +38,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.agent.chat.numbers import Part
     from nanopnp.api.project import Project
     from nanopnp.core.plugins import Handler
-    from nanopnp.gui.workbench.assistant import Assistant
+    from nanopnp.gui.workbench.assistant import Assistant, Waiting
     from nanopnp.gui.workbench.interface import Context, Look
     from nanopnp.gui.workbench.opened import Opened
     from nanopnp.gui.workbench.requests import SolveView
@@ -70,13 +73,15 @@ class AssistantSide:
         """Return the service, whether it is on, where the key comes from, and what runs or waits.
 
         ``address`` is the complete one that a request goes to, or would go to, and ``before`` the
-        one that the assistant was on for until the service changed.
+        one that the assistant was on for until the service changed. ``entries`` counts what the
+        current conversation shows, and ``solves`` holds the ids of its requests to solve.
         """
         project = context.project
         if project is None:
             return {"root": None, "service": None, "on": False}
         with _worded(project, context.look):
             service = read_service(project.root)
+            found = self._assistant.conversation(project.root)
         waiting = self._assistant.waiting(project.root)
         before = self._assistant.switched_on_before(project.root)
         return _clean(
@@ -97,7 +102,11 @@ class AssistantSide:
                     "action": waiting.action,
                     "items": list(waiting.items),
                     "at": waiting.at.isoformat(),
+                    **_question(waiting),
                 },
+                "conversation": None if found is None else found.id,
+                "entries": 0 if found is None else len(found.shown),
+                "solves": [] if found is None else list(asked_by(found)),
             }
         )
 
@@ -105,7 +114,9 @@ class AssistantSide:
         """Return what the page draws of a conversation: the current one, or a kept one by its id.
 
         A linked number has its text in ``shown`` and in ``stored`` with all its figures. An edit
-        and a deletion say how their step ``stands``, and a solve how its request does.
+        and a deletion say how their step ``stands``, and a solve how its request does. A step
+        has its words in ``said``, and a comparison the folders of its two ``runs``. ``sent``
+        counts the requests that went to the service.
         """
         project = context.project
         if project is None:
@@ -119,6 +130,7 @@ class AssistantSide:
                 "id": None if found is None else found.id,
                 "address": None if found is None else found.endpoint,
                 "model": None if found is None else found.model,
+                "sent": 0 if found is None else len(found.sent),
                 "entries": entries,
             }
         )
@@ -170,7 +182,8 @@ class AssistantSide:
     def sent_body(self, context: Context, id: object, request: object) -> object:
         """Return the exact text of one request, counted from 0, and the pieces it is made of.
 
-        ``instead`` holds the words that stand in the place of what was left out.
+        ``instead`` holds the words that stand in the place of what was left out. ``names`` holds
+        the plain name of each of a piece's ``actions``, or its raw one where the page has none.
         """
         project = context.project
         if project is None:
@@ -192,6 +205,7 @@ class AssistantSide:
                 {
                     "who": each.who,
                     "actions": list(each.actions),
+                    "names": [named(action) for action in each.actions],
                     "characters": len(each.text),
                     "text": sendable(each.text),
                 }
@@ -320,6 +334,10 @@ class AssistantSide:
         drawn = entry.model_dump(mode="json")
         if isinstance(entry, Spoken):
             drawn["parts"] = [_part(each, look) for each in entry.parts]
+        elif isinstance(entry, Step):
+            drawn["said"] = done(entry.action, entry.items)
+            compared = entry.action == "compare_runs" and len(entry.items) == 2
+            drawn["runs"] = list(entry.items) if compared else None
         elif isinstance(entry, Solve):
             stands = solves.get(entry.request)
             drawn["stands"] = None if stands is None else stands.model_dump(mode="json")
@@ -330,6 +348,7 @@ class AssistantSide:
         elif isinstance(entry, Ended):
             drawn["text"] = _said(entry.text, root, look)
         elif isinstance(entry, Edit | Deletion):
+            drawn["title"] = entry.label.removeprefix(f"{BY}: ")
             drawn["stands"] = (
                 None if entry.step is None else self._assistant.stands(root, entry.step)
             )
@@ -387,6 +406,38 @@ def _worded(project: Project, look: Look) -> Iterator[None]:
                 "The assistant's files in your settings folder cannot be read or written: "
                 f"{error.strerror or 'the disk refused it'}."
             ) from error
+
+
+def _question(waiting: Waiting) -> dict[str, str]:
+    # What the page asks before a deletion, in the words of its own (the page's commands.ts).
+    names = [item_words(each) for each in waiting.items]
+    title = f"Delete {f'the {names[0]}' if len(names) == 1 else f'{len(names)} models'}?"
+    if waiting.runs is not None:
+        stays = _stays(waiting.runs, waiting.sweeps or 0)
+        said = f"Its file and its sweep's setup are removed. {stays}"
+    elif len(names) == 1:
+        said = (
+            "Its file is removed from the project. Nothing in the project uses "
+            f"{split_reference(waiting.items[0])[1]}."
+        )
+    else:
+        said = (
+            f"Their files are removed from the project: {listed(names)}. Nothing that stays in "
+            "the project uses them."
+        )
+    return {"title": title, "said": said}
+
+
+def _stays(runs: int, sweeps: int) -> str:
+    where = "in Settings \N{SINGLE RIGHT-POINTING ANGLE QUOTATION MARK} Runs and storage."
+    if runs == 0 and sweeps > 0:
+        # A sweep whose points were all refused has a record and no run.
+        return f"It has no runs. Its sweep's record stays until you remove it {where}"
+    if runs == 0:
+        return "It has no runs."
+    if runs == 1:
+        return f"Its run stays until you remove it {where}"
+    return f"Its {runs} runs stay until you remove them {where}"
 
 
 def _text(name: str, value: object) -> str:

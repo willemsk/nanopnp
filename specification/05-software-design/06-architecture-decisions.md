@@ -274,7 +274,10 @@ the author ruled the renderers below (RUL-P8.2-12; RUL-8.02-3).
   through the named reads and writes of the workbench's own plugin `assistant`, and no route is added for it. Its reads
   give the service with the complete address that a request goes to, what runs and what waits, each conversation as it
   stands, and the exact text of each request sent; the list and the conversations are read also while the assistant is
-  off. No read or refusal holds the key, and the state says only where the key comes from. The write that switches the
+  off. From WP15.05 they also give the words that the page shows and does not make: what each call did, with the two
+  runs of a comparison, the plain name of each action, and the question before a deletion with the runs that stay. The
+  state names the current conversation, how much it shows and its own requests to solve, by which the page tells of an
+  answer not yet seen and of no other assistant's request. No read or refusal holds the key, and the state says only where the key comes from. The write that switches the
   assistant on and the one that hands over a key each name the complete address that the page showed, and are refused
   where it is another by then. None of these writes is a step of the history. Two programs that change one project both keep their changes (RUL-p957-3; §5.3.5): each change holds the
   project's lock, which works between processes, and is made to the project as it then is. A served write or read that

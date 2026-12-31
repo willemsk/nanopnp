@@ -303,6 +303,25 @@ def test_ver149_c_a_result_that_came_before_the_workbench_ended_is_kept(desk: De
     assert [each["status"] for each in _results(desk.bodies[1])] == ["done", "failed"]
 
 
+def test_ver153_k_a_step_keeps_both_runs_of_a_comparison_and_an_earlier_file_still_reads(
+    desk: Desk,
+) -> None:
+    pair = {"first": "runs/a/1", "second": "runs/b/2"}
+    desk.stand_in.play(Play(calls=(("compare_runs", pair), READ)), Play("So."))
+    desk.ask(conversation := desk.begin())
+    assert [each.items for each in conversation.shown if isinstance(each, Step)] == [
+        ("runs/a/1", "runs/b/2"),
+        ("runs/a",),
+    ]
+    (path,) = conversations_folder(desk.root).iterdir()
+    held = json.loads(path.read_text(encoding="utf-8"))
+    for each in held["shown"]:
+        each.pop("items", None)
+    path.write_text(json.dumps(held), encoding="utf-8")
+    earlier = [each for each in desk.loaded(conversation).shown if isinstance(each, Step)]
+    assert [(each.item, each.items) for each in earlier] == [(None, ()), ("runs/a", ())]
+
+
 def test_ver149_c_the_file_is_the_users_alone_and_in_no_project_or_copy_of_it(
     desk: Desk, tmp_path: Path
 ) -> None:
