@@ -97,8 +97,8 @@ class _AnalysisSaving:
         path = project.root / NOTEBOOKS_FOLDER / f"{found.id}.py"
         if opens_runs(path):
             raise InvalidValueError(
-                f"{NOTEBOOKS_FOLDER}/{path.name} is a notebook of chosen runs and not of this plot "
-                "group. Give that file another name, then open the plot group again."
+                f"{NOTEBOOKS_FOLDER}/{path.name} is a notebook of chosen runs, not of this plot "
+                "group. Rename that file, then open the plot group again."
             )
         if not path.exists():
             with refused(project, context.look):

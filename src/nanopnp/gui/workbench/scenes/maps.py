@@ -59,7 +59,9 @@ PERCENT = 100.0
 RELATIVE_PERCENTILE = 99.0
 """The percentile of a relative difference's sizes its diverging bar spans, untyped."""
 
-RELATIVE_NONE = "The first run's field is zero everywhere here: no relative difference is drawn."
+RELATIVE_NONE = (
+    "The first run's field is zero everywhere here, so there is no relative difference to show."
+)
 """The note of a relative difference whose first run's field is zero over the whole map."""
 
 
@@ -165,8 +167,8 @@ def field(  # noqa: PLR0913 - each part of the map is a keyword of its own
     reach = f"±{bar.high_text}" if scale.signed else bar.high_text
     notes = (
         [
-            f"Colours to {reach}, the {MAP_PERCENTILE:g}th percentile of |values|. "
-            "A value beyond takes the end's colour."
+            f"Colour range: up to {reach} ({MAP_PERCENTILE:g}th percentile of |values|). Larger "
+            "values take the end colour."
         ]
         if scale.clipped and scale.kind != "log"
         else []
@@ -335,7 +337,7 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
         scales=CENTRED_KINDS,
     )
     if chosen.typed is None and bar.clipped:
-        notes.append(f"Colours to ±{bar.high_text}, {_reach_words(near, percentile)}")
+        notes.append(f"Colour range: ±{bar.high_text}, {_reach_words(near, percentile)}")
     lines = None
     if contours:
         levels = _levels(scale, look, unit)

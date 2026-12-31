@@ -171,28 +171,30 @@ COLUMN_ROWS = 5
 
 NO_RUN = "No run yet. Run study starts one."
 PICK_POINT = "A sweep is picked. Open its row in Runs and pick a point."
-NONE_FAILED = "No point failed."
-NONE_LEFT = "No point is left to run."
-NO_MANIFEST = "The run has written no manifest."
-ONE_ALONE = "A number that only one of the two runs records is not compared."
+NONE_FAILED = "No points failed."
+NONE_LEFT = "No points left to run."
+NO_MANIFEST = "The run has no manifest."
+ONE_ALONE = "Only numbers that both runs recorded are compared."
 NO_CASE = "The study is blocked"
 NO_SWEEP = "No sweep yet. Add an axis."
 NO_SECOND = "The study has no second run to compare with."
-OTHER_FORM = "The sweep's file writes its axes in another form. Edit them in the file."
+OTHER_FORM = (
+    "The axes in the sweep's file have a form that cannot be shown here. Edit them in the file."
+)
 MODE_HELP: dict[SweepMode, tuple[str, list[str]]] = {
     "every": (
-        "Each combination of the rows' values is a point. The sweep runs the study once a "
-        "point, first at each axis's origin.",
+        "Runs the study once for each combination of the rows' values, starting at the origin of "
+        "each axis.",
         ["sweep", "origin"],
     ),
     "stepped": (
-        "Point k takes each row's k-th value. A row of one value keeps it. The sweep runs the "
-        "study once a point.",
+        "Runs the study once for each point. Point k uses the k-th value of each row. A row with "
+        "one value uses it for every point.",
         ["sweep"],
     ),
     "sampled": (
-        "Each point takes a value of each row's range, drawn at random from the seed. The sweep "
-        "runs the study once a point, each point of the sample from scratch.",
+        "Runs the study once for each point, from scratch. Each point uses random values from the "
+        "range of each row, set by the seed.",
         ["sweep", "sample"],
     ),
 }
@@ -204,14 +206,17 @@ AXES_COLUMNS: dict[SweepMode, list[str]] = {
 }
 SCALES = {"linear": "Linear", "log": "Logarithmic"}
 NO_RANGE = "Add an axis first."
-UNLOADED = "The sweep's file does not load. Correct it in the file."
-LINKED_ROWS = "The points are the linked CSV's. Copy them into the sweep to add an axis."
-CHECKING = "The points are being checked. What each builds is not known yet."
-FORECASTING = "What each point builds is being worked out."
-NOT_CHECKED = "The points are being checked."
+UNLOADED = "The sweep's file cannot be loaded. Correct it in the file."
+LINKED_ROWS = "The points come from the linked CSV. Copy them into the sweep to add an axis."
+CHECKING = "Checking the points…"
+FORECASTING = "Working out what each point builds…"
+NOT_CHECKED = "Checking the points…"
 """Why a sweep neither runs nor is scripted until its plan is known."""
-TIME_UNKNOWN = "What it builds and how long it takes are not known yet."
-WAVE_NOTE = "A point waits for the wave before it, whose solution it starts from."
+TIME_UNKNOWN = "Working out what the sweep builds and how long it takes…"
+WAVE_NOTE = (
+    "After the first wave, each point starts from the solution of a point in the previous wave, "
+    "so that wave must finish first."
+)
 RUN_COLUMNS = ("Run", "State", "Bias", "Current", "Conductance")
 STATE_COLUMN = RUN_COLUMNS.index("State")
 QUANTITY_COLUMNS = {"bias_V": 2, "current_A": 3, "conductance_S": 4}
@@ -228,7 +233,7 @@ SAID_ALONE = {
     "numerics.mesh.boundary_layer": "Mesh boundary layer",
     "physics.model": "Equations solved",
     "numerics.wall_distance.sources": "Wall distance measured from",
-    "numerics.wall_distance.max_distance_nm": "Cap on the wall distance",
+    "numerics.wall_distance.max_distance_nm": "Limit of the wall distance",
 }
 """The label of each path whose field's label leans on its form's section, said where it stands
 alone: in *More values* and as a row of *Values*."""
@@ -294,9 +299,9 @@ def _number(path: str, value: object, look: Look, unit: str | None = None) -> fl
     with_unit(path, value, look, None if unit is None else unit_symbol(unit))
     number = number_typed(value, path, unit) if isinstance(value, str) else value
     if not isinstance(number, int | float) or isinstance(number, bool):
-        raise InvalidValueError("Type a number.")
+        raise InvalidValueError("Enter a number.")
     if not math.isfinite(number):
-        raise InvalidValueError("Type a finite number.")
+        raise InvalidValueError("Enter a finite number.")
     return float(number)
 
 
@@ -304,7 +309,7 @@ def _whole(value: object, least: int | None = None) -> int:
     number = _number("", value, Look())
     if number != int(number) or (least is not None and number < least):
         floor = "" if least is None else f" of {least} or more"
-        raise InvalidValueError(f"Type a whole number{floor}.")
+        raise InvalidValueError(f"Enter a whole number{floor}.")
     return int(number)
 
 
@@ -322,7 +327,7 @@ def _axis_value(path: str, value: object, look: Look) -> None:
         )
         words = " ".join(f"{each}." for each in said if each) or plain(str(error), look, (path,))
         raise InvalidValueError(
-            f"The axis does not take {text_at(look, path, value)}. {words}"
+            f"The axis cannot use {text_at(look, path, value)}. {words}"
         ) from None
 
 
@@ -337,10 +342,10 @@ def _ended(opened: Opened) -> int:
 # Why *Run remaining* starts no study, of ``studies`` of which ``unrun`` hold no run.
 def _none_unrun(studies: int, unrun: int) -> str:
     if not studies:
-        return "This project holds no study yet."
+        return "This project has no study yet."
     if not unrun:
         return "Every study has a run."
-    return "Each study with no run yet is blocked, waiting or running."
+    return "Every study without a run is blocked, queued or running."
 
 
 def _stage_words(stages: Sequence[str], none: str) -> str:
@@ -352,7 +357,7 @@ def _time_line(look: Look, found: Preflight) -> list[tuple[str, str]]:
     if not found.builds:
         return []
     if found.timed is None:
-        return [("Last time", "not known, as no run built these stages together")]
+        return [("Last time", "unknown, because no run built these stages together")]
     seconds = found.timed[0]
     if seconds < MINUTE_S:
         return [("Last time", look.text(seconds, "s"))]
@@ -431,7 +436,7 @@ def _ended_without(
     if not entry.ended:
         return [], []
     if entry.status == "failed":
-        return ["The run wrote no record. The log says why."], []
+        return ["The run wrote no record. See the log for the reason."], []
     if row.point:
         return ["The point's record is not in the sweep's folder."], []
     return ["The run's record is not among the study's runs."], []
@@ -518,7 +523,7 @@ def _value_line(look: Look, value: StudyValue) -> str:
 def _written_line(look: Look, value: StudyValue) -> str:
     if value.kind == "study":
         return _value_line(look, value)
-    return f"Set by the study in place of the {value.kind} model's. {_limit_line(look, value)}"
+    return f"Set by the study instead of the {value.kind} model. {_limit_line(look, value)}"
 
 
 def _limit_line(look: Look, value: StudyValue) -> str:
@@ -590,7 +595,7 @@ def _convergence(
         return None, "The point has no run."
     found = replayed(model, row.record)
     if found is None:
-        return None, "The solve recorded no Newton history."
+        return None, "The solve has no Newton history."
     return found, ""
 
 

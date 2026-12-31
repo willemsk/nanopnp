@@ -1056,7 +1056,7 @@ def test_ver116_k_one_frames_ensemble_holds_its_frame_and_draws_one_point(bench:
         if field["id"] == "look.frame"
     ]
     assert frame["kind"] == "number"
-    assert frame["held"] == "The ensemble holds one frame."
+    assert frame["held"] == "The ensemble has only one frame."
     scene = bench.molecular._scenes.rmsd(bench.context(), PREPARED)
     assert isinstance(scene, dict)
     (point,) = scene["series"][0]["y"]
@@ -1120,7 +1120,7 @@ def test_ver116_l_charge_edit_says_net_charge_changes_numbers_for_the_edit_in_ha
     chains = len(set(table.residue_chain.tolist()))
     assert len(set(first.tolist())) == 1
     assert said == (
-        f"{chains} copies: +{text(float(first[0]), 'e')}, the net charge from "
+        f"{chains} copies: +{text(float(first[0]), 'e')}. Net charge from "
         f"{text(float(net[0]), 'e')} to {text(float(net[0] + first[0]), 'e')}."
     )
 
@@ -1132,7 +1132,7 @@ def test_ver116_l_charge_edit_says_net_charge_changes_numbers_for_the_edit_in_ha
     assert rows == [[said]]
     second = -1.0 * chains
     assert notes == [
-        f"{chains} copies: {text(second, 'e')}, the net charge from "
+        f"{chains} copies: {text(second, 'e')}. Net charge from "
         f"{text(float(net[0] + first[0]), 'e')} to {text(float(net[0] + first[0] + second), 'e')}."
     ]
 

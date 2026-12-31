@@ -85,9 +85,9 @@ _SWEEP_SUFFIX = ".sweep.yaml"
 
 
 _NOT_LAST: Mapping[Standing, str] = {
-    "later": "Another edit was made after this one, so it is not undone alone. Undo the later one "
+    "later": "Cannot undo this edit, because a later edit was made after it. Undo the later edit "
     "first.",
-    "undone": "This edit is undone already.",
+    "undone": "This edit is already undone.",
     "gone": "The history of this edit has ended, so it cannot be undone. Change the value back.",
 }
 """Why a step that is not the last is not undone."""
@@ -542,8 +542,8 @@ class History:
         except (OSError, UnicodeDecodeError, yaml.YAMLError):
             self._emptied(context)
             raise InvalidValueError(
-                f"{PROJECT_FILENAME} cannot be read, so this edit is not {verb}. The history is "
-                "cleared."
+                f"{PROJECT_FILENAME} cannot be read, so this edit cannot be {verb}. The history "
+                "is cleared."
             ) from None
         self._check(step, keys, context, back=back)
         # A study whose sweep file goes stays: only an item's own file removes it.
@@ -635,14 +635,14 @@ class History:
                 self._emptied(context)
                 raise InvalidValueError(
                     f"{path.relative_to(self.root).as_posix()} was changed outside the workbench "
-                    f"since this edit, so it is not {verb}. The history is cleared."
+                    f"since this edit, so it cannot be {verb}. The history is cleared."
                 )
         for key, key_pair in step.keys.items():
             if key not in WINDOW_KEYS and keys.get(key, _ABSENT) != _wanted(key_pair, not back):
                 self._emptied(context)
                 raise InvalidValueError(
-                    f"The project file's {key} was changed outside the workbench since this "
-                    f"edit, so it is not {verb}. The history is cleared."
+                    f"The project file's {key} was changed outside the workbench since this edit, "
+                    f"so it cannot be {verb}. The history is cleared."
                 )
 
     def _forget(self, opened: Opened, step: Step, removed: list[str], *, back: bool) -> None:

@@ -215,9 +215,11 @@ class _SweepForm:
                             if path not in taken
                             and (mode != "sampled" or is_number(_current(model, path)))
                         ],
-                        help="A new axis starts around the study's value. Set its ends in its row."
+                        help=(
+                            "A new axis starts around the study's value. Set its limits in its row."
+                        )
                         if mode == "sampled"
-                        else "A new axis starts at the study's value. Type more in its row.",
+                        else "A new axis starts at the study's value. Add more values in its row.",
                         held=closed if linked is None else LINKED_ROWS,
                     )
                 ],
@@ -250,8 +252,8 @@ class _SweepForm:
                     title="Script written",
                     lines=[
                         f"In {folder}: {listed_words(path.name for path in files)}.",
-                        f"Read the script, then run bash {files[0].name} there. The script holds "
-                        "this computer's paths, so write it on the computer that runs it.",
+                        f"Check the script, then run bash {files[0].name} there. It contains this "
+                        "computer's paths, so write it on the computer that runs it.",
                     ],
                 )
             )
@@ -265,8 +267,8 @@ class _SweepForm:
                     kind="choice",
                     value=self.held.scheduler,
                     choices=[Choice(value=key, label=title) for key, title in SCHEDULERS.items()],
-                    help="The script runs every point of the sweep outside the workbench, wave "
-                    "by wave, and Runs lists them.",
+                    help="Runs every point of the sweep outside the workbench, wave by wave. Runs "
+                    "lists the points.",
                 )
             ],
             actions=[Action(id="write-script", label="Write cluster script", held=reason)],
@@ -381,7 +383,7 @@ class _SweepForm:
                     label="Seed",
                     kind="number",
                     value=found.sample.seed,
-                    help="The same seed draws the same points again.",
+                    help="The same seed gives the same points again.",
                     terms=["seed"],
                     held=held,
                 ),
@@ -397,7 +399,7 @@ class _SweepForm:
             label="Copy into the sweep",
             held=None
             if linked is None or linked.refusal is None
-            else "The CSV is not read, so it has no points to copy.",
+            else "The CSV cannot be read, so it has no points to copy.",
         )
         return FormSection(
             title="Points from a CSV",
@@ -407,7 +409,7 @@ class _SweepForm:
                     label="Keep the file linked",
                     kind="toggle",
                     value=self.side.keeps_linked(self.model),
-                    help="On, the sweep reads the file each time it is planned. Off, its rows are "
+                    help="On: the file is read each time the sweep is planned. Off: its rows are "
                     "copied into the sweep.",
                 ),
                 FormField(
@@ -418,7 +420,7 @@ class _SweepForm:
                     accepts=[".csv"],
                     folder=str(self.model.project.root / INPUTS_FOLDER),
                     help="The first row names what each column sets, such as "
-                    "boundary_conditions.bias_V, and each later row is a point.",
+                    "boundary_conditions.bias_V. Each later row is one point.",
                     hint="The points replace the axes above." if found.rows or linked else None,
                 ),
             ],

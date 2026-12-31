@@ -992,7 +992,7 @@ def test_ver114_k_a_difference_draws_its_contours_and_its_first_runs_arrows_and_
         streamline_segments(lines, window).astype(np.float32),
     )
     # The map says whose they are, and that they stop at the close-up they are traced over.
-    assert "Arrows and streamlines of the first run, near the pore only." in drawn.head["notes"]
+    assert "Arrows and streamlines of the first run, only near the pore." in drawn.head["notes"]
     # Every end of a contour line stands where the difference drawn is one of the levels: read
     # by an interpolation of its own on the grid's centres.
     contours = layers["field"]["contours"]
@@ -1022,7 +1022,7 @@ def test_ver114_k_a_difference_draws_its_contours_and_its_first_runs_arrows_and_
     assert "mesh" not in offered
 
 
-NEAR = "near the pore only."
+NEAR = "only near the pore."
 """What the note on a map's arrows and streamlines ends in."""
 
 
@@ -1090,7 +1090,7 @@ def test_ver125_d_a_difference_says_neither_which_run_is_subtracted_nor_where_it
     bar, notes = drawn.head["bars"]["field"], drawn.head["notes"]
     assert f"First: {first}. Second: {second}." in notes
     assert bar["clipped"]
-    ends = f"Colours to ±{bar['high_text']}, the 99th percentile of |values| near the pore."
+    ends = f"Colour range: ±{bar['high_text']}, the 99th percentile of |values| near the pore."
     assert ends in notes
     typed = {"field.low": "-1", "field.high": "1"}
     ranged = _notes(bench, "tube-bias", **typed)
@@ -1873,8 +1873,8 @@ def test_ver153_j_one_run_twice_and_a_run_deleted_since_are_refused_with_the_fil
 ) -> None:
     held, (first, second) = bench.file.read_bytes(), bench.points()[:2]
     for pair, words in {
-        (first, first): "one run",
-        (first, f"{second[:-4]}gone"): "holds no run record",
+        (first, first): "the same run",
+        (first, f"{second[:-4]}gone"): "has no run record",
         (first, "../elsewhere"): "not a folder of the project",
         (first, ""): "each by its folder",
     }.items():
@@ -2458,7 +2458,7 @@ def test_ver114_k_a_global_plots_note_holds_the_librarys_residuals(bench: Bench)
     for value in (held.rmse, held.mae, held.largest):
         assert look.text(value * factor, unit) in note
     assert f"χ² {look.text(held.chi_square, '')}" in note
-    assert "3 points read, 1 beyond the line's ends" in note
+    assert "3 points used, 1 beyond the line's ends" in note
 
 
 def test_ver114_k_a_groups_saved_data_is_the_librarys_export_and_its_figure_the_groups_look(

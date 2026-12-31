@@ -39,7 +39,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
 POLL_S = 0.25
 """How often a measure of the outline, a seed or the deployed charge's drawing is read, in s."""
-STALE = "The outline or the model changed during the measure. Measure it again."
+STALE = "The outline or the model changed while it was being measured. Measure it again."
 
 
 class _MesoOutline:
@@ -174,7 +174,7 @@ class _MesoOutline:
                 raise InvalidValueError(reason)
             if id == "paste":
                 raise InvalidValueError(
-                    "Paste vertices sends the clipboard's text: press Ctrl+V on the Vertices table."
+                    "Paste vertices needs the clipboard's text. Press Ctrl+V on the Vertices table."
                 )
             if id == "select-all":
                 return self.select(context, root, model, all=True)
@@ -192,7 +192,7 @@ class _MesoOutline:
         held = self._read.held(shown)
         rows = vertices_from_text(str(text))
         if not rows:
-            raise InvalidValueError("The text holds no vertex. Paste rows of r and z in nm.")
+            raise InvalidValueError("The text has no vertices. Paste rows of r and z in nm.")
         count = len(editor.vertices)
         runs = _runs(tuple(index for index in held.selected if index < count), count)
         if len(runs) > 1:
@@ -341,10 +341,10 @@ class _MesoOutline:
     def _assess(self, model: MesoModel, vertices: tuple[tuple[float, float], ...] | None) -> None:
         held = self._read.held(model)
         if held.assess is not None:
-            raise InvalidValueError("A measure of the outline is running. Wait for its answer.")
+            raise InvalidValueError("A measurement of the outline is running. Wait for its result.")
         case = model.case()
         if case is None:
-            raise InvalidValueError(f"{MODEL_BLOCKED}, so no outline is measured.")
+            raise InvalidValueError(f"{MODEL_BLOCKED}, so the outline cannot be measured.")
         folder = Path(tempfile.mkdtemp(prefix="nanopnp-assess-"))
         written = folder / f"{model.name}.case.yaml"
         written.write_text(case.dumps(), encoding="utf-8")
@@ -395,7 +395,7 @@ class _MesoOutline:
             self._watch_assess(root, name)
             return ()
         if held.assessed is None:
-            held.assessed = "The measure ended with no answer. Measure the outline again."
+            held.assessed = "The measurement ended without a result. Measure the outline again."
         held.assess = None
         if held.folder is not None:
             shutil.rmtree(held.folder, ignore_errors=True)

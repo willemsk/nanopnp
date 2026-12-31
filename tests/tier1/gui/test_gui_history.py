@@ -1000,9 +1000,9 @@ def test_ver126_g_a_study_whose_run_waits_or_runs_is_not_deleted_nor_undone(benc
     entry.item = "study/twin"
     queue.entries.append(entry)
     for check in (True, False):
-        with pytest.raises(InvalidValueError, match=r"^A run of twin waits.*delete the study\.$"):
+        with pytest.raises(InvalidValueError, match=r"^A run of twin is.*delete the study\.$"):
             bench.frame.delete_study(bench.context(), "twin", root, check=check)
-    with pytest.raises(InvalidValueError, match=r"^A run of twin waits.*undo this\.$"):
+    with pytest.raises(InvalidValueError, match=r"^A run of twin is queued.*undo this\.$"):
         bench.undo()
     assert "twin" in bench.project.items("study")
     entry.status = "done"

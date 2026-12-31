@@ -131,8 +131,8 @@ def unloaded(model: BuiltModel) -> str:
     file = model.project.path(cast("ModelKind", model.kind), model.name)
     within = file.relative_to(model.project.root).as_posix()
     return (
-        f"{MODEL_BLOCKED}. Its file, {within}, does not read. Correct it in a text editor, "
-        "outside the workbench, and its values can be set here."
+        f"{MODEL_BLOCKED}. Its file, {within}, cannot be read. Correct it in a text editor to set "
+        "its values here."
     )
 
 
@@ -375,9 +375,9 @@ class Fork:
         """Return the form's note: the model followed and the values that are the fork's own."""
         labels = list(dict.fromkeys(label_of(path) for path in self.own))
         line = (
-            f"Own values: {listed(labels, 'and')}. The source gives every other value."
+            f"Own values: {listed(labels, 'and')}. All other values come from the source."
             if labels
-            else "The fork holds no own value yet. A value set here changes this model alone."
+            else "The fork has no values of its own yet. A value set here changes this model only."
         )
         return FormNote(id="fork", tone="info", title=f"Fork of {self.source}", lines=[line])
 
@@ -386,7 +386,7 @@ class Fork:
         given = self.own.get(field.id)
         if given is None:
             return field
-        said = f"{self.source} gives {value_words(self.look, field.id, given)}."
+        said = f"Value in {self.source}: {value_words(self.look, field.id, given)}."
         hint = said if field.hint is None else f"{field.hint.removesuffix('.')}. {said}"
         return field.model_copy(update={"default": None, "hint": hint})
 
@@ -651,7 +651,7 @@ def field_refusal(
     if path not in named:
         return {}
     unset = value_in(body, path) is None and default(path) is None
-    return {"refusal": "Type a value." if unset else "Change this value.", "tone": "blocks"}
+    return {"refusal": "Enter a value." if unset else "Change this value.", "tone": "blocks"}
 
 
 def exposed(kind: ModelKind, model: Named) -> tuple[ExposedValue, ...] | None:
@@ -665,8 +665,8 @@ def exposed(kind: ModelKind, model: Named) -> tuple[ExposedValue, ...] | None:
 def none_exposed(listed: tuple[ExposedValue, ...] | None) -> str:
     """Return what an exposed values' table says where it has no row."""
     if listed is None:
-        return f"{MODEL_BLOCKED}, so its list is not read."
-    return "The model exposes no value."
+        return f"{MODEL_BLOCKED}, so its list cannot be read."
+    return "The model exposes no values."
 
 
 def value_text(look: Look, symbol: str, value: object) -> str:
@@ -774,7 +774,7 @@ class Exposing:
             if usable and offered
             else unloaded(cast("BuiltModel", model))
             if not usable
-            else "Every value the model can expose is listed.",
+            else "Every value that the model can expose is already listed.",
             help="Exposed values are listed first in studies that use the model.",
         )
         rows = []

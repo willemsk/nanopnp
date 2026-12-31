@@ -396,7 +396,7 @@ def test_ver126_j_the_button_of_an_unbuilt_picture_names_the_tool_that_is_shown(
     table = meso._shown.residues(context, name)
     assert isinstance(scene, dict)
     assert isinstance(table, dict)
-    assert scene["empty"].startswith(f"The molecule is not built yet: build the {tool}")
+    assert scene["empty"].startswith(f"The molecule is not built yet. Build the {tool}")
     drawn = meso._shown.map(context, name)
     assert isinstance(drawn, Arrays)
     assert drawn.head["notes"]
@@ -717,7 +717,7 @@ def test_ver117_j_a_supplied_outline_says_density_and_outline_do_not_run(edited:
         for note in section.get("notes", [])
         for line in note.get("lines", [])
     ]
-    assert any("so Density and Outline do not run" in line for line in lines)
+    assert any("so Density and Outline are not used" in line for line in lines)
 
 
 # -- VER-107: what each tool's views and forms hold ----------------------------------------------
@@ -924,7 +924,7 @@ def test_ver107_d_one_subunit_draws_the_first_chain_and_cuts_the_overlay_to_its_
     for low, high in planes:
         assert low == pytest.approx(-half, rel=WEDGE_RTOL, abs=0.0)
         assert high == pytest.approx(half, rel=WEDGE_RTOL, abs=0.0)
-    assert wedge["lines"][0].startswith("The overlay shows the charge in this subunit's wedge")
+    assert wedge["lines"][0].startswith("Shows the charge in this subunit's wedge")
 
 
 def _picks(edited: Edited, group: tuple[str, Any], markers: Any) -> None:  # noqa: ANN401
@@ -1215,7 +1215,7 @@ def test_ver107_i_a_vertex_typed_in_the_form_moves_and_one_inserted_stands_at_it
     sections = _pane(edited, "outline")
     assert [_field(sections, f"vertex.{axis}")["value"] for axis in "rz"] == [3.5, -2.2]
     states = [n["lines"] for s in sections for n in s["notes"] if n["id"] == "state"]
-    assert states == [[f"Editing the built outline: {count} vertices, edited, not saved."]]
+    assert states == [[f"Editing the built outline: {count} vertices, not saved."]]
     edited.meso.insert(edited.bench.context(), edited.root, PORE, 0)
     middle = (0.5 * (typed[0][0] + typed[1][0]), 0.5 * (typed[0][1] + typed[1][1]))
     assert edited.loop() == (typed[0], middle, *typed[1:])
@@ -1315,7 +1315,7 @@ def test_ver107_j_an_edit_on_the_axis_measured_lists_each_failed_check_marked_an
             for each in worded
             if each is not None
         ],
-        "Move the outline at the mark.",
+        "Move the outline at the marked point.",
     ]
     numbers = [dict(failure.numbers) for failure in answer.failures]
     places = [(each.get("r_nm", 0.0), each["z_nm"]) for each in numbers if "z_nm" in each]

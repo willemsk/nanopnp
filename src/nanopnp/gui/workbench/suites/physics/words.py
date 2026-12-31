@@ -146,13 +146,14 @@ def _fields_said(
     resolved = model.resolved()
     if resolved is None:
         said = (
-            f"{CANNOT_RUN}. The fields are not shown. The equations use the switches of the model."
+            f"{CANNOT_RUN}, so the fields are not shown. The equations use the switches of the "
+            "model."
         )
         return [("Fields", [said])]
     try:
         built = case_model(resolved)
     except (NanopnpError, KeyError, ValueError) as error:
-        return [("Fields", [f"The model does not build: {plain(str(error), look)}"])]
+        return [("Fields", [f"The model cannot be built: {plain(str(error), look)}"])]
     lists: list[tuple[str, list[str]]] = []
     hidden = [
         term.name for term in terms_in_force(built) if term.display is None and not term.verified_by
@@ -313,7 +314,7 @@ def _offers(
             # The switch stands at its equation alone: the column leads to it.
             chip = replace(chip, write=None, leads=chip.sets)
         named = equations_of(term)
-        goes = "" if term.slots else "Sets a property that the equations read."
+        goes = "" if term.slots else "Sets a property that the equations use."
         found.append(
             scenes.TermOffer(
                 term=_chip(model, replace(chip, sets=None), form),
@@ -436,7 +437,7 @@ def _presets_held(model: PhysicsModel) -> str | None:
     read = [name for name in CORRECTED if not model.unread(f"{CORRECTIONS}.{name}.model")]
     if read or not model.unread(STERIC[0]):
         return None
-    return f"{model.shown(MODEL)} reads no correction. Choose another model in Equations."
+    return f"{model.shown(MODEL)} uses no correction. Choose another model in Equations."
 
 
 # Return a parameter set's text; a file that is missing or is not UTF-8 text is refused.

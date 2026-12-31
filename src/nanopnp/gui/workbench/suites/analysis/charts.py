@@ -59,7 +59,7 @@ class _AnalysisCharts:
             cut = next(each for each in results.cuts if each.id == found.cut)
             runs = project.results.runs_of(found.data)
             if not runs:
-                raise InvalidValueError(f"The entry {found.data} reads no run yet. Run its study.")
+                raise InvalidValueError(f"The entry {found.data} has no run yet. Run its study.")
             names = _names(runs[0])
             labels = self._read.labels_of(project, context.look, runs)
             pairs = tuple((labels[run], self._read.fields(project, run)) for run in runs)
@@ -212,14 +212,14 @@ class _AnalysisCharts:
             head = f"{self._read.entry_label(project, context.look, node)} against {line}"
             held = found.residuals
             if not held.count:
-                notes.append(f"{head}: no measured point lies between the line's ends.")
+                notes.append(f"{head}: no measured point is between the line's ends.")
                 continue
             chi = "" if held.chi_square is None else f", χ² {look.text(held.chi_square, '')}"
             notes.append(
-                f"{head}, simulated less measured: RMSE {look.text(held.rmse * factor, unit)}, "
+                f"{head}, simulated minus measured: RMSE {look.text(held.rmse * factor, unit)}, "
                 f"MAE {look.text(held.mae * factor, unit)}, largest "
                 f"{look.text(held.largest * factor, unit)}{chi}. {held.count} "
-                f"point{'' if held.count == 1 else 's'} read, {held.left_out} beyond the line's "
+                f"point{'' if held.count == 1 else 's'} used, {held.left_out} beyond the line's "
                 "ends."
             )
         return notes
@@ -237,7 +237,7 @@ class _AnalysisCharts:
             results = self._read.results(project, context.look)
             runs = project.results.runs_of(found.data)
             if not runs:
-                raise InvalidValueError(f"The entry {found.data} reads no run yet. Run its study.")
+                raise InvalidValueError(f"The entry {found.data} has no run yet. Run its study.")
             names = _names(runs[0])
             labels = self._read.labels_of(project, context.look, runs)
             pairs = tuple((labels[run], self._read.fields(project, run)) for run in runs)

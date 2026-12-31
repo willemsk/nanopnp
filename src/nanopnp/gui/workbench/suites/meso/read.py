@@ -25,7 +25,7 @@ LayerName = Literal["lattice", "deployed", "dielectric"]
 NONE_CHOSEN = "Choose a vertex on the map first."
 FEWER_THAN_TWO = "Select more than one vertex."
 ONE_RUN = "Select one run to paste over."
-THREE_KEPT = "A loop keeps three vertices."
+THREE_KEPT = "An outline needs at least three vertices."
 
 Key = tuple[str, str]
 

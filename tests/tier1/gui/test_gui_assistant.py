@@ -221,7 +221,7 @@ def test_ver150_a_undo_takes_back_each_change_of_the_assistants_byte_for_byte(
     desk.assistant.undo(desk.context(), card.step)
     assert desk.files() == before
     assert desk.assistant.stands(desk.root, card.step) == "undone"
-    with pytest.raises(InvalidValueError, match="undone already"):
+    with pytest.raises(InvalidValueError, match="already undone"):
         desk.assistant.undo(desk.context(), card.step)
     assert history.redo(desk.opened, desk.context()) == step
     assert desk.files() == after
@@ -240,7 +240,7 @@ def test_ver150_a_an_edits_card_undoes_that_edit_and_no_other(desk: Desk) -> Non
         desk.project.studies.set_value(TUBE, BIAS, 0.2)
     before = desk.files()
     assert desk.assistant.stands(desk.root, card.step) == "later"
-    with pytest.raises(InvalidValueError, match="later one first"):
+    with pytest.raises(InvalidValueError, match="later edit first"):
         desk.assistant.undo(desk.context(), card.step)
     # A workbench that was started again has the conversation and no history.
     again = Desk(Project.open(desk.root), desk.stand_in)
@@ -395,7 +395,7 @@ def test_ver150_c_a_deletion_that_would_be_refused_asks_nobody(desk: Desk) -> No
     )
     # A question would wait for a press that never comes.
     desk.ask(Play(calls=calls), Play("So."))
-    says = ("waits or runs", "is used by", "is used by", "waits or runs")
+    says = ("is queued or running", "is used by", "is used by", "is queued or running")
     for answer, words in zip(desk.results(-1), says, strict=True):
         assert answer["status"] == "refused"
         assert words in answer["message"]
@@ -409,7 +409,7 @@ def test_ver150_c_a_yes_deletes_no_study_whose_run_was_queued_meanwhile(desk: De
     desk.opened.bench.queue.add("a run", start=lambda: None).item = STUDY
     desk.press(True)
     desk.over()
-    assert "waits or runs" in desk.results(-1)[0]["message"]
+    assert "is queued or running" in desk.results(-1)[0]["message"]
     assert desk.files() == before
 
 
@@ -930,7 +930,7 @@ def test_ver148_the_key_of_one_address_is_shown_nowhere_and_held_for_no_other(de
     assert desk.read("state")["key"] == "pasted"
     # Pasted into the wrong box, it would go into the service's file.
     here = desk.stand_in.address
-    with pytest.raises(InvalidValueError, match="contains the key") as refusal:
+    with pytest.raises(InvalidValueError, match="contains the service's key") as refusal:
         desk.write("service", address=here, format="openai", model=key)
     assert key not in str(refusal.value)
     desk.ask(Play(f"Your key is {key}."))

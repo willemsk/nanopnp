@@ -29,7 +29,7 @@ NAME = "meso"
 
 TITLES = {"density": "Density", "outline": "Outline", "charge": "Charge map"}
 NO_MOLECULE = "The model draws its own pore, so there is no molecule to draw."
-NO_EDIT = "No edit of the outline is held. Press Edit outline first."
+NO_EDIT = "The outline is not being edited. Press Edit outline first."
 
 
 def _case_text(model: MesoModel) -> str:
@@ -51,10 +51,10 @@ def _no_molecule(model: MesoModel, tool: str) -> tuple[str, Action | None]:
     if waits is None:
         # The tool's own stage is supplied, so the molecular model's build alone gives the atoms.
         return (
-            "The molecule is not built yet: build the molecular model to draw it.",
+            "The molecule is not built yet. Build the molecular model to see it.",
             to_build(source, "molecular:protonation"),
         )
-    return f"The molecule is not built yet: build the {TITLES[tool].lower()} to draw it.", waits
+    return f"The molecule is not built yet. Build the {TITLES[tool].lower()} to see it.", waits
 
 
 def _to_outline(model: MesoModel) -> Action:
@@ -90,7 +90,7 @@ def _no_residues(model: MesoModel, look: meso.MesoLook) -> Action | None:
     if look.tool == "density" and "density" in stored:
         if look.point is not None:
             return None
-        return to_box(f"continuum/{model.name}", "point.r", f"{NAME}:density", "Type a point")
+        return to_box(f"continuum/{model.name}", "point.r", f"{NAME}:density", "Enter a point")
     if look.tool in stored:
         return None
     return _to_build_shown(model, look.tool)

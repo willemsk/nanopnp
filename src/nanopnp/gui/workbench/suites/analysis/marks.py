@@ -52,8 +52,8 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 NO_VALUE = "no value here"
 NO_PROBE = "No probe yet. Place one on a map, or add one under Probes and cuts."
 NO_CUT = "No cut yet. Place one on a map."
-NO_PAIR = "No two runs are compared yet. Choose Compare with shown in a run's menu."
-NONE_IN_COMMON = "The two runs record no number in common."
+NO_PAIR = "No comparison yet. Choose Compare with shown in a run's menu."
+NONE_IN_COMMON = "The two runs have no numbers in common."
 type _Half = tuple[float, list[float | None]]
 """One half of a map: the sign of r it is drawn at, and its values at the points asked."""
 
@@ -274,7 +274,7 @@ class _AnalysisMarks:
             ("Quantity", "Value", "Unit"),
             [(name, typeset(value), unit) for name, value, unit in rows],
             values=[(None, _held_number(value), None) for _, value, _ in rows],
-            notes=[] if rows else ["The shown run records none of the quantities listed."],
+            notes=[] if rows else ["The shown run has none of the listed quantities."],
             topics=SCENE_TOPICS,
         )
 
@@ -291,7 +291,7 @@ class _AnalysisMarks:
             return scenes.table("Numbers", heads, [], notes=[NO_PAIR], topics=SCENE_TOPICS)
         node = _entry(self._read.results(project, look), data)
         if not isinstance(node, ComparisonNode):
-            raise InvalidValueError(f"{data} compares no two runs.")
+            raise InvalidValueError(f"{data} does not compare two runs.")
         one, two = (RunData.open(project.root / each) for each in node.runs)
         common = quantity_differences(one, two)
         rows, values = [], []

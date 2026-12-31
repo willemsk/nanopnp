@@ -82,7 +82,7 @@ class _FrameItems:
         current = _project(context, root)
         if sum(map(bool, (file, path, pdb_id.strip(), example))) != 1:
             raise InvalidValueError(
-                "A first study is made of one structure: a file, a PDB ID or the example pore."
+                "The first study needs one structure: a file, a PDB ID or the example pore."
             )
         if pdb_id and self.opened.settings.value(FETCH_SETTING) is not True:
             raise InvalidValueError(FETCH_OFF)
@@ -148,7 +148,7 @@ class _FrameItems:
         if model_kind is None:
             raise InvalidValueError(f"{kind} is no kind of model.")
         if study not in current.items("study"):
-            raise UnknownNameError(f"The project holds no study {study}.")
+            raise UnknownNameError(f"The project has no study {study}.")
         named = named_models(current, study).get(model_kind)
         source = kind if named is None else named.name
         wanted = name or free_name(current, model_kind, f"{source}-{study}")

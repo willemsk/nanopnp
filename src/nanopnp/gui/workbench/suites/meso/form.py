@@ -34,18 +34,18 @@ LAYER_TITLES = {
     "deployed": "Deployed on the mesh",
     "dielectric": "Dielectric on the mesh",
 }
-NO_ATOMS = "No atoms are built to draw yet."
+NO_ATOMS = "The atoms are not built yet."
 VOLUME_UNIT = "e nm\N{SUPERSCRIPT MINUS}\N{SUPERSCRIPT THREE}"
-SKETCHER_LATER = "Drawing the pore's outline by hand comes in a later phase."
-WEDGE = "The overlay shows the charge in this subunit's wedge, a neighbour's share included."
+SKETCHER_LATER = "Drawing the pore's outline by hand is not available yet."
+WEDGE = "Shows the charge in this subunit's wedge, including the share of its neighbours."
 SUPPLIED_HELD = "The model supplies its outline. Save an edit as a new model to change it."
 STOPPED = "The drawing stopped before it finished."
 SHARPNESS = "geometry.density.sharpness"
-POINT_HELP = "Probe a point of the map, or type one."
-NEAREST_HELP = "The residues listed are the five nearest, by distance in kernel widths."
+POINT_HELP = "Click a point on the map, or enter one."
+NEAREST_HELP = "Lists the five nearest residues, by distance in kernel widths."
 LAYER_HELP = (
-    "The charge on the lattice, the deployed charge as the solve reads it, or the solid "
-    "fraction by which the dielectric blends each element's permittivity."
+    "The charge on the lattice, the deployed charge that the solve uses, or the solid fraction "
+    "that sets the permittivity of each element."
 )
 TRANSITION = "charge.dielectric_transition_nm"
 DRAWN_WORDS = {"charge": "the deployed charge", "chi": "the dielectric"}
@@ -87,9 +87,9 @@ class _MesoForm(_Form):
         if self.tool.id == "charge" or not self.usable or "contour" in self.meso.walked():
             return head
         supplied = self.meso.own_outline()
-        said = SUPPLIED.get(supplied or "", "reads no structure")
+        said = SUPPLIED.get(supplied or "", "uses no structure")
         where = "here" if self.tool.id == "outline" else "in Outline"
-        line = f"This model {said}, so Density and Outline do not run. Edit the outline {where}."
+        line = f"This model {said}, so Density and Outline are not used. Edit the outline {where}."
         return FormSection(
             fields=[*head.fields], notes=[FormNote(id="supplied", tone="info", lines=[line])]
         )
@@ -106,7 +106,7 @@ class _MesoForm(_Form):
                 kind="text",
                 value=str(case.structure.symmetry.point_group),
                 term=term_of(POINT_GROUP),
-                held=f"Set in Molecular, Prepare, of {molecular}.",
+                held=f"Set in Molecular \u203a Prepare for {molecular}.",
             )
         ]
 
@@ -128,7 +128,7 @@ class _MesoForm(_Form):
                 )
                 for name in pictures
             ],
-            held=None if drawn else "Build the density to draw its pictures.",
+            held=None if drawn else "Build the density to see its maps.",
         )
 
     def layers(self) -> FormSection:
@@ -152,7 +152,7 @@ class _MesoForm(_Form):
     def _density(self) -> list[FormSection]:
         point = self.held.point
         usable = "density" in self.stored
-        held = None if usable else "Build the density to name the residues near a point."
+        held = None if usable else "Build the density to list the residues near a point."
         places = [
             FormField(
                 id=f"point.{axis}",
@@ -225,7 +225,7 @@ class _MesoForm(_Form):
         editor = model.editor()
         measuring = held.assess is not None
         measurable = self.usable and meso.measurable(model)
-        busy = "A measure of the outline is running." if measuring else None
+        busy = "A measurement of the outline is running." if measuring else None
         later = FormNote(id="later", tone="info", lines=[SKETCHER_LATER])
         if editor is None:
             outlined = self.usable and (
@@ -240,7 +240,7 @@ class _MesoForm(_Form):
                     else busy or (None if outlined else "Build the outline first."),
                 )
             ]
-            lines = ["Edit the built outline, or the one the model supplies."]
+            lines = ["Edit the built outline, or the one that the model supplies."]
             if measurable:
                 mapped = model.states().get("symmetry") == "built"
                 actions.append(
@@ -250,7 +250,9 @@ class _MesoForm(_Form):
                         held=busy or (None if mapped else "Build the density first."),
                     )
                 )
-                lines.append("Where the outline does not build, Seed from map traces one to edit.")
+                lines.append(
+                    "If the outline cannot be built, use Seed from map to trace one and edit it."
+                )
             notes = [FormNote(id="edit", tone="info", lines=lines), *self.measured(), later]
             return FormSection(title="Edit outline", notes=notes, actions=actions)
         count = len(editor.vertices)
@@ -260,9 +262,9 @@ class _MesoForm(_Form):
             else f"the outline {editor.parent_name}"
         )
         state = (
-            f"Editing {parent}: {count} vertices, edited, not saved."
+            f"Editing {parent}: {count} vertices, not saved."
             if editor.changed
-            else f"Editing {parent}: no change yet."
+            else f"Editing {parent}: no changes yet."
         )
         notes = [FormNote(id="state", tone="info", lines=[state])]
         chosen = held.chosen if held.chosen is not None and held.chosen < count else None
@@ -273,9 +275,9 @@ class _MesoForm(_Form):
                     id="vertex",
                     tone="info",
                     lines=[
-                        "Click a vertex or press [ and ]. Drag it or press the arrows to move it. "
-                        "Double-click an edge to insert one. Shift and a click or a drag selects "
-                        "several, which the tools on the map's strip act on."
+                        "Click a vertex or press [ and ] to select it. Drag it or press the arrow "
+                        "keys to move it. Double-click an edge to insert a vertex. Shift with a "
+                        "click or a drag selects several vertices for the tools above the map."
                     ],
                 )
             )
@@ -301,7 +303,10 @@ class _MesoForm(_Form):
                 or (
                     None
                     if measurable
-                    else "This model reads no structure to measure the outline against."
+                    else (
+                        "This model uses no structure, so the outline cannot be measured "
+                        "against one."
+                    )
                 ),
             ),
         ]
@@ -323,7 +328,7 @@ class _MesoForm(_Form):
             help="The new continuum model supplies the edited outline.",
         )
         saving = (
-            "The outline does not load. Correct it first."
+            "The outline cannot be loaded. Correct it first."
             if editor.problem is not None
             else None
             if editor.changed
@@ -373,7 +378,7 @@ class _MesoForm(_Form):
                     id="measure",
                     tone="ok",
                     verdict=True,
-                    lines=["The outline meets every check."],
+                    lines=["The outline passes every check."],
                 )
             ]
         lines = []
@@ -383,7 +388,7 @@ class _MesoForm(_Form):
                 lines.append(f"{failure.criterion}: {plain(failure.message, self.context.look)}")
             else:
                 lines.append(f"{worded.title}: {worded.lines[0]}" if worded.lines else worded.title)
-        lines.append("Move the outline at the mark.")
+        lines.append("Move the outline at the marked point.")
         count = len(answer.failures)
         return [
             FormNote(
@@ -411,9 +416,9 @@ class _MesoForm(_Form):
         if view is None:
             built = "charge" in self.stored
             line = (
-                "No structure deposits this charge, so it has no conservation check."
+                "This charge does not come from a structure, so it has no conservation check."
                 if built
-                else "No charge is built, so nothing is checked yet."
+                else "The charge map is not built yet, so nothing is checked."
             )
             return FormSection(
                 title="Conservation", notes=[FormNote(id="conservation", tone="info", lines=[line])]
@@ -488,7 +493,7 @@ class _MesoForm(_Form):
                     changed="value" if shown.typed else None,
                     resets=shown.typed,
                     hint=shown.hint,
-                    help="How far the colour scale runs each side of zero.",
+                    help="The largest value of the colour scale, on both sides of zero.",
                 )
             )
         notes = self.drawing() if built and held.layer in meso.LAYER_QUANTITIES else []
@@ -601,7 +606,8 @@ class _MesoForm(_Form):
             )
         least = self.text(OVERLAY_SMOOTHING_NM, "nm", exact=True)
         lines = [
-            f"Each charged atom smoothed to at least {least}, drawn at plus and minus a level."
+            f"The charge of each atom is smoothed to at least {least} and drawn at plus and minus "
+            "a level."
         ]
         return FormSection(
             title="Overlay",
@@ -628,7 +634,7 @@ class _MesoForm(_Form):
         linked = (
             "The map, the molecule and Residues are linked."
             if held.linked
-            else "Not linked: a click on the map or the molecule picks nothing."
+            else "Not linked. A click on the map or the molecule picks nothing."
         )
         actions = [
             Action(

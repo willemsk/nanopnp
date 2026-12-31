@@ -124,7 +124,7 @@ def test_ver44_the_unfolded_run_names_each_silence_and_what_closed_each_rung() -
     assert rung_rows(served.convergence) == []
     drawing = convergence_chart(served.convergence).json()
     assert (drawing["series"], drawing["bands"]) == ([], [])
-    assert "read from the store" in drawing["notes"][0]
+    assert "already stored" in drawing["notes"][0]
 
 
 @pytest.mark.parametrize(

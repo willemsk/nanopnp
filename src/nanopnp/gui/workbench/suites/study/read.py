@@ -212,10 +212,10 @@ class _StudyRead:
         read = read_sweep(model)
         if read.refusal is not None:
             if not read.axes:
-                return "The sweep's file does not load. The note says why."
+                return "The sweep's file cannot be loaded. See the note for the reason."
             # A CSV among several axes, a form the rows do not hold, has no row to say it.
-            row = "The note" if sweep_rows(read.axes) is None else "The row of its axis"
-            return f"The CSV of points is not read. {row} says why."
+            row = "the note" if sweep_rows(read.axes) is None else "the row of its axis"
+            return f"The CSV of points cannot be read. See {row} for the reason."
         if not read.axes:
             return "Add an axis to sweep."
         # A point takes its axis's value for the study's: the plan says whether one is refused.
@@ -227,5 +227,5 @@ class _StudyRead:
         if blocked is None or blocked.path in [
             path for axis in axes(model) for path in axis.paths()
         ]:
-            return "The sweep cannot be planned. The note says why."
+            return "The sweep cannot be planned. See the note for the reason."
         return blocked.first

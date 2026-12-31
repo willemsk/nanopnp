@@ -73,19 +73,19 @@ SETTING = "settings"
 """A look's value that follows the user's setting."""
 # A PQR model says why in its note ``pqr``: a held field and an empty table say it no more.
 PQR_HELD = "Set by the PQR file."
-GROUPED_HELD = "The chains are named in groups, as A+B: change the groups in Chains."
-NO_STRUCTURE = "Name a structure file first."
+GROUPED_HELD = "The chains are named in groups, as A+B. Change the groups in Chains."
+NO_STRUCTURE = "Choose a structure file first."
 UNBUILT_CHANGE = "Build the protonation to see how the edit changes the net charge."
-ONE_FRAME = "The ensemble holds one frame."
+ONE_FRAME = "The ensemble has only one frame."
 PQR_BUILT = "Nothing to build."
 FETCH_SETTING = "fetch_structures"
 FETCH_ID = "fetch.id"
 FETCH_SOURCE = "fetch.source"
 FETCH_ASSEMBLY = "fetch.assembly"
-FETCH_UNTYPED = "Type a PDB ID first, such as 2WCD."
+FETCH_UNTYPED = "Enter a PDB ID first, such as 2WCD."
 FETCH_SOURCES = {"rcsb": "RCSB databank", "opm": "OPM database"}
 """Where a structure is fetched from, by the library's name of it."""
-ONE_FILE = "OPM holds one file for each entry."
+ONE_FILE = "OPM has only one file for each entry."
 """Why no assembly is chosen of an entry fetched from OPM."""
 TERMS = {
     "structure.symmetry.point_group": ["point-group"],
@@ -98,13 +98,12 @@ TERMS = {
 }
 """The glossary's terms each field names."""
 EMPTY_SOURCE_HELP = (
-    "A structure, or a PQR file, which gives the atoms with their charges and radii in place of a "
-    "structure."
+    "Choose a structure, or a PQR file, which already contains the charges and radii of the atoms."
 )
 """The structure file's help while the model reads no file, the one time it takes a PQR file."""
 HELPS = {
-    "structure.symmetry.point_group": "C1 where the pore has no symmetry.",
-    "charge.ph": "PROPKA compares each group's pKa with it.",
+    "structure.symmetry.point_group": "Use C1 for a pore without symmetry.",
+    "charge.ph": "PROPKA compares the pKa of each group with this pH.",
     "charge.titration": "Without a titration, each group keeps the force field's standard state.",
 }
 """Each field's help, which names the field's glossary term, the host marking it."""
@@ -177,8 +176,8 @@ class _Form:
                     id="pqr",
                     tone="info",
                     lines=[
-                        "A PQR file supplies the atoms and charges: nothing to prepare, align "
-                        "or protonate.",
+                        "A PQR file supplies the atoms and charges, so there is nothing to "
+                        "prepare, align or protonate.",
                         PQR_NO_OUTLINE,
                     ],
                 )
@@ -187,7 +186,7 @@ class _Form:
         if progress is not None:
             k, n, title, began = progress
             if began is None:
-                words = f"Waiting for the queue: the build walks {n} stages"
+                words = f"Queued: {n} stages to build"
             else:
                 started = time.strftime("%H:%M:%S", time.localtime(began))
                 words = f"Building: stage {k} of {n}, {title}, started at {started}"
@@ -208,7 +207,7 @@ class _Form:
                 FormNote(
                     id="unbuilt",
                     tone="info",
-                    lines=[f"Not built: {listed(missing, 'and')}. Build it in its tool."],
+                    lines=[f"Not built: {listed(missing, 'and')}. Build each one in its tool."],
                     actions=[] if waits is None else [waits],
                 )
             )
@@ -364,7 +363,7 @@ class _Form:
             "Find a residue",
             "text",
             self.look["find"] or None,
-            help="As GLU 57, 57 or A:57.",
+            help="Enter a residue as GLU 57, 57 or A:57.",
             held=None
             if self.structure or self.pqr
             else NO_STRUCTURE
@@ -428,9 +427,9 @@ class _Form:
             ],
             empty=None
             if found
-            else "A PQR file is read whole."
+            else "All chains of a PQR file are used."
             if self.pqr
-            else "The file is read once a structure is named.",
+            else "Choose a structure file to see its chains.",
             next=to_structure(model.name) if self.empty else None,
             folds=True,
             folded=True,
@@ -448,7 +447,7 @@ class _Form:
                 "number",
                 None if held_draft is None else held_draft.tilt,
                 unit="°",
-                hint="Blank: the axis is estimated when the structure is saved.",
+                hint="Blank: estimated when the structure is saved.",
                 held=held,
             ),
             self.own(
@@ -476,7 +475,7 @@ class _Form:
                 "Registration residues",
                 "text",
                 None if held_draft is None else held_draft.registration or None,
-                help="First and last, as 164:186.",
+                help="First and last residue, such as 164:186.",
                 term="registration-residues",
                 held=held,
             ),
@@ -494,7 +493,8 @@ class _Form:
             id="leaflets",
             tone="info",
             lines=[
-                "The registration residues' centre, or all C-alphas', sits at this height.",
+                "This is the height of the centre of the registration residues, or of all C-alpha "
+                "atoms.",
                 *([model.leaflets(self.text)] if self.usable else []),
             ],
             terms=TERMS["prepare.registration"],
@@ -543,8 +543,8 @@ class _Form:
                 "choice",
                 self.look["fetch_source"],
                 choices=[Choice(value=k, label=v) for k, v in FETCH_SOURCES.items()],
-                help="OPM holds membrane proteins only. Its files put the membrane's centre at "
-                "z = 0.",
+                help="OPM contains only membrane proteins. In its files, the membrane is centred "
+                "at z = 0.",
                 hint=OPM_CITE if opm else None,
                 held=held,
             ),
@@ -553,8 +553,8 @@ class _Form:
                 "Biological assembly",
                 "number",
                 None if opm else self.look["fetch_assembly"],
-                help="Use one where the deposited entry holds only part of the ring.",
-                hint=None if opm else "Blank: the entry as deposited.",
+                help="Needed when the deposited entry contains only part of the ring.",
+                hint=None if opm else "Blank: entry as deposited.",
                 held=held or (ONE_FILE if opm else None),
                 step=1,
             ),
@@ -725,10 +725,9 @@ class _Form:
                 "choice",
                 edit["residue"],
                 choices=[Choice(value=label, label=label) for label in named],
-                help="Type to find one, or pick one in the molecule or the titratable groups.",
+                help="Search for one, or select it in the molecule or in the titratable groups.",
                 search=True,
-                held=held
-                or (None if named else "Build the ensemble first: its residues are listed."),
+                held=held or (None if named else "Build the ensemble first to list its residues."),
             ),
             self.own(
                 "edit.kind",
@@ -797,7 +796,9 @@ class _Form:
         notes = (
             [
                 FormNote(
-                    id="staged", tone="warning", lines=["Not saved yet: save them as a variant."]
+                    id="staged",
+                    tone="warning",
+                    lines=[("Not saved yet. Save the edits as a variant.")],
                 )
             ]
             if staged
@@ -814,7 +815,7 @@ class _Form:
                     FormNote(
                         id="every",
                         tone="info",
-                        lines=["An edit acts on the residue in every chain and frame."],
+                        lines=["An edit applies to the residue in every chain and frame."],
                     ),
                     *([FormNote(id="net-change", tone="info", lines=change)] if change else []),
                 ],
@@ -832,15 +833,15 @@ class _Form:
                     "choice",
                     "copy" if edit["copy"] else "linked",
                     choices=[
-                        Choice(value="linked", label="Linked: follows its parent's values"),
-                        Choice(value="copy", label="Full copy: holds every value itself"),
+                        Choice(value="linked", label="Linked: follows the parent's values"),
+                        Choice(value="copy", label="Full copy: contains every value itself"),
                     ],
                 ),
             ]
             save = Action(
                 id="save-variant",
                 label="Save as variant",
-                held=None if staged else "Add an edit first: a variant holds its edits.",
+                held=None if staged else "Add an edit first, because a variant needs at least one.",
             )
             sections.append(FormSection(title="Variant", fields=variant, actions=[save]))
         sections.append(FormSection(title="Molecule", fields=[self.colour()]))
@@ -855,7 +856,7 @@ class _Form:
         change = _over_frames(found.change_e, self.text, signed=True)
         before = _over_frames(found.before_e, self.text)
         after = _over_frames(found.after_e, self.text)
-        return f"{found.copies} copies: {change}, the net charge from {before} to {after}."
+        return f"{found.copies} copies: {change}. Net charge from {before} to {after}."
 
     def _view(self) -> list[FormSection]:
         held = None if self.structure or self.pqr else NO_STRUCTURE if self.empty else self.unusable
@@ -886,7 +887,7 @@ class _Form:
             value or SETTING,
             choices=[
                 Choice(
-                    value=SETTING, label=f"As in the settings ({offered.get(current, current)})"
+                    value=SETTING, label=f"Same as in Settings ({offered.get(current, current)})"
                 ),
                 *(Choice(value=k, label=v) for k, v in offered.items()),
             ],

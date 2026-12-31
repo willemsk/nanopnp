@@ -46,7 +46,7 @@ STERIC = (
     "electrolyte.corrections.steric.a_ion_nm",
     "electrolyte.corrections.steric.a_water_nm",
 )
-UNSET_CONCENTRATION = "Type the concentration. It has no default. "
+UNSET_CONCENTRATION = "Enter the concentration. It has no default. "
 FIELD_WORDS = {
     "potential": "Electric potential",
     "velocity": "Flow velocity",

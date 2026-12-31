@@ -460,7 +460,7 @@ class PhysicsSide:
     def _add_set(self, model: PhysicsModel, source: Path) -> None:
         # A file that is no parameter set is refused before it is copied into the inputs.
         if source.suffix != ".yaml":
-            raise InvalidValueError(f"{source.name} is not a parameter set. One is a .yaml file.")
+            raise InvalidValueError(f"{source.name} is not a parameter set. Choose a .yaml file.")
         _read_set(_set_text(source), source.name)
         copied = model.project.inputs.add(source)
         self._choose_set(model, model.project.inputs.path_for("physics", copied))
@@ -488,7 +488,7 @@ class PhysicsSide:
         own = model.own_set()
         if own is None:
             raise InvalidValueError(
-                "The parameter set is not the project's own. Clone it to edit its text."
+                "The project does not own this parameter set. Clone it to edit its text."
             )
         if not isinstance(value, str):
             raise InvalidValueError("A parameter set's text is a text.")

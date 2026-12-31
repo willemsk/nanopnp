@@ -126,7 +126,7 @@ def _layered(
     if not traced:
         return result
     whose = " of the first run," if of_first else ":"
-    return _noted(result, f"{_initial(listed_words(traced))}{whose} near the pore only.")
+    return _noted(result, f"{_initial(listed_words(traced))}{whose} only near the pore.")
 
 
 def _streamlines(

@@ -550,13 +550,13 @@ class PhysicsModel(BuiltModel):
                 return _ways_out(record, conflict)
         if path is not None and path.startswith(f"{PERMITTIVITIES}."):
             solid = path.rpartition(".")[2]
-            return f"Type the relative permittivity of the {solid}. It has no default."
+            return f"Enter the relative permittivity of the {solid}. It has no default."
         return None if path is None else self._unset(path)
 
     def _unset(self, path: str) -> str | None:
         if path not in FIELDS or self.own(path) is not None or _default(path, self.own) is not None:
             return None
-        return f"Type the {label_of(path).lower()}. It has no default."
+        return f"Enter the {label_of(path).lower()}. It has no default."
 
     def status(self) -> str | None:
         """Return what the shown study makes of the model, in one sentence, or None.

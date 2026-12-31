@@ -444,7 +444,7 @@ def test_ver120_e_a_refused_library_leaves_the_project_and_the_shipped_models(
     assert bench.counts()["library/sources:user"] is None
     scene = bench.library.models(bench.context(), item="library/sources:user")
     assert isinstance(scene, dict)
-    assert scene["rows"] == [] and "My library is left out" in scene["notes"][0]
+    assert scene["rows"] == [] and "My library is not listed" in scene["notes"][0]
     chooser = bench.library.choices(bench.context(), "second", "physics")
     assert isinstance(chooser, dict)
     refusals = {each["id"]: each["refusal"] for each in chooser["sources"]}
@@ -602,7 +602,7 @@ def test_ver120_f_tidy_deletes_the_ticked_models_in_one_step(bench: Bench) -> No
         if action["id"].startswith("tidy|")
     )
     tidy = asked["id"]
-    assert asked["confirm"].startswith("Delete 3 models no study uses: ")
+    assert asked["confirm"].startswith("Delete 3 models that no study uses: ")
     assert "kept" not in asked["confirm"]
     # Unused only since the question was asked, so not among the models it named.
     project.models.new("physics", "since")
@@ -832,7 +832,7 @@ def test_ver120_g_a_molecular_forks_value_is_its_own_and_its_reset_follows_its_s
         assert read("blank") == sources
         assert shown()["default"] is None
         assert str(sources).removesuffix(".0") in shown()["hint"]
-        assert "blank gives" in shown()["hint"]
+        assert "Value in blank" in shown()["hint"]
     assert source.read_bytes() == before
     write(None)
     assert read("forked") is None

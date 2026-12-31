@@ -445,8 +445,8 @@ GLOSSARY: tuple[Term, ...] = (
     ),
     Term(
         "Wave",
-        "The points of a sweep that start together. Each point starts from the solution of a "
-        "point in the previous wave, so that wave must finish first.",
+        "The points of a sweep that start together. After the first wave, each point starts from "
+        "the solution of a point in the previous wave, so that wave must finish first.",
         "WB-46",
     ),
 )

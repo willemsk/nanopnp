@@ -329,7 +329,7 @@ def test_ver125_f_a_word_in_place_of_a_concentration_is_told_the_unit_shown(benc
             said[look.units] = fields["electrolyte.concentration_M"]["refusal"]
     finally:
         location.write_bytes(before)
-    assert "Type a concentration in M to replace it." in said["natural"]
+    assert "Enter a concentration in M to replace it." in said["natural"]
     assert said["si"] == said["natural"].replace("in M to", "in mol m⁻³ to")
 
 
@@ -705,7 +705,7 @@ def test_ver118_h_the_presets_are_held_where_the_model_reads_no_correction(bench
     assert actions["preset:all"]["held"]
     assert actions["preset:none"]["held"]
     before = bench.body()
-    with pytest.raises(InvalidValueError, match="reads no correction"):
+    with pytest.raises(InvalidValueError, match="uses no correction"):
         bench.set("electrolyte", action="preset:all")
     assert bench.body() == before
 
@@ -721,7 +721,7 @@ def test_ver118_i_under_pnp_ns_exactly_the_unread_sections_fold_each_with_one_no
         notes = sections[title]["notes"]
         assert len(notes) == 1, title
         assert notes[0]["lines"] == [
-            "pnp-ns reads none of these values. Choose another model in Equations."
+            "pnp-ns uses none of these values. Choose another model in Equations."
         ]
     assert not sections["Parameter set"]["folds"]
     assert not sections["Electrolyte"]["folds"]
@@ -752,7 +752,7 @@ def test_ver118_i_a_part_beside_none_reads_off_and_held(bench: Bench) -> None:
     for part in ("concentration", "wall"):
         field = by_id[f"{CORRECTIONS}.density.{part}"]
         assert field["value"] is False, part
-        assert field["held"] == "The correction is none: no part of it applies.", part
+        assert field["held"] == "The correction is none, so no part of it applies.", part
 
 
 def _series(bench: Bench) -> list[dict[str, Any]]:
@@ -2028,7 +2028,7 @@ def test_ver129_e_the_form_says_that_the_shown_study_sets_its_own_terms(bench: B
     finally:
         location.write_bytes(before)
     assert note["title"] == f"Study {study} sets its own terms"
-    assert note["lines"][0].startswith("It runs epnp-ns without Advection.")
+    assert note["lines"][0].startswith("It uses epnp-ns without Advection.")
 
 
 @pytest.mark.usefixtures("isolated")
