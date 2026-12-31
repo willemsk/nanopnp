@@ -66,7 +66,7 @@ $ nanopnp project run my-project tube --time-limit 30min
 
 | Command | Result |
 |---|---|
-| `list` | Each model, study, run, and sweep of the project. It marks the runs that are out of date and ends with any problems |
+| `list` | Each model, study, run, and sweep of the project. It marks the runs whose models have changed since, names the newest run that matches each study as it is now, and ends with any problems |
 | `get` | Each value that a study shows, with its unit and the model that owns it, or each value that a model sets away from its default. Add a path to read one value |
 | `set` | Changes one value in the study's or the model's file, or returns it to its default with `--reset`. An invalid value is rejected with exit code `3` and the file stays unchanged. A change that gives the project a new problem is saved, and the command prints the problem |
 | `forecast` | The stages that a run would build or reuse, and how long the same stages took before. It solves nothing and writes no file |

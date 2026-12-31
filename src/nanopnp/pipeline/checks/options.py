@@ -7,6 +7,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from nanopnp.charge.fields import CHARGE_FORMS
+from nanopnp.core.errors import listed
 from nanopnp.core.paths import available_corrections
 from nanopnp.core.registry import Registry
 from nanopnp.geometry.shapes import PORE_SHAPES
@@ -97,8 +98,7 @@ def check_document(document: CaseDocument, *, source: str | None = None) -> Case
             problems.append(
                 f"{path} {value!r} is not usable: {reason.rstrip('.')}."
                 if reason is not None
-                else f"{path} {value!r} is not a registered {registry.noun}. "
-                f"Use one of: {', '.join(options)}."
+                else _no_option(document, path, value, registry)
             )
     if problems:
         # Rendered as the schema renders a document-level refusal, which is how
@@ -121,6 +121,17 @@ def check_document(document: CaseDocument, *, source: str | None = None) -> Case
         raise refusal
     element_orders(document)
     return document
+
+
+def _no_option(document: CaseDocument, path: str, value: str, registry: Registry[Any]) -> str:
+    verb = "names" if isinstance(value_at(document, path), list) else "is"
+    # Without quotation marks, an empty value or one with a space would read as the sentence's own.
+    shown = f"“{value}”" if not value or " " in value else value
+    article = "an" if registry.noun[0] in "aeiou" else "a"
+    return (
+        f"{path} {verb} {shown}, which is not {article} {registry.noun}. "
+        f"Use {listed(registry.options(), 'or')}."
+    )
 
 
 def element_orders(document: CaseDocument) -> tuple[int, int, int]:

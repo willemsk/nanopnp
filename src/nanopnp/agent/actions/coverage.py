@@ -59,7 +59,6 @@ NOT_OFFERED: Mapping[str, Reason] = {
     "ProjectRuns.stage_times": "reached through another action",
     "ProjectRuns.stale": "reached through another action",
     "ProjectRuns.staleness": "reached through another action",
-    "ProjectRuns.standing": "reached through another action",
     "ProjectStorage.kept": "reached through another action",
     "ProjectStudies.ladder_off": "reached through another action",
 }

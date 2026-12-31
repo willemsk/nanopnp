@@ -21,6 +21,7 @@ from nanopnp.gui.web.study import (
 )
 from nanopnp.io.case_paths import input_paths
 from nanopnp.io.models import MODEL_KINDS, owner_of
+from nanopnp.io.variables import unit_symbol
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.project import Project
@@ -192,10 +193,14 @@ def _reason(refusal: Refusal, path: str | None, look: Look) -> str:
     if line is None:
         line = next((line for line in lines if path in line), lines[0] if lines else "")
     # A concentration or a charge is written already where SI converts it.
-    found = re.match(rf"{re.escape(path)} is (-?\d+(?:\.\d+)?(?:e[-+]?\d+)?)(?=[.,]? )", line)
+    unit = unit_of(path) or ""
+    number = r"(-?\d+(?:\.\d+)?(?:e[-+]?\d+)?)"
+    # The unit stands beside the number already where the message gives a bound.
+    after = f"(?: {re.escape(unit_symbol(unit))})?" if unit else ""
+    found = re.match(rf"{re.escape(path)} is {number}{after}(?=[.,]? )", line)
     if found is not None:
         own = replace(look, units="natural") if keeps_unit(path) else look
-        value = own.text(float(found[1]), unit_of(path) or "", exact=True)
+        value = own.text(float(found[1]), unit, exact=True)
         line = f"{path} is {value}{line[found.end() :]}"
     return typeset(labelled(line, (*refusal.case_paths, path)))
 

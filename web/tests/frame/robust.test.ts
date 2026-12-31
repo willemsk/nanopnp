@@ -177,6 +177,9 @@ test("test_ver102_r_deleting_an_unused_model_asks_first_cancel_focused_with_the_
   await page.execute("app:delete-model", { item: "physics/spare" });
   const heading = "[role='alertdialog'] :is(h1, h2, h3, [slot='title'])";
   await eventually(() => all(heading)[0]?.textContent).toBe("Delete the physics model spare?");
+  expect(first("[role='alertdialog']").textContent).toContain(
+    "Nothing in the project uses spare. You can undo this until the workbench stops.",
+  );
   await eventually(() => document.activeElement?.textContent).toBe("Cancel");
   await button("Delete", "[role='alertdialog']");
   await eventually(() => all("[data-item='physics/spare']").length).toBe(0);

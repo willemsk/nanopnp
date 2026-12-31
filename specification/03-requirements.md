@@ -410,7 +410,9 @@ read from its record: the agreement of the two current routes (FR-23), the charg
 azimuthal variance (FR-06), the switches set away from the validated default (FR-25), the terms with no analytic case
 (FR-45), the mesh error where it was estimated (FR-46) and the run's class (FR-49). What the record does not hold is
 said to be not measured. A mesh error is held by a sweep and by no run, so it is read for the run whose stored solve
-the ladder's first point names, from each sweep of the project that holds one. The server's changes are those that the
+the ladder's first point names, from each sweep of the project that holds one. The list of the project names for each
+study the newest single run of the study as it stands now, or that there is none, because a value that the study sets
+itself leaves its earlier runs up to date with their models; it says nothing of a sweep. The server's changes are those that the
 library's project calls make, the deletion of studies and models and the clearing of stored results among them, and it
 offers no way to run code. It offers each changing and deleting call of the project and of its parts as a named
 action, the window's state, the results file, a plugin's items and the user's library among them, save the download of a

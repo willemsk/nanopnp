@@ -112,8 +112,8 @@ def quiet(page: Page) -> None:
 def run_apart[T](main: Callable[[], Coroutine[Any, Any, T]]) -> T:
     """Run ``main`` by ``asyncio.run`` in a thread of its own; return its value or raise its error.
 
-    The worker's browser holds this thread's event loop while it runs, so ``asyncio.run`` here
-    would raise.
+    Playwright's sync API holds this thread's event loop until the session ends, even where no
+    browser launches, so ``asyncio.run`` here would raise.
     """
     found: list[T] = []
     failed: list[BaseException] = []

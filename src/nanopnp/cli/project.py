@@ -72,7 +72,7 @@ def _item(args: argparse.Namespace) -> tuple[ItemKind, str]:
 def _stale_words(stale: bool | None) -> str:
     if stale is None:
         return "not known whether it is out of date, because its files do not read"
-    return "out of date" if stale else "up to date"
+    return "out of date" if stale else "up to date with its models"
 
 
 def _project_list(args: argparse.Namespace) -> int:
@@ -91,6 +91,13 @@ def _project_list(args: argparse.Namespace) -> int:
             f"  run     {run['run']}: {_STATES[run['state']]}; {_stale_words(run['stale'])}"
             for run in study["runs"]
         ]
+        if study["runs"]:
+            standing = study["standing"]
+            lines.append(
+                "  now     no run is of the study as it is now"
+                if standing is None
+                else f"  now     {standing}: the study as it is now"
+            )
         lines += [f"  sweep   {sweep}" for sweep in study["sweeps"]]
     lines += _problem_lines(found["problems"])
     return _said(args, found, lines)

@@ -314,7 +314,9 @@ def _bound(found: re.Match[str]) -> str:
     symbol = spec.unit if spec is not None else "" if named is None else named.symbol
     unit = f" {symbol}" if symbol else ""
     either = "auto or " if "`auto`" in found[0] else ""
-    return f"{found['path']} is {found['value']}. It must be {either}> 0{unit}."
+    # A whole number reaches the message as Python writes a float of it.
+    value = re.sub(r"\.0(?=e|\Z)", "", found["value"])
+    return f"{found['path']} is {value}{unit}. It must be {either}> 0{unit}."
 
 
 def keeps_unit(path: str) -> bool:
@@ -361,7 +363,7 @@ def bare(text: str) -> str:
 
     The specification's identifiers in brackets are left out: they mean nothing to a user;
     comments, docstrings and the documentation keep them. *It must be finite and positive* reads
-    ``It must be > 0 nm``, in the field's unit.
+    ``It must be > 0 nm``, and the value before it takes the field's unit too.
     """
     return _POSITIVE.sub(_bound, _CITED.sub("", text))
 

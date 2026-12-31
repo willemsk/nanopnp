@@ -110,10 +110,11 @@ test.each([
   expect(sent(page)).toHaveLength(1);
 });
 
-test("test_ver153_e_a_refused_value_is_said_once_with_the_values_that_its_setting_takes", async () => {
+test("test_ver153_e_a_refused_value_is_said_with_the_values_that_its_setting_takes", async () => {
   await opened(page);
   await eventually(said).toContain(
-    "Could not set the model of study tube-100mV to npp. Use epnp-ns, pb, pb-linear, pnp, pnp-ns or poisson.",
+    "Could not set the model of study tube-100mV to npp. Model is npp, which is not a physics model. " +
+      "Use epnp-ns, pb, pb-linear, pnp, pnp-ns or poisson.",
   );
 });
 

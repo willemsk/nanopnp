@@ -97,16 +97,37 @@ def test_ver135_a_list_keeps_every_item_beside_a_run_whose_files_disagree(
                 {"run": f"runs/{TUBE}/{second.name}", "state": "solved", "stale": True},
                 {"run": f"runs/{TUBE}/{first.name}", "state": "solved", "stale": None},
             ],
+            "standing": None,
             "sweeps": [planned.directory.relative_to(project.root).as_posix()],
         },
-        {"name": "broken", "models": models[:2], "runs": [], "sweeps": []},
+        {"name": "broken", "models": models[:2], "runs": [], "standing": None, "sweeps": []},
     ]
 
     # A study's file that does not read leaves the models each study reads unknown, and no more.
     broken.write_text("models: [", "utf-8")
     assert [study["models"] for study in printed("list")["studies"]] == [None, None]
     assert main(["project", "list", str(project.root)]) == EXIT_OK
-    assert "not known whether it is out of date" in capsys.readouterr().out
+    said = capsys.readouterr().out
+    assert "not known whether it is out of date" in said
+    assert said.count("  now     no run is of the study as it is now\n") == 1
+
+
+def test_ver135_a_list_names_the_run_of_the_study_as_it_is_now(
+    tube: Tube, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # An earlier run read as up to date after the study's own value had changed.
+    run, _ = tube.run()
+    named = f"  now     runs/{TUBE}/{run.name}: the study as it is now\n"
+
+    def said() -> str:
+        assert main(["project", "list", str(tube.project.root)]) == EXIT_OK
+        return capsys.readouterr().out
+
+    assert named in said()
+    tube.project.studies.set_value(TUBE, "electrolyte.concentration_M", 0.3)
+    after = said()
+    assert named not in after
+    assert "up to date with its models\n  now     no run is of the study as it is now\n" in after
 
 
 def test_ver135_a_get_gives_the_values_and_the_variables_that_the_calls_give(

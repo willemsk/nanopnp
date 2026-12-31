@@ -545,6 +545,9 @@ function modelOf(args?: Record<string, unknown>): string {
   return item;
 }
 
+/** What the question before each deletion ends with: the history takes one back (WB-107). */
+const UNDONE = "You can undo this until the workbench stops.";
+
 /**
  * Delete a model, asked first whatever the setting *Ask before resetting or quitting* says; a model the project uses
  * is refused before the question, its refusal naming what uses it (WB-110). Its views close once it is deleted.
@@ -553,7 +556,7 @@ export function deleteModel(item: string): Promise<void> {
   const [kind, name] = [item.slice(0, item.indexOf("/")), item.slice(item.indexOf("/") + 1)];
   return deleting("delete-model", { item }, item, () => ({
     title: `Delete the ${oneOf(kind)} ${name}?`,
-    text: `Its file is removed from the project. Nothing in the project uses ${name}.`,
+    text: `Its file is removed from the project. Nothing in the project uses ${name}. ${UNDONE}`,
   }));
 }
 
@@ -564,7 +567,7 @@ export function deleteModel(item: string): Promise<void> {
 function deleteStudy(study: string): Promise<void> {
   return deleting<{ runs: number; sweeps: number }>("delete-study", { study }, `study/${study}`, (kept) => ({
     title: `Delete the study ${study}?`,
-    text: `Its file and its sweep's setup are removed. ${keptWords(kept)}`,
+    text: `Its file and its sweep's setup are removed. ${keptWords(kept)} ${UNDONE}`,
   }));
 }
 

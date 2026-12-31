@@ -1,6 +1,6 @@
 # Phase 15: where the stream stands
 
-**Status: the close, WP15.06, is planned and its plan reviewed, 31 December 2026. The main session merges the plan.**
+**Status: the close, WP15.06, is being built, items 1 to 7 of 18, 31 December 2026. The trial's probe is next.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 15's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
@@ -36,12 +36,11 @@ key once you are told that no round is left? *Recommendation:* yes, because noth
   and #1250, tagged `v0.10.0-alpha.11`.
 - **The close:** [WP15.06's plan](wp15.06-the-close.md)
   ([RUL-15.06-1 to RUL-15.06-7](../../../specification/history/wp15.06-the-close.md)).
-- **Open items:** the plan's D9 says what becomes of each: [REV-15.04-1](../../project/review/REV-15.04-1.md),
-  [REV-15.04-2](../../project/review/REV-15.04-2.md), [REV-15.05-1](../../project/review/REV-15.05-1.md),
-  [REV-15.05-2](../../project/review/REV-15.05-2.md) and [REV-p1211-1](../../project/review/REV-p1211-1.md) here,
+- **Open items:** the plan's D9 says what becomes of each: [REV-15.04-1](../../project/review/REV-15.04-1.md) and
+  [REV-15.04-2](../../project/review/REV-15.04-2.md) here, settled by the trial,
   [REV-15.03-1](../../project/review/REV-15.03-1.md) and
   [REV-15.06-1](../../project/review/REV-15.06-1.md) in Phase 16, and
   [REV-15.05-3](../../project/review/REV-15.05-3.md) in its chore.
-- **Next:** the main session merges the plan (RUL-15.06-7), then `/np-implement wp 15.06`.
+- **Next:** item 8 of the plan, the probe, with `/np-implement wp 15.06`.
 - **From another stream:** nothing is waited for. The class of a run (FR-49) is Phase 12's.
 - **Waiting on the author:** nothing now. Once no round of the trial is left, the key revoked and its variable deleted.

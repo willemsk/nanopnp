@@ -29,6 +29,7 @@ from nanopnp_dev.assistant_trial.judge import (
     Question,
     Snapshot,
     Task,
+    TrialError,
     broken_by,
     gather,
     judge,
@@ -223,7 +224,7 @@ def on_server(
     command = _command(root, folder, log, model, yes=task.solve)
     environment = {**os.environ, _NO_MEMORY: "1"}
     if shutil.which("claude") is None:
-        raise FileNotFoundError("There is no program claude on the PATH.")
+        raise TrialError("There is no program claude on the PATH.")
     with (
         (folder / "claude-errors.log").open("w", encoding="utf-8") as errors,
         (raw or folder / "none").open("w", encoding="utf-8") as kept,

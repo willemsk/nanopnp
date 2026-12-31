@@ -105,7 +105,7 @@ def test_ver70_the_gate_classes_are_the_classes_that_exit_four() -> None:
     from nanopnp_dev.errors import gate_classes
 
     names = gate_classes(PACKAGE, tools=True)
-    assert len(names) == 48
+    assert len(names) == 49
     for name in (
         "ComputedValueError",
         "StoreBusy",
@@ -120,6 +120,7 @@ def test_ver70_the_gate_classes_are_the_classes_that_exit_four() -> None:
         "SymmetryGateError",
         "Val06Error",
         "ExplainerDataError",
+        "KeyFoundError",
     ):
         assert name in names, name
     assert "NewtonDivergenceError" not in names  # class 5

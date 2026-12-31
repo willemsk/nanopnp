@@ -1,3 +1,3 @@
 [
- {"item": "study/tube-100mV", "path": "geometry.reservoir.radius_nm", "message": "Reservoir radius is 0.0. It must be > 0 nm.", "suite": "continuum", "label": "Reservoir radius", "target": "study/tube-100mV", "tool": "study:setup"}
+ {"item": "study/tube-100mV", "path": "geometry.reservoir.radius_nm", "message": "Reservoir radius is 0 nm. It must be > 0 nm.", "suite": "continuum", "label": "Reservoir radius", "target": "study/tube-100mV", "tool": "study:setup"}
 ]

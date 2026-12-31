@@ -40,8 +40,13 @@ nanopnp project get my-project physics/tube
 ```
 
 - `list` prints the models, the studies with their runs, the newest first, the sweeps and the
-  problems. A run is *out of date* where its models have changed since: do not give its numbers as
-  the study's present ones.
+  problems. A run is *out of date* where its models have changed since.
+- Under a study's runs, *now* names the newest run of the study as it is now, or says that there is
+  none. With `--json`, and through the server, this is `standing`. A value set on the study itself
+  leaves an earlier run *up to date with its models*, but that run is no longer of the study as it
+  is. Give the numbers of any run other than *now* only as those of an earlier version.
+- *Now* covers single runs, not sweeps. With a sweep's numbers, tell the user that nothing shows
+  whether the study has changed since.
 - `get` prints each value of a study with its unit and the model that owns it. For a model, it
   prints the values away from their defaults.
 - Name a study as `study/<name>`, and a model as `molecular/<name>`, `continuum/<name>` or

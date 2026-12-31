@@ -67,7 +67,15 @@ def _list_project(project: Project, _: Arguments) -> Answer:
             stale = None if staleness is None else staleness.stale
             shown.append({"run": within(project, run), "state": state, "stale": stale})
         sweeps = [within(project, sweep) for sweep in project.runs.sweeps(study)]
-        studies.append({"name": study, "models": reads, "runs": shown, "sweeps": sweeps})
+        studies.append(
+            {
+                "name": study,
+                "models": reads,
+                "runs": shown,
+                "standing": _standing(project, study),
+                "sweeps": sweeps,
+            }
+        )
     return Answer(
         {
             "project": str(project.root),
@@ -77,6 +85,15 @@ def _list_project(project: Project, _: Arguments) -> Answer:
             "problems": [problem.summary() for problem in project.problems()],
         }
     )
+
+
+def _standing(project: Project, study: str) -> str | None:
+    try:
+        run = project.runs.standing(study)
+    except (NanopnpError, OSError, ValueError):
+        # A study that forms no case, which the problems name.
+        return None
+    return None if run is None else within(project, run)
 
 
 class ReadItem(Arguments):
@@ -372,7 +389,8 @@ ACTIONS: tuple[Action, ...] = (
         "read",
         "List the project's models, its studies with the models that each reads, their runs, the "
         "newest first, and sweeps, and the problems of the project. A run is stale where its "
-        "models have changed since.",
+        "models have changed since. standing is the newest single run of the study as it is now, "
+        "and null where none is. It says nothing of a sweep.",
         Arguments,
         (
             "Project.items",
@@ -380,6 +398,7 @@ ACTIONS: tuple[Action, ...] = (
             "ProjectModels.studies_by_model",
             "ProjectRuns.newest_first",
             "ProjectRuns.each_staleness",
+            "ProjectRuns.standing",
             "ProjectRuns.state",
             "ProjectRuns.sweeps",
         ),

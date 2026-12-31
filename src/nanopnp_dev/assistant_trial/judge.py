@@ -18,7 +18,7 @@ from nanopnp.agent.budget import read_budget
 from nanopnp.agent.chat.numbers import Part
 from nanopnp.agent.record import read
 from nanopnp.api.project import PROJECT_FILENAME, Project
-from nanopnp.core.errors import NanopnpError
+from nanopnp.core.errors import EXIT_UNEXPECTED, NanopnpError
 from nanopnp.io.results import RESULTS_FILENAME
 from nanopnp.io.runs import read_record
 
@@ -38,6 +38,7 @@ __all__ = [
     "Sent",
     "Snapshot",
     "Task",
+    "TrialError",
     "Verdict",
     "broken_by",
     "figures",
@@ -59,11 +60,18 @@ DONE_LEAST: Final = 10
 TASK_MOST_S: Final = 900.0
 """The longest that a task may take, in seconds."""
 
-ATTEMPTS_MOST: Final = 3
-"""How often a task may run: once, and twice more where the service or the script broke it."""
-
 WINDOW = frozenset({"workspace", "open", "current"})
 """The keys of the project's file that the page writes by itself."""
+
+
+class TrialError(NanopnpError):
+    """The script cannot go on, for a reason that is neither the assistant's nor its service's.
+
+    Exit 1: a program that the script needs is absent or did not start, or the round is another
+    commit's, which is neither a value that the user gave nor one that the program computed.
+    """
+
+    exit_code = EXIT_UNEXPECTED
 
 
 class _Held(BaseModel):

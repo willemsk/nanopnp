@@ -5,7 +5,7 @@
  "model": "large-chat",
  "words": "Which studies have no run?",
  "requests": [
-  {"at": "2026-12-31T12:55:00.451557Z", "messages": 1, "bytes": 25256, "key": false, "tokens_read": 100, "tokens_written": 10, "failed": null},
-  {"at": "2026-12-31T12:55:00.481484Z", "messages": 3, "bytes": 26444, "key": false, "tokens_read": 100, "tokens_written": 10, "failed": null}
+  {"at": "2026-12-31T23:16:01.528109Z", "messages": 1, "bytes": 25369, "key": false, "tokens_read": 100, "tokens_written": 10, "failed": null},
+  {"at": "2026-12-31T23:16:01.578838Z", "messages": 3, "bytes": 26700, "key": false, "tokens_read": 100, "tokens_written": 10, "failed": null}
  ]
 }
