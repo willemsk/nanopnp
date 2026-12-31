@@ -485,9 +485,7 @@ class _Raise:
     validator: bool
 
 
-def _decorator_name(node: ast.expr) -> str | None:
-    if isinstance(node, ast.Call):
-        node = node.func
+def _last_name(node: ast.expr) -> str | None:
     if isinstance(node, ast.Attribute):
         return node.attr
     return node.id if isinstance(node, ast.Name) else None
@@ -518,7 +516,8 @@ def _walk(index: _Index) -> Iterator[_Site]:
             for child in ast.iter_child_nodes(node):
                 if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
                     is_validator = any(
-                        _decorator_name(decorator) in VALIDATORS
+                        _last_name(decorator.func if isinstance(decorator, ast.Call) else decorator)
+                        in VALIDATORS
                         for decorator in child.decorator_list
                     )
                     method_of = owner if isinstance(node, ast.ClassDef) else None
@@ -772,12 +771,6 @@ def _argument(call: ast.Call, position: int) -> ast.expr | None:
     return call.args[position]
 
 
-def _call_name(call: ast.Call) -> str | None:
-    if isinstance(call.func, ast.Attribute):
-        return call.func.attr
-    return call.func.id if isinstance(call.func, ast.Name) else None
-
-
 def _is_super_init(call: ast.Call) -> bool:
     func = call.func
     return (
@@ -800,7 +793,7 @@ def _raise_text(
 
 
 def _call_text(site: _Site, call: ast.Call, errors: set[Key]) -> ast.expr | None:
-    name = _call_name(call)
+    name = _last_name(call.func)
     if _is_super_init(call):
         template = site.function == "__init__" and (site.module, site.owner or "") in errors
         return _argument(call, 0) if template else None
@@ -854,7 +847,7 @@ def _form_texts(call: ast.Call) -> Iterator[tuple[ast.expr, frozenset[str]]]:
         if keyword.arg in FORM_NAMES:
             rules = NAME_RULES
         elif keyword.arg in FORM_SENTENCES or (
-            keyword.arg == "lines" and _call_name(call) == "FormNote"
+            keyword.arg == "lines" and _last_name(call.func) == "FormNote"
         ):
             rules = frozenset(STYLE_RULES)
         else:
