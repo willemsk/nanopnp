@@ -1,0 +1,181 @@
+{
+ "title": "The pore’s numbers in the workbench",
+ "lede": "New results about the inside of a pore: their names, units and missing values.",
+ "round": 1,
+ "label": "Round 1",
+ "unjudged": {
+  "patterns": [
+   "frame-quantities-*",
+   "frame-differences-*",
+   "study-frame-differences-*",
+   "frame-equations-light",
+   "frame-equations-dark",
+   "frame-composer-flow-off-*"
+  ],
+  "why": "Nothing that this package changed is in view on these screens."
+ },
+ "picks": [
+  {
+   "id": "ion-charge",
+   "kind": "detail",
+   "shot": "frame-pore-run-light",
+   "region": [
+    256,
+    995,
+    206,
+    134
+   ],
+   "title": "The charge of the ions",
+   "question": "Do these three rows read as the charge of the ions, not of the protein?",
+   "hint": "The last two rows add up to the first.",
+   "record": "FR-61; screen review A1",
+   "stands_for": [
+    "frame-pore-run-{light,dark}"
+   ]
+  },
+  {
+   "id": "means-and-volumes",
+   "kind": "detail",
+   "shot": "frame-pore-run-light",
+   "region": [
+    256,
+    1128,
+    206,
+    362
+   ],
+   "title": "Concentrations and volumes",
+   "question": "Can you tell what each of these numbers is from its name alone?",
+   "hint": "Look at the two concentrations and the two volumes.",
+   "record": "FR-61; screen review A6",
+   "stands_for": [
+    "frame-pore-run-{light,dark}"
+   ]
+  },
+  {
+   "id": "no-peak",
+   "kind": "detail",
+   "shot": "frame-pore-run-light",
+   "region": [
+    256,
+    1254,
+    206,
+    106
+   ],
+   "title": "A potential without a peak",
+   "question": "Where the averaged potential has no peak or well, is “no peak” what you want to read?",
+   "hint": "These two rows hold a value and a height when there is a peak.",
+   "record": "screen review A2",
+   "stands_for": [
+    "frame-pore-run-{light,dark}"
+   ]
+  },
+  {
+   "id": "profile",
+   "kind": "detail",
+   "shot": "frame-pore-run-light",
+   "region": [
+    256,
+    1360,
+    206,
+    46
+   ],
+   "title": "The potential along the pore",
+   "question": "Is a count of points enough for now, or should this package also draw the curve?",
+   "hint": "Keep: enough for now. Change: draw it here, which makes the package larger.",
+   "record": "REV-12.02-3; screen review A2",
+   "stands_for": [
+    "frame-pore-run-{light,dark}"
+   ]
+  },
+  {
+   "id": "water",
+   "kind": "detail",
+   "shot": "frame-pore-run-light",
+   "region": [
+    256,
+    1822,
+    206,
+    46
+   ],
+   "title": "Water flow per volt",
+   "question": "Is this the unit you want for the water flow per volt?",
+   "hint": "It follows the unit of the flow rate.",
+   "record": "screen review A5; FR-61",
+   "stands_for": [
+    "frame-pore-run-{light,dark}"
+   ]
+  },
+  {
+   "id": "checks-among-results",
+   "kind": "detail",
+   "shot": "frame-pore-run-light",
+   "region": [
+    256,
+    668,
+    206,
+    1200
+   ],
+   "title": "Checks among the results",
+   "question": "Should the program’s own checks move out of this list into a group of their own, later?",
+   "hint": "Look for “clamp activations”, “routes checked” and “two pi included”. Change: yes, move them.",
+   "record": "REV-12.02-6",
+   "stands_for": [
+    "frame-pore-run-{light,dark}"
+   ]
+  },
+  {
+   "id": "density-line",
+   "kind": "detail",
+   "shot": "frame-equations-epnpns-light",
+   "region": [
+    799,
+    640,
+    620,
+    136
+   ],
+   "title": "Why the density term is off",
+   "question": "Does the grey line say clearly why this term is off?",
+   "hint": "Only the last line is new.",
+   "record": "PHY-07; screen review A4; WB-119",
+   "stands_for": [
+    "frame-equations-epnpns-{light,dark}"
+   ]
+  },
+  {
+   "id": "outputs-list",
+   "kind": "detail",
+   "shot": "study-frame-setup-light",
+   "region": [
+    252,
+    300,
+    218,
+    440
+   ],
+   "title": "The new outputs to tick",
+   "question": "Are the four new outputs easy to find and to tell apart?",
+   "hint": "They are Pore averages, Ion charge in pore, Pore potential and Water conductance.",
+   "record": "FR-61; screen review A1",
+   "stands_for": [
+    "study-frame-setup-{light,dark}"
+   ]
+  },
+  {
+   "id": "values-below",
+   "kind": "detail",
+   "shot": "study-frame-setup-light",
+   "region": [
+    244,
+    70,
+    232,
+    795
+   ],
+   "title": "Values below the outputs",
+   "question": "Should the study’s values move above this list, later?",
+   "hint": "The Values heading is at the very bottom. Change: yes, move them up.",
+   "record": "REV-12.02-4",
+   "stands_for": [
+    "study-frame-setup-{light,dark}"
+   ]
+  }
+ ]
+}

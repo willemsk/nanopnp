@@ -1762,6 +1762,16 @@ def test_ver82_physics_side_the_switch_of_the_continuity_says_what_an_unset_key_
         models.set_value("physics", bench.name, path, value)
         assert said() == (False, why), path
         models.set_value("physics", bench.name, path, back)
+    # A named model with both parts off applies nothing, and Density does not read none.
+    parts = [f"electrolyte.corrections.density.{part}" for part in ("concentration", "wall")]
+    for part in parts:
+        models.set_value("physics", bench.name, part, False)
+    assert said() == (
+        False,
+        ["Density continuity: Default off as both parts of Density are off"],
+    )
+    for part in parts:
+        models.set_value("physics", bench.name, part, None)
     # A model without the term holds the switch off for its own reason, and a model chosen and
     # left again writes no value that would then stand as a deviation.
     models.choose_physics(bench.name, "pnp-ns")

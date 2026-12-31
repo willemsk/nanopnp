@@ -284,8 +284,10 @@ def _qoi_words(key: str, summary: Mapping[str, Any]) -> str | None:
     if key in ("pore_potential_peak_V", "pore_potential_peak_z_nm"):
         return "no peak"
     if key == "water_conductance_m3_Vs":
-        at_zero = summary.get("bias_V") == 0
-        return "none at zero bias" if at_zero else "none between unequal reservoirs"
+        bias_V = summary.get("bias_V")
+        # Without the bias the record cannot tell the two reasons apart.
+        if bias_V is not None:
+            return "none at zero bias" if bias_V == 0 else "none between unequal reservoirs"
     return None
 
 
