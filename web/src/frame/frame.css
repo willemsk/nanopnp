@@ -3824,7 +3824,12 @@ td > .np-Progress {
   min-height: 0;
 }
 
-/* The guided route: a ring round one control whose shadow dims the rest, and its card. Under the menus and dialogs. */
+/* The guided route: a ring round one control whose shadow dims the rest, and its card. Under the menus and dialogs.
+   Both stand over the page, so the element that holds them has no box and takes no cell of the frame's grid. */
+.np-Route {
+  display: contents;
+}
+
 .np-RouteRing {
   position: fixed;
   z-index: 60;
