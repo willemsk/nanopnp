@@ -443,8 +443,11 @@ one on the user's own computer, no redirect is followed, and a pasted key goes t
 pasted for. The variable is `NANOPNP_ASSISTANT_KEY`. Three things are sent: the instructions with the forms of the
 offered actions, the user's own words, and the answers of the actions that the model called. In each, a path outside the
 project is cut to its file's name, and the path of a folder is replaced by fixed words, its last name with it, since that
-may be the user's own. A conversation, which holds all that was sent, is kept in the user's own settings folder until the
-user deletes it, after which an answer still awaited does not write it back, and is in no project and no export.
+may be the user's own. One gap is known: in a sentence without quotation marks, the path of a folder that is neither the
+project's, the user's own nor a linked input's, nor above one of these, ends where the sentence seems to go on, so the
+last words of a folder's name that holds a space can be sent, as *and Jones* of *Smith and Jones*. A conversation, which
+holds all that was sent, is kept in the user's own settings folder until the user deletes it, after which an answer still
+awaited does not write it back, and is in no project and no export.
 
 NOTE (FR-57, numbers and solves; RUL-P15.1-6, RUL-P15.1-9): a number read from a stored run, or from the project's
 settings, is written by the workbench as the library gives it and linked to where it was read. Any other number in the
