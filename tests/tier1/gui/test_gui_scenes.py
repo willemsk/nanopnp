@@ -17,7 +17,7 @@ import pytest
 
 from nanopnp.api.project import Project
 from nanopnp.core.errors import InvalidValueError
-from nanopnp.core.quantities import DISPLAY, ion_label
+from nanopnp.core.quantities import DISPLAY, UNITS, ion_label
 from nanopnp.core.quantities import quantity as catalogued
 from nanopnp.geometry.profile import load_profile, write_profile
 from nanopnp.gui.geometry import lookup_table
@@ -650,6 +650,12 @@ _THIN, _GAP = "\N{THIN SPACE}", "\N{NARROW NO-BREAK SPACE}"
 _TIMES = f"{_THIN}\N{MULTIPLICATION SIGN}{_THIN}"
 
 
+def test_a_catalogue_unit_that_is_written_by_its_name_reads_as_words() -> None:
+    names = {unit.pint for unit in UNITS.values()}
+    written = {name: shown(2.0, name, figures=3, style="prefixes") for name in names}
+    assert [name for name, text in written.items() if name in text] == []
+
+
 @pytest.mark.parametrize(
     ("value", "unit", "style", "expected"),
     [
@@ -665,6 +671,10 @@ _TIMES = f"{_THIN}\N{MULTIPLICATION SIGN}{_THIN}"
         (2.42e-6, "nanometer", "prefixes", f"2.42{_GAP}fm"),
         (8.11e-7, "nanometer", "prefixes", f"8.11{_TIMES}10⁻¹⁶{_GAP}m"),
         (-2.2e-9, "nanometer", "prefixes", f"\N{MINUS SIGN}2.20{_TIMES}10⁻¹⁸{_GAP}m"),
+        # A name such as *newton* or *meter ** 3 / second* is the units library's, not a reader's.
+        (412.7, "second", "prefixes", f"413{_GAP}s"),
+        (-1.2e-11, "newton", "prefixes", f"\N{MINUS SIGN}1.20{_TIMES}10⁻¹¹{_GAP}N"),
+        (3.4e-17, "meter ** 3 / second", "powers", f"3.40{_TIMES}10⁻¹⁷{_GAP}m³/s"),
     ],
 )
 def test_a_number_is_written_with_the_true_minus_and_its_power_of_ten_raised(

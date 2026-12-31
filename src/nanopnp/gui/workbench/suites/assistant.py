@@ -23,7 +23,7 @@ from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.paths import without_root
 from nanopnp.gui.web.fields import label_of, plain
 from nanopnp.gui.web.library import value_words
-from nanopnp.gui.web.numbers import typeset, with_unit
+from nanopnp.gui.web.numbers import known, typeset, with_unit
 from nanopnp.gui.workbench.assistant import PLUGIN, STATE_TOPIC
 from nanopnp.gui.workbench.suites.served import project_of, refused
 from nanopnp.io.variables import unit_symbol
@@ -409,8 +409,10 @@ def _part(part: Part, look: Look) -> dict[str, Any]:
     if part.kind == "linked" and part.value is not None and part.of is not None:
         # A setting is as the user typed it, with no precision to show; a run's number has one.
         typed = part.of.kind in ("item", "results")
-        drawn["shown"] = look.words(part.value, part.unit or "", exact=typed)
         symbol = "" if part.unit is None else unit_symbol(part.unit)
+        # A variable may have any unit, for which only the units library has a symbol.
+        unit = part.unit if part.unit is not None and known(part.unit) else symbol
+        drawn["shown"] = look.words(part.value, unit, exact=typed)
         drawn["stored"] = with_unit(typeset(repr(part.value)), symbol)
     return drawn
 
