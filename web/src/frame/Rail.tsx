@@ -302,7 +302,7 @@ function Marks({ item }: { item: Item | undefined }) {
         </span>
       )}
       {item?.refused && (
-        <span className="np-Refused" title="Blocked: see Problems">
+        <span className="np-Refused" title="Blocked. See Problems.">
           <span aria-hidden="true">✕</span>
           <span className="sr-only">, blocked</span>
         </span>
@@ -317,7 +317,7 @@ function Standing({ model }: { model: NamedModel }) {
   return (
     <>
       {model.fork && (
-        <span className="np-Standing" data-fork="" title="A fork: it follows another model">
+        <span className="np-Standing" data-fork="" title="Fork of another model">
           <Icon name="fork" size={12} />
           <span className="sr-only">, a fork</span>
         </span>
@@ -547,7 +547,7 @@ export function Rail({ head = true, hidden = false }: { head?: boolean; hidden?:
       <TreeItem key={item} id={item} textValue={each.name} hasChildItems>
         <TreeItemContent>
           <span className="np-Row np-StudyRow" data-item={item} data-open={project?.current === item || undefined}>
-            <Chevron of={`what ${each.name} holds`} />
+            <Chevron of={`the contents of ${each.name}`} />
             <KindIcon kind="study" />
             <span className="np-StudyName">
               <Name name={each.name} />
@@ -626,7 +626,7 @@ export function Rail({ head = true, hidden = false }: { head?: boolean; hidden?:
       {head && <PaneHead size="rail_px" title={stacked ? <TreeHead folded={shut} button={headButton} /> : "Project"} />}
       {project?.name != null && <ChangedOnlyNote />}
       {project?.name == null ? (
-        <p className="np-Empty">No project is open. Start one in the view area.</p>
+        <p className="np-Empty">No project is open. Create or open one on the start page.</p>
       ) : treed ? (
         // A suite that serves its own tree shows it in place of the project's (WB-54).
         // Its own box scrolls, so that the pane's head stays in sight.
@@ -693,7 +693,7 @@ function Foot({ unused, studies, fresh }: { unused: number | null; studies: numb
     <>
       {studies === 0 && (
         <div className="np-NoStudy">
-          <p className="np-Empty">No study yet. A study uses one model of each kind.</p>
+          <p className="np-Empty">No studies yet. Create one from a molecular, a continuum and a physics model.</p>
           <Button className="np-Button" data-next="" onPress={() => run(fresh ? "app:first-study" : "app:new-study")}>
             {fresh ? "Start from a structure" : "New study…"}
           </Button>

@@ -444,7 +444,7 @@ test("test_ver120_m_the_note_over_a_shared_model_names_its_studies_and_a_fork_en
     await eventually(noteText).toContain("Shared by 3 studies");
     for (const study of mark.studies) await eventually(noteText).toContain(study);
     await eventually(noteText).toContain(
-      `leaves ${mark.runs} finished runs out of date, each point of a sweep counted.`,
+      `Their ${mark.runs} finished runs, including sweep points, would then no longer match the model.`,
     );
   }
   // A model one study uses has no note.

@@ -155,7 +155,7 @@ function ThemeColours({ chosen, theme }: { chosen: string; theme: ThemeView | nu
         <p className="np-Help">
           {chosen === "system"
             ? "Choose a theme to see its colours."
-            : `The theme ${chosen} does not load, so the system's theme is used.`}
+            : `The theme ${chosen} could not be loaded. The system theme is used instead.`}
         </p>
       )}
       {open && theme !== null && !theme.editable && (
@@ -265,7 +265,7 @@ const counted = (count: number, one: string, many: string): string => `${count} 
 const CLEANS: Record<Clean, { title: string; text: (usage: StoreView) => string; write: string; values: object }> = {
   unused: {
     title: "Remove stored results?",
-    text: (usage) => `Removes the results nothing uses and frees about ${usage.unused}.`,
+    text: (usage) => `Deletes unused results. Frees about ${usage.unused}.`,
     write: "store-clean",
     values: { everything: false },
   },
@@ -345,8 +345,8 @@ function StoreBlock() {
   };
   return (
     <div className="np-StoreBlock" data-store="" ref={shown}>
-      <h4 className="np-SubHead np-Flush">The store</h4>
-      {usage === null && <p className="np-Help">Open a project to see its store.</p>}
+      <h4 className="np-SubHead np-Flush">Stored results</h4>
+      {usage === null && <p className="np-Help">Open a project to see its stored results.</p>}
       {usage && (
         <>
           <p className="np-Help" role="status" data-store-usage="">
@@ -438,7 +438,7 @@ function KeyList({ words }: { words: string[] }) {
               </td>
               <td aria-live="polite">
                 {listening === each.id ? (
-                  <span className="np-Muted">Press the keys with Ctrl or Alt, or Escape</span>
+                  <span className="np-Muted">Press the new keys with Ctrl or Alt. Escape cancels.</span>
                 ) : chord ? (
                   <kbd>{chord}</kbd>
                 ) : (
@@ -594,9 +594,7 @@ export function Settings() {
               <div role="status">
                 {sections.length === 0 && (
                   <p className="np-Empty">
-                    {modifiedOnly && words.length === 0
-                      ? "No setting is set away from its default."
-                      : "No setting matches."}
+                    {modifiedOnly && words.length === 0 ? "No modified settings." : "No setting matches."}
                   </p>
                 )}
               </div>

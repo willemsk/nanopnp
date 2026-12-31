@@ -237,10 +237,10 @@ test("test_ver145_f_requests_that_cannot_be_read_say_why_and_are_read_again", as
   const { store } = await import("../../src/frame/store");
   store.set({ requests: null });
   void page.execute("app:requests").catch(() => undefined);
-  await eventually(() => first(DIALOG).textContent).toContain("Reading the requests…");
+  await eventually(() => first(DIALOG).textContent).toContain("Loading requests…");
   read();
   await eventually(() => first(`${DIALOG} [role='alert']`).textContent).toBe(
-    "The requests cannot be read. It is held.",
+    "Could not load the requests. It is held.",
   );
   page.answers["frame/requests"] = kept;
   await button("Try again", DIALOG);
@@ -382,9 +382,7 @@ test("test_ver145_f_a_budget_that_solves_run_on_is_cleared_only_after_a_question
   // The solve started after this page last read the budget, as an assistant's own server may start one.
   budget().solving = true;
   await button("Clear", DIALOG);
-  await eventually(() => first(QUESTION).textContent).toContain(
-    "This stops the assistant's queued and running solves.",
-  );
+  await eventually(() => first(QUESTION).textContent).toContain("Stops the assistant's queued and running solves.");
   // Its line is not said aloud each time that a solve spends some of it.
   await button("Cancel", QUESTION);
   await eventually(shown).toEqual([SWEEP, AGAIN, RUN]);

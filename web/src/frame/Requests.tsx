@@ -184,7 +184,7 @@ export const Over = ({ text, id }: { text: string; id: string }) => (
 function Unread({ back }: { back: () => void }) {
   const { requests, unread } = useFrame();
   const [acting, setActing] = useState(false);
-  if (unread === null) return requests === null && <p className="np-Muted">Reading the requests…</p>;
+  if (unread === null) return requests === null && <p className="np-Muted">Loading requests…</p>;
   const again = (): void => {
     if (acting) return;
     setActing(true);
@@ -197,7 +197,7 @@ function Unread({ back }: { back: () => void }) {
   return (
     <div className="np-Unread">
       <p className="np-Refusal" role="alert">
-        The requests cannot be read. {unread}
+        Could not load the requests. {unread}
       </p>
       <PendingButton className="np-Button" isPending={acting} onPress={again}>
         Try again
@@ -356,7 +356,7 @@ function Budget({ budget, place }: { budget: BudgetView | null; place: Place }) 
     if (now.solving)
       store.askFirst({
         title: "Clear the budget?",
-        text: "This stops the assistant's queued and running solves.",
+        text: "Stops the assistant's queued and running solves.",
         action: "Clear",
         run: cleared,
         cancel: back,

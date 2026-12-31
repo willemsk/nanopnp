@@ -208,7 +208,7 @@ function QueueActions() {
         onPress={() =>
           store.askFirst({
             title: "Cancel every entry?",
-            text: "Waiting entries are dropped and running ones stopped.",
+            text: "Removes waiting entries and stops running ones.",
             action: "Cancel all",
             run: () => quietly(store.write("cancel-all")),
           })
@@ -231,7 +231,7 @@ function Queue() {
           <tr>
             <th scope="col">State</th>
             <th scope="col">Entry</th>
-            <th scope="col">Last news</th>
+            <th scope="col">Updated</th>
             <th scope="col">
               <span className="sr-only">Actions</span>
             </th>
@@ -395,7 +395,7 @@ function Log() {
       <p role="status" className="sr-only">
         {words.length === 0
           ? ""
-          : `${lines.length === 0 ? "No" : lines.length} ${lines.length === 1 ? "line holds" : "lines hold"} the words typed.`}
+          : `${lines.length === 0 ? "No" : lines.length} ${lines.length === 1 ? "match" : "matches"}.`}
       </p>
       <Virtualizer layout={ListLayout} layoutOptions={{ estimatedRowSize: LOG_ROW_PX }} shouldObserveItemSize>
         <GridList
@@ -403,7 +403,7 @@ function Log() {
           className="np-Log"
           aria-label="Log lines"
           items={lines.map((line) => ({ key: keyOf(line), line }))}
-          renderEmptyState={() => <p className="np-Empty">No line holds the words typed.</p>}
+          renderEmptyState={() => <p className="np-Empty">No matches.</p>}
         >
           {({ key, line }) => (
             <GridListItem id={key} className="np-LogLine" textValue={saidLine(line)}>
@@ -439,7 +439,7 @@ function Problems() {
   if (problems.length === 0)
     return (
       <p className="np-Empty">
-        No problems: nothing is <Term id="blocked" />.
+        No problems. Nothing is <Term id="blocked" />.
       </p>
     );
   return (
@@ -483,7 +483,7 @@ function ChangeList({ changes }: { changes: ChangedItem[] }) {
               {item.name} <span className="np-Muted">{item.kind}</span>
             </h3>
             {group.changes === null ? (
-              <p className="np-Muted np-ChangeRow">Not counted: blocked. See Problems.</p>
+              <p className="np-Muted np-ChangeRow">Blocked, so not counted. See Problems.</p>
             ) : (
               <ul className="np-ChangeRows">
                 {group.changes.map((change) => (
@@ -580,7 +580,7 @@ function ChangeTable({ changes }: { changes: ChangedItem[] }) {
 function Changes() {
   const { changes, changedOnly } = useFrame();
   const [shape, setShape] = useState<"list" | "table">("list");
-  if (changes.length === 0) return <p className="np-Empty">No value is changed from its default.</p>;
+  if (changes.length === 0) return <p className="np-Empty">No changed values.</p>;
   return (
     <>
       <ToggleButton
@@ -591,7 +591,7 @@ function Changes() {
         <span className="np-Mark" aria-hidden="true">
           ◆
         </span>{" "}
-        Only these in the tree and the form
+        Show only these in the tree and form
       </ToggleButton>
       <ToggleButtonGroup
         className="np-Segmented"

@@ -162,7 +162,7 @@ const hasFields = (form: ReturnType<typeof workspace.properties>): boolean =>
 function Shown({ form, empty, of }: { form: ReturnType<typeof workspace.properties>; empty: string; of?: string }) {
   const { changedOnly } = useFrame();
   return changedOnly ? (
-    <FormView form={changedFields(form)} empty="No value here is changed." of={of} />
+    <FormView form={changedFields(form)} empty="No changed values here." of={of} />
   ) : (
     <FormView form={form} empty={empty} of={of} />
   );
@@ -262,7 +262,7 @@ function ToolBody({ tool, found }: { tool: Tool; found: ToolForm | null }) {
     if (found === null || !(focused instanceof HTMLElement) || !focused.closest('[data-region="properties"]')) return;
     (focused.closest("label") ?? focused).scrollIntoView({ block: "nearest" });
   }, [found]);
-  if (found === null) return <p className="np-Empty">Reading {tool.title}…</p>;
+  if (found === null) return <p className="np-Empty">Loading {tool.title}…</p>;
   if (found.refusal !== null) {
     return (
       <p className="np-Refusal" role="alert">
@@ -368,28 +368,35 @@ function SharedNote({ item, tool }: { item: string; tool: Tool }) {
   const naming = (name: string | null): boolean =>
     tree?.studies.find((each) => each.name === name)?.models[kind]?.item === item;
   const forked = mark.studies.some((each) => !naming(each));
-  const runs = mark.runs === 1 ? "1 finished run" : `${mark.runs} finished runs`;
+  const offered = study !== null && naming(study);
+  const [all, them] = mark.studies.length === 2 ? ["both", "both"] : ["all", "all of them"];
+  const uses = forked ? "use this model or a fork of it" : `${all} use this model`;
+  const said = [
+    `${inWords(mark.studies)} ${uses}, so an edit here changes ${them}.`,
+    mark.runs === 0
+      ? ""
+      : mark.runs === 1
+        ? "Their 1 finished run would then no longer match the model."
+        : `Their ${mark.runs} finished runs, including sweep points, would then no longer match the model.`,
+    offered ? "To change this study alone, fork the model first." : "",
+  ];
   const note: Note = {
     id: "shared",
     tone: "info",
     title: `Shared by ${mark.studies.length} studies`,
-    lines: [
-      `${inWords(mark.studies)} use this model${forked ? " or a fork of it" : ""}.`,
-      `An edit changes it for each of them${mark.runs === 0 ? "" : ` and leaves ${runs} out of date, each point of a sweep counted`}.`,
-    ],
-    actions:
-      study !== null && naming(study)
-        ? [
-            {
-              id: "fork-for-study",
-              label: "Fork for this study",
-              run: async () => {
-                const made = await store.write<{ select: string }>("fork-for-study", { study, kind });
-                showTool(made.select, tool.id);
-              },
+    lines: [said.filter((each) => each !== "").join(" ")],
+    actions: offered
+      ? [
+          {
+            id: "fork-for-study",
+            label: "Fork for this study",
+            run: async () => {
+              const made = await store.write<{ select: string }>("fork-for-study", { study, kind });
+              showTool(made.select, tool.id);
             },
-          ]
-        : [],
+          },
+        ]
+      : [],
   };
   return <FormNoteView note={note} />;
 }
@@ -502,8 +509,8 @@ export function Properties({ head = true, hidden = false }: { head?: boolean; hi
           {tools.length < every.length && !(treed && treebox.emptyOf(suite).length > 0) && (
             <p className="np-Empty">
               {treed
-                ? `Select an entry in ${suiteTitle}'s tree to see its values.`
-                : `Select an item in the project tree to set its ${suiteTitle} values.`}
+                ? `No entry is selected. Select an entry in the ${suiteTitle} tree to see its values.`
+                : `No item is selected. Select an item in the project tree to set its ${suiteTitle} values.`}
             </p>
           )}
         </>

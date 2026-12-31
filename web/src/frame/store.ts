@@ -585,8 +585,7 @@ export async function latest<T>(name: string, take: (value: T) => void, reading:
 }
 
 /** What the notice says while the writes' events are not heard. */
-const LOST =
-  "The connection to the workbench's server is lost. The page reconnects by itself, then reads again what changed.";
+const LOST = "Connection lost. Reconnecting…";
 
 /**
  * A queue entry's label in plain words: `Build charged-tube, up to the charge stage`, `Run 3 of charged-tube`. A
@@ -607,12 +606,12 @@ export function plainEntry({ label, job }: { label: string; job?: boolean }): st
  * or running when the stream was lost went with the server's queue, which it keeps in memory alone.
  */
 export function restarted(gone: { label: string; job?: boolean }[]): string {
-  const said = "The workbench's server restarted, so the page read everything again.";
-  if (gone.length === 0) return said;
+  if (gone.length === 0) return "Server restarted. Page updated.";
+  const said = "The server restarted, and its queue was lost.";
   const names = gone.map(plainEntry).join("; ");
   return gone.length === 1
-    ? `${said} The queue went with it, so this did not finish: ${names}. Queue it again to run it.`
-    : `${said} The queue went with it, so these did not finish: ${names}. Queue them again to run them.`;
+    ? `${said} This entry did not finish: ${names}. Queue it again to run it.`
+    : `${said} These entries did not finish: ${names}. Queue them again to run them.`;
 }
 
 /** A project's write refused because the server holds another project than the page laid out; a notice told why. */

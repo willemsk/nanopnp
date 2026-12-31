@@ -71,7 +71,7 @@ export function CopyButton({ text, name }: { text: string; name: string }) {
         void Promise.resolve()
           .then(() => navigator.clipboard.writeText(text))
           .then(() => setCopied(true))
-          .catch(() => notices.notify("frame", "The browser did not let the page copy. Select the text and copy it."))
+          .catch(() => notices.notify("frame", "The browser blocked copying. Select the text and copy it yourself."))
       }
     />
   );

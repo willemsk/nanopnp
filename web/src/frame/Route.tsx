@@ -459,7 +459,7 @@ function Layer() {
             {step.lines.map((line) => (
               <p key={line}>{line}</p>
             ))}
-            {drawn.drawer && <p>Open Project and properties first: this step's control stands there.</p>}
+            {drawn.drawer && <p>Open Project and properties first, because the control for this step is there.</p>}
           </div>
           <div role="status" className="np-RouteState">
             {step.held !== null ? (
@@ -472,7 +472,7 @@ function Layer() {
                   <span className="np-RouteDone" aria-hidden="true">
                     ✓
                   </span>{" "}
-                  {step.done ? "Done. Press Next." : "Press Next to go on."}
+                  {step.done ? "Done. Press Next." : "Press Next to continue."}
                 </p>
               )
             )}
