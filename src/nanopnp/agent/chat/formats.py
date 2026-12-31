@@ -13,6 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from nanopnp.agent.chat import service
 from nanopnp.agent.chat.sending import Reply, ServiceError
+from nanopnp.core.errors import InvalidValueError
 
 __all__ = [
     "FORMATS",
@@ -139,7 +140,7 @@ class ChatFormat(ABC):
         """
         try:
             payload = _struck(json.loads(reply.body, **_STRICT), strike)
-        except (ValueError, RecursionError):
+        except (ValueError, RecursionError, InvalidValueError):
             payload = None
         failed = isinstance(payload, dict) and bool(payload.get("error"))
         if not 200 <= reply.status < 300 or failed:
@@ -150,9 +151,9 @@ class ChatFormat(ABC):
             said = None
         if said is None:
             raise ServiceError(
-                "error",
                 "The service's answer does not read in the format that is set. Check that the "
                 "address and the format are the ones that the service gives.",
+                reason="error",
             )
         return said
 
@@ -327,7 +328,7 @@ FORMATS: Mapping[service.Format, ChatFormat] = {"openai": _OpenAI(), "anthropic"
 
 
 def _no_number(text: str) -> NoReturn:
-    raise ValueError(f"{text} is no number of JSON.")
+    raise InvalidValueError(f"{text} is no number of JSON.")
 
 
 def _finite(text: str) -> float:
@@ -358,7 +359,7 @@ def _arguments(sent: object, strike: Words) -> tuple[object, str | None]:
     try:
         came = json.loads(sent, **_STRICT)
         struck = _struck(came, strike)
-    except (ValueError, RecursionError):
+    except (ValueError, RecursionError, InvalidValueError):
         return sent, None
     return struck, None if struck == came else json.dumps(struck, ensure_ascii=False)
 
@@ -374,26 +375,28 @@ def _refused(status: int, payload: object, clean: Words) -> ServiceError:
     if status in (401, 403):
         # Not the service's words, since one is known to repeat the end of the key.
         return ServiceError(
-            "key",
             f"The service wants a key, or refuses the one that it was given (status {status}). "
             "Paste the key for this address again, and check that it holds for the model.",
+            reason="key",
         )
     if 300 <= status < 400:
         return ServiceError(
-            "error",
             f"The service answered that it is at another address (status {status}). Nothing was "
             "sent there. Set the address that the service gives now.",
+            reason="error",
         )
     raw, code = _service_words(payload)
     said = clean(raw).strip()
     words = f" It says: {said[:SERVICE_WORDS_MOST]}" if said else ""
     if status == 413 or _TOO_LONG.search(f"{code} {said}"):
         return ServiceError(
-            "full",
             f"The conversation is too long for the model (status {status}). Begin a new one."
             f"{words}",
+            reason="full",
         )
-    return ServiceError("error", f"The service refused the request (status {status}).{words}")
+    return ServiceError(
+        f"The service refused the request (status {status}).{words}", reason="error"
+    )
 
 
 def _service_words(payload: object) -> tuple[str, str]:

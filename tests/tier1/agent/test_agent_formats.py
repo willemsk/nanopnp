@@ -403,7 +403,7 @@ def test_ver147_a_a_cut_line_ends_the_wait_for_an_answer() -> None:
     line = Line()
     with StandIn([Play("Late.", held=True)]) as service:
         thread, ended = _in_thread(f"{service.address}/chat/completions", line)
-        service.wait_for(1)
+        assert service.wait_for(1)
         line.cut()
         thread.join(20.0)
         assert not thread.is_alive()

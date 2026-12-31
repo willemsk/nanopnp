@@ -90,7 +90,7 @@ def address_of(text: str) -> str:
     if parts.scheme == "http" and not this_computer(host):
         raise InvalidValueError(
             f"The service at {host} is on another computer, so its address must begin with "
-            "https://. With http://, anyone on the way could read the key and what is sent. Where "
+            "https://. With http://, anyone on the way can read the key and what is sent. Where "
             "the service has no https address, make a tunnel to it, for example with ssh -L, and "
             "give the tunnel's address on this computer.",
             rule=_RULE,
