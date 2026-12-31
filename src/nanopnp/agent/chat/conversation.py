@@ -153,6 +153,8 @@ class Step(_OfCall):
     kind: Literal["step"] = "step"
     item: str | None = None
     """The item, run or sweep that the call named."""
+    items: tuple[str, ...] = ()
+    """All that it named: that one, or both runs of a comparison; empty in an earlier file."""
 
 
 class Edit(_OfCall):
@@ -853,7 +855,10 @@ def _plain(name: str, arguments: Mapping[str, Any], outcome: Outcome) -> Step | 
             # In JSON's own forms, since a model may give a key that no text can hold.
             value=json_ready({"value": arguments.get("value")})["value"],
         )
-    return Step(action=name, item=item)
+    pair = [arguments.get(each) for each in ("first", "second")]
+    if name == "compare_runs" and all(isinstance(each, str) for each in pair):
+        return Step(action=name, items=tuple(sendable(str(each)) for each in pair))
+    return Step(action=name, item=item, items=() if item is None else (item,))
 
 
 def _named_by(arguments: Mapping[str, Any]) -> str | None:
@@ -863,7 +868,7 @@ def _named_by(arguments: Mapping[str, Any]) -> str | None:
         return f"{kind}/{name}"
     study = _text(arguments, "study")
     if study is not None:
-        return f"study/{study}"
+        return f"study/{study.removeprefix('study/')}"
     return _text(arguments, "item", "run", "sweep", "name")
 
 

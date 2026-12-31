@@ -1078,6 +1078,105 @@ def test_ver149_c_a_conversation_is_read_while_the_assistant_is_off_and_until_it
             desk.read(name, id=kept["id"])
 
 
+def _asked_about(desk: Desk, name: str, arguments: Mapping[str, object]) -> dict[str, Any]:
+    # The question that the page would put, which is then answered with a no.
+    desk.send(Play(calls=((name, arguments),)), Play("So."))
+    until(lambda: desk.assistant.waiting(desk.root) is not None, "no deletion waited")
+    waiting = desk.read("state")["waiting"]
+    desk.press(False)
+    desk.over()
+    return dict(waiting)
+
+
+def test_ver153_k_the_question_before_a_studys_deletion_counts_the_runs_that_stay(
+    desk: Desk,
+) -> None:
+    where = "in Settings \N{SINGLE RIGHT-POINTING ANGLE QUOTATION MARK} Runs and storage."
+    said = {
+        0: "It has no runs.",
+        1: f"Its run stays until you remove it {where}",
+        2: f"Its 2 runs stay until you remove them {where}",
+    }
+    for many, words in said.items():
+        if many > 0:
+            desk.project.studies.set_value(TUBE, BIAS, 0.01 * many)
+            desk.project.session().run(desk.project.studies.case(TUBE))
+        kept = desk.project.studies.delete(TUBE, check=True)
+        assert (len(kept.runs), kept.sweeps) == (many, ())
+        asked = _asked_about(desk, "delete_study", {"study": TUBE})
+        assert asked["title"] == f"Delete the study {TUBE}?"
+        assert asked["said"] == f"Its file and its sweep's setup are removed. {words}"
+
+
+def test_ver153_k_the_question_before_a_models_deletion_names_each_and_no_run(desk: Desk) -> None:
+    models = desk.project.models
+    for kind, name in (("continuum", "one"), ("physics", "two"), ("physics", "three")):
+        models.new(kind, name)
+    one = {
+        "title": "Delete the continuum model one?",
+        "said": "Its file is removed from the project. Nothing in the project uses one.",
+    }
+    for asked in (
+        _asked_about(desk, "delete_model", {"kind": "continuum", "name": "one"}),
+        _asked_about(desk, "tidy_models", {"models": ["continuum/one"]}),
+    ):
+        assert {key: asked[key] for key in one} == one
+    every = ["continuum/one", "physics/two", "physics/three"]
+    asked = _asked_about(desk, "tidy_models", {"models": every})
+    assert asked["title"] == "Delete 3 models?"
+    assert asked["said"] == (
+        "Their files are removed from the project: continuum model one, physics model two and "
+        "physics model three. Nothing that stays in the project uses them."
+    )
+
+
+def test_ver153_k_the_state_counts_the_conversation_and_names_its_solves_alone(desk: Desk) -> None:
+    state = desk.read("state")
+    assert (state["conversation"], state["entries"], state["solves"]) == (None, 0, [])
+    leave_request(desk.root, study=TUBE, what="sweep", actor="another program")
+    desk.call(*ASKS["study"])
+    [solve] = [each for each in desk.entries() if each["kind"] == "solve"]
+    assert len(read_requests(desk.root)) == 2
+    state, drawn = desk.read("state"), desk.read("conversation")
+    assert state["solves"] == [solve["request"]]
+    assert (state["conversation"], state["entries"]) == (drawn["id"], len(drawn["entries"]))
+    assert drawn["sent"] == len(desk.stand_in.asked) == 2
+
+
+def test_ver153_k_what_was_done_is_said_in_words_and_an_action_unknown_by_its_raw_name(
+    desk: Desk,
+) -> None:
+    session = desk.project.session()
+    runs = []
+    for bias in (0.01, 0.02):
+        desk.project.studies.set_value(TUBE, BIAS, bias)
+        run = session.run(desk.project.studies.case(TUBE)).directory
+        runs.append(run.relative_to(desk.root).as_posix())
+    desk.ask(
+        Play(
+            calls=(
+                ("compare_runs", {"first": runs[1], "second": runs[0]}),
+                ("read_run", {"run": runs[0]}),
+                ("export_figure", {"group": "a"}),
+                ("make_coffee", {}),
+            )
+        ),
+        Play("So."),
+    )
+    compared, read_one = [each for each in desk.entries() if each["kind"] == "step"]
+    names = [run.rsplit("/", 1)[1] for run in runs]
+    assert compared["said"] == f"Compared the runs {names[1]} and {names[0]} of {TUBE}"
+    assert (compared["runs"], read_one["runs"]) == ([runs[1], runs[0]], None)
+    assert read_one["said"] == f"Read the run of {TUBE}"
+    pieces = desk.read("sent-body", id="", request="1")["pieces"]
+    [called] = [each for each in pieces if each["who"] == "model"]
+    assert called["names"] == ["Compare runs", "Read run", "export_figure", "make_coffee"]
+    assert called["actions"][:2] == ["compare_runs", "read_run"]
+    desk.set(0.05)
+    [edit] = [each for each in desk.entries() if each["kind"] == "edit"]
+    assert edit["title"] == edit["label"].removeprefix("Assistant: ") != edit["label"]
+
+
 def test_ver149_c_a_conversation_deleted_as_it_runs_is_not_read_from_memory(desk: Desk) -> None:
     desk.send(Play(held=True), text="A planted word.")
     assert desk.stand_in.wait_for(1)
