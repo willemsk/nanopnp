@@ -4,7 +4,7 @@
 // stands where nothing may be sent.
 
 import { useEffect, useRef } from "react";
-import { Button, Tooltip, TooltipTrigger } from "react-aria-components";
+import { Button } from "react-aria-components";
 import { Icon } from "../icons";
 import { SizeMenu } from "../PaneHead";
 import { useFrame } from "../store";
@@ -12,22 +12,20 @@ import { begin, readShown, type Showing, show } from "./held";
 import { keepFocus } from "./open";
 import { ServicePage } from "./Service";
 import { KeptPage, TalkPage } from "./Talk";
+import { Tip } from "./Tip";
 
 function HeadButton({ name, icon, press }: { name: string; icon: string; press: () => void }) {
   return (
-    <TooltipTrigger delay={300}>
+    <Tip says={name}>
       <Button className="np-Button np-Quiet np-IconButton" aria-label={name} onPress={press}>
         <Icon name={icon} size={16} />
       </Button>
-      <Tooltip className="np-Tooltip" offset={4}>
-        {name}
-      </Tooltip>
-    </TooltipTrigger>
+    </Tip>
   );
 }
 
-function Head({ page, model }: { page: Showing["page"]; model: string | null }) {
-  const on = model !== null;
+/** The head of each page, with the model that the page is of: null while the assistant is off. */
+function Head({ page, on, model }: { page: Showing["page"]; on: boolean; model: string | null }) {
   return (
     <div className="np-PaneHeadRow np-AssistantHead">
       <Icon name="assistant" size={14} />
@@ -62,6 +60,8 @@ export function AssistantColumn() {
   }, []);
   const on = assistant?.on === true;
   const page = showing.page === "talk" && !on ? "service" : showing.page;
+  // An earlier conversation has the model that it was held with, which may be another by now.
+  const model = page === "kept" ? (kept?.model ?? "") : on ? (assistant?.service?.model ?? "") : null;
   return (
     <section
       className="np-Assistant"
@@ -71,7 +71,7 @@ export function AssistantColumn() {
       tabIndex={-1}
       ref={column}
     >
-      <Head page={page} model={on ? (assistant?.service?.model ?? "") : null} />
+      <Head page={page} on={on} model={model} />
       {assistant !== null && page === "service" && (
         <ServicePage key={showing.page === "service" && showing.change ? "change" : "service"} state={assistant} />
       )}

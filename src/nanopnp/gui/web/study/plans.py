@@ -15,10 +15,11 @@ from nanopnp.api.project.studies import Preflight
 from nanopnp.core import paths
 from nanopnp.core.documents import load_yaml
 from nanopnp.core.paths import without_root
+from nanopnp.core.stages import STAGE_WORDS
 from nanopnp.gui.web.behind import Behind, SupersededError
 from nanopnp.gui.web.builds import REFUSED
 from nanopnp.gui.web.runs import sweep_file, sweep_label
-from nanopnp.gui.web.study.model import STAGE_WORDS, StudyModel, record_of
+from nanopnp.gui.web.study.model import StudyModel, record_of
 from nanopnp.gui.web.study.runs import _sweep_stamp, _written
 from nanopnp.gui.web.study.sweeps import (
     _linked_stamps,

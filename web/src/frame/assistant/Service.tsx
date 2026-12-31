@@ -3,7 +3,7 @@
 // holds for the one complete address that the page shows. The key is written into nothing that the page keeps: it
 // stands in its box alone, which is emptied as it is sent.
 
-import { type RefObject, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useId, useRef, useState } from "react";
 import {
   Button,
   Input,
@@ -20,7 +20,8 @@ import { Info } from "../Info";
 import { Icon } from "../icons";
 import { PendingButton } from "../PendingButton";
 import { store, useFrame } from "../store";
-import { type AssistantState, hostOf, type KeptTalk, readKept, type Service, send, show } from "./held";
+import { type AssistantState, dated, hostOf, type KeptTalk, readKept, type Service, send, show } from "./held";
+import { Tip } from "./Tip";
 
 const FORMATS = [
   ["openai", "OpenAI"],
@@ -30,12 +31,10 @@ const nameOf = (format: string): string => FORMATS.find(([id]) => id === format)
 
 const EMPTY: Service = { address: "", format: "openai", model: "" };
 const filled = ({ address, model }: Service): boolean => address.trim() !== "" && model.trim() !== "";
-const same = (a: Service, b: Service | null): boolean =>
-  b !== null && a.address === b.address && a.format === b.format && a.model === b.model;
-
-const AT = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
-/** When something was: `30 December, 14:02`. */
-const dated = (at: string): string => AT.format(new Date(at)).replace(" at ", ", ");
+/** Whether two services have one complete address, whatever their models. */
+const sameAddress = (a: Service, b: Service | null): boolean =>
+  b !== null && a.address === b.address && a.format === b.format;
+const same = (a: Service, b: Service | null): boolean => sameAddress(a, b) && a.model === b?.model;
 
 /** An address, which may break after its host and at each slash. */
 const Address = ({ text }: { text: string }) => (
@@ -50,17 +49,19 @@ const Address = ({ text }: { text: string }) => (
   </>
 );
 
-/** The three boxes of the service. `left` hears that the focus left them. */
+/** The three boxes of the service, with where requests `go` under the address. `left` hears the focus leave them. */
 function Boxes({
   typed,
   change,
   left,
   refusal,
+  goes,
 }: {
   typed: Service;
   change: (patch: Partial<Service>) => void;
   left: () => void;
   refusal: string | null;
+  goes: ReactNode;
 }) {
   const id = useId();
   return (
@@ -95,7 +96,9 @@ function Boxes({
           autoComplete="off"
         />
       </TextField>
-      {refusal !== null && (
+      {refusal === null ? (
+        goes
+      ) : (
         <p className="np-Refusal" id={`${id}-refusal`} role="alert">
           {refusal}
         </p>
@@ -142,8 +145,12 @@ function Boxes({
   );
 }
 
-/** What the key's box says where nothing is typed in it, and under it. */
-function keyWords({ key, address }: AssistantState): [string, string] {
+/** What the key's box says where nothing is typed in it, and under it; `moves` for an address that is being changed. */
+function keyWords({ key, address }: AssistantState, moves: boolean): [string, string] {
+  if (moves && key === "variable")
+    return ["From NANOPNP_ASSISTANT_KEY", "This key goes to the new address too. Paste one to send that instead."];
+  if (moves && key === "pasted")
+    return ["", "The key held is for the address before. Paste one if the new service needs it."];
   if (key === "variable")
     return ["From NANOPNP_ASSISTANT_KEY", `This key goes to ${hostOf(address)}. Paste one to send that instead.`];
   if (key === "pasted") return ["Pasted", "Held until the workbench stops. Paste one to send that instead."];
@@ -151,9 +158,17 @@ function keyWords({ key, address }: AssistantState): [string, string] {
 }
 
 /** The key's box: in no form that a browser offers to save, and read by no state of the page. */
-function KeyBox({ state, box }: { state: AssistantState; box: RefObject<HTMLInputElement | null> }) {
+function KeyBox({
+  state,
+  box,
+  moves,
+}: {
+  state: AssistantState;
+  box: RefObject<HTMLInputElement | null>;
+  moves: boolean;
+}) {
   const id = useId();
-  const [placeholder, hint] = keyWords(state);
+  const [placeholder, hint] = keyWords(state, moves);
   return (
     <div className="np-ServiceRow">
       <label className="np-Label" htmlFor={id}>
@@ -237,7 +252,10 @@ function Conversations() {
             >
               <span title={talk.words}>{talk.words}</span>
             </Button>
-            <time dateTime={talk.at}>{dated(talk.at)}</time>
+            <span className="np-KeptAt">
+              <time dateTime={talk.at}>{dated(talk.at)}</time>
+              {talk.current && " (goes on)"}
+            </span>
             <Button
               className="np-Link"
               aria-label={`Sent data of ${talk.words}`}
@@ -245,13 +263,15 @@ function Conversations() {
             >
               Sent data
             </Button>
-            <Button
-              className="np-Button np-Quiet np-IconButton"
-              aria-label={`Delete conversation ${talk.words}`}
-              onPress={() => forget(talk, setRefusal)}
-            >
-              <Icon name="delete" size={14} />
-            </Button>
+            <Tip says="Delete conversation">
+              <Button
+                className="np-Button np-Quiet np-IconButton"
+                aria-label={`Delete conversation ${talk.words}`}
+                onPress={() => forget(talk, setRefusal)}
+              >
+                <Icon name="delete" size={14} />
+              </Button>
+            </Tip>
           </li>
         ))}
       </ul>
@@ -356,6 +376,7 @@ export function ServicePage({ state }: { state: AssistantState }) {
   const open = changing || (first && !on);
   const moved = before != null && !on;
   const settled = service !== null && address != null && (!open || same(typed, service));
+  const goesOn = address != null && sameAddress(typed, service);
   const id = useId();
   const foot = changing ? "change" : on ? null : "switch";
   return (
@@ -388,6 +409,20 @@ export function ServicePage({ state }: { state: AssistantState }) {
             change={(patch) => setTyped((now) => ({ ...now, ...patch }))}
             left={left}
             refusal={refusal}
+            goes={
+              // A place of its own from the start, so that no box moves as the address comes.
+              <p className="np-Hint np-GoesTo" role="status">
+                {goesOn ? (
+                  <span data-address="">
+                    Requests go to <Address text={address} />
+                  </span>
+                ) : changing ? (
+                  "Next, you see the complete address and switch the assistant on for it."
+                ) : (
+                  "The complete address shows here."
+                )}
+              </p>
+            }
           />
         )}
         {!open && service !== null && (
@@ -422,11 +457,6 @@ export function ServicePage({ state }: { state: AssistantState }) {
             )}
           </dl>
         )}
-        {open && settled && (
-          <p className="np-Hint" data-address="" role="status">
-            Requests go to <Address text={address ?? ""} />
-          </p>
-        )}
         {!open && moved && (
           <>
             <p>
@@ -438,7 +468,7 @@ export function ServicePage({ state }: { state: AssistantState }) {
             )}
           </>
         )}
-        {(open || !on) && <KeyBox state={state} box={box} />}
+        {(open || !on) && <KeyBox state={state} box={box} moves={changing && !goesOn} />}
         {!open && refusal !== null && (
           <p className="np-Refusal" role="alert">
             {refusal}
@@ -497,7 +527,7 @@ export function ServicePage({ state }: { state: AssistantState }) {
               The service may bill you for each request.
             </p>
             <p>Not yet tried on the twelve test tasks. Check its answers.</p>
-            {!settled && <p data-held="">Fill in the address and the model first, to see where requests go.</p>}
+            {!settled && <p data-held="">Fill in the address and the model first.</p>}
           </div>
           {!open && (
             <Button className="np-Button" ref={changer} onPress={() => setChanging(true)}>

@@ -442,6 +442,10 @@ def _refused(status: int, payload: object, clean: Words) -> ServiceError:
             f"{words}",
             reason="full",
         )
+    if status >= 500:
+        # The service's own fault, and no refusal of what was asked.
+        ended = f": “{said[:SERVICE_WORDS_MOST]}”" if said else "."
+        return ServiceError(f"The service answered with the error {status}{ended}", reason="error")
     return ServiceError(
         f"The service refused the request (status {status}).{words}", reason="error"
     )

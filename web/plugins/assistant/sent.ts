@@ -132,9 +132,10 @@ export function mountSent(element: HTMLElement, context: ViewContext, workbench:
     copy.setAttribute("aria-label", "Copy the exact text of this request");
     tipped(copy, "Copy the exact text that left this computer");
     copy.addEventListener("click", () => void copyText(text, copy));
+    const leftOut = pieces.some(({ text: held }) => instead.some((phrase) => held.includes(phrase)));
     const note = made("p", "", made("u", "", "Underlined"), ": in the place of what was left out");
     body.replaceChildren(
-      made("div", "np-sent-exact", note, copy),
+      made("div", "np-sent-exact", ...(leftOut ? [note] : []), copy),
       ...pieces.map((piece) => {
         const [name, raw] = named(piece, sent?.model ?? null);
         const head = made("summary", "", made("span", "np-sent-name", name));

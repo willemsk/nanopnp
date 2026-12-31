@@ -7,7 +7,7 @@ import { endedWords, titleOf } from "../asked";
 import { Icon } from "../icons";
 import { PendingButton } from "../PendingButton";
 import { Buttons, counted, leftOf, Over, Refusal, timeOf, useAnswer } from "../Requests";
-import { store } from "../store";
+import { store, useFrame } from "../store";
 import { begin, type Entry, type Solving, send, show, type WaitingDeletion } from "./held";
 import { go, showSweep } from "./Said";
 
@@ -67,37 +67,46 @@ function Card({
 }
 
 /** A line of the talk that no card stands for. */
-const Line = ({ icon, tone, children }: { icon: string; tone?: Tone; children: ReactNode }) => (
-  <p className="np-TalkLine" data-tone={tone}>
+const Line = ({ icon, tone, id, children }: { icon: string; tone?: Tone; id?: string; children: ReactNode }) => (
+  <p className="np-TalkLine" data-tone={tone} id={id}>
     <Icon name={icon} size={14} />
     <span>{children}</span>
   </p>
 );
 
-/** What was done, and for a comparison the way to it in Analysis. */
-export const StepLine = ({ entry }: { entry: Of<"step"> }) => (
-  <Line icon="copied" tone="ok">
-    {entry.said}
-    {entry.runs !== null && (
-      <>
-        {" "}
-        <Button
-          className="np-Link"
-          onPress={() => go("analysis:compare-runs", { first: entry.runs?.[0], second: entry.runs?.[1] })}
-        >
-          Compare in Analysis
-        </Button>
-      </>
-    )}
-  </Line>
-);
+/** What was done, and for a comparison the button that adds it to the results of Analysis (RUL-15.05-4). */
+export function StepLine({ entry: { said, runs } }: { entry: Of<"step"> }) {
+  const id = useId();
+  const line = (
+    <Line icon="copied" tone="ok" id={id}>
+      {said}
+    </Line>
+  );
+  if (runs === null) return line;
+  return (
+    <div className="np-TalkStep">
+      {line}
+      <Button
+        className="np-Button"
+        aria-describedby={id}
+        onPress={() => go("analysis:compare-runs", { first: runs[0], second: runs[1] })}
+      >
+        Compare in Analysis
+      </Button>
+    </div>
+  );
+}
 
 /** An item in words: `study tube-iv`, `continuum model tube`. */
 const itemWords = (item: string): string => item.replace(/^study\//, "study ").replace(/^(\w+)\//, "$1 model ");
 
+/** A label inside a sentence: `the model`, and `the pH` as it is. */
+const inSentence = (label: string): string =>
+  /^.[A-Z]/.test(label) ? label : `${label.charAt(0).toLowerCase()}${label.slice(1)}`;
+
 /** A call that was refused or failed, with the value that it would have set. */
 export function RefusalLine({ entry: { label, item, value, message } }: { entry: Of<"refusal"> }) {
-  const what = label !== null && item !== null ? `${label} of ${itemWords(item)}` : null;
+  const what = label !== null && item !== null ? `The ${inSentence(label)} of ${itemWords(item)}` : null;
   return (
     <Line icon="close" tone="err">
       {what !== null && `${what} was not set${value === null ? "" : ` to ${value}`}. `}
@@ -106,28 +115,56 @@ export function RefusalLine({ entry: { label, item, value, message } }: { entry:
   );
 }
 
-const TO_UNDO: Record<string, string> = {
-  later: "Undo the later edit first.",
-  gone: "The workbench was started again since, or many edits followed, so this can no longer be undone.",
-};
+/** Why a step cannot be undone now: a later one is named as the menu Edit names it, for it may have no card. */
+function whyHeld({ kind, stands }: Of<"edit"> | Of<"deletion">, next: string | null): string | undefined {
+  if (stands === "later")
+    return next === null ? "Undo the later step first." : `Undo “${next.replace(/^Assistant: /, "")}” first.`;
+  if (stands !== "gone") return undefined;
+  return kind === "edit" ? "Can no longer be undone. Change the value back." : "Can no longer be undone.";
+}
 
-/** *Undo* of the step that the card shows, held but for the last one, and why. */
-function Undo({ entry, title }: { entry: Of<"edit"> | Of<"deletion">; title: string }) {
+/** *Undo* of the step that a card shows, held but for the last one, among `beside`, and under them why it is held. */
+function Actions({
+  entry,
+  title,
+  values,
+  beside,
+}: {
+  entry: Of<"edit"> | Of<"deletion">;
+  title: string;
+  values?: ReactNode;
+  beside?: ReactNode;
+}) {
   const id = useId();
+  const { history } = useFrame();
   const { refusal, acting, run } = useWrite();
-  const why = TO_UNDO[entry.stands ?? ""];
+  // What is undone has nothing to show or to undo.
+  const buttons = entry.stands !== "undone" && (Boolean(beside) || entry.step !== null);
+  const why = entry.step === null ? undefined : whyHeld(entry, history.undo);
   return (
     <>
-      <PendingButton
-        className="np-Button"
-        aria-describedby={why === undefined ? title : `${title} ${id}`}
-        isDisabled={entry.stands !== "last"}
-        isPending={acting}
-        onPress={() => run(() => send("undo", { step: entry.step }))}
-      >
-        <Icon name="undo" size={12} />
-        Undo
-      </PendingButton>
+      {(values || buttons) && (
+        <div className="np-CardLow">
+          {values}
+          {buttons && (
+            <div className="np-CardActions">
+              {beside}
+              {entry.step !== null && (
+                <PendingButton
+                  className="np-Button"
+                  aria-describedby={why === undefined ? title : `${title} ${id}`}
+                  isDisabled={entry.stands !== "last"}
+                  isPending={acting}
+                  onPress={() => run(() => send("undo", { step: entry.step }))}
+                >
+                  <Icon name="undo" size={12} />
+                  Undo
+                </PendingButton>
+              )}
+            </div>
+          )}
+        </div>
+      )}
       {why !== undefined && (
         <p className="np-Muted np-CardWhy" id={id}>
           {why}
@@ -164,19 +201,36 @@ export function EditCard({ entry }: { entry: Of<"edit"> }) {
       data-edit={entry.step ?? ""}
       data-stands={stands ?? undefined}
     >
-      {values.length > 0 && (
-        <dl className="np-CardValues">
-          {values.map((value) => (
-            <div key={value.path}>
-              <dt className={values.length === 1 ? "sr-only" : undefined}>{value.label}</dt>
-              <dd className="np-Num">
-                <span className="np-Muted">{value.before ?? "not set"}</span> <span aria-hidden="true">→</span>
-                <span className="sr-only"> is now </span> {value.after ?? "not set"}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      )}
+      <Actions
+        entry={entry}
+        title={id}
+        values={
+          values.length > 0 && (
+            <dl className="np-CardValues">
+              {values.map((value) => (
+                <div key={value.path}>
+                  <dt className={values.length === 1 ? "sr-only" : undefined}>{value.label}</dt>
+                  <dd className="np-Num">
+                    <span className="np-Muted">{value.before ?? "not set"}</span> <span aria-hidden="true">→</span>
+                    <span className="sr-only"> is now </span> {value.after ?? "not set"}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          )
+        }
+        beside={
+          item !== null && (
+            <Button
+              className="np-Button"
+              aria-describedby={id}
+              onPress={() => (path === null ? go("app:show-item", { item }) : go("app:show-field", { item, path }))}
+            >
+              {path === null ? "Show" : "Show value"}
+            </Button>
+          )
+        }
+      />
       {!undone &&
         problems.map((problem) => (
           <p className="np-CardProblem" key={problem}>
@@ -185,20 +239,6 @@ export function EditCard({ entry }: { entry: Of<"edit"> }) {
           </p>
         ))}
       {entry.message !== null && <Refusal text={entry.message} />}
-      {!undone && (item !== null || entry.step !== null) && (
-        <div className="np-CardActions">
-          {item !== null && (
-            <Button
-              className="np-Button"
-              aria-describedby={id}
-              onPress={() => (path === null ? go("app:show-item", { item }) : go("app:show-field", { item, path }))}
-            >
-              {path === null ? "Show" : "Show value"}
-            </Button>
-          )}
-          {entry.step !== null && <Undo entry={entry} title={id} />}
-        </div>
-      )}
     </Card>
   );
 }
@@ -217,11 +257,7 @@ export function DeletedCard({ entry }: { entry: Of<"deletion"> }) {
       data-stands={entry.stands ?? undefined}
     >
       {entry.message !== null && <Refusal text={entry.message} />}
-      {!undone && entry.step !== null && (
-        <div className="np-CardActions">
-          <Undo entry={entry} title={id} />
-        </div>
-      )}
+      {!undone && entry.step !== null && <Actions entry={entry} title={id} />}
     </Card>
   );
 }
@@ -275,6 +311,15 @@ const STATES: Record<Solving["state"], [string, Tone?, string?]> = {
 };
 /** The states of which the title says all. */
 const SAID_BY_TITLE = new Set<Solving["state"]>(["queued", "running", "declined"]);
+/** What the server says of a solve that is solved and has no more to say. */
+const SOLVED = "It is solved.";
+/** What the assistant reads once a solve has ended, by its kind. */
+const READS: Record<Of<"solve">["what"], string> = {
+  study: "the run",
+  sweep: "the sweep",
+  "mesh-check": "the mesh check",
+  rebuild: "the repeated run",
+};
 
 /** What a request that waits builds and takes, and its answer: what the dialog of the requests says and sends. */
 function Waits({ stands, title }: { stands: Solving; title: string }) {
@@ -322,9 +367,11 @@ function Waits({ stands, title }: { stands: Solving; title: string }) {
   );
 }
 
-/** A text whose numbers keep their units on their line, as a narrow column breaks it. */
+/** A text whose numbers keep their units, and a bound its number, on one line, as a narrow column breaks it. */
 const unbroken = (text: string): string =>
-  text.replace(/(\d) (?=(?:s|min|h|nm|mV|V|nA|nS|M|K|%)(?![\w]))/g, "$1\u00a0");
+  text
+    .replace(/([<>≤≥]) (?=[-−\d])/g, "$1\u00a0")
+    .replace(/(\d) (?=(?:s|min|h|nm|mV|V|nA|nS|M|K|%)(?![\w]))/g, "$1\u00a0");
 
 const NOTHING = {
   id: "",
@@ -353,6 +400,12 @@ export function SolveCard({ entry, goOn }: { entry: Of<"solve">; goOn: ((words: 
   const { run = null, sweep = null, said = "It no longer waits." } = stands ?? {};
   const words = endedWords(entry);
   const goes = state === "finished" && goOn !== null;
+  const told = [
+    SAID_BY_TITLE.has(state) || (state === "finished" && said === SOLVED) ? "" : said,
+    goes ? `Continue sends one more request, so that the assistant reads ${READS[entry.what]}.` : "",
+  ]
+    .filter((each) => each !== "")
+    .join(" ");
   return (
     <Card
       icon={entry.what === "sweep" ? "sweep" : "run"}
@@ -364,16 +417,7 @@ export function SolveCard({ entry, goOn }: { entry: Of<"solve">; goOn: ((words: 
       data-solve={entry.request}
       data-solving={state}
     >
-      {stands !== null && state === "waiting" ? (
-        <Waits stands={stands} title={id} />
-      ) : (
-        !SAID_BY_TITLE.has(state) && (
-          <p>
-            {said}
-            {goes && " Continue sends one more request, so that the assistant reads what it gave."}
-          </p>
-        )
-      )}
+      {stands !== null && state === "waiting" ? <Waits stands={stands} title={id} /> : told !== "" && <p>{told}</p>}
       {(run !== null || sweep !== null || goes || state === "stopped") && (
         <div className="np-CardActions">
           {run !== null && (

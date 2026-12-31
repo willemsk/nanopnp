@@ -1,0 +1,525 @@
+{
+ "title": "The assistant's screens, built",
+ "round": 1,
+ "label": "Round 1, the built screens",
+ "lede": "You marked the drawings of the assistant. These are the built screens, with a played service in the place of a real model. Please look first at the page before the switch. The first four cards show whole screens, and the others show one part or one case each.",
+ "verdicts": [
+  "keep",
+  "drop",
+  "change"
+ ],
+ "unjudged": {
+  "patterns": [],
+  "why": "Every picture belongs to a card.",
+  "members": []
+ },
+ "picks": [
+  {
+   "id": "talk",
+   "kind": "feel",
+   "shot": "frame-assistant-number-light",
+   "title": "The conversation",
+   "question": "Do you see at a glance what the assistant did, what it said and what waits for you?",
+   "hint": "Built. The box over the text belongs to the number 1.712 nA, which was pressed. It shows every figure, and where the number was read.",
+   "record": "WP15.05's D4, D6; RUL-15.05-1, RUL-15.05-2; review findings 4, 6, 15 and 18.",
+   "stands_for": [
+    "frame-assistant-number-*",
+    "frame-assistant-marks-*",
+    "frame-assistant-solved-*",
+    "frame-assistant-waits-*",
+    "frame-assistant-edits-*"
+   ],
+   "file": "shots/frame-assistant-number-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-assistant-edits-dark",
+    "frame-assistant-edits-light",
+    "frame-assistant-marks-dark",
+    "frame-assistant-marks-light",
+    "frame-assistant-number-dark",
+    "frame-assistant-number-light",
+    "frame-assistant-solved-dark",
+    "frame-assistant-solved-light",
+    "frame-assistant-waits-dark",
+    "frame-assistant-waits-light"
+   ]
+  },
+  {
+   "id": "switch",
+   "kind": "feel",
+   "shot": "frame-assistant-address-light",
+   "title": "The page before the switch",
+   "question": "Does this page tell you all that you want to know before you switch the assistant on?",
+   "hint": "Nothing has been sent at this point. The line under the address shows where each request will go. The 32,000 tokens are our own estimate, which the trial with twelve tasks checks.",
+   "record": "WP15.05's D5, D6, D9; RUL-P15.1-8, RUL-P15.1-11, RUL-15.05-3; review finding 13, doubt 5.",
+   "stands_for": [
+    "frame-assistant-off-*",
+    "frame-assistant-address-*",
+    "frame-assistant-moved-*",
+    "frame-assistant-change-*"
+   ],
+   "file": "shots/frame-assistant-address-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-assistant-address-dark",
+    "frame-assistant-address-light",
+    "frame-assistant-change-dark",
+    "frame-assistant-change-light",
+    "frame-assistant-moved-dark",
+    "frame-assistant-moved-light",
+    "frame-assistant-off-dark",
+    "frame-assistant-off-light"
+   ]
+  },
+  {
+   "id": "sent",
+   "kind": "feel",
+   "shot": "frame-assistant-sent-light",
+   "title": "The list of what was sent",
+   "question": "Can you find here what left your computer?",
+   "hint": "Each row at the left is one request, and at the right are the parts of the open one. A part opens at a press. Copy gives the exact text.",
+   "record": "WP15.05's D1, D3; RUL-15.05-2; review finding 16, doubt 8.",
+   "stands_for": [
+    "frame-assistant-sent-*"
+   ],
+   "file": "shots/frame-assistant-sent-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-assistant-sent-dark",
+    "frame-assistant-sent-light"
+   ]
+  },
+  {
+   "id": "fails",
+   "kind": "feel",
+   "shot": "frame-assistant-failed-light",
+   "title": "What is refused or fails",
+   "question": "Is it clear what went wrong, and what you can do next?",
+   "hint": "Three cases at the right: a value with a problem, a model that does not exist, and a service that answers with an error.",
+   "record": "WP15.05's D6; RUL-15.05-2; review findings 3, 8 and 9.",
+   "stands_for": [
+    "frame-assistant-failed-*"
+   ],
+   "file": "shots/frame-assistant-failed-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "frame-assistant-failed-dark",
+    "frame-assistant-failed-light"
+   ]
+  },
+  {
+   "id": "width",
+   "kind": "detail",
+   "shot": "frame-assistant-talk-light",
+   "title": "The width in a large window",
+   "question": "Is there room enough for both the views and the assistant?",
+   "hint": "The window is 1440 pixels wide and every pane is open. The column is 316 pixels wide, and you can drag its edge.",
+   "record": "WP15.05's D2; RUL-15.05-6.",
+   "region": [
+    0,
+    40,
+    1440,
+    825
+   ],
+   "pad": 0,
+   "stands_for": [
+    "frame-assistant-talk-*"
+   ],
+   "file": "shots/frame-assistant-talk-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    0,
+    40,
+    1440,
+    825
+   ],
+   "after": "cards/width-after.png",
+   "where": "cards/width-where.png",
+   "members": [
+    "frame-assistant-talk-dark",
+    "frame-assistant-talk-light"
+   ]
+  },
+  {
+   "id": "line",
+   "kind": "detail",
+   "shot": "frame-assistant-talk-light",
+   "title": "A run that waits, scrolled away",
+   "question": "Is this line enough to tell you that a run waits further up in the conversation?",
+   "hint": "It stands only while the card of the run is out of sight. Show scrolls to the card.",
+   "record": "WP15.05's D7; review finding 1.",
+   "region": [
+    1124,
+    680,
+    316,
+    185
+   ],
+   "pad": 0,
+   "stands_for": [
+    "frame-assistant-talk-*"
+   ],
+   "file": "shots/frame-assistant-talk-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    1124,
+    680,
+    316,
+    185
+   ],
+   "after": "cards/line-after.png",
+   "where": "cards/line-where.png",
+   "members": [
+    "frame-assistant-talk-light"
+   ]
+  },
+  {
+   "id": "w1280",
+   "kind": "detail",
+   "shot": "frame-assistant-1280-light",
+   "title": "A window of 1280 pixels",
+   "question": "Is it right that the properties fold while the assistant is open?",
+   "hint": "They come back when you close the assistant. If you unfold them yourself, both stay.",
+   "record": "WP15.05's D2.",
+   "region": [
+    0,
+    40,
+    1280,
+    725
+   ],
+   "pad": 0,
+   "stands_for": [
+    "frame-assistant-1280-*"
+   ],
+   "file": "shots/frame-assistant-1280-light.png",
+   "size": [
+    1280,
+    800
+   ],
+   "crop": [
+    0,
+    40,
+    1280,
+    725
+   ],
+   "after": "cards/w1280-after.png",
+   "where": "cards/w1280-where.png",
+   "members": [
+    "frame-assistant-1280-dark",
+    "frame-assistant-1280-light"
+   ]
+  },
+  {
+   "id": "w1024",
+   "kind": "detail",
+   "shot": "frame-assistant-1024-light",
+   "title": "The properties beside the assistant at 1024 pixels",
+   "question": "Is it right that the project tree gives way when you unfold the properties here?",
+   "hint": "The tree comes back when the properties fold or the assistant closes.",
+   "record": "WP15.05's D2.",
+   "region": [
+    0,
+    40,
+    1024,
+    695
+   ],
+   "pad": 0,
+   "stands_for": [
+    "frame-assistant-1024-*"
+   ],
+   "file": "shots/frame-assistant-1024-light.png",
+   "size": [
+    1024,
+    768
+   ],
+   "crop": [
+    0,
+    40,
+    1024,
+    695
+   ],
+   "after": "cards/w1024-after.png",
+   "where": "cards/w1024-where.png",
+   "members": [
+    "frame-assistant-1024-dark",
+    "frame-assistant-1024-light"
+   ]
+  },
+  {
+   "id": "w800",
+   "kind": "detail",
+   "shot": "frame-assistant-800-light",
+   "title": "A window of 800 pixels",
+   "question": "Can you still work with the view and the assistant side by side?",
+   "hint": "The tree and the properties stand in a drawer at this width.",
+   "record": "WP15.05's D2.",
+   "region": [
+    0,
+    0,
+    800,
+    800
+   ],
+   "pad": 0,
+   "stands_for": [
+    "frame-assistant-800-*"
+   ],
+   "file": "shots/frame-assistant-800-light.png",
+   "size": [
+    800,
+    800
+   ],
+   "crop": [
+    0,
+    0,
+    800,
+    800
+   ],
+   "after": "cards/w800-after.png",
+   "where": "cards/w800-where.png",
+   "members": [
+    "frame-assistant-800-dark",
+    "frame-assistant-800-light"
+   ]
+  },
+  {
+   "id": "w700",
+   "kind": "detail",
+   "shot": "frame-assistant-700-light",
+   "title": "A window of 700 pixels",
+   "question": "Is it right that the assistant stands under the views here?",
+   "hint": "The page scrolls, and the views are above this part.",
+   "record": "WP15.05's D2; review doubt 2.",
+   "region": [
+    0,
+    0,
+    700,
+    800
+   ],
+   "pad": 0,
+   "stands_for": [
+    "frame-assistant-700-*"
+   ],
+   "file": "shots/frame-assistant-700-light.png",
+   "size": [
+    700,
+    800
+   ],
+   "crop": [
+    0,
+    0,
+    700,
+    800
+   ],
+   "after": "cards/w700-after.png",
+   "where": "cards/w700-where.png",
+   "members": [
+    "frame-assistant-700-dark",
+    "frame-assistant-700-light"
+   ]
+  },
+  {
+   "id": "dot",
+   "kind": "detail",
+   "shot": "frame-assistant-dot-light",
+   "title": "The dot on the button",
+   "question": "Would you notice that the assistant waits for you?",
+   "hint": "The column is folded. The same dot stands for an answer that you have not seen, with other words in its tooltip.",
+   "record": "WP15.05's D8; RUL-15.05-5; review finding 17.",
+   "region": [
+    1040,
+    0,
+    400,
+    84
+   ],
+   "pad": 0,
+   "stands_for": [
+    "frame-assistant-dot-*"
+   ],
+   "file": "shots/frame-assistant-dot-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    1040,
+    0,
+    400,
+    84
+   ],
+   "after": "cards/dot-after.png",
+   "where": "cards/dot-where.png",
+   "members": [
+    "frame-assistant-dot-dark",
+    "frame-assistant-dot-light"
+   ]
+  },
+  {
+   "id": "preview",
+   "kind": "detail",
+   "shot": "frame-assistant-empty-light",
+   "title": "Preview, and an empty conversation",
+   "question": "Does the word Preview say enough here, and do the three questions help you to start?",
+   "hint": "The word stands on every page of the assistant until its trial has passed. A press puts a question into the box and does not send it.",
+   "record": "WP15.05's D9; RUL-15.05-3.",
+   "region": [
+    1124,
+    40,
+    316,
+    185
+   ],
+   "pad": 0,
+   "stands_for": [
+    "frame-assistant-empty-*"
+   ],
+   "file": "shots/frame-assistant-empty-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    1124,
+    40,
+    316,
+    185
+   ],
+   "after": "cards/preview-after.png",
+   "where": "cards/preview-where.png",
+   "members": [
+    "frame-assistant-empty-dark",
+    "frame-assistant-empty-light"
+   ]
+  },
+  {
+   "id": "compare",
+   "kind": "detail",
+   "shot": "frame-assistant-comparison-light",
+   "title": "Compare in Analysis",
+   "question": "Is it clear that the button in the conversation adds the comparison to your results?",
+   "hint": "The button was pressed: the comparison is in the tree at the left, and its table is open. Undo takes it away again.",
+   "record": "WP15.05's D10; RUL-15.05-4; review findings 2 and 5.",
+   "region": [
+    0,
+    40,
+    1440,
+    660
+   ],
+   "pad": 0,
+   "stands_for": [
+    "frame-assistant-comparison-*"
+   ],
+   "file": "shots/frame-assistant-comparison-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    0,
+    40,
+    1440,
+    660
+   ],
+   "after": "cards/compare-after.png",
+   "where": "cards/compare-where.png",
+   "members": [
+    "frame-assistant-comparison-dark",
+    "frame-assistant-comparison-light"
+   ]
+  },
+  {
+   "id": "deletion",
+   "kind": "detail",
+   "shot": "frame-assistant-deletion-light",
+   "title": "The question before a deletion",
+   "question": "Do you know what goes and what stays before you press Delete?",
+   "hint": "The assistant waits until you have pressed one of the two buttons.",
+   "record": "WP15.05's D3, D6; RUL-15.05-1; review finding 10.",
+   "region": [
+    1124,
+    565,
+    316,
+    225
+   ],
+   "pad": 0,
+   "stands_for": [
+    "frame-assistant-deletion-*"
+   ],
+   "file": "shots/frame-assistant-deletion-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    1124,
+    565,
+    316,
+    225
+   ],
+   "after": "cards/deletion-after.png",
+   "where": "cards/deletion-where.png",
+   "members": [
+    "frame-assistant-deletion-dark",
+    "frame-assistant-deletion-light"
+   ]
+  },
+  {
+   "id": "service",
+   "kind": "detail",
+   "shot": "frame-assistant-service-light",
+   "title": "The service and the earlier conversations",
+   "question": "Can you find an earlier conversation here, and delete it?",
+   "hint": "The gear in the head of the assistant opens this page. Deleting a conversation always asks first.",
+   "record": "WP15.05's D6; review findings 12 and 14, doubt 7.",
+   "region": [
+    1124,
+    40,
+    316,
+    480
+   ],
+   "pad": 0,
+   "stands_for": [
+    "frame-assistant-service-*",
+    "frame-assistant-kept-*",
+    "frame-assistant-forget-*"
+   ],
+   "file": "shots/frame-assistant-service-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    1124,
+    40,
+    316,
+    480
+   ],
+   "after": "cards/service-after.png",
+   "where": "cards/service-where.png",
+   "members": [
+    "frame-assistant-forget-dark",
+    "frame-assistant-forget-light",
+    "frame-assistant-kept-dark",
+    "frame-assistant-kept-light",
+    "frame-assistant-service-dark",
+    "frame-assistant-service-light"
+   ]
+  }
+ ],
+ "total": 46
+}

@@ -145,7 +145,7 @@ function AssistantButton({ state }: { state: FrameState }) {
           Assistant
         </Button>
         <Tooltip className="np-Tooltip" offset={4}>
-          {said !== "" ? `${said} Open it` : open ? "Fold the assistant" : "Open the assistant"}
+          {said !== "" ? said : open ? "Fold the assistant" : "Open the assistant"}
           {chord && <kbd>{chord}</kbd>}
         </Tooltip>
       </TooltipTrigger>

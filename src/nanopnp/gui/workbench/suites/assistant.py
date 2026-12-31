@@ -55,6 +55,11 @@ NAME = PLUGIN
 
 _COUNTED = re.compile(r".*\b\d+ problems? in the case document")
 
+_NOT_ONE = re.compile(
+    r"(?P<path>\S+) '[^']*' is not a registered [^.]*\. Use one of: (?P<options>[^.]*)\."
+)
+"""The checks' sentence on a value that its setting does not take, with the values that it does."""
+
 _VALUE_MOST = 200
 """The most characters of a value that a card shows; a model may have sent a longer one."""
 
@@ -363,7 +368,7 @@ class AssistantSide:
             stands = solves.get(entry.request)
             drawn["stands"] = None if stands is None else stands.model_dump(mode="json")
         elif isinstance(entry, Refusal):
-            drawn["message"] = _said(_problems(entry.message), root, look)
+            drawn["message"] = _said(_options(_problems(entry.message), entry.path), root, look)
             drawn["label"] = None if entry.path is None else label_of(entry.path)
             drawn["value"] = _value(look, entry.path or "", entry.value)
         elif isinstance(entry, Ended):
@@ -435,18 +440,23 @@ def _question(waiting: Waiting) -> dict[str, str]:
     title = f"Delete {f'the {names[0]}' if len(names) == 1 else f'{len(names)} models'}?"
     if waiting.runs is not None:
         stays = _stays(waiting.runs, waiting.sweeps or 0)
-        said = f"Its file and its sweep's setup are removed. {stays}"
+        said = f"Its file and its sweep's setup are removed. {_undone('them')} {stays}"
     elif len(names) == 1:
         said = (
-            "Its file is removed from the project. Nothing in the project uses "
+            f"Its file is removed from the project. {_undone('it')} Nothing in the project uses "
             f"{split_reference(waiting.items[0])[1]}."
         )
     else:
         said = (
-            f"Their files are removed from the project: {listed(names)}. Nothing that stays in "
-            "the project uses them."
+            f"Their files are removed from the project: {listed(names)}. "
+            f"{_undone('them')} Nothing that stays in the project uses them."
         )
     return {"title": title, "said": said}
+
+
+def _undone(what: str) -> str:
+    # The history is in the server's memory, and takes back each deletion of the assistant's.
+    return f"Undo brings {what} back until the workbench stops."
 
 
 def _stays(runs: int, sweeps: int) -> str:
@@ -477,6 +487,16 @@ def _problems(message: str) -> str:
     # A refused document's problems as sentences, without the line that counts them over its file.
     lines = [line for line in message.splitlines() if _COUNTED.fullmatch(line) is None]
     return " ".join(line.strip().removeprefix("<document>: ") for line in lines) or message
+
+
+def _options(message: str, path: str | None) -> str:
+    # The page says which value was not set, so of the refusal it needs the values to use alone.
+    def named(found: re.Match[str]) -> str:
+        if found["path"] != path:
+            return found[0]
+        return f"Use {listed(found['options'].split(', '), 'or')}."
+
+    return _NOT_ONE.sub(named, message)
 
 
 def _said(words: str, root: Path, look: Look) -> str:

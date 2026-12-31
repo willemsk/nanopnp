@@ -218,6 +218,8 @@ const Blocks = ({ of }: { of: Block[] }) =>
 function counted(parts: Part[]): string | null {
   const marked = parts.filter(({ kind }) => kind === "marked").length;
   if (marked === 0) return null;
+  if (marked > 1 && !parts.some(({ kind }) => kind === "linked"))
+    return `None of the ${marked} numbers is from a run or a setting. Check them before you use them.`;
   if (marked === 1) return "1 number is not from a run or a setting. Check it before you use it.";
   return `${marked} numbers are not from a run or a setting. Check them before you use them.`;
 }

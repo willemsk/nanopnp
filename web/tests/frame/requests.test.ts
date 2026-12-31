@@ -452,12 +452,12 @@ test("test_ver145_f_a_row_of_the_tab_says_what_when_and_how_much", async () => {
   expect(cells(SWEEP).slice(0, 5)).toEqual([
     "Sweep of tube-iv",
     "9 days ago",
-    `case, solve, qoi and report${asked(SWEEP).blocked}`,
+    `case, solve, quantities and report${asked(SWEEP).blocked}`,
     "12 min",
     "12",
   ]);
   expect(cells(AGAIN).slice(2, 5)).toEqual(["nothing", "little", "1"]);
-  expect(cells(RUN).slice(2, 5)).toEqual(["case, solve, qoi and report", "no estimate", "1"]);
+  expect(cells(RUN).slice(2, 5)).toEqual(["case, solve, quantities and report", "no estimate", "1"]);
 });
 
 test("test_ver145_f_the_tab_sends_the_key_that_it_showed_and_the_focus_stays_in_the_panel", async () => {

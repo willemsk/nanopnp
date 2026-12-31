@@ -214,7 +214,8 @@ def test_ver147_d_an_answer_that_fills_the_context_says_so() -> None:
 @pytest.mark.parametrize(
     ("played", "reason", "words"),
     [
-        (Play(status=500, error="Busy."), "error", "status 500). It says: Busy."),
+        (Play(status=500, error="Busy."), "error", "answered with the error 500: “Busy.”"),
+        (Play(status=404, error="No model."), "error", "status 404). It says: No model."),
         (Play(status=400, error="The maximum context length is 4096."), "full", "Begin a new one"),
         (Play(status=413), "full", "Begin a new one"),
         (Play(status=401, error="Wrong key ends in 6789"), "key", "status 401"),
@@ -225,7 +226,19 @@ def test_ver147_d_an_answer_that_fills_the_context_says_so() -> None:
         (Play(raw=b'{"error": "No model."}'), "error", "It says: No model."),
         (Play("Half", broken=True), "unreached", "broke off"),
     ],
-    ids=["500", "context", "413", "401", "403", "html", "empty", "deep", "error-in-200", "broken"],
+    ids=[
+        "500",
+        "404",
+        "context",
+        "413",
+        "401",
+        "403",
+        "html",
+        "empty",
+        "deep",
+        "error-in-200",
+        "broken",
+    ],
 )
 def test_ver147_d_a_failed_request_is_said_in_words_and_sent_once(
     format: Format, played: Play, reason: str, words: str
@@ -249,7 +262,7 @@ def test_ver147_d_a_services_words_are_struck_cleaned_and_cut() -> None:
             strike=keys.strike,
             clean=lambda text: text.replace("/home/alice", "a folder"),
         )
-    assert f"It says: {STRUCK} a folder xxx" in str(error.value)
+    assert f"error 500: “{STRUCK} a folder xxx" in str(error.value)
     assert KEY not in str(error.value)
     assert len(str(error.value)) < 600
 

@@ -14,6 +14,7 @@ from nanopnp.agent.budget import time_words
 from nanopnp.agent.named import held_folder, held_study, within
 from nanopnp.api.agreed import StudyChangedError
 from nanopnp.core.errors import InvalidValueError, listed
+from nanopnp.core.stages import STAGE_WORDS
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.agent.budget import Budget
@@ -170,9 +171,9 @@ class Proposal:
         # The stages of one count together, in the order in which they are walked.
         named: dict[int, list[str]] = {}
         for stage, count in stages.items():
-            named.setdefault(count, []).append(stage)
+            named.setdefault(count, []).append(STAGE_WORDS.get(stage, stage))
         if self.points == 1:
-            return listed(stages)
+            return listed(STAGE_WORDS.get(stage, stage) for stage in stages)
         return ", and ".join(
             f"{listed(names)} for "
             f"{'each point' if count == self.points else f'{count} of the points'}"

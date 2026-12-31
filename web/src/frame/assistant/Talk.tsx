@@ -2,7 +2,7 @@
 // order in which it came; under it the box for words, which stands only while the assistant is on. An answer appears
 // whole, and after a solve the assistant goes on at the user's word alone (RUL-15.05-1).
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "react-aria-components";
 import { workspace } from "../../platform/workspace";
 import { Icon } from "../icons";
@@ -10,8 +10,9 @@ import { PendingButton } from "../PendingButton";
 import { Refusal } from "../Requests";
 import { store, useFrame } from "../store";
 import { DeletedCard, DeletionCard, EditCard, EndedLine, RefusalLine, SolveCard, StepLine, useBrought } from "./Cards";
-import { type AssistantState, type Entry, hostOf, send, type Talk } from "./held";
+import { type AssistantState, dated, type Entry, hostOf, send, type Talk } from "./held";
 import { Said } from "./Said";
+import { Tip } from "./Tip";
 
 type GoOn = ((words: string) => void) | null;
 
@@ -64,34 +65,93 @@ function SentData({ talk }: { talk: Talk }) {
   );
 }
 
+/** How much of a card has to show for it to be in sight. */
+const SHOWN_PX = 24;
+
+/** The cards of a box that wait for a press and are scrolled out of it, in their order. */
+function awayFrom(box: HTMLElement): HTMLElement[] {
+  const { top, bottom } = box.getBoundingClientRect();
+  return [...box.querySelectorAll<HTMLElement>("[data-solving='waiting'], [data-deletion]")].filter((card) => {
+    const at = card.getBoundingClientRect();
+    return at.bottom < top + SHOWN_PX || at.top > bottom - SHOWN_PX;
+  });
+}
+
+/** Which cards wait out of sight: the first by its title, and how many more there are; empty for none. */
+const awayWords = ([card, ...more]: HTMLElement[]): string => {
+  if (card === undefined) return "";
+  const title = card.querySelector("h3")?.textContent ?? "";
+  return more.length === 0 ? `${title} waits for you.` : `${title} and ${more.length} more wait for you.`;
+};
+
 /**
  * A conversation's entries, with `children` after them. They stay at their end as more come, unless the user has
- * scrolled up to read.
+ * scrolled up to read. In the talk that goes on, whose cards bring no notice, a line under them says which card waits
+ * while it is scrolled away, and leads to it.
  */
-function Entries({ talk, goOn, children }: { talk: Talk; goOn: GoOn; children?: React.ReactNode }) {
+function Entries({
+  talk,
+  goOn,
+  live = false,
+  children,
+}: {
+  talk: Talk;
+  goOn: GoOn;
+  live?: boolean;
+  children?: React.ReactNode;
+}) {
   const box = useRef<HTMLDivElement>(null);
   const atEnd = useRef(true);
+  const [away, setAway] = useState("");
+  const look = useCallback(() => {
+    if (live && box.current !== null) setAway(awayWords(awayFrom(box.current)));
+  }, [live]);
   useLayoutEffect(() => {
     if (box.current !== null && atEnd.current) box.current.scrollTop = box.current.scrollHeight;
+    look();
   });
+  useEffect(() => {
+    if (box.current === null) return;
+    const sized = new ResizeObserver(look);
+    sized.observe(box.current);
+    return () => sized.disconnect();
+  }, [look]);
+  const toCard = (): void => {
+    const [card] = box.current === null ? [] : awayFrom(box.current);
+    if (card === undefined) return;
+    atEnd.current = false;
+    card.scrollIntoView({ block: "center" });
+    card.focus({ preventScroll: true });
+  };
   return (
-    <div
-      className="np-Talk"
-      role="log"
-      aria-label="Conversation"
-      // biome-ignore lint/a11y/noNoninteractiveTabindex: a box that scrolls is reached by the keys
-      tabIndex={0}
-      ref={box}
-      onScroll={({ currentTarget: { scrollTop, scrollHeight, clientHeight } }) => {
-        atEnd.current = scrollHeight - scrollTop - clientHeight < 8;
-      }}
-    >
-      {talk.entries.map((entry, at) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: an entry keeps its place, as more follow it
-        <Drawn key={at} entry={entry} at={at} entries={talk.entries} goOn={goOn} />
-      ))}
-      {children}
-    </div>
+    <>
+      <div
+        className="np-Talk"
+        role="log"
+        aria-label="Conversation"
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: a box that scrolls is reached by the keys
+        tabIndex={0}
+        ref={box}
+        onScroll={({ currentTarget: { scrollTop, scrollHeight, clientHeight } }) => {
+          atEnd.current = scrollHeight - scrollTop - clientHeight < 8;
+          look();
+        }}
+      >
+        {talk.entries.map((entry, at) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: an entry keeps its place, as more follow it
+          <Drawn key={at} entry={entry} at={at} entries={talk.entries} goOn={goOn} />
+        ))}
+        {children}
+      </div>
+      {away !== "" && (
+        <p className="np-TalkAway" data-away="">
+          <span>{away}</span>
+          <Button className="np-Link" onPress={toCard}>
+            Show
+          </Button>
+        </p>
+      )}
+    </>
   );
 }
 
@@ -139,15 +199,17 @@ function Say({ state, talk }: { state: AssistantState; talk: Talk }) {
             Stop
           </Button>
         ) : (
-          <PendingButton
-            className="np-Button np-Primary np-IconButton"
-            aria-label="Send"
-            isDisabled={empty}
-            isPending={acting}
-            onPress={give}
-          >
-            <Icon name="send" size={14} />
-          </PendingButton>
+          <Tip says="Send" chord="Enter">
+            <PendingButton
+              className="np-Button np-Primary np-IconButton"
+              aria-label="Send"
+              isDisabled={empty}
+              isPending={acting}
+              onPress={give}
+            >
+              <Icon name="send" size={14} />
+            </PendingButton>
+          </Tip>
         )}
       </div>
       <div className="np-SayFoot">
@@ -170,7 +232,7 @@ export function TalkPage({ state, talk }: { state: AssistantState; talk: Talk | 
   const shown = talk ?? NONE;
   return (
     <>
-      <Entries talk={shown} goOn={running ? null : goOn}>
+      <Entries talk={shown} goOn={running ? null : goOn} live>
         {talk !== null && shown.entries.length === 0 && !running && (
           <div className="np-TalkEmpty">
             <p>Ask about the studies, models and runs of this project. For example:</p>
@@ -207,14 +269,16 @@ export function TalkPage({ state, talk }: { state: AssistantState; talk: Talk | 
 
 /** A kept conversation, which is read and does not go on. */
 export function KeptPage({ talk }: { talk: Talk | null }) {
+  const { kept } = useFrame();
   const shown = talk ?? NONE;
+  const at = kept?.conversations.find(({ id }) => id === shown.id)?.at;
   return (
     <>
       <Entries talk={shown} goOn={null} />
       {talk !== null && (
         <div className="np-Say">
           <div className="np-SayFoot">
-            <span>An earlier conversation, to read.</span>
+            <span>{at === undefined ? "Read only." : `${dated(at)}. Read only.`}</span>
             <SentData talk={shown} />
           </div>
         </div>

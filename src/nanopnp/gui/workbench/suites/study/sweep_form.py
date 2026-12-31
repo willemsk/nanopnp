@@ -6,6 +6,7 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
 from nanopnp.core.errors import listed as listed_words
+from nanopnp.core.stages import STAGE_WORDS
 from nanopnp.gui.web.fields import keeps_unit, plain
 from nanopnp.gui.web.numbers import typeset
 from nanopnp.gui.web.runs import SCHEDULERS
@@ -14,7 +15,6 @@ from nanopnp.gui.web.study import (
     AXIS_FORMS,
     METHODS,
     NOTHING_NEW,
-    STAGE_WORDS,
     SWEEP_MODES,
     AxisRow,
     Planned,
