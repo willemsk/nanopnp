@@ -16,6 +16,8 @@ verified:
   at: '2026-12-18T00:00:00Z'
 - by: process:tests/tier1/gui/test_gui_notebooks.py::test_ver115_k_a_notebook_server_serves_by_its_token_alone_once_and_ends_at_its_stop
   at: '2026-12-18T00:00:00Z'
+- by: process:tests/tier1/api/test_project_scripts.py::test_ver146_a_notebook_of_one_run_compares_nothing
+  at: '2026-12-31T00:00:00Z'
 ---
 
 ## IPython and marimo driven headless from the workbench
@@ -49,6 +51,6 @@ request without it is sent to the login
 `asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())`, whose loop starts no
 subprocess, so Playwright fails with `NotImplementedError` in the same process afterwards. Python
 3.14 deprecates both names, so there the import fails instead where a warning is an error. The
-workbench starts marimo in a process of its own and is not touched. A test that imports a notebook
-puts the policy back
+workbench starts marimo in a process of its own and is not touched. The tests that run a notebook in
+their own process import marimo first and put the policy back, which only their runs on Windows show
 **[tested: tests/tier1/api/test_project_scripts.py::test_ver146_a_notebook_of_one_run_compares_nothing]**.
