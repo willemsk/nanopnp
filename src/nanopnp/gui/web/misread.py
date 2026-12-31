@@ -56,7 +56,7 @@ class Misread:
 
     def at_field(self, look: Look) -> str:
         """Return what the field says: the file, its text, and what replaces it."""
-        do = "Turn it on or off" if self.takes == "on or off" else f"Type {self._taken(look)}"
+        do = "Turn it on or off" if self.takes == "on or off" else f"Enter {self._taken(look)}"
         return f"The file {self.file} contains “{self.text}”. {do} to replace it."
 
     def said(self, look: Look) -> str:

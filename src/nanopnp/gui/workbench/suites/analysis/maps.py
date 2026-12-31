@@ -44,7 +44,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.gui.workbench.interface import Context
 
 SIDE_BY_SIDE = (
-    "Side by side: select the group in the tree to open the second run's map beside this one."
+    "Side by side. Select the group in the tree to open the second run's map beside this one."
 )
 DIFFERENCES = ("difference", "relative")
 """The views of two runs that draw their difference, whose colours are centred on zero."""
@@ -72,7 +72,7 @@ class _AnalysisMaps:
                 )
             runs = project.results.runs_of(found.data)
             if not runs:
-                raise InvalidValueError(f"The entry {found.data} reads no run yet. Run its study.")
+                raise InvalidValueError(f"The entry {found.data} has no run yet. Run its study.")
             run = runs[self._read.point_of(project, group, len(runs))]
             fields = self._read.fields(project, run)
             colours = self._colours(project, context.look, found, node, scenes.colours_of(view))
@@ -106,7 +106,7 @@ class _AnalysisMaps:
             results = self._read.results(project, context.look)
             node = _entry(results, found.data)
             if not isinstance(node, ComparisonNode):
-                raise InvalidValueError(f"The group {group} draws no two runs compared.")
+                raise InvalidValueError(f"The group {group} does not compare two runs.")
             runs = project.results.runs_of(found.data)
             first, second = (self._read.fields(project, run) for run in runs)
             colours = self._colours(project, context.look, found, node, scenes.colours_of(view))
@@ -167,7 +167,7 @@ class _AnalysisMaps:
             results = self._read.results(project, context.look)
             node = _entry(results, found.data)
             if not isinstance(node, ComparisonNode):
-                raise InvalidValueError(f"The group {group} draws no two runs compared.")
+                raise InvalidValueError(f"The group {group} does not compare two runs.")
             runs = project.results.runs_of(found.data)
             first, second = (self._read.fields(project, run) for run in runs)
             drawn = scenes.difference(
@@ -205,7 +205,7 @@ class _AnalysisMaps:
                 raise InvalidValueError(f"The group {group} draws no revolution.")
             runs = project.results.runs_of(found.data)
             if not runs:
-                raise InvalidValueError(f"The entry {found.data} reads no run yet. Run its study.")
+                raise InvalidValueError(f"The entry {found.data} has no run yet. Run its study.")
             return scenes.revolved(
                 self._read.fields(project, runs[0]),
                 found.quantity,
@@ -234,7 +234,9 @@ class _AnalysisMaps:
             try:
                 members = [m for m in read_members(folder) if m.directory is not None]
             except SweepCollectionError as error:
-                raise InvalidValueError(f"The sweep {node.id} reads no point: {error}") from None
+                raise InvalidValueError(
+                    f"The sweep {node.id} has no points to show: {error}"
+                ) from None
             runs = project.results.runs_of(found.data)
             probes = [p for key in found.probes for p in results.probes if p.id == key]
             read = self._at_probes(project, context.look, found, runs, probes)

@@ -135,7 +135,7 @@ class _StudyActs:
                 if entry.sweep == sweep and entry.study == model.name and not entry.ended
             ]
             if not mine:
-                raise InvalidValueError("The sweep has no point left to stop.")
+                raise InvalidValueError("The sweep has no points left to stop.")
             for entry in mine:
                 queue.drop(entry)
         context.changed(TOPIC)

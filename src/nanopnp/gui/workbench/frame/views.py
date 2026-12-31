@@ -87,7 +87,7 @@ undo takes back once Marimo has it, the console's code runs in a process of its 
 changes the follower finds as another program's, and the assistant's writes change its service, its
 conversation and its key, which is kept nowhere, while each edit that it makes is a step already."""
 
-LIBRARY_HELD = f"The environment variable {LIBRARY_VARIABLE} names the folder in use."
+LIBRARY_HELD = f"Set by the environment variable {LIBRARY_VARIABLE}."
 """Why the setting of the library's folder cannot be changed while the variable is set."""
 
 LIBRARY_KINDS: tuple[ItemKind, ...] = ("molecular", "continuum", "physics", "study")
@@ -505,7 +505,7 @@ def _model_item(project: Project, item: str) -> tuple[ModelKind, str]:
             f"{item} is not a model. Only a model is cloned, renamed or deleted."
         )
     if name not in project.items(kind):
-        raise UnknownNameError(f"The project holds no {kind} model {name}.")
+        raise UnknownNameError(f"The project has no {kind} model {name}.")
     return kind, name
 
 
@@ -520,7 +520,7 @@ def _plugin_item(project: Project, item: str) -> tuple[str, str] | None:
     if not is_plugin_kind(kind):
         return None
     if name not in project.plugin_items.items(kind):
-        raise UnknownNameError(f"The project holds no {_one(kind)} {name}.")
+        raise UnknownNameError(f"The project has no {_one(kind)} {name}.")
     return kind, name
 
 
@@ -534,4 +534,4 @@ def _entry(opened: Opened, number: int) -> Entry:
     for entry in opened.bench.queue.entries:
         if entry.number == number:
             return entry
-    raise UnknownNameError(f"The queue holds no entry {number}.")
+    raise UnknownNameError(f"The queue has no entry {number}.")

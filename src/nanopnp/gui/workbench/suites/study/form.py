@@ -151,7 +151,7 @@ class _Form:
                         if kind in named
                         else "The model's file is outside this project."
                         if outside[kind]
-                        else f"The study names no {kind} model.",
+                        else f"The study has no {kind} model.",
                     )
                 ],
             )
@@ -205,7 +205,7 @@ class _Form:
                         label="Show the whole case",
                         kind="toggle",
                         value=self.held.whole,
-                        help="Adds each default to the values the files set.",
+                        help="Adds the default values to those set in the files.",
                     )
                 ],
                 actions=[self._run_action()],
@@ -281,7 +281,7 @@ class _Form:
                         label="Add variable",
                         held=None
                         if self.held.boxes.get(NEW_NAME) and self.held.boxes.get(NEW_VALUE)
-                        else "Type a name and a value first.",
+                        else "Enter a name and a value first.",
                     )
                 ],
             ),
@@ -402,9 +402,10 @@ class _Form:
                 )
             )
         said = (
-            "The study sets no value. Its models' values show once it forms a case."
+            "The study sets no values. The values of its models appear when the study is no "
+            "longer blocked."
             if self.problem is not None
-            else "No model exposes a value, and the study sets none."
+            else "The models expose no values, and the study sets none."
         )
         return FormTable(
             id="values",
@@ -443,7 +444,7 @@ class _Form:
                 kind="choice",
                 value=chosen,
                 choices=[Choice(value=path, label=label) for path, label in offered_paths.items()],
-                help="The value becomes a row of Values.",
+                help="Adds the value as a row of Values.",
                 held=None if self.case is not None else f"{NO_CASE}. Correct it first.",
             )
         ]
@@ -487,7 +488,7 @@ class _Form:
             title="Variables",
             columns=["Variable", "Value"],
             rows=rows,
-            empty="The study defines no variable.",
+            empty="The study has no variables.",
             next=None
             if rows
             else to_box(f"{NAME}/{self.model.name}", NEW_NAME, f"{NAME}:setup", "Name a variable"),
@@ -501,7 +502,7 @@ class _Form:
                 label="Name",
                 kind="text",
                 value=boxes.get(NEW_NAME) or None,
-                help="A variable a value or a sweep can use.",
+                help="Used by values and sweeps.",
                 terms=["variable"],
             ),
             FormField(
@@ -509,14 +510,14 @@ class _Form:
                 label="Value or expression",
                 kind="text",
                 value=boxes.get(NEW_VALUE) or None,
-                help="A number, or an expression of other variables.",
+                help="Enter a number, or an expression that uses other variables.",
             ),
             FormField(
                 id=NEW_UNIT,
                 label="Unit",
                 kind="text",
                 value=boxes.get(NEW_UNIT) or None,
-                hint="Empty is a number without a unit.",
+                hint="Blank: no unit.",
             ),
         ]
 
@@ -612,7 +613,7 @@ class _Form:
             ],
             search=True,
             resets=chosen is not None,
-            help="A second run or sweep point to compare the picked one with.",
+            help="A second run or sweep point to compare with the picked one.",
             held=held,
         )
         action = Action(

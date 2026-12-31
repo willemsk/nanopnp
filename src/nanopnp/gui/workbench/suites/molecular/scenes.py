@@ -78,7 +78,7 @@ again on it."""
 
 SCENE_TOPICS = (TOPIC, LAYERS_TOPIC, "frame:queue", "frame:store", "frame:settings")
 """The topics on which Molecular's views read their scenes again."""
-EMPTY_MOLECULE = "No structure yet: drop a file here, or choose it in Prepare structure."
+EMPTY_MOLECULE = "No structure yet. Drop a file here, or choose it in Prepare structure."
 UNBUILT_GROUPS = "Build the protonation to see the titratable groups."
 PQR_GROUPS = "No titratable groups."
 GROUP_COLUMNS = (
@@ -94,8 +94,8 @@ GROUP_COLUMNS = (
 CHARGE_COLUMNS = GROUP_COLUMNS[5:7]
 """The columns that hold a charge, whose heads name its unit."""
 UNBUILT_CURVE = "Build the protonation to see the net charge against pH."
-STEADY_PQR = "The net charge does not vary with pH: the PQR file sets every charge."
-STEADY_UNTITRATED = "The net charge does not vary with pH: the protonation titrated no group."
+STEADY_PQR = "The net charge does not depend on the pH, because the PQR file sets every charge."
+STEADY_UNTITRATED = "The net charge does not depend on the pH, because no group was titrated."
 PH_RANGE = (0.0, 14.0)
 PH_STEPS = 140
 """*Net charge against pH* from pH 0 to 14 in steps of 0.1."""

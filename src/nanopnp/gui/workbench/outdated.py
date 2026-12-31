@@ -319,14 +319,14 @@ def _words(look: Look, path: str, value: object) -> str:
 
 def stale_words(found: Staleness, look: Look) -> str:
     """Return the first thing that makes a run out of date in words, and how many more there are."""
-    lines = ["the run's case is not one this version reads"] if found.unread else []
+    lines = ["this version cannot read the run's case"] if found.unread else []
     for change in found.changes:
         kind, model, path, recorded, now = change
         name = f"{kind} model {model}"
         if change in found.refused:
             # The value now is the refusal, whole with its file, which the problems list says in
             # the workbench's words.
-            lines.append(f"{name} is blocked: see Problems")
+            lines.append(f"{name} is blocked (see Problems)")
             continue
         was, new = (_words(look, path, value) for value in (recorded, now))
         lines.append(f"{name}: {label_of(path)} was {was}, now {new}")

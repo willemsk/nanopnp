@@ -220,7 +220,7 @@ class _MesoShown:
                     raise InvalidValueError(f"An overlay volume is {listed(list(VOLUMES), 'or')}.")
                 text = shown.volume_text(which)
                 if text is None:
-                    raise InvalidValueError("The model deposits no charge to overlay.")
+                    raise InvalidValueError("The model has no deposited charge to overlay.")
                 return Text(text, "text/plain")
         raise InvalidValueError(
             f"A Meso molecule's file is its structure, its colours or a volume, not {what}."
@@ -321,7 +321,7 @@ class _MesoShown:
                         "r_nm": r_nm,
                         "z_nm": z_nm,
                         "value": None,
-                        "text": "the residues nearest it are listed in Residues",
+                        "text": "the nearest residues are listed in Residues",
                     }
                 )
             return scenes.marks(

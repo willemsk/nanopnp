@@ -967,10 +967,10 @@ def test_ver123_j_a_recipe_its_row_cannot_give_is_refused_in_words_and_writes_no
     _refused(bench, signs, field="axis-form:0", value="log")
     bench.set("sweep", field="axis-form:0", value="linear")
     _refused(bench, "Set count >= 2", field="axis-count:0", value=1)
-    _refused(bench, "Type a whole number", field="axis-count:0", value=2.5)
+    _refused(bench, "Enter a whole number", field="axis-count:0", value=2.5)
     # Made and planned, a mistyped count would keep the form from coming back to be corrected.
     _refused(bench, "at most 10,000", field="axis-count:0", value=1_000_000)
-    _refused(bench, "Type a number", field="axis-start:0", value=None)
+    _refused(bench, "Enter a number", field="axis-start:0", value=None)
     _crossed(bench, bench.project.items("physics")[0], "models.physics")
     for form in ("linear", "log", "symmetric"):
         _refused(bench, "Steps are made of numbers", field="axis-form:0", value=form)
@@ -1040,7 +1040,7 @@ def test_ver123_j_a_sweep_in_another_form_is_said_so_and_no_write_changes_it(ben
     sample = {"method": "sobol", "count": 2, "seed": 1, "ranges": ranges}
     axes = [{"name": "bias", "path": BIAS, "values": [0.1]}, {"name": "drawn", "sample": sample}]
     location.write_text(yaml.safe_dump({**held, "axes": axes}), encoding="utf-8")
-    assert "another form" in _notes(bench.pane("sweep"))["form"]["lines"][0]
+    assert "a form that cannot be shown" in _notes(bench.pane("sweep"))["form"]["lines"][0]
     for write in (
         {"field": "sweep-mode", "value": "sampled"},
         {"field": "sweep-add", "value": "models.physics"},
@@ -1048,7 +1048,7 @@ def test_ver123_j_a_sweep_in_another_form_is_said_so_and_no_write_changes_it(ben
         {"action": "new-seed"},
         {"action": "remove-axis:0"},
     ):
-        _refused(bench, "another form", **write)
+        _refused(bench, "a form that cannot be shown", **write)
 
 
 CONCENTRATION = "electrolyte.concentration_M"
@@ -1194,11 +1194,11 @@ def test_ver123_j_a_linked_csv_gone_is_named_with_its_reason_and_can_be_replaced
     )
     form = bench.pane("sweep")
     assert _notes(form)["plan"]["lines"] == [
-        "The CSV of points is not read. The row of its axis says why."
+        "The CSV of points cannot be read. See the row of its axis for the reason."
     ]
     actions = _actions(form)
-    assert "not read" in str(actions["sweep"]["held"])
-    assert "not read" in str(actions["copy-points"]["held"])
+    assert "cannot be read" in str(actions["sweep"]["held"])
+    assert "cannot be read" in str(actions["copy-points"]["held"])
     _refused(bench, "is not there", action="copy-points")
     bench.set("sweep", field="points-file", value=str(_csv(tmp_path / "other.csv", ROWS)))
     assert _axis_of(bench)["csv"] == str((tmp_path / "other.csv").resolve())
@@ -1215,8 +1215,8 @@ def test_ver123_j_a_sweep_that_does_not_load_shows_the_loaders_words(bench: Benc
     location.write_text(yaml.safe_dump({**held, "axes": axes}), encoding="utf-8")
     form = bench.pane("sweep")
     assert "is written in one form" in _notes(form)["refused"]["lines"][0]
-    assert "does not load" in _fields(form)["sweep-add"]["held"]
-    assert "does not load" in _actions(form)["sweep"]["held"]
+    assert "cannot be loaded" in _fields(form)["sweep-add"]["held"]
+    assert "cannot be loaded" in _actions(form)["sweep"]["held"]
     _refused(bench, "is written in one form", field="sweep-add", value="models.physics")
 
 
@@ -1624,7 +1624,7 @@ def test_ver121_f_cancel_sweep_ends_its_own_entries_alone(
     assert [entry.word for entry in mine] == ["running", "stopped", "stopped"]
     assert (run.word, other.word) == ("waiting", "waiting")
     queue.set(mine[0], "failed", "dropped")
-    with pytest.raises(InvalidValueError, match="no point left to stop"):
+    with pytest.raises(InvalidValueError, match="no points left to stop"):
         bench.set("runs", action=f"cancel-sweep:{sweep}")
 
 
@@ -1653,13 +1653,13 @@ def test_ver121_f_retry_failed_and_run_the_rest_queue_their_own_points_by_wave(
         assert [entry.index for entry in rest] == [3, 4]
         # Both are of one wave, so neither waits for the other.
         assert [entry.after for entry in rest] == [(), ()]
-        assert _picked_sweep(bench, sweep)["run-rest"]["held"] == "No point is left to run."
-        with pytest.raises(InvalidValueError, match="No point is left to run"):
+        assert _picked_sweep(bench, sweep)["run-rest"]["held"] == "No points left to run."
+        with pytest.raises(InvalidValueError, match="No points left to run"):
             bench.set("runs", action=f"run-rest:{sweep}")
         bench.set("runs", action=f"retry-failed:{sweep}")
         failed = _queued_points(bench, sweep, rest[-1].number)
         assert [entry.index for entry in failed] == [1, 2]
-        assert _picked_sweep(bench, sweep)["retry-failed"]["held"] == "No point failed."
+        assert _picked_sweep(bench, sweep)["retry-failed"]["held"] == "No points failed."
         # Stopped now, all four are left to run: the later wave after the entries of the earlier.
         bench.set("runs", action=f"cancel-sweep:{sweep}")
         last = queue.entries[-1].number
@@ -1819,14 +1819,14 @@ def test_ver121_g_a_run_and_its_copy_differ_in_nothing_and_a_number_one_records_
         bench.set("runs", field="diff-with", value="record:copy")
         table = bench.side._shown.differences(bench.context(), bench.item)
         assert isinstance(table, dict)
-        assert (table["rows"], table["notes"]) == ([], ["Nothing differs between the two runs."])
+        assert (table["rows"], table["notes"]) == ([], ["The two runs do not differ."])
         held = read_record(copy)
         numbers = {k: v for k, v in held.quantities.items() if k != "conductance_S"}
         write_record(copy, held.model_copy(update={"quantities": numbers}))
         table = bench.side._shown.differences(bench.context(), bench.item)
         assert isinstance(table, dict)
         assert table["rows"] == []
-        assert "A number that only one of the two runs records is not compared." in table["notes"]
+        assert "Only numbers that both runs recorded are compared." in table["notes"]
     finally:
         shutil.rmtree(copy)
 
@@ -1887,7 +1887,7 @@ def test_study_side_lists_a_run_ended_with_no_record_and_keeps_it_picked(bench: 
     assert states["study:runs"] == {
         "state": "blocked",
         "word": "blocked",
-        "tip": "The run wrote no record. The log says why.",
+        "tip": "The run wrote no record. See the log for the reason.",
     }
     stopped = bench.entry()
     queue.drop(stopped)
@@ -2082,7 +2082,7 @@ def test_study_side_a_run_solved_before_its_model_changed_reads_out_of_date_in_e
     # A model that no longer loads is said shortly: the refusal holds its file's whole path.
     with _edited(bench, radius_nm="wide"):
         tip = shown()[0]["tip"]
-        assert tip == f"Continuum model {bench.name} is blocked: see Problems"
+        assert tip == f"Continuum model {bench.name} is blocked (see Problems)"
     # The change undone clears it, with no answer kept from before.
     assert shown() == fresh
 
@@ -2563,10 +2563,10 @@ def test_ver124_r_points_holds_its_rows_before_what_they_build_is_known(
     held = Held(bench, monkeypatch, "_checked")
     first, form = held.points(), bench.pane("sweep")
     assert _builds(first) == [NOT_KNOWN] * 2
-    assert "The points are being checked. What each builds is not known yet." in first["notes"]
+    assert "Checking the points…" in first["notes"]
     assert _notes(form)["plan"]["lines"][1:3] == [
-        "The points are being checked.",
-        "What it builds and how long it takes are not known yet.",
+        "Checking the points…",
+        "Working out what the sweep builds and how long it takes…",
     ]
     said = " ".join(_notes(form)["plan"]["lines"])
     assert not any(word in said for word in ("Builds:", "nothing", "About", "min", " 0 "))
@@ -2613,7 +2613,7 @@ def test_ver124_r_a_checked_sweep_may_run_before_what_it_builds_is_known(
     until(lambda: bool(held.points()) and bool(held.began), "the points checked")
     form = bench.pane("sweep")
     assert _builds(held.points()) == [NOT_KNOWN] * 2
-    assert "The points are being checked." not in _notes(form)["plan"]["lines"]
+    assert "Checking the points…" not in _notes(form)["plan"]["lines"]
     assert _actions(form)["sweep"]["held"] is None
     held.go.set()
 
@@ -2848,7 +2848,7 @@ def test_study_side_a_change_to_a_text_with_a_space_is_worded_and_a_refusal_sent
     said = outdated.stale_words(Staleness(changes=(change,)), look)  # type: ignore[arg-type]
     assert said.startswith("Physics model salty: ") and "My pores/salt.yaml" in said
     refused = Staleness(changes=(change,), refused=(change,))  # type: ignore[arg-type]
-    assert outdated.stale_words(refused, look) == "Physics model salty is blocked: see Problems"
+    assert outdated.stale_words(refused, look) == "Physics model salty is blocked (see Problems)"
 
 
 def _problems_of(bench: Bench) -> list[dict[str, Any]]:
@@ -3478,7 +3478,7 @@ def test_ver121_h_a_study_solved_as_it_stands_has_nothing_to_build_and_no_time_i
     scene = bench.side._shown.map(bench.context(), bench.name)
     assert isinstance(scene, dict)
     lines = dict(scene["before"]["lines"])
-    assert lines["Builds"] == "nothing, as the store holds each stage"
+    assert lines["Builds"] == "nothing, because all stages are stored"
     assert "Last time" not in lines
 
 
@@ -3505,7 +3505,7 @@ def test_ver121_h_a_run_made_outside_the_workbench_is_the_next_reads_last_time(
     [run] = project.runs.of(TUBE)
     away = shutil.move(run, tmp_path / run.name)
     project.studies.set_value(TUBE, BIAS, 0.02)
-    assert _before(mapped)["lines"]["Last time"].startswith("not known")
+    assert _before(mapped)["lines"]["Last time"].startswith("unknown")
     shutil.move(away, run)
     timed = project.studies.preflight(TUBE).timed
     assert timed is not None
@@ -3542,9 +3542,9 @@ def test_ver121_h_run_all_not_run_queues_each_study_with_no_run_once(mapped: Map
     assert press.writes["run-unrun"](mapped.context(), root=root) == 2
     assert [entry.study for entry in queue.entries] == ["second", "fourth"]
     scene = mapped.scene()
-    held = "Each study with no run yet is blocked, waiting or running."
+    held = "Every study without a run is blocked, queued or running."
     assert (scene["unrun"], scene["unrun_held"]) == (0, held)
-    with pytest.raises(InvalidValueError, match="blocked, waiting or running"):
+    with pytest.raises(InvalidValueError, match="blocked, queued or running"):
         press.writes["run-unrun"](mapped.context(), root=root)
     assert [entry.study for entry in queue.entries] == ["second", "fourth"]
     # One stopped before it ran is not run yet.

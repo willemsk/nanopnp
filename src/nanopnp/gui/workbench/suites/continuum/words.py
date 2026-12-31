@@ -24,13 +24,13 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
 NAME = "continuum"
 """The plugin Continuum's front end reads and writes through."""
-IDEALISED_HELD = "An idealised pore sits at z = 0 and is meshed by netgen."
+IDEALISED_HELD = "An idealised pore is at z = 0 and is meshed by netgen."
 MESHER = "numerics.mesh.backend"
 GMSH_HELD = "Not installed. Install the gmsh extra."
 """Why the mesher ``gmsh`` cannot be chosen where its extra's module is not found."""
 SETS = {THICKNESS: "thickness", CENTRE: "centre", RESERVOIR: "radius", PORE_RADIUS: "radius"}
 """What each grip's value is, as its text names it."""
-UNREAD_HELD = "The model supplies its outline, so this value is not read."
+UNREAD_HELD = "The model supplies its outline, so this value is not used."
 
 
 def _handle_mark(model: ContinuumModel, handle: Any, look: Look) -> dict[str, object]:  # noqa: ANN401

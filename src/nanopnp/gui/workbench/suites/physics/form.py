@@ -142,7 +142,7 @@ class _Form:
         note = FormNote(
             id=f"unread-{slug}",
             tone="info",
-            lines=[f"{name} reads none of these values. Choose another model {where}."],
+            lines=[f"{name} uses none of these values. Choose another model {where}."],
         )
         return section.model_copy(
             update={"folds": True, "folded": True, "notes": [note, *section.notes]}
@@ -163,7 +163,7 @@ class _Form:
             held=None
             if studies
             else "There is no study, so the model is shown over the continuum model.",
-            help="The study whose case gives the values around the model.",
+            help="The study that gives the other values, such as the mesh and the bias.",
         )
         return FormSection(fields=[shown_in])
 
@@ -251,7 +251,7 @@ class _Form:
             if model.shown(f"{base}.model") == "none":
                 # Beside none no part applies: each is drawn off, whatever the file holds.
                 value = False
-                held = held or "The correction is none: no part of it applies."
+                held = held or "The correction is none, so no part of it applies."
         change = self.changes.get(path)
         field = FormField(
             id=path,
@@ -297,7 +297,7 @@ class _Form:
             return {}
         unset = self.model.own(path) is None and self.model.unset(path) is None
         return {
-            "refusal": "Type a value." if unset else "Change this value.",
+            "refusal": "Enter a value." if unset else "Change this value.",
             "tone": "blocks" if self.card.tone == "error" else "preview",
         }
 
@@ -366,7 +366,7 @@ class _Form:
             if names
         ]
         if not taken:
-            title, lines = f"{name} takes no list of terms", ["The file of this model holds one."]
+            title, lines = f"{name} does not take a list of terms", ["The model's file has one."]
         return FormNote(
             id="composed",
             tone="info",
@@ -390,7 +390,7 @@ class _Form:
             id="terms-aside",
             tone="info",
             title=f"Study {self.model.within()} sets its own terms",
-            lines=[f"It runs {runs}. The equations show the model's terms."],
+            lines=[f"It uses {runs}. The equations show the model's terms."],
         )
 
     def _electrolyte(self) -> list[FormSection]:
@@ -447,7 +447,7 @@ class _Form:
                 accepts=[".yaml"],
                 folder=str(model.project.root / INPUTS_FOLDER),
                 held=held,
-                help="The file is copied into the project's inputs and chosen.",
+                help="Copies the file into the project's inputs and selects it.",
             ),
         ]
         own = model.own_set()
@@ -460,7 +460,10 @@ class _Form:
                     value=own.read_bytes().decode("utf-8", errors="replace"),
                     lines=SET_LINES,
                     held=held,
-                    help="Leaving the box saves the text. A text the reader refuses is not saved.",
+                    help=(
+                        "Saved when you leave the box. Text that is not a valid parameter "
+                        "set is not saved."
+                    ),
                 )
             )
         clone = Action(id="clone", label="Clone", held=held)
@@ -471,7 +474,7 @@ class _Form:
         try:
             document = load_corrections(self.model.parameter_set())
         except (InvalidValueError, ValueError, OSError) as error:
-            return _summary([], f"The parameter set does not read: {plain(str(error), self.look)}")
+            return _summary([], f"The parameter set cannot be read: {plain(str(error), self.look)}")
         return _summary(_summary_rows(document, self.look))
 
     def _conditions(self) -> list[FormSection]:
@@ -492,7 +495,7 @@ class _Form:
             if stored
             else f"{CANNOT_RUN}, so no mesh is shown."
             if resolved is None
-            else "No mesh is stored for the shown study. Build it in Continuum \u203a Mesh.",
+            else "The shown study has no stored mesh. Build it in Continuum \u203a Mesh.",
         )
         return [
             FormSection(fields=fields),
@@ -539,7 +542,7 @@ class _Form:
 
     def roles(self) -> Iterator[FormTable]:
         resolved = self.model.resolved()
-        empty = f"{CANNOT_RUN}, so no role is shown."
+        empty = f"{CANNOT_RUN}, so no boundary role is shown."
         roles: dict[str, dict[str, str]] = {}
         if resolved is not None:
             try:

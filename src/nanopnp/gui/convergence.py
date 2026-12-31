@@ -251,8 +251,8 @@ class ConvergenceModel:
             return "No solve has been watched yet."
         if self.state == "served":
             return (
-                "The solve was read from the store. It took no Newton step, so there is no "
-                "convergence history to draw."
+                "This solve was already stored. It took no Newton step, so there is no "
+                "convergence history to show."
             )
         rungs = f"{len(self.bands)} rung{'s' if len(self.bands) != 1 else ''}"
         steps = sum(len(band.steps) for band in self.bands)

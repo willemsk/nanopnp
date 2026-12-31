@@ -221,7 +221,7 @@ def test_ver115_h_an_interrupt_sent_before_the_loop_begins_still_ends_it(plain: 
 
 
 def test_ver115_i_the_consoles_limits_refuse_trim_and_cut(heard: _Heard, plain: Console) -> None:
-    with pytest.raises(InvalidValueError, match="at most"):
+    with pytest.raises(InvalidValueError, match="The limit is"):
         plain.run("#" * (SOURCE_MOST_BYTES + 1))
     plain.run("while True:\n    pass")
     with pytest.raises(InvalidValueError, match="still running"):

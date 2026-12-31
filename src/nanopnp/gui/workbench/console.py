@@ -128,14 +128,13 @@ class Console:
         size = len(source.encode("utf-8"))
         if size > SOURCE_MOST_BYTES:
             raise InvalidValueError(
-                f"The source is {size:,} bytes. The console takes at most "
-                f"{SOURCE_MOST_BYTES:,}. Save a longer one as a file and run it with "
-                "exec(open(path).read())."
+                f"The code is {size:,} bytes long. The limit is {SOURCE_MOST_BYTES:,}. Save it as "
+                "a file and run it with exec(open(path).read())."
             )
         with self._lock:
             if self._running:
                 raise InvalidValueError(
-                    "A source is still running. Wait for it to end, or interrupt it."
+                    "Code is still running. Wait until it ends, or interrupt it."
                 )
             if self._connection is None:
                 self._spawn()
@@ -149,7 +148,7 @@ class Console:
         try:
             connection.send(("run", source))
         except (OSError, ValueError):
-            self._ended("The console's process has ended. Send the source again to start it.")
+            self._ended("The console has stopped. Run the code again to restart it.")
         return int(sent["n"])
 
     def interrupt(self) -> None:
@@ -165,7 +164,10 @@ class Console:
         """End the process, every name set in it with it; the next source starts another."""
         self.end()
         with self._lock:
-            self._send([self._add("note", "Restarted: no name set before is kept.")], self._state())
+            self._send(
+                [self._add("note", "Console restarted. Earlier variables are cleared.")],
+                self._state(),
+            )
 
     def forget(self) -> None:
         """End the process and drop every line kept: another project was made in the folder."""
@@ -175,7 +177,7 @@ class Console:
                 return
             self._lines.clear()
             # The count goes on, so that a page that shows the earlier lines takes the next ones.
-            said = "Another project was made in this folder: no name set before is kept."
+            said = "A new project was created in this folder. Earlier variables are cleared."
             self._send([self._add("note", said)], self._state())
 
     def end(self) -> None:
@@ -273,7 +275,7 @@ class Console:
         with self._lock:
             if connection is not self._connection:
                 return
-        self._ended("The console's process ended. The next source starts another.")
+        self._ended("The console has stopped. It restarts when you run code again.")
 
     def _ended(self, said: str) -> None:
         self.end()

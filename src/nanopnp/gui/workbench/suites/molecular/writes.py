@@ -75,7 +75,9 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 POINT_GROUP = "structure.symmetry.point_group"
 PQR_PATH = "inputs.pqr.path"
 PQR_FORMAT = "inputs.pqr.format"
-FETCH_OFF = "Fetching by PDB ID is off. Switch on Fetch structures by PDB ID in Settings, Network."
+FETCH_OFF = (
+    "Fetching by PDB ID is off. Turn on Fetch structures by PDB ID in Settings \u203a Network."
+)
 LOOKS: dict[str, tuple[str, ...]] = {
     "look.colour": tuple(COLOURINGS),
     "look.background": (SETTING, *BACKGROUNDS),
@@ -199,7 +201,7 @@ class _MolecularWrites:
         elif verb == "remove-edit" and what.isdigit():
             held = model.edits()
             if int(what) >= len(held):
-                raise InvalidValueError(f"The model holds no edit {int(what) + 1}.")
+                raise InvalidValueError(f"The model has no edit {int(what) + 1}.")
             del held[int(what)]
             self._put_edits(context, model, held)
         elif verb == "save-variant":
@@ -268,7 +270,7 @@ class _MolecularWrites:
             raise InvalidValueError("Choose a residue first, in the list or in the molecule.")
         value = held["state"] if kind == "state" else held["number"]
         if value is None or value == "":
-            raise InvalidValueError(f"Give the {EDIT_KINDS[kind].lower()}.")
+            raise InvalidValueError(f"Enter the {EDIT_KINDS[kind].lower()}.")
         if kind == "charge_change_e":
             change = float(str(value))
             if not change.is_integer():
@@ -295,9 +297,7 @@ class _MolecularWrites:
     def _save_variant(self, context: Context, model: MolecularModel) -> object:
         staged = model.staged()
         if not staged:
-            raise InvalidValueError(
-                "Add an edit first: a variant holds its parent's values and its edits."
-            )
+            raise InvalidValueError("Add an edit first, because a variant needs at least one.")
         held = self._read.edit(model)
         name = str(held["name"] or "").strip()
         with making(self.opened, model.project):
@@ -343,7 +343,7 @@ class _MolecularWrites:
                 parse_pqr(file.read_text(encoding="utf-8"), source=file.name)
             except UnicodeDecodeError:
                 raise InvalidValueError(
-                    f"{file.name} does not read as a PQR file. It is not UTF-8 text."
+                    f"{file.name} cannot be read as a PQR file. It is not UTF-8 text."
                 ) from None
         copied = model.project.inputs.add(file)
         path = model.project.inputs.path_for("molecular", copied)
@@ -433,7 +433,7 @@ class _MolecularWrites:
 
     def _browsed(self, context: Context, model: MolecularModel, value: object) -> object:
         if value is None:
-            raise InvalidValueError("A molecular model names a structure file.")
+            raise InvalidValueError("A molecular model needs a structure file.")
         file = Path(str(value)).expanduser()
         _named(model, SOURCE, file.name)
         self._writable(model, source=True)

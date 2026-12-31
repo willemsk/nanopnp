@@ -32,7 +32,7 @@ from nanopnp.plot.data import pore_window
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.api.project import Project
 
-TWO_ENDS = "runs between two points: drag its ends on the map, or type them in its form."
+TWO_ENDS = "is between two points. Drag its ends on the map, or enter them in its form."
 END_FIELDS: dict[str, tuple[int, int]] = {
     "end1_r_nm": (0, 0),
     "end1_z_nm": (0, 1),
@@ -101,7 +101,7 @@ def _set_definition(
 ) -> None:
     held = results.definitions.own.get(key)
     if held is None:
-        raise InvalidValueError(f"The results hold no definition {key}.")
+        raise InvalidValueError(f"The results have no definition {key}.")
     if field == "expression":
         text = "0" if value is None else str(value).strip()
         try:
@@ -167,7 +167,7 @@ def _set_mark(
         elif field == "at_nm":
             update = {"at_nm": _cut_at(cut.axis, value)}
         else:
-            raise InvalidValueError(f"The cut {ident} runs along r or z: it has no ends.")
+            raise InvalidValueError(f"The cut {ident} is along r or z, so it has no ends.")
         cuts[at] = _cut_checked({**cut.model_dump(), **update})
         return _validated(results, cuts=cuts)
     raise InvalidValueError(f"Analysis's tree has no mark {key}.")
@@ -232,7 +232,7 @@ def _set_group(
     groups = list(results.plot_groups)
     at = next((k for k, g in enumerate(groups) if g.id == ident), None)
     if at is None:
-        raise InvalidValueError(f"The results hold no plot group {ident}.")
+        raise InvalidValueError(f"The results have no plot group {ident}.")
     dumped = groups[at].model_dump()
     if action is not None:
         part, _, chosen = action.partition(":")

@@ -242,8 +242,8 @@ class AssistantSide:
         with self._written(context, root) as project:
             if any(self._assistant.keys.held(each) for each in given.values()):
                 raise InvalidValueError(
-                    "The address, the format or the model's name contains the key of the "
-                    "service, which is never saved to a file. Remove it."
+                    "The address, the format or the model's name contains the service's key, "
+                    "which is never saved to a file. Remove it."
                 )
             self._assistant.set_service(project.root, **given)
         return self.state(context)
@@ -424,7 +424,7 @@ def _worded(project: Project, look: Look) -> Iterator[None]:
         except OSError as error:
             raise InvalidValueError(
                 "The assistant's files in your settings folder cannot be read or written: "
-                f"{error.strerror or 'the disk refused it'}."
+                f"{error.strerror or 'disk error'}."
             ) from error
 
 

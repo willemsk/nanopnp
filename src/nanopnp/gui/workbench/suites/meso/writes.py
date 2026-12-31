@@ -130,7 +130,7 @@ class _MesoWrites:
                     else None
                 )
             else:
-                raise InvalidValueError("Outline takes no point: choose a vertex.")
+                raise InvalidValueError("Outline has no points to place. Choose a vertex.")
         if found is not None:
             held.residue = found[0]
         context.changed(LOOK)
@@ -234,10 +234,10 @@ class _MesoWrites:
                 volumes = model.volumes()
             except ChargeFieldError as error:
                 raise InvalidValueError(
-                    f"The overlay is refused: {plain(str(error), context.look)}"
+                    f"The overlay cannot be drawn: {plain(str(error), context.look)}"
                 ) from None
             if volumes is None:
-                raise InvalidValueError("This model deposits no charge to overlay.")
+                raise InvalidValueError("This model has no deposited charge to overlay.")
             overlay.read(volumes)
         overlay.show(which, on)
         context.changed(LOOK)
@@ -332,7 +332,9 @@ class _MesoWrites:
             return
         shown = meso.map_range(model, held.layer, held.spans.get(held.layer))
         if shown is None:
-            raise InvalidValueError("Build the charge map first: it has no range to set.")
+            raise InvalidValueError(
+                "Build the charge map first, because it has no range to set yet."
+            )
         number = _float(value, "The map's range")
         if number <= 0.0:
             raise InvalidValueError("The map's range is above zero. Range > 0.")
@@ -341,7 +343,9 @@ class _MesoWrites:
     @staticmethod
     def _level(look: Look, which: str, overlay: meso.Overlay, value: object) -> None:
         if which not in overlay.shown:
-            raise InvalidValueError("Show the volume first: its level is set while it is drawn.")
+            raise InvalidValueError(
+                "Show the volume first. Its level can only be set while it is shown."
+            )
         if value is None:
             overlay.show(which, on=True)
             return

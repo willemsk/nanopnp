@@ -78,7 +78,7 @@ class _AnalysisRead:
         found = AnalysisModel(project).fields(run, write=True)
         if found is None:
             raise InvalidValueError(
-                f"The run {run.name}'s solve is not in the project's store. Solve it again."
+                f"The solve of the run {run.name} is no longer stored. Solve it again."
             )
         return found
 
@@ -223,7 +223,7 @@ class _AnalysisRead:
         )
         if not isinstance(found, kind):
             raise InvalidValueError(
-                f"The results hold no {kind.model_fields['kind'].default} group {group}."
+                f"The results have no {kind.model_fields['kind'].default} group {group}."
             )
         return found
 

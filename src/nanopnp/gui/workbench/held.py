@@ -51,7 +51,7 @@ def busy_words(item: str) -> str:
     """Return why an item in the queue is not changed, up to what the change is."""
     kind, _, name = item.partition("/")
     if kind == "study":
-        return f"A run of {name} waits or runs. Wait for it to end, or cancel it"
+        return f"A run of {name} is queued or running. Wait for it to end, or cancel it"
     return f"{name} is being built. Wait for the build to end, or cancel it"
 
 

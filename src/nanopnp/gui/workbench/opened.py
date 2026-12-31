@@ -193,9 +193,9 @@ class Opened:
         while queue.running():
             if time.monotonic() > end:
                 raise InvalidValueError(
-                    f"What the earlier project in {root} was running has not stopped yet, so no "
-                    "project is made or opened there. Try again in a moment, or choose another "
-                    "folder."
+                    f"A build or run of the earlier project in {root} is still stopping, so no "
+                    "project can be created or opened there. Try again in a moment, or choose "
+                    "another folder."
                 )
             time.sleep(PUMP_S)
             queue.tick()

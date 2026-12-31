@@ -130,7 +130,7 @@ class _AnalysisWrites:
                 raise InvalidValueError(f"The tree has no action {action}.")
             studies = project.items("study")
             if not studies:
-                raise InvalidValueError("The project holds no study. Make one in Study first.")
+                raise InvalidValueError("The project has no study yet. Create one in Study first.")
             return {"select": f"study/{studies[0]}", "tool": "study:runs", "suite": "study"}
         results = self._read.results(project, context.look)
         if ":" not in node:
@@ -241,7 +241,7 @@ class _AnalysisWrites:
             return self._show(context, str(project.root), follow=True)
         if action == "delete":
             if key == SHOWN:
-                raise InvalidValueError("The shown run is not deleted. Show another run instead.")
+                raise InvalidValueError("The shown run cannot be deleted. Show another run first.")
             gone = _entry(results, key)
             kept = [node for node in results.data if node.id != key]
             self._write(
@@ -291,7 +291,7 @@ class _AnalysisWrites:
         # A run turned about the axis: a revolution of its entry, and a map group over it.
         made, entry = self._entry_of(project, results, key)
         if not isinstance(_entry(made, entry), RunNode):
-            raise InvalidValueError(f"{key} is no run: a revolution turns one run.")
+            raise InvalidValueError(f"{key} is not a run. Only a run can be turned in 3D.")
         revolution = RevolutionNode(
             id=_free(f"{entry[:50]}-3d-", [node.id for node in made.data]), of=entry
         )
@@ -319,7 +319,7 @@ class _AnalysisWrites:
         else:
             read = project.results.runs_of(key)
             if not read:
-                raise InvalidValueError(f"The entry {key} reads no run yet. Run its study.")
+                raise InvalidValueError(f"The entry {key} has no run yet. Run its study.")
             run = read[0]
         if action == "again":
             return self._solve_again(context, project, run)
@@ -342,7 +342,7 @@ class _AnalysisWrites:
                 raise InvalidValueError(f"{self._read.entry_label(project, look, node)} is no run.")
             study = self._read._study_of_entry(project, results, node)
             if not study:
-                raise InvalidValueError("No run is read yet. Run a study first.")
+                raise InvalidValueError("There is no run yet. Run a study first.")
         if study not in project.items("study"):
             raise InvalidValueError(_gone(study))
         return {"select": f"study/{study}", "tool": "study:runs", "suite": "study"}
@@ -367,7 +367,7 @@ class _AnalysisWrites:
         else:
             read = project.results.runs_of(key)
             if not read:
-                raise InvalidValueError(f"The entry {key} reads no run yet. Run its study.")
+                raise InvalidValueError(f"The entry {key} has no run yet. Run its study.")
             other = read[0]
         if other.resolve() == shown[0].resolve():
             raise InvalidValueError("This is the shown run. Compare it with another run.")
@@ -400,10 +400,10 @@ class _AnalysisWrites:
                 raise InvalidValueError("Compare two runs, each by its folder.")
             folder = held_folder(project, run)
             if held_record(folder) is None:
-                raise InvalidValueError(f"{_relative(project, folder)} holds no run record.")
+                raise InvalidValueError(f"{_relative(project, folder)} has no run record.")
             pair.append(_relative(project, folder))
         if pair[0] == pair[1]:
-            raise InvalidValueError("This is one run. Compare it with another run.")
+            raise InvalidValueError("This is the same run. Compare it with another run.")
         for node in results.data:
             if isinstance(node, ComparisonNode) and list(node.runs) == pair:
                 return _selected("data", node.id)
@@ -435,12 +435,12 @@ class _AnalysisWrites:
         if folder in node.runs:
             if len(node.runs) <= 2:
                 raise InvalidValueError(
-                    "A set holds two runs at least. Check another run before this one goes."
+                    "A set needs at least two runs. Add another run before you remove this one."
                 )
             runs = [run for run in node.runs if run != folder]
         else:
             if held_record(project.root / folder) is None:
-                raise InvalidValueError(f"{folder} holds no run record.")
+                raise InvalidValueError(f"{folder} has no run record.")
             runs = [*node.runs, folder]
         data = [
             node.model_copy(update={"runs": runs}) if node.id == key else node
@@ -516,13 +516,13 @@ class _AnalysisWrites:
         if action == "runs":
             held = _plot_group(results, ident)
             if isinstance(held, GlobalGroup):
-                raise InvalidValueError("A plot against a swept value draws more runs than one.")
+                raise InvalidValueError("A plot against a swept value always shows several runs.")
             return self._runs_of(project, context.look, results, held.data)
         if action != "delete":
             raise InvalidValueError(f"A plot group has no action {action}.")
         kept = [group for group in results.plot_groups if group.id != ident]
         if len(kept) == len(results.plot_groups):
-            raise InvalidValueError(f"The results hold no plot group {ident}.")
+            raise InvalidValueError(f"The results have no plot group {ident}.")
         self._write(
             context,
             project,
@@ -624,7 +624,7 @@ class _AnalysisWrites:
                 f"A measured file's y is a current or a conductance, not {text or 'nothing'}."
             )
         if not text and part != "error_column":
-            raise InvalidValueError("A column and its unit are each named. Type one.")
+            raise InvalidValueError("A column and its unit are both needed. Enter the missing one.")
         held = self._side.columns.setdefault((str(project.root), group), dict(MEASURED))
         held[part] = text
         return True
@@ -720,7 +720,7 @@ class _AnalysisWrites:
         else:
             at = next((k for k, p in enumerate(probes) if p.id == id), None)
             if at is None:
-                raise InvalidValueError(f"The results hold no probe {id}.")
+                raise InvalidValueError(f"The results have no probe {id}.")
             probes[at] = probes[at].model_copy(update={"r_nm": r, "z_nm": z})
             said = f"Probe {id} moved"
         self._write(context, project, _validated(results, probes=probes), said=said)
@@ -759,7 +759,7 @@ class _AnalysisWrites:
         else:
             index = next((k for k, c in enumerate(cuts) if c.id == id), None)
             if index is None:
-                raise InvalidValueError(f"The results hold no cut {id}.")
+                raise InvalidValueError(f"The results have no cut {id}.")
             cuts[index] = cuts[index].model_copy(update={"axis": axis, "at_nm": at})
             said = f"Cut {id} moved"
         self._write(context, project, _validated(results, cuts=cuts), said=said)
@@ -794,7 +794,7 @@ class _AnalysisWrites:
         at = next((k for k, c in enumerate(cuts) if c.id == cut), None)
         held = None if at is None else cuts[at].ends_nm
         if at is None or held is None:
-            raise InvalidValueError(f"The results hold no cut {cut} between two points.")
+            raise InvalidValueError(f"The results have no cut {cut} between two points.")
         moved = list(held)
         moved[end] = (abs(r) if halves == "both" else max(r, 0.0), z)
         cuts[at] = _cut_checked({**cuts[at].model_dump(), "ends_nm": moved})
@@ -842,7 +842,7 @@ class _AnalysisWrites:
                 raise InvalidValueError("Show a run by its folder, or follow a study's newest.")
             folder = Path(run) if Path(run).is_absolute() else project.root / run
             if held_record(folder) is None:
-                raise InvalidValueError(f"{_relative(project, folder)} holds no run record.")
+                raise InvalidValueError(f"{_relative(project, folder)} has no run record.")
             study = study or self._study_of(project, folder)
             shown = RunNode(id=SHOWN, study=study, run=_relative(project, folder))
             said = f"Shown run: {self._read.label_of(project, context.look, folder)}"
@@ -903,7 +903,7 @@ class _AnalysisWrites:
         results = self._read.results(project, context.look)
         found = next((each for each in results.plot_groups if each.id == group), None)
         if found is None or isinstance(found, GlobalGroup):
-            raise InvalidValueError(f"The results hold no plot group {group} that draws one entry.")
+            raise InvalidValueError(f"The results have no plot group {group} that draws one entry.")
         with refused(project, context.look):
             made, entry = self._entry_of(project, results, data)
             made = _set_group(
@@ -916,7 +916,7 @@ class _AnalysisWrites:
         # The run's solve again, from its own record, where it was cleaned from the store.
         if AnalysisModel(project).state(run) != "removed":
             raise InvalidValueError(
-                "The run's solve is still in the store, so the run is not solved again."
+                "The run's solve is still stored, so there is no need to solve it again."
             )
         study = self._read._listed_study(project, run) or None
         queue_rebuild(self.opened.bench.queue, project, run, study=study)

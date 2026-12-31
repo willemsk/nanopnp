@@ -105,7 +105,7 @@ def _source(source: str) -> ModelSource:
 
 def _held_study(project: Project, study: str) -> None:
     if study not in project.items("study"):
-        raise UnknownNameError(f"The project holds no study {study}.")
+        raise UnknownNameError(f"The project has no study {study}.")
 
 
 def _is_library(project: Project) -> bool:
@@ -158,7 +158,7 @@ def _said(id_: str, *lines: str) -> FormSection:
 
 def _table_notes(found: Listing, node: str, rows: bool) -> list[str]:
     notes = [
-        f"{title} is left out. {found.refusals[source]}"
+        f"{title} is not listed. {found.refusals[source]}"
         for source, title in SOURCES.items()
         if source in found.refusals and node in ("all", source)
     ]
@@ -170,8 +170,8 @@ def _table_notes(found: Listing, node: str, rows: bool) -> list[str]:
                 "unused": "Every model of this project is in use.",
                 "in-use": "No study uses a model of this project.",
                 "updates": "No model has an update to take.",
-                "user": "My library holds no model yet. Save a model of a project to it.",
-            }.get(node, "This project holds no model yet.")
+                "user": "My library has no models yet. Save a model of a project to it.",
+            }.get(node, "This project has no models yet.")
         )
     return notes
 
@@ -213,9 +213,9 @@ def _unused_section(found: Listing, shown: _Shown) -> FormSection:
             Action(
                 id=f"tidy|{','.join(ticked)}",
                 label="Tidy unused",
-                held=None if ticked else "No model is ticked.",
-                confirm=f"Delete {_counted(names, 'model', 'models')} no study uses: {listed}? "
-                f"{PAST_RUNS}",
+                held=None if ticked else "No model is selected.",
+                confirm=f"Delete {_counted(names, 'model', 'models')} that no study uses: "
+                f"{listed}? {PAST_RUNS}",
             )
         ]
         if items
@@ -229,7 +229,9 @@ def _library_section(project: Project, refusal: str | None) -> FormSection:
     if refusal is not None:
         notes.insert(
             0,
-            FormNote(id="refused", tone="error", title="My library does not load", lines=[refusal]),
+            FormNote(
+                id="refused", tone="error", title="My library cannot be loaded", lines=[refusal]
+            ),
         )
     return FormSection(
         title="My library",

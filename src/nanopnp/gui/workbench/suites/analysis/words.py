@@ -261,7 +261,7 @@ def _look_fields(
                 kind="text",
                 value=look.colour or "",
                 hint="Blank: grey.",
-                help="Type a colour as # and six hexadecimal digits, as #a0a0a0.",
+                help="Enter a colour as # and six hexadecimal digits, such as #a0a0a0.",
                 resets=look.colour is not None,
                 changed="value" if look.colour is not None else None,
             )
@@ -328,7 +328,7 @@ def _floor_field(look: Look, group: MapGroup) -> list[FormField]:
             value=None if held is None else held * factor,
             unit=unit or None,
             hint="Blank: a thousandth of the largest |first|.",
-            help="Where |first| is under it, the difference is divided by it.",
+            help="Where |first| is below the floor, the difference is divided by the floor.",
             resets=held is not None,
             changed="value" if held is not None else None,
         )
@@ -357,7 +357,7 @@ def _set_export(dumped: dict[str, Any], part: str, value: object) -> None:
 def _plot_group(results: ResultsFile, group: str) -> PlotGroup:
     found = next((each for each in results.plot_groups if each.id == group), None)
     if found is None:
-        raise InvalidValueError(f"The results hold no plot group {group}.")
+        raise InvalidValueError(f"The results have no plot group {group}.")
     return found
 
 
@@ -366,7 +366,7 @@ def _scripted_group(results: ResultsFile, group: str) -> PlotGroup:
     found = _plot_group(results, group)
     if isinstance(found, MapGroup) and isinstance(_entry(results, found.data), RevolutionNode):
         raise InvalidValueError(
-            "This plot is a 3D revolution, which no script draws. Use Save PNG on its view."
+            "This plot is a 3D revolution, which a script cannot draw. Use Save PNG in its view."
         )
     return found
 
@@ -390,7 +390,7 @@ def _export_section(group: PlotGroup) -> FormSection:
                 id="export.width_mm",
                 label="Width",
                 kind="choice",
-                help="85 mm is a journal's column, 175 mm its page.",
+                help="A journal column is 85 mm wide, and a page is 175 mm.",
                 value=str(look.width_mm),
                 choices=[Choice(value=v, label=w) for v, w in EXPORTS["width_mm"].items()],
             ),
@@ -400,7 +400,7 @@ def _export_section(group: PlotGroup) -> FormSection:
                 kind="choice",
                 value=str(look.dpi),
                 choices=[Choice(value=v, label=w) for v, w in EXPORTS["dpi"].items()],
-                held=None if look.figure == "png" else "A PDF and an SVG are drawn as vectors.",
+                held=None if look.figure == "png" else "PDF and SVG figures are vector drawings.",
             ),
             FormField(
                 id="export.data",
@@ -458,10 +458,10 @@ def _measured_fields(held: dict[str, str]) -> list[FormField]:
         text(
             "x_column",
             "Bias column",
-            "The column's header. The bias is the trans side's less the cis.",
+            "Name in the header row. The bias is the trans side minus the cis side.",
         ),
         text("x_unit", "Bias unit"),
-        text("y_column", "Measured column", "The column's header."),
+        text("y_column", "Measured column", "Name in the header row."),
         FormField(
             id="measured.y_key",
             label="Measured quantity",
@@ -470,7 +470,7 @@ def _measured_fields(held: dict[str, str]) -> list[FormField]:
             choices=[Choice(value=key, label=recorded_name(key)) for key in DATASET_KEYS[1:]],
         ),
         text("y_unit", "Measured unit"),
-        text("error_column", "Error column", "The column's header.", "Blank: no error bars."),
+        text("error_column", "Error column", "Name in the header row.", "Blank: no error bars."),
         text("error_unit", "Error unit"),
         FormField(
             id="measured.file",
@@ -478,7 +478,7 @@ def _measured_fields(held: dict[str, str]) -> list[FormField]:
             kind="file",
             value=None,
             accepts=list(MEASURED_SUFFIXES),
-            help="A table with a header row, read by the columns above and copied into the "
+            help="A table with a header row and the columns named above. It is copied into the "
             "project's inputs.",
         ),
     ]
@@ -504,8 +504,8 @@ def _delete() -> Action:
 
 def _moves(keys: Sequence[str], key: str) -> list[Action]:
     at = list(keys).index(key)
-    held_up = "It is first." if at == 0 else None
-    held_down = "It is last." if at == len(keys) - 1 else None
+    held_up = "Already first." if at == 0 else None
+    held_down = "Already last." if at == len(keys) - 1 else None
     return [
         Action(id="up", label="Move up", held=held_up),
         Action(id="down", label="Move down", held=held_down),
@@ -537,7 +537,7 @@ def _noun(tool: str) -> str:
 def _entry(results: ResultsFile, key: str) -> DataNode:
     found = next((node for node in results.data if node.id == key), None)
     if found is None:
-        raise InvalidValueError(f"The results hold no entry {key}.")
+        raise InvalidValueError(f"The results have no entry {key}.")
     return found
 
 
@@ -830,7 +830,7 @@ def _facts(rows: Sequence[tuple[str, str]]) -> FormTable:
             TableRow(id=label.lower(), label=label, lines=[value or "unknown"])
             for label, value in rows
         ],
-        empty="Nothing is known yet.",
+        empty="Nothing to show yet.",
     )
 
 

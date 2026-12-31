@@ -322,7 +322,7 @@ class _StudyShown:
             verdict="Ready to run",
             tone="ok",
             lines=(
-                ("Builds", _stage_words(found.builds, "nothing, as the store holds each stage")),
+                ("Builds", _stage_words(found.builds, "nothing, because all stages are stored")),
                 ("Reuses", _stage_words(found.reuses, "nothing")),
                 *_time_line(context.look, found),
                 ("Outputs", listed_words(output_label(each) for each in found.outputs)),
@@ -394,7 +394,10 @@ class _StudyShown:
             notes.append(WAVE_NOTE)
         plan = found.plan
         if plan is not None and plan.rectification:
-            notes.append(f"Rectification pairs {len(plan.pairs)} points by their resolved bias.")
+            notes.append(
+                "Rectification compares points in pairs of opposite bias. Pairs: "
+                f"{len(plan.pairs)}."
+            )
         return scenes.table("Points", head, rows, values=values, notes=notes, topics=topics)
 
     # The button of a sweep with no point: to the axis it lacks, else to the form that says why
@@ -500,7 +503,9 @@ class _StudyShown:
                 ]
                 for row in rows
             ],
-            notes=notes if rows else [said if found is None else "The run reported no rung yet."],
+            notes=notes
+            if rows
+            else [said if found is None else ("The run has not reported a rung yet.")],
             topics=RUN_TOPICS,
             pace_ms=PACE_MS,
             leads_to=to_run(model.project, study),
@@ -527,10 +532,10 @@ class _StudyShown:
             try:
                 rows = manifest_rows(run.record, root)
             except (NanopnpError, OSError, ValueError):
-                said = "The run's manifest does not read."
+                said = "The run's manifest cannot be read."
         notes = [said] if said else []
         if rows and rows[0][0] != GROUP_TITLES[DEVIATIONS_GROUP]:
-            notes.append("No switch is set away from the validated default.")
+            notes.append("Every switch has its validated default.")
         return scenes.table(
             "Manifest",
             ("Entry", "Value"),
@@ -574,7 +579,7 @@ class _StudyShown:
             except (NanopnpError, OSError, ValueError) as error:
                 notes.append(f"The two runs cannot be compared: {plain(str(error), context.look)}")
             else:
-                notes += [] if rows else ["Nothing differs between the two runs."]
+                notes += [] if rows else ["The two runs do not differ."]
                 notes += [ONE_ALONE] if alone else []
         return scenes.table(
             "Differences",

@@ -188,7 +188,9 @@ class _StudyWrites:
         elif verb == "cancel":
             picked = self._read.picked(model)
             if not isinstance(picked, Listed) or picked.entry is None or picked.entry.ended:
-                raise InvalidValueError("The run picked has ended. Pick a run that runs.")
+                raise InvalidValueError(
+                    "The picked run has ended. Pick a run that is still running."
+                )
             # The queue's own entry: the row holds a copy.
             queue.drop(next(each for each in queue.entries if each.number == picked.entry.number))
             context.changed(TOPIC)
@@ -198,7 +200,7 @@ class _StudyWrites:
         elif verb == "open" and what in MODEL_KINDS:
             named = models(model).get(what)
             if named is None:
-                raise InvalidValueError(f"The study names no {what} model.")
+                raise InvalidValueError(f"The study has no {what} model.")
             return {"select": f"{what}/{named}", "tool": first_tool(what)}
         elif verb == "ladder-on":
             project.studies.set_value(model.name, CONTINUATION, None)
@@ -234,7 +236,7 @@ class _StudyWrites:
         typed = held.boxes.get(NEW_VALUE, "").strip()
         unit = held.boxes.get(NEW_UNIT, "").strip() or "dimensionless"
         if not name or not typed:
-            raise InvalidValueError("Type the variable's name and its value first.")
+            raise InvalidValueError("Enter the variable's name and its value first.")
         found = parsed(typed)
         number = found if isinstance(found, int | float) and not isinstance(found, bool) else None
         model.project.studies.set_variable(
@@ -252,8 +254,8 @@ class _StudyWrites:
         text = "" if value is None else str(value).strip()
         if field == NEW_UNIT and text and not known_unit(text):
             raise InvalidValueError(
-                f"The units library does not know {text}. Write a unit such as nm, mV "
-                "or angstrom, or leave it empty for a number without a unit."
+                f"The unit {text} is not known. Enter a unit such as nm, mV or angstrom, or leave "
+                "it blank for a number without a unit."
             )
         held.boxes[field] = text
         context.changed(TOPIC)
@@ -271,7 +273,7 @@ class _StudyWrites:
             if value is not None and value not in self._read.comparable(
                 model, self._read.rows(model)
             ):
-                raise InvalidValueError(f"Runs holds no record of {text_of(value)}.")
+                raise InvalidValueError(f"Runs has no record of {text_of(value)}.")
             held.other = None if value is None else str(value)
             context.changed(TOPIC)
         elif field == MORE:

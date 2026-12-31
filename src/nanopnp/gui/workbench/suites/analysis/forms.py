@@ -96,7 +96,7 @@ TERMS = {
 SCALES = {"linear": "Linear", "log": "Log", "symlog": "Symmetric log"}
 """The colour scales a map takes, by the value its group holds."""
 
-KEPT_UNTIL = "The runs stay until you remove them in Settings › Runs and storage."  # noqa: RUF001
+KEPT_UNTIL = "The runs stay until you remove them in Settings \u203a Runs and storage."
 """What a deleted study's node says of its runs."""
 
 
@@ -307,7 +307,7 @@ class _AnalysisForms:
                     id="removed",
                     tone="warning",
                     title="Solve removed",
-                    lines=["The run's fields cannot be read until it is solved again."],
+                    lines=["The run's fields are not available until it is solved again."],
                     actions=[Action(id="again", label="Solve again")],
                 )
             )
@@ -343,7 +343,7 @@ class _AnalysisForms:
                         id="quantities",
                         title="Quantities",
                         rows=rows,
-                        empty="The run recorded no quantity.",
+                        empty="The run recorded no quantities.",
                     ),
                     _facts(facts),
                 ],
@@ -388,7 +388,7 @@ class _AnalysisForms:
         ident = key.partition("/")[2]
         group = next((each for each in results.plot_groups if each.id == ident), None)
         if group is None:
-            raise InvalidValueError(f"The results hold no plot group {ident}.")
+            raise InvalidValueError(f"The results have no plot group {ident}.")
         sections = self._group_sections(context, project, results, group)
         # A group over one run leads back to it: under what it draws, over its export.
         run = self._one_run(project, results, group)
@@ -577,8 +577,8 @@ class _AnalysisForms:
                     label="Current",
                     kind="toggle",
                     value=group.current,
-                    help="Through sections between the membrane's faces alone, where a section "
-                    "parts the two electrodes.",
+                    help="Uses only sections between the membrane's faces, where a section "
+                    "separates the two electrodes.",
                 ),
             ]
             tables.append(_checks("quantities", "Quantities", offered, group.quantities))
@@ -601,7 +601,7 @@ class _AnalysisForms:
                     label="Residuals",
                     kind="toggle",
                     value=group.residuals,
-                    help="A plot below, of each line of a sweep less each measured file.",
+                    help="Adds a plot below with each line of a sweep minus each measured file.",
                 )
             )
             return [
@@ -692,18 +692,23 @@ def _definition_form(
 ) -> list[FormSection]:
     held = results.definitions.own.get(key)
     if held is None:
-        raise InvalidValueError(f"The results hold no definition {key}.")
+        raise InvalidValueError(f"The results have no definition {key}.")
     written = held.expression if held.expression is not None else f"{held.value:g}"
     return [
         FormSection(
             fields=[
-                _shown("name", "Name", key, "A definition keeps the name it was added with."),
+                _shown(
+                    "name",
+                    "Name",
+                    key,
+                    ("The name cannot be changed after the definition is added."),
+                ),
                 FormField(
                     id="expression",
                     label="Value or expression",
                     kind="text",
                     value=written,
-                    help="A number, or an expression of the fields and the other definitions.",
+                    help="Enter a number, or an expression that uses fields and other definitions.",
                 ),
                 FormField(id="unit", label="Unit", kind="text", value=held.unit),
             ]
@@ -718,7 +723,7 @@ def _marks_form(
     if kind == "probe":
         probe = next((each for each in results.probes if each.id == ident), None)
         if probe is None:
-            raise InvalidValueError(f"The results hold no probe {ident}.")
+            raise InvalidValueError(f"The results have no probe {ident}.")
         return [
             FormSection(
                 fields=[
@@ -730,7 +735,7 @@ def _marks_form(
         ]
     cut = next((each for each in results.cuts if each.id == ident), None)
     if kind != "cut" or cut is None:
-        raise InvalidValueError(f"The results hold no mark {key}.")
+        raise InvalidValueError(f"The results have no mark {key}.")
     label = FormField(id="label", label="Label", kind="text", value=cut.label or "")
     if cut.ends_nm is not None:
         ends = [
@@ -743,14 +748,14 @@ def _marks_form(
             )
             for field, (end, axis) in END_FIELDS.items()
         ]
-        held = "A cut between two points keeps its kind. Add a cut on a map for one along r or z."
+        held = "This cut stays between two points. For a cut along r or z, add a new one on a map."
         return [
             FormSection(
                 fields=[label, _shown("axis", "Line", "Two points", held), *ends],
                 notes=[
                     _info(
                         "ends",
-                        ["On a map, drag either end of the last cut between two points."],
+                        ["Drag either end of the last cut between two points on a map."],
                     )
                 ],
             )

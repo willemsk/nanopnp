@@ -33,11 +33,11 @@ SOURCE = "structure.source.path"
 CHAINS = "structure.source.chains"
 BAR_STOPS = 5
 # A PQR file is another model's: it carries the charges and radii that this model's stages compute.
-HAS_STRUCTURE = "This model reads a structure. Make a new model for a PQR file."
+HAS_STRUCTURE = "This model uses a structure. Create a new model for a PQR file."
 # A molecule that takes no file dropped, as Meso's, points to Prepare alone.
-EMPTY_ELSEWHERE = "No structure yet: choose its file in Prepare structure."
+EMPTY_ELSEWHERE = "No structure yet. Choose its file in Prepare structure."
 UNBUILT_RMSD = "Build the ensemble to see each frame's RMSD."
-PQR_RMSD = "A PQR file holds one frame: there is no RMSD to show."
+PQR_RMSD = "A PQR file has one frame, so there is no RMSD to show."
 
 
 def label_of_field(field: str) -> str:
@@ -60,7 +60,9 @@ def _found(model: MolecularModel, text: str) -> str:
             resname, _, rest = label.partition(" ")
             if rest.split(",")[0].upper() == number and (name is None or resname.upper() == name):
                 return key
-    raise InvalidValueError(f"The structure has no residue {text}. Give one as GLU 57, 57 or A:57.")
+    raise InvalidValueError(
+        f"The structure has no residue {text}. Enter one as GLU 57, 57 or A:57."
+    )
 
 
 def _bar(positive: str, text: Any) -> dict[str, Any]:  # noqa: ANN401 - the look's text
@@ -195,11 +197,11 @@ def _height_hint(model: MolecularModel, kept: bool) -> str | None:
     opm = placed_in_membrane(model.raw_source())
     if kept:
         return (
-            "Kept from the OPM file: its membrane's centre is z = 0."
+            "Kept from the OPM file, whose membrane is centred at z = 0."
             if opm
             else "Kept from the source file."
         )
-    return "Blank: the membrane's place in the OPM file is kept." if opm else None
+    return "Blank: position in the OPM file." if opm else None
 
 
 def _name_file(model: MolecularModel, file: Path, path: str) -> None:

@@ -875,21 +875,21 @@ UNBUILT = re.compile("not built|nothing is built", re.IGNORECASE)
 NOTHING_MISSING = {
     "None.": "the protonation is built, or a PQR file is read, and there is nothing to list",
     "Nothing to build.": "a PQR file is read as it is",
-    "A PQR file is read whole.": "a PQR file is read as it is",
+    "All chains of a PQR file are used.": "a PQR file is read as it is",
     "No titratable groups.": "a PQR file sets every charge",
-    "The net charge does not vary with pH: the PQR file sets every charge.": "as above",
-    "A PQR file holds one frame: there is no RMSD to show.": "a PQR file is read as it is",
+    "The net charge does not depend on the pH, because the PQR file sets every charge.": "as above",
+    "A PQR file has one frame, so there is no RMSD to show.": "a PQR file is read as it is",
     "The model draws its own pore, so there is no molecule to draw.": "no structure is read",
     "The pore has no solid.": "no solid takes a permittivity",
     "This model has no density map, so atoms near a point cannot be listed.": "it is given",
     "No probe yet. Place one on a map, or add one under Probes and cuts.": "the tree's + adds one",
     "No cut yet. Place one on a map.": "the map's own tool places one",
-    "No two runs are compared yet. Choose Compare with shown in a run's menu.": "as it says",
+    "No comparison yet. Choose Compare with shown in a run's menu.": "as it says",
     "Edit the outline to list the residues that it moves in or out of the protein.": "as it says",
     "Press Edit outline to list the vertices of the outline.": "as above",
     "Every model of this project is in use.": "there is no model to tidy",
     "No model has an update to take.": "there is no update to take",
-    "My library holds no model yet. Save a model of a project to it.": "a model's form saves it",
+    "My library has no models yet. Save a model of a project to it.": "a model's form saves it",
 }
 """What each empty state with no button says, and why it holds none."""
 
@@ -1052,7 +1052,7 @@ def test_ver126_j_an_empty_states_button_leads_to_a_control_that_is_held(tmp_pat
     for tool in ("density", "outline"):
         meso.writes()["shown"](context, root, f"continuum/{name}", f"meso:{tool}")
         drawn = meso.reads()["scene"](context, model=name)
-        assert "build the molecular model" in drawn["empty"]
+        assert "Build the molecular model" in drawn["empty"]
         assert drawn["next"]["args"]["item"] == f"molecular/{name}"
         assert drawn["next"]["args"]["tool"] == "molecular:protonation"
 

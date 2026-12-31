@@ -40,7 +40,7 @@ CONTOUR_LEVELS = 12
 TICK_STEPS = 6
 """The most steps between the numbered ticks of a linear bar."""
 
-LINEAR_ONLY = "No value is above zero: the colours are linear."
+LINEAR_ONLY = "No value is above zero, so the colours are linear."
 """The note of a map whose bar was asked for a log scale and holds no value above zero."""
 
 _NM = DISPLAY["length"].per_SI
@@ -186,7 +186,7 @@ def colours_of(parameters: Mapping[str, object]) -> dict[str, BarColours]:
             )
         if ("low" in parts) != ("high" in parts):
             raise InvalidValueError(
-                f"The colour bar {bar} takes Colours from and Colours to together: give both."
+                f"Enter both Colours from and Colours to for the colour bar {bar}."
             )
         numbers = {
             part: _number(bar, part, parts[part])

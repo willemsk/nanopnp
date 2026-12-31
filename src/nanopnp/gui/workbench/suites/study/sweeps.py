@@ -213,7 +213,7 @@ class _StudySweeps:
         found = self._formed(model)
         check_unlinked(found)
         if any(row.path == path for row in found.rows):
-            raise InvalidValueError(f"{offered_paths[path]} has an axis already.")
+            raise InvalidValueError(f"{offered_paths[path]} already has an axis.")
         current = _current(model, path)
         if found.mode != "sampled":
             row = AxisRow(path, (current,))
@@ -221,8 +221,8 @@ class _StudySweeps:
             row = AxisRow(path, range=range_of((current,)))
         else:
             raise InvalidValueError(
-                "A sample draws numbers between two ends. "
-                f"{offered_paths[path]} takes other values."
+                f"A sample draws numbers between a minimum and a maximum. {offered_paths[path]} "
+                "takes other values."
             )
         self._write_rows(context, model, replace(found, rows=(*found.rows, row)))
 
@@ -231,10 +231,12 @@ class _StudySweeps:
         at = _place(found, index)
         row = found.rows[at]
         if found.mode == "sampled" or row.generate is not None:
-            raise InvalidValueError("The row's values are made, not typed. Set it to Typed first.")
+            raise InvalidValueError(
+                "The values of this row are generated. Set the row to Typed to enter them."
+            )
         parts = [part.strip() for part in str(value or "").split(",") if part.strip()]
         if not parts:
-            raise InvalidValueError("An axis takes one value or more, separated by commas.")
+            raise InvalidValueError("An axis needs one or more values, separated by commas.")
         values = [parsed(part) for part in parts]
         if row.path not in MODEL_PATHS:
             # A part that is more than a number is read with its unit, in the one stored.
@@ -291,7 +293,7 @@ class _StudySweeps:
         row = found.rows[at]
         said = [_boxed(each) for each in row.values]
         if value is not None and value not in said:
-            raise InvalidValueError(f"The axis holds no value {text_of(value)}.")
+            raise InvalidValueError(f"The axis has no value {text_of(value)}.")
         origin = None if value is None else said.index(str(value))
         self._write_row(context, model, found, at, replace(row, origin=origin))
 
@@ -327,7 +329,9 @@ class _StudySweeps:
     def _import(self, context: Context, model: StudyModel, source: Path) -> None:
         project = model.project
         if self._formed(model).mode != "stepped":
-            raise InvalidValueError("A CSV's points make a stepped list. Choose that first.")
+            raise InvalidValueError(
+                "Points from a CSV need a stepped list. Choose Stepped list first."
+            )
         points, _ = points_from_csv(source)
         check_points(len(points))
         if not self._read.keeps_linked(model):
@@ -337,8 +341,8 @@ class _StudySweeps:
         naming = [path for path in points[0] if path in MODEL_PATHS]
         if naming:
             raise InvalidValueError(
-                f"The column {naming[0]} chooses a model, which a linked CSV cannot. Turn "
-                "Keep the file linked off, and choose the CSV again."
+                f"The column {naming[0]} chooses a model, which a linked CSV cannot do. Turn off "
+                "Keep the file linked and choose the CSV again."
             )
         inputs = (project.root / INPUTS_FOLDER).resolve()
         if inputs in source.parents:
@@ -350,7 +354,7 @@ class _StudySweeps:
     def _copy_points(self, context: Context, model: StudyModel) -> None:
         found = self._formed(model)
         if found.linked is None:
-            raise InvalidValueError("The sweep links no CSV.")
+            raise InvalidValueError("The sweep has no linked CSV.")
         if found.linked.refusal is not None:
             raise InvalidValueError(found.linked.refusal)
         self._write_axes(context, model, [axis.imported() for axis in axes(model)])

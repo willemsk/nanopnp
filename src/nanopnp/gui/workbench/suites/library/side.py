@@ -103,7 +103,7 @@ SUITE_TITLES: dict[ModelKind, str] = {
     "physics": "Physics",
 }
 COLUMNS = ("Model", "Description", "Used by", "State", "Source")
-OWN_LIBRARY = "This project is your own library. Another project takes models from it."
+OWN_LIBRARY = "This project is your own library. Other projects take models from it."
 OUTSIDE = "The study's model is a file outside the project, so its values are not compared."
 LADDER_OFF = "Continuation stays off for this study."
 _STUDY = "study"
@@ -176,7 +176,7 @@ class LibrarySide:
                             "tool": f"{NAME}:models",
                             "count": _count(found, node),
                             **(
-                                {"mark": "warning", "word": "does not load"}
+                                {"mark": "warning", "word": "cannot be loaded"}
                                 if node in found.refusals
                                 else {}
                             ),
@@ -369,7 +369,7 @@ class LibrarySide:
                     )
                     for study in studies
                 ],
-                held=None if studies else "The project holds no study.",
+                held=None if studies else "The project has no study.",
             )
         ]
         held = "Choose a study." if wanted is None else None
@@ -408,7 +408,7 @@ class LibrarySide:
             on = [
                 words
                 for name, words in (
-                    (built.source, f"{built.source}, which it follows"),
+                    (built.source, f"{built.source}, linked"),
                     (built.copy_of, f"{built.copy_of}, copied"),
                     (built.molecular, f"{built.molecular}, the molecular model"),
                 )
@@ -434,8 +434,8 @@ class LibrarySide:
         library = _is_library(project)
         saved = not library and model_file(project, "user", kind, name).is_file()
         question = (
-            f"My library already holds a {ONE[kind]} named {name}. Replace it with this one? "
-            "An undo here leaves the library's copy as it then is."
+            f"My library already has a {ONE[kind]} named {name}. Replace it with this one? Undo "
+            "does not restore the library's copy."
         )
         actions = [
             Action(
@@ -480,7 +480,7 @@ class LibrarySide:
             return Action(id="send-back", label=label, held=str(error))
         if not sent.values:
             return Action(
-                id="send-back", label=label, held=f"The fork changes no value of {source}."
+                id="send-back", label=label, held=f"The fork does not differ from {source}."
             )
         look = context.look
         values = [
@@ -494,8 +494,8 @@ class LibrarySide:
         )
         runs = _counted(sent.runs, "finished run", "finished runs")
         question = (
-            f"{source} takes {_and_more(values, len(sent.values))}. This {reached}, and leaves "
-            f"{runs} out of date."
+            f"{source} takes {_and_more(values, len(sent.values))}. This {reached}, and {runs} "
+            "will then be out of date."
         )
         return Action(id="send-back", label=label, confirm=question)
 
@@ -609,7 +609,7 @@ class LibrarySide:
         """
         project = project_of(context, root)
         if listing(project, context.look).find(key) is None:
-            raise UnknownNameError("The Library no longer holds this model.")
+            raise UnknownNameError("This model is no longer in the Library.")
         shown = self._of(context, project)
         shown.node = _node_of(node) if node else shown.node
         shown.picked, shown.study = key, None
@@ -649,12 +649,12 @@ class LibrarySide:
         model = picked.model
         if name == "use":
             if shown.study is None:
-                raise InvalidValueError("Choose the study that is to use the model.")
+                raise InvalidValueError("Choose a study for the model.")
             return self.use(context, root, shown.study, model.kind, model.source, model.name)
         if name == "take":
             return self._take(context, project, picked)
         if model.source != "project":
-            raise InvalidValueError("Only a model of this project can be changed.")
+            raise InvalidValueError("Only the models of this project can be changed.")
         if name == "save":
             return self._save(context, project, model.kind, model.name, replace=about == _REPLACE)
         runs = {"fork": self._fork, "send-back": self._send_back}
@@ -695,8 +695,8 @@ class LibrarySide:
     ) -> object:
         if not replace and model_file(project, "user", kind, name).is_file():
             raise InvalidValueError(
-                f"My library now holds a {ONE[kind]} named {name}. Nothing was saved. Save it "
-                "again to choose whether to replace that one."
+                f"My library now has a {ONE[kind]} named {name}. Nothing was saved. Save it again "
+                "to choose whether to replace that one."
             )
         folder = library_root().resolve()
         made = not (folder / PROJECT_FILENAME).is_file()
@@ -713,7 +713,7 @@ class LibrarySide:
     def _take(self, context: Context, project: Project, picked: ListedModel) -> object:
         model = picked.model
         if model.source == "project":
-            raise InvalidValueError("The project already holds this model.")
+            raise InvalidValueError("The project already has this model.")
         with refused(project, context.look), making(self.opened, project):
             made = project.library.take(model.source, model.kind, model.name)
         line = f"took {model.kind}/{made} from {_FROM[model.source]}"

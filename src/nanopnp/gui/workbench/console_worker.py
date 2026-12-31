@@ -282,7 +282,7 @@ class _Reloaded:
             try:
                 project.reload()
             except ProjectError as error:
-                sys.stderr.write(f"The project file changed and does not read: {error}\n")
+                sys.stderr.write(f"The project file changed and cannot be read: {error}\n")
 
 
 def _namespace(root: str) -> dict[str, object]:
@@ -293,7 +293,7 @@ def _namespace(root: str) -> dict[str, object]:
     try:
         namespace["project"] = Project.open(root)
     except Exception as error:
-        sys.stderr.write(f"The project did not open, so `project` is not set: {error}\n")
+        sys.stderr.write(f"The project cannot be opened, so `project` is not set: {error}\n")
     return namespace
 
 

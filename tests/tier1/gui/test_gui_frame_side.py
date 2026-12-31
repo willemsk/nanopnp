@@ -652,7 +652,7 @@ def test_ver126_p_a_project_waits_for_the_solves_of_the_earlier_one_of_its_folde
     opened.bench.queue.add("a job", start=_idle)
     opened.bench.queue.pump()
     shutil.rmtree(root)
-    with pytest.raises(InvalidValueError, match="has not stopped yet"):
+    with pytest.raises(InvalidValueError, match="is still stopping"):
         side._projects.new_project(_context(opened), str(root))
     assert not root.exists()
 
@@ -698,7 +698,7 @@ def test_ver126_p_a_project_another_program_made_keeps_nothing_held_for_the_earl
     opened.bench.queue.pump()
     shutil.rmtree(root)
     Project.create(root)
-    with pytest.raises(InvalidValueError, match="no project is made or opened there"):
+    with pytest.raises(InvalidValueError, match="no project can be created or opened there"):
         side._projects.open_project(_context(opened), str(root))
 
     # A file without an identity, as an earlier build wrote, is taken for the project held.
@@ -782,8 +782,8 @@ def test_ver126_g_a_first_study_is_made_of_one_structure_sent_named_or_fetched(
         assert project.items("study") == ()
 
     text = write_tube_pdb(tmp_path / "tube.pdb").read_bytes()
-    refusal("made of one structure")
-    refusal("made of one structure", example=True, path=str(tmp_path / "tube.pdb"))
+    refusal("needs one structure")
+    refusal("needs one structure", example=True, path=str(tmp_path / "tube.pdb"))
     refusal("sent as a part of the write", file="tube.pdb")
     refusal("gives no outline", file=Upload("pore.pqr", len(text), io.BytesIO(text)))
     with databank(monkeypatch) as bank:

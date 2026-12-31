@@ -67,8 +67,8 @@ GROUPS = ("Domains", "Boundaries", "Global")
 """The tables of Mesh's parts, in order; a part of no group is the global size's."""
 SOURCES = {"typed": "typed", "default": "default", "global": "the global size", "auto": "auto"}
 """Where a part's size comes from, in words."""
-REGION_LATER = "Drawing the domains by hand comes in a later phase."
-MESH_LATER = "Refinement regions and boundary layers come in a later phase."
+REGION_LATER = "Drawing the domains by hand is not available yet."
+MESH_LATER = "Refinement regions and boundary layers are not available yet."
 WALL_HINT = f"Blank: a fifth of the Debye length, at most 0.05 nm, {TIMES} the size scale."
 TERMS = {
     BUILT_OVER: ["molecular-model"],
@@ -128,11 +128,11 @@ class _Form:
         held = (
             self.unloaded
             if not self.loads
-            else "Not used: the model draws its own pore."
+            else "Not used, because the model draws its own pore."
             if supplied is not None
             else None
             if names
-            else "The project holds no molecular model."
+            else "The project has no molecular model."
         )
         chosen = model.molecular() if self.loads else None
         built_over = FormField(
@@ -143,10 +143,7 @@ class _Form:
             choices=[Choice(value=name, label=name) for name in names],
             terms=TERMS[BUILT_OVER],
             held=held,
-            help=(
-                "The molecular model this model is built over outside a study. "
-                "A study names its own."
-            ),
+            help=("The molecular model to use when no study is involved. A study uses its own."),
         )
         return FormSection(fields=[built_over])
 
@@ -160,7 +157,7 @@ class _Form:
         if progress is not None:
             k, n, title, began = progress
             if began is None:
-                said = f"Waiting for the queue: the build walks {n} stages"
+                said = f"Queued: {n} stages to build"
             else:
                 started = time.strftime("%H:%M:%S", time.localtime(began))
                 said = f"Building: stage {k} of {n}, {title}, started at {started}"
@@ -187,7 +184,12 @@ class _Form:
                 id="gate",
                 tone="info",
                 title="Quality gate",
-                lines=[f"SICN and gamma each above {QUALITY_FLOOR:g}. The mesh is not built yet."],
+                lines=[
+                    (
+                        f"SICN and gamma must each be above {QUALITY_FLOOR:g}. The mesh is not "
+                        "built yet."
+                    )
+                ],
                 terms=["gate"],
                 verdict=True,
             )
@@ -344,7 +346,7 @@ class _Form:
         built = model.built_table() if usable else {}
         table = built or (model.next_table() if usable else {})
         wall_used = model.built_wall_nm() if usable else None
-        said = "Size used" if built else "Size the build uses"
+        said = "Size used" if built else "Size for the build"
         column = f"{said}, {TIMES} {scale:g}"
         rows: list[TableRow] = []
         for part, group, path, row in PART_ROWS:
@@ -360,13 +362,13 @@ class _Form:
             lines = [f"{size}, {SOURCES.get(source, source)}" if source else size]
             fields = []
             if part == "membrane":
-                lines.append("The membrane takes the global size.")
+                lines.append("The membrane uses the global size.")
             elif part in used or not usable:
                 fields.append(self.part_field(path, row))
             elif model.own_outline() == "inputs.mesh":
-                lines.append("The model supplies its mesh, so no size is read.")
+                lines.append("The model supplies its mesh, so no size is used.")
             else:
-                lines.append("An idealised pore's mesh reads only the global and wall sizes.")
+                lines.append("The mesh of an idealised pore uses only the global and wall sizes.")
             rows.append(
                 TableRow(
                     id=part,
@@ -390,7 +392,12 @@ class _Form:
                 FormNote(
                     id="salt",
                     tone="info",
-                    lines=[f"Built alone at {salt}. A study at another salt builds its own mesh."],
+                    lines=[
+                        (
+                            f"Without a study, the mesh is built for {salt}. A study with "
+                            "another salt concentration builds its own mesh."
+                        )
+                    ],
                 )
             )
         notes.append(FormNote(id="later", tone="info", lines=[MESH_LATER]))
@@ -403,7 +410,7 @@ class _Form:
             # The wall's auto is no number: the box shows blank, and the hint says it.
             return self.field(path, label=label, hint=WALL_HINT)
         table = getattr(SIZES, row or "", None)
-        hint = None if table is None else f"Blank uses the default, {table:g} nm."
+        hint = None if table is None else f"Blank: default, {table:g} nm."
         return self.field(path, label=label, hint=hint)
 
     def elements(self) -> FormSection:
@@ -444,7 +451,7 @@ class _Form:
             # Each band's count stands under its range, so one head names the column.
             columns=["Quality"],
             rows=rows,
-            empty="The mesh is not built yet: build it to see its quality.",
+            empty="The mesh is not built yet. Build it to see its quality.",
             folds=True,
         )
         return FormSection(title="Elements", fields=[choice], tables=[bands, self.worst()])
@@ -474,7 +481,7 @@ class _Form:
             title="Worst elements",
             columns=["Element"],
             rows=rows,
-            empty="The mesh is not built yet: build it to see its worst elements.",
+            empty="The mesh is not built yet. Build it to see its worst elements.",
             folds=True,
         )
 

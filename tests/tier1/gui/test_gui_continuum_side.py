@@ -404,7 +404,7 @@ def test_a_word_where_a_number_belongs_is_shown_as_the_file_holds_it_and_a_numbe
     # A file that is no mapping at all names itself, and where it is corrected.
     location.write_text("- not a model\n", encoding="utf-8")
     held = shown()["geometry.reservoir.radius_nm"]["held"]
-    assert file in held and "outside the workbench" in held
+    assert file in held and "in a text editor" in held
 
 
 def test_ver118_each_grips_text_names_its_place_and_the_value_it_sets(bench: Bench) -> None:
