@@ -22,7 +22,8 @@ KEY_VARIABLE = "NANOPNP_ASSISTANT_KEY"
 STRUCK = "[the key, struck out]"
 """What stands in the place of a key in a text that a service sent."""
 
-_KEY = re.compile(r"[!-~]{1,4096}")
+# A shorter one, such as `none`, stands in ordinary words, out of which it would be struck.
+_KEY = re.compile(r"[!-~]{8,4096}")
 
 
 def _key_of(text: str) -> SecretStr:
@@ -30,8 +31,9 @@ def _key_of(text: str) -> SecretStr:
     key = text.strip()
     if _KEY.fullmatch(key) is None:
         raise InvalidValueError(
-            "The key does not read, so it is not held. A key is 1 to 4,096 plain letters, digits "
-            "and signs, with no space and no line break. Copy it again from the service's page.",
+            "The key does not read, so it is not held. A key is 8 to 4,096 plain letters, digits "
+            "and signs, with no space and no line break. Copy it again from the service's page. A "
+            "service that asks for no key needs none here.",
             rule=("FR-57",),
         )
     return SecretStr(key)

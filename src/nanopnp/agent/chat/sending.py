@@ -60,6 +60,10 @@ class ServiceError(NanopnpError):
         self.reason: Failure = reason
 
 
+# No such name, or nothing that listens there.
+_NOT_REACHED = (ConnectionRefusedError, socket.gaierror, UnicodeError)
+
+
 @dataclass(frozen=True)
 class Reply:
     """What a service answered: the status, and the body as it came."""
@@ -74,6 +78,7 @@ class Line:
     def __init__(self) -> None:
         self._lock = threading.Lock()
         self._connection: http.client.HTTPConnection | None = None
+        self._socket: socket.socket | None = None
         self._ended: Failure | None = None
 
     @property
@@ -89,13 +94,21 @@ class Line:
         with self._lock:
             self._connection = connection
 
+    def _connected(self, connected: socket.socket) -> None:
+        # The connection forgets its socket where the service closes it after the answer, whose
+        # body is then still read.
+        with self._lock:
+            self._socket = connected
+
     def _late(self) -> None:
         self._end("unreached")
 
     def _end(self, reason: Failure) -> None:
         with self._lock:
             self._ended = self._ended or reason
-            opened = None if self._connection is None else self._connection.sock
+            opened = self._socket
+            if opened is None and self._connection is not None:
+                opened = self._connection.sock
         if opened is not None:
             with suppress(OSError):
                 # Not the shutdown of an encrypted socket's own class, which first drops the
@@ -139,13 +152,20 @@ def post(
     # header, of the service's answer or of the proxy's, and with it a key or a password.
     timer = threading.Timer(ANSWER_WAIT_S, line._late)
     timer.daemon = True
-    connection = _connection(endpoint)
+    try:
+        connection = _connection(endpoint)
+    except UnicodeError as error:
+        # The way through a proxy reads the service's name at once.
+        raise _failed(error, endpoint) from None
     line._open(connection)
     try:
         timer.start()
-        _connect(connection, endpoint)
+        line._connected(_connect(connection, endpoint))
         if line.ended is None:
-            return _asked(connection, endpoint, body, _sent_with(key, headers))
+            reply = _asked(connection, endpoint, body, _sent_with(key, headers))
+            # Where an answer gives no length, one that was cut off reads as a whole one.
+            if line.ended is None:
+                return reply
     except (OSError, UnicodeError, http.client.HTTPException, ServiceError) as error:
         if line.ended is None:
             raise _failed(error, endpoint) from None
@@ -191,16 +211,21 @@ def _connection(endpoint: str) -> http.client.HTTPConnection:
     assert parts.hostname is not None
     if parts.scheme == "http":
         # This computer alone, for which no proxy is asked.
-        return http.client.HTTPConnection(parts.hostname, parts.port, timeout=CONNECT_WAIT_S)
+        port = parts.port or http.client.HTTP_PORT
+        return http.client.HTTPConnection(parts.hostname, port, timeout=CONNECT_WAIT_S)
+    # Without a port, the library would read one out of an address of IPv6.
+    port = parts.port or http.client.HTTPS_PORT
     context = ssl.create_default_context()
     named = urllib.request.getproxies().get("https")
     if not named or urllib.request.proxy_bypass(parts.netloc):
         return http.client.HTTPSConnection(
-            parts.hostname, parts.port, timeout=CONNECT_WAIT_S, context=context
+            parts.hostname, port, timeout=CONNECT_WAIT_S, context=context
         )
-    host, port, user = _proxy(named)
-    connection = http.client.HTTPSConnection(host, port, timeout=CONNECT_WAIT_S, context=context)
-    connection.set_tunnel(parts.hostname, parts.port or http.client.HTTPS_PORT, headers=user)
+    host, its_port, user = _proxy(named)
+    connection = http.client.HTTPSConnection(
+        host, its_port, timeout=CONNECT_WAIT_S, context=context
+    )
+    connection.set_tunnel(parts.hostname, port, headers=user)
     return connection
 
 
@@ -225,9 +250,17 @@ def _proxy(named: str) -> tuple[str, int, dict[str, str]]:
     return host, port or http.client.HTTP_PORT, {"Proxy-Authorization": f"Basic {written}"}
 
 
-def _connect(connection: http.client.HTTPConnection, endpoint: str) -> None:
+def _connect(connection: http.client.HTTPConnection, endpoint: str) -> socket.socket:
     try:
         connection.connect()
+    except _NOT_REACHED:
+        if connection.host == urlsplit(endpoint).hostname:
+            raise
+        raise ServiceError(
+            "The proxy that this computer names for https was not reached, so nothing was sent. "
+            "Check the proxy's settings of this computer.",
+            reason="unreached",
+        ) from None
     except OSError as error:
         refused = re.match(r"Tunnel connection failed: (\d{3})\b", str(error))
         if refused is None:
@@ -243,6 +276,7 @@ def _connect(connection: http.client.HTTPConnection, endpoint: str) -> None:
     connection.sock.settimeout(ANSWER_WAIT_S)
     # The library would otherwise connect again by itself where the socket is gone.
     connection.auto_open = 0
+    return connection.sock
 
 
 def _failed(error: Exception, endpoint: str) -> ServiceError:
@@ -254,7 +288,7 @@ def _failed(error: Exception, endpoint: str) -> ServiceError:
             f"The certificate of {host} is not one that this computer trusts, so nothing was sent.",
             reason="unreached",
         )
-    if isinstance(error, (ConnectionRefusedError, socket.gaierror, UnicodeError)):
+    if isinstance(error, _NOT_REACHED):
         return ServiceError(
             f"{host} was not reached, so nothing was sent. Check the address, and that the "
             "service runs.",

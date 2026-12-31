@@ -92,7 +92,18 @@ def outgoing(monkeypatch: pytest.MonkeyPatch) -> Outgoing:
         (r"C:\Users\planted\a.pdb", "…/a.pdb"),
         (r"[WinError 3] 'C:\\Users\\planted name\\a.pdb'", "[WinError 3] '…/a.pdb'"),
         ("in C:/Users/planted now", f"in {FOLDER} now"),
+        ("in C://Users//planted now", f"in {FOLDER} now"),
         (r"\\planted-server\share\a.pdb", "…/a.pdb"),
+        ("//planted-server/planted/a.pdb", "…/a.pdb"),
+        ("in //planted-server/planted now", f"in {FOLDER} now"),
+        # A climb to another folder of that name.
+        ("../../../../inputs/Planted Group/a.pdb", "…/a.pdb"),
+        # A folder's name may hold a word that a sentence goes on with.
+        ("No such file: '/srv/planted and planted/a.pdb'", "No such file: '…/a.pdb'"),
+        (
+            "No such file: '/srv/a.pdb' or '/srv/planted, x/b'",
+            f"No such file: '…/a.pdb' or '{FOLDER}'",
+        ),
         # The last name of a folder can end as a file's does.
         (f"{HOME}/planted-user.yaml/planted-user", FOLDER),
     ],
@@ -105,6 +116,41 @@ def test_ver149_b_no_folder_leaves_in_a_text_a_value_or_the_users_words(
     for cleaned in (outgoing.words(text), outgoing.message(text), outgoing.words(sent)):
         assert cleaned == sent
     assert "planted" not in sent.lower()
+
+
+def test_ver149_b_the_entries_of_two_folders_are_both_sent(outgoing: Outgoing) -> None:
+    held = {"/srv/planted": 1, "/srv/other": 2, "a": 3}
+    assert outgoing.value(held) == {FOLDER: 1, f"{FOLDER} (2)": 2, "a": 3}
+
+
+@pytest.mark.parametrize(
+    ("value", "sent"),
+    [
+        ("/srv/planted and planted/target.pdb", "…/target.pdb"),
+        ("/srv/planted, planted/deep", FOLDER),
+        (f"{HOME}/planted in planted/a.pdb: no atoms.", "…/a.pdb: no atoms."),
+        ("/srv/planted/a.yaml is no case: numerics/x", "…/a.yaml is no case: numerics/x"),
+        (f"{ROOT} is not empty. See /srv/planted/b.", f"{PROJECT} is not empty. See {FOLDER}."),
+    ],
+)
+def test_ver149_b_a_value_that_begins_with_a_path_keeps_no_part_of_its_folders(
+    value: str, sent: str, outgoing: Outgoing
+) -> None:
+    assert outgoing.value([value]) == [sent]
+
+
+def test_ver149_b_a_folder_beside_the_project_is_none_of_its_inputs() -> None:
+    outgoing = Outgoing(Path("/data/project"), [Path("/data/inputs/planted")])
+    assert outgoing.value("../../inputs/planted/a.pdb") == "…/a.pdb"
+    assert outgoing.value("../../inputs/planted") == FOLDER
+    assert outgoing.value("../../inputs/own/a.pdb") == "../../inputs/own/a.pdb"
+
+
+def test_ver149_b_the_letter_of_a_drive_is_found_only_as_a_path() -> None:
+    outgoing = Outgoing(Path("C:/planted/project"))
+    text = "Look at chain C: is it charged?"
+    assert outgoing.message(text) == outgoing.value(text) == text
+    assert outgoing.message(r"in C:\planted now") == f"in {FOLDER} now"
 
 
 def test_ver149_b_a_folder_that_is_named_as_a_file_is_no_file() -> None:
@@ -124,6 +170,8 @@ def test_ver149_b_a_folder_that_is_named_as_a_file_is_no_file() -> None:
         "inputs/2wcd.cif and studies/a.yaml",
         r"$\epsilon_0 \nabla \cdot (\epsilon_r \nabla \phi)$",
         "Ratio: 3:1 … and so on…",
+        "Is it about ~2/3 of the bulk, or ~5/6?",
+        "https://example.org//a/b and a // b/c",
     ],
 )
 def test_ver149_b_a_text_without_a_folder_stays_as_it_is(text: str, outgoing: Outgoing) -> None:

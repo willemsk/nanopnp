@@ -59,6 +59,9 @@ class Play:
         Whether the connection ends in the middle of the body.
     held
         Whether the reply waits until the test calls :meth:`StandIn.release`.
+    begun
+        Whether half of a held reply goes out before it waits, from a service that closes its
+        connection after each answer and gives no length.
     """
 
     text: str = ""
@@ -71,6 +74,7 @@ class Play:
     raw: bytes | None = None
     broken: bool = False
     held: bool = False
+    begun: bool = False
 
 
 @dataclass(frozen=True)
@@ -167,7 +171,7 @@ def _handler(stand_in: StandIn) -> type[BaseHTTPRequestHandler]:
             body = self.rfile.read(int(self.headers.get("Content-Length", 0)))
             headers = {name.lower(): value for name, value in self.headers.items()}
             play = stand_in._reply(Asked(self.path, headers, body))
-            if play.held:
+            if play.held and not play.begun:
                 stand_in._released.wait(WAIT_S)
             data = _written(play, self.path, len(stand_in.asked))
             self.close_connection = True
@@ -177,6 +181,13 @@ def _handler(stand_in: StandIn) -> type[BaseHTTPRequestHandler]:
                 for name, value in play.headers.items():
                     self.send_header(name, value)
                 self.send_header("Content-Type", "application/json")
+                if play.begun:
+                    self.send_header("Connection", "close")
+                    self.end_headers()
+                    self.wfile.write(data[: len(data) // 2])
+                    stand_in._released.wait(WAIT_S)
+                    self.wfile.write(data[len(data) // 2 :])
+                    return
                 self.send_header("Content-Length", str(len(data)))
                 self.end_headers()
                 self.wfile.write(data[: len(data) // 2] if play.broken else data)

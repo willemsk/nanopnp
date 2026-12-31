@@ -112,10 +112,35 @@ def _index(key: str, length: int) -> bool:
 
 
 def _unit(*keys: str) -> str | None:
-    # A list's entry has the unit of its key, and so has an ion's current of `currents_A`.
-    named = [key for key in keys if not key.isdigit()][-2:]
-    units = (unit_of(key.rpartition(".")[2]) for key in reversed(named))
-    return next((unit.pint for unit in units if unit is not None), None)
+    # A list's entry has the unit of its key, and so has an ion's current of `currents_A`. A
+    # comparison writes both as one name with dots in it.
+    named = [name for key in keys for name in key.split(".") if not name.isdigit()][-2:]
+    return next((unit for unit in map(_suffixed, reversed(named)) if unit is not None), None)
+
+
+def _suffixed(name: str) -> str | None:
+    # A time that the program took is written out, and has no suffix of the catalogue.
+    if name == "seconds" or name.endswith("_seconds"):
+        return "second"
+    unit = unit_of(name)
+    return None if unit is None else unit.pint
+
+
+# What a mesh error gives in the unit of its quantity.
+_ESTIMATED = frozenset({"value", "values", "extrapolated", "estimate", "floor", "bar"})
+
+
+def _beside(data: object, keys: Sequence[str]) -> str | None:
+    # The unit of a run's or a sweep's number. The entry of a mesh error or of a deviation names
+    # beside it the quantity or the path that it is of.
+    for end in range(len(keys) - 1, 0, -1):
+        entry, field = _below(data, keys[:end]), keys[end]
+        quantity, path = _below(entry, ("quantity",)), _below(entry, ("path",))
+        if isinstance(quantity, str) and field in _ESTIMATED:
+            return _unit(quantity)
+        if isinstance(path, str) and field == "value":
+            return _unit(path, *keys[end + 1 :])
+    return _unit(*keys)
 
 
 def _written(unit: object) -> str | None:
@@ -134,7 +159,7 @@ def _stored(of: Source | None, unit: str | None) -> _Place | None:
 def _in_run(data: object, keys: Sequence[str]) -> _Place | None:
     if keys[0] not in ("record", "trust"):
         return None
-    return _stored(_of("run", _below(data, ("run",))), _unit(*keys))
+    return _stored(_of("run", _below(data, ("run",))), _beside(data, keys))
 
 
 def _in_comparison(data: object, keys: Sequence[str]) -> _Place | None:
@@ -169,7 +194,7 @@ def _in_sweep(data: object, keys: Sequence[str]) -> _Place | None:
         case _:
             return None
     of = _of("run", run) if run is not None else _of("sweep", _below(data, ("sweep",)))
-    return _stored(of, _unit(*keys))
+    return _stored(of, _beside(data, keys))
 
 
 def _in_item(data: object, keys: Sequence[str]) -> _Place | None:
@@ -326,9 +351,12 @@ _FIXED = re.compile(rf"(?<![\w.,/^{_CROSS}·+{_MINUS}])(?:2D|3D|H2O)(?!\w)")
 _SIGNED = re.compile(rf"(?<![\w)\]])[{_MINUS}](?=\**\Z)|(?<!\w)(?i:minus|negative)(?={_H}+\**\Z)")
 _MEASURED = re.compile(rf"(?P<between>\**(?:{_H}+|-)?){_UNIT}")
 
+# A span of code, which stays, or a link: to an address without a space, and a title after it.
 _LINK = re.compile(
-    r"!?\[(?P<words>(?:[^\[\]\n]|\[\[[^\[\]\n]*\]\])*)\]"
-    r"\((?:[^()\n]|\([^()\n]*\))*\)"
+    r"(?P<code>(?<!`)(?P<ticks>`+)(?!`)[^\n]*?(?<!`)(?P=ticks)(?!`))"
+    r"|!?\[(?P<words>(?:[^\[\]\n]|\[\[[^\[\]\n]*\]\])*)\]"
+    r"\([ \t]*(?:<[^<>\n]*>|(?:[^\s()]|\([^\s()]*\))*)"
+    r"(?:[ \t]+(?:\"[^\"\n]*\"|'[^'\n]*'))?[ \t]*\)"
 )
 
 _MARKER = re.compile(r"(?P<indent>[ \t>]*)(?P<number>[0-9]{1,9})[.)](?=[ \t]+\S)")
@@ -365,12 +393,11 @@ def checked(
 
 
 def _plain(text: str) -> str:
-    while (shorter := _LINK.sub(lambda found: found["words"], text)) != text:
-        text = shorter
     lines, fenced, listed = [], False, True
-    for line in text.split("\n"):
-        if _FENCE.match(line):
-            fenced = not fenced
+    for each in text.split("\n"):
+        fence = _FENCE.match(each) is not None
+        fenced ^= fence
+        line = each if fenced or fence else _unlinked(each)
         marker = None if fenced else _MARKER.match(line)
         # As Markdown has it: within a paragraph, a list begins with 1 alone.
         if marker is not None and (listed or marker["number"] == "1"):
@@ -383,6 +410,13 @@ def _plain(text: str) -> str:
             listed = False
         lines.append(line)
     return "\n".join(lines)
+
+
+def _unlinked(line: str) -> str:
+    # Again for a link around an image.
+    while (shorter := _LINK.sub(lambda found: found["code"] or found["words"], line)) != line:
+        line = shorter
+    return line
 
 
 def _held(

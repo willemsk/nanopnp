@@ -137,6 +137,10 @@ def test_ver151_a_each_number_of_a_text_is_linked_or_marked_as_written(drawn: st
         ("![48 pA](https://x.org/1.png) is shown", "⟦48 pA⟧ is shown"),
         (f"[Run {CURRENT}](https://x.org/a(1)) and [b](c)", f"Run ⟪{CURRENT}⟫ and b"),
         ("[![5](a)](b)", "⟦5⟧"),
+        ('[the paper](<a b> "of 2020") says', "the paper says"),
+        # Neither of these is a link, and the number stays.
+        ("At [KCl](1 M) it is higher", "At [KCl](⟦1 M⟧) it is higher"),
+        ("`rows[0](5)`\n```\nrows[0](5)\n```", "`rows[⟦0⟧](⟦5⟧)`\n```\nrows[⟦0⟧](⟦5⟧)\n```"),
     ],
 )
 def test_ver151_a_a_list_gets_dashes_and_a_link_its_words(text: str, drawn: str) -> None:
@@ -257,7 +261,7 @@ def test_ver151_c_a_linked_number_is_the_stored_one_and_names_its_run_or_item(
         f"a3/points/1/assignments/{BIAS}": (0.02, "volt", Source(kind="run", names=(point,))),
         "a3/dataset/seconds": (
             dataset["seconds"],
-            None,
+            "second",
             Source(kind="sweep", names=(solved.sweep,)),
         ),
         f"a4/values/{bias}/value": (0.03, "volt", study),
@@ -294,6 +298,51 @@ def test_ver151_c_a_linked_number_is_the_stored_one_and_names_its_run_or_item(
         assert not part.changed, reference
         # Written out and read again, as the conversation's file keeps it.
         assert Part.model_validate_json(part.model_dump_json()) == part
+
+
+def test_ver151_c_a_number_whose_unit_stands_elsewhere_is_not_linked_without_it() -> None:
+    estimate = {
+        "quantity": "currents_A.Na+",
+        "value": 1.0,
+        "bar": 0.1,
+        "order": 2.0,
+        "elements": [90],
+    }
+    deviation = {"path": "charge.exclusion_offset_nm", "value": 0.2}
+    quantities = [{"name": "currents_A.Na+", "left": 1.0, "right": 2.0}]
+    case = [{"path": "numerics.planes_nm.0", "left": 1.0, "right": 2.0}]
+    had = {
+        "a1": Had(
+            "read_run",
+            {
+                "run": RUN,
+                "record": {"stages": [{"seconds": 0.5, "built_seconds": 1.5}]},
+                "trust": {
+                    "mesh_error": {"values": {"sweeps": [{"entries": [estimate]}]}},
+                    "deviations": {"values": {"switches": [deviation]}},
+                },
+            },
+        ),
+        "a2": Had(
+            "compare_runs", {"left": RUN, "right": RUN, "quantities": quantities, "case": case}
+        ),
+        "a3": Had("read_sweep", {"sweep": "sweeps/a", "dataset": {"mesh_error": [estimate]}}),
+    }
+    entry = "a1/trust/mesh_error/values/sweeps/0/entries/0"
+    for reference, unit in {
+        f"{entry}/value": "ampere",
+        f"{entry}/bar": "ampere",
+        f"{entry}/order": None,
+        f"{entry}/elements/0": None,
+        "a1/trust/deviations/values/switches/0/value": "nanometer",
+        "a1/record/stages/0/seconds": "second",
+        "a1/record/stages/0/built_seconds": "second",
+        "a2/quantities/0/left": "ampere",
+        "a2/case/0/right": "nanometer",
+        "a3/dataset/mesh_error/0/bar": "ampere",
+    }.items():
+        (part,) = checked(f"[[{reference}]]", had, (), _never)
+        assert (part.kind, part.unit) == ("linked", unit), reference
 
 
 def test_ver151_c_a_bound_a_default_a_word_and_a_typed_stored_number_are_marked(

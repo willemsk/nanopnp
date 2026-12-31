@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import http.client
 import json
 import os
 import socket
@@ -157,16 +158,31 @@ def test_ver147_d_a_thinking_block_goes_back_as_it_came() -> None:
 
 
 def test_ver147_d_arguments_that_are_no_json_are_given_as_their_text() -> None:
-    calls = (("read_run", '{"run": '), ("read_run", "[1]"), ("read_run", '{"bias": 1e999}'))
+    texts = ('{"run": ', "[1]", '{"bias": 1e999}', "", '{"run":  "a"}')
+    calls = tuple(("read_run", text) for text in texts)
     with StandIn([Play(calls=calls)]) as service:
         said = _asked(service, "openai", [FORMATS["openai"].words("Go on.")])
     assert [(call.arguments, call.unread) for call in said.calls] == [
         (None, '{"run": '),
         (None, "[1]"),
         (None, '{"bias": 1e999}'),
+        ({}, ""),
+        ({"run": "a"}, ""),
     ]
     assert said.message is not None
     written(said.message)
+    # A service that reads past calls again would refuse each later request.
+    kept = [call["function"]["arguments"] for call in said.message["tool_calls"]]
+    assert kept == ["{}"] * 4 + ['{"run":  "a"}']
+
+
+def test_ver147_d_an_empty_text_does_not_go_back_to_the_service() -> None:
+    empty = {"type": "text", "text": ""}
+    call = {"type": "tool_use", "id": "a", "name": "read_run", "input": {}}
+    for content, kept in (([empty], None), ([], None), ([empty, call], [call])):
+        reply = Reply(200, json.dumps({"content": content}).encode())
+        message = FORMATS["anthropic"].read(reply, _same, _same).message
+        assert message == (None if kept is None else {"role": "assistant", "content": kept})
 
 
 @BOTH
@@ -376,6 +392,45 @@ def test_ver147_b_a_host_that_the_computer_exempts_goes_past_the_proxy(
     assert reached == [(HOST, 443)]
 
 
+@pytest.mark.parametrize(
+    ("endpoint", "reached"),
+    [
+        ("https://[fd00::12]/v1/messages", ("fd00::12", 443)),
+        ("https://[fd00::ab]:8443/v1/messages", ("fd00::ab", 8443)),
+        ("http://[::1]/v1/messages", ("::1", 80)),
+    ],
+)
+def test_ver147_b_an_address_of_ipv6_is_not_read_as_another_host_and_port(
+    endpoint: str, reached: tuple[str, int], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    asked: list[tuple[str, int]] = []
+
+    def connected(address: tuple[str, int], *_: object, **__: object) -> socket.socket:
+        asked.append(address)
+        raise ConnectionRefusedError
+
+    monkeypatch.setattr(urllib.request, "getproxies", dict)
+    monkeypatch.setattr(socket, "create_connection", connected)
+    with pytest.raises(ServiceError, match="was not reached"):
+        post(endpoint, b"{}", None, Line())
+    assert asked == [reached]
+
+
+def test_ver147_d_a_host_or_a_proxy_that_is_not_reached_is_named(
+    proxied: Callable[[str], None], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refused(*_: object, **__: object) -> socket.socket:
+        raise ConnectionRefusedError
+
+    monkeypatch.setattr(socket, "create_connection", refused)
+    proxied("http://127.0.0.1:1")
+    with pytest.raises(ServiceError, match="proxy that this computer names"):
+        post(ENDPOINT, b"{}", None, Line())
+    # The library refuses this name before any connection, with an error of its own.
+    with pytest.raises(ServiceError, match=r"models\.\.example\.org was not reached"):
+        post("https://models..example.org/v1/messages", b"{}", None, Line())
+
+
 def test_ver147_b_a_request_to_this_computer_goes_through_no_proxy(
     proxied: Callable[[str], None],
 ) -> None:
@@ -404,6 +459,28 @@ def test_ver147_a_a_cut_line_ends_the_wait_for_an_answer() -> None:
     with StandIn([Play("Late.", held=True)]) as service:
         thread, ended = _in_thread(f"{service.address}/chat/completions", line)
         assert service.wait_for(1)
+        line.cut()
+        thread.join(20.0)
+        assert not thread.is_alive()
+    (error,) = ended
+    assert isinstance(error, ServiceError)
+    assert error.reason == "stopped"
+
+
+def test_ver147_a_a_cut_line_ends_an_answer_whose_connection_the_service_closes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # The library lets go of its socket once it has such an answer's headers.
+    line, reading, read = Line(), threading.Event(), http.client.HTTPResponse.read
+
+    def begun(answer: http.client.HTTPResponse, most: int | None = None) -> bytes:
+        reading.set()
+        return read(answer, most)
+
+    monkeypatch.setattr(http.client.HTTPResponse, "read", begun)
+    with StandIn([Play("Late.", held=True, begun=True)]) as service:
+        thread, ended = _in_thread(f"{service.address}/chat/completions", line)
+        assert reading.wait(20.0)
         line.cut()
         thread.join(20.0)
         assert not thread.is_alive()
@@ -462,7 +539,8 @@ def test_ver148_a_key_pasted_for_one_address_goes_to_no_other() -> None:
     held = keys.of(ENDPOINT)
     assert held is not None
     assert held.get_secret_value() == KEY
-    for wrong in ("planted\nkey", "planted key", "", "x" * 4097):
+    # A short one would be struck out of ordinary words.
+    for wrong in ("planted\nkey", "planted key", "", "none", "x" * 4097):
         with pytest.raises(InvalidValueError) as error:
             keys.paste(ENDPOINT, wrong)
         assert "planted" not in str(error.value)
