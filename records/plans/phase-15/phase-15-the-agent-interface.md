@@ -1,6 +1,6 @@
 # Phase 15 (The agent interface): an assistant works on a project, and each solve and each number can be checked
 
-**Status: in progress. Delivered: WP15.01, WP15.02, WP15.03, WP15.04. Six packages, WP15.01 to WP15.06, planned on
+**Status: in progress. Delivered: WP15.01, WP15.02, WP15.03, WP15.04, WP15.05. Six packages, WP15.01 to WP15.06, planned on
 29 December 2026 by Opus 5.6 at `xhigh` effort, the author's choice for this session (RUL-P15.1-1 to RUL-P15.1-12). Release: v0.11, or the next minor version if
 Phase 12 closes later (§2.7).**
 
@@ -185,13 +185,20 @@ to VER-152, and VER-137 as amended; the session's choices under the author's del
   ([REV-15.04-1](../../project/review/REV-15.04-1.md), [REV-15.04-2](../../project/review/REV-15.04-2.md)), the actions
   left out, and an answer shown as it is written (open decision 9). No real service has been asked yet.
 
-### WP15.05 — The assistant's screens (FR-57, QR-16)
+### WP15.05 — delivered
 
-*Planned 31 December 2026:* [the plan](wp15.05-the-assistants-screens.md) (VER-153; RUL-15.05-1 to RUL-15.05-6).
+*Delivered 31 December 2026.* [The plan](wp15.05-the-assistants-screens.md) (FR-57, QR-16; VER-153; RUL-15.05-1 to
+RUL-15.05-9; WB-165 to WB-169). Live:
 
-- **Scope:** The screens that the design round ruled, their digest for the author's verdicts, and the guide's pages.
-- **Proposed tests:** VER-78's walk on the new screens, off and on, with no request outside the page's origin; an edit
-  and its undo from the page; Phase 8's audit marks measured by the kept scripts.
+- **An action that the page's assistant is newly offered** needs its plain name and its words in `agent/chat/named.py`,
+  which VER-153 (k) holds.
+- **A text of these screens** follows WB-168, and the marks' record lists the words in use. A chore with the author makes
+  a writing skill for the whole workbench ([REV-15.05-3](../../project/review/REV-15.05-3.md)).
+- **The kit's `assistant-` states** come from `.claude/scripts/gui/assisted.py`, and the component tests' answers from
+  `assistant/assisted`; a change of what the server says needs `uv run just web-answers assistant/assisted`.
+- **WP15.06 holds** the two small points on shared words that the screens' review found
+  ([REV-15.05-1](../../project/review/REV-15.05-1.md), [REV-15.05-2](../../project/review/REV-15.05-2.md)), and the
+  guide's context of 32,000 tokens, an estimate that the trial tests.
 
 ### WP15.06 — The close (RUL-P15.1-3, RUL-P15.1-12)
 

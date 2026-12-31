@@ -11,6 +11,9 @@ sources:
 - id: wp1015
   resource: records/plans/standalone/wp0.1015-browser-tests-to-component-tests.md
   title: WP0.1015 plan, the Grounding of D2, D3 and D5 and the Implementation details
+- id: wp1505
+  resource: web/vitest.config.mjs
+  title: The arguments of the component tests' browser, found at WP15.05
 generated:
   by: claude-code
   at: '2026-12-23T00:00:00Z'
@@ -68,6 +71,10 @@ are not checked, nor is what the write then does: that is Tier 1's.
   every address but the uploads' to the browser, or no molecule loads **[verified][^wp1015]**.
 - **A click made while Mol\* turns its camera can find no residue.** A test waits until the molecule rests before the
   next one **[verified][^wp1015]**.
+- **A key's scroll can be lost on a busy computer.** Chromium animates the scroll of an arrow key, and drops the
+  animation, and the scroll with it, where the frame after the key takes about 0.15 s or longer. A plain scrolling `div`
+  with none of the workbench's code loses it alike, and the next press scrolls. The tests' browser therefore starts with
+  `--disable-smooth-scrolling` **[verified][^wp1505]**.
 
 ### What a test costs
 
@@ -94,3 +101,5 @@ What the change did to CI's browser legs is in *Where the per-push suite's time 
 
 [^wp1015]: [WP0.1015's plan](../../records/plans/standalone/wp0.1015-browser-tests-to-component-tests.md), the Grounding of
     D2, D3 and D5 and the Implementation details, measured on the 4-core cloud host with Chromium build 1243.
+[^wp1505]: The browser's arguments and the comment on them in `web/vitest.config.mjs`, found at WP15.05 on 31 December 2026,
+    as VER-129 (f) failed on a loaded one-core host.
