@@ -34,6 +34,7 @@ from tests.gui.gui_server import (
     _launched,
     _stop,
     ended,
+    fetched,
     log_end,
     post,
     require_front_end,
@@ -184,6 +185,15 @@ def test_ver137_c_the_server_reaches_no_other_host_from_its_start_to_its_stop(
     )
     try:
         served = served_at(line.split()[-1], config)
+        # A service that the user named and did not switch on is asked nothing.
+        given = {"address": f"https://{NAME}/v1", "format": "openai", "model": "large"}
+        state = post(served, "assistant", "service", {"root": root, **given})
+        assert (state["address"], state["on"]) == (f"https://{NAME}/v1/chat/completions", False)
+        key = {"address": state["address"], "key": "sk-planted-0123456789abcdef"}
+        post(served, "assistant", "key", {"root": root, **key})
+        words = {"root": root, "text": "Which studies have no run?"}
+        status, _, refusal = fetched(served, "POST", "/api/write/assistant/send", words)
+        assert status == 422 and b"off for this project" in refusal
         run = {"root": root, "item": f"study/{TUBE}", "tool": "study:runs", "action": "run"}
         post(served, "study", "set", run)
         until(lambda: _ended(served), "the study's run ending", SETTLED_WAIT_S)
