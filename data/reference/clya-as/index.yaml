@@ -1,0 +1,817 @@
+schema: nanopnp/reference-files/v0.10
+files:
+- name: clya-charge.npz
+  holds: The charge map's values.
+  made: The 50 frames' 2687550 charged atoms, each a Gaussian of half its radius, summed at 0.005 nm,
+    each node's charge then shared between the four nodes round it at 0.02 nm; values below 1e-07 of the
+    largest set to zero, in single precision.
+  sources:
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_50.pdb.pqr
+    sha256: 127ae7af1eae912ca934566948bca33fb849b5829d82f17640c6168c4fccdead
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_51.pdb.pqr
+    sha256: 4335c1ba9d6a9d9b847771dee793a3fcab8cb471e1b687178b722a8f8aeddd5f
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_52.pdb.pqr
+    sha256: d7149e32fead4ed42e4c6c01587e109e9d4630272e28481bac2c8d462a245852
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_53.pdb.pqr
+    sha256: e3a06583b51002173da8a728be9dbccbba49e817ee7d5e5b7116b7db70f7d75f
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_54.pdb.pqr
+    sha256: 89104258396b736ea13da618b5f3c8e974e217992e5481d1a0122dd96f21451d
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_55.pdb.pqr
+    sha256: 181dd4fa5c3842a5129ac03f51eb7ae7457123618e15b678d868469fbd9ab527
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_56.pdb.pqr
+    sha256: 28026cde323a7a802459916186492bbc29e95898abba82bd3560f187df2c05d6
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_57.pdb.pqr
+    sha256: d0ddbe98177e524e847d4075d96ea14f237b374eb77434e792b309757e179bac
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_58.pdb.pqr
+    sha256: a4e2e9333f1085ae5d7a878e3768aceb385a32fe600fca3030dcd11226b4ea30
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_59.pdb.pqr
+    sha256: d8de76d44c5fe7a1268d3bbcc6c7bb030a17507384fde423bd10c946c6bd1851
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_60.pdb.pqr
+    sha256: 23afad40f5d56623898866d4adbbb26ac2c451608eb3085b99ea8bc79d2aabaf
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_61.pdb.pqr
+    sha256: bbfb71e87ce70af27961b714d1d3e14dadaa5d90d69f0382a2ae390079b786ff
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_62.pdb.pqr
+    sha256: ce458cff4ebc6a42f36475704f74c12bce921b80f1160af9e9da42c7763cf117
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_63.pdb.pqr
+    sha256: 77db612f71527cec229fa1a8c49402f43e63d8dc2186faa2c9fd0fe3cda546b8
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_64.pdb.pqr
+    sha256: 62368fc1cd328d9d0e2a2cd0412093f7f89aa71b2961e1812415d2d04a0d7004
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_65.pdb.pqr
+    sha256: da81f434fb82134b4ba3e0bccc24f1f24f6b5943933ab42e386fe18fa5008004
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_66.pdb.pqr
+    sha256: f971e8b8908a56ba7ed1b74f4d2cbde98839e032cfd279cfd0159cee981826cc
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_67.pdb.pqr
+    sha256: 51f0def7fea43ca7f0b7ec8f7ed11171108deb7e715d7b0ba2276955c66709ad
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_68.pdb.pqr
+    sha256: 6ecf16a529912cfdf96b3ad988d689d25a84b5dce5b8c033d98fc0df26de9e3d
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_69.pdb.pqr
+    sha256: 9a0aef3b1137f43a1d77c21ead4a30dd16045af8ad76040dbdf0c96e66276464
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_70.pdb.pqr
+    sha256: e6c5b0e96197425957868f845e746e04653d4bb4a2551ca562885a6eafa04784
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_71.pdb.pqr
+    sha256: c5a9bff47fde6c0176c0aab4f11e2a8b835109c58f18b91fc175698e236eb712
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_72.pdb.pqr
+    sha256: 30b0b98bc8c508683704900f11cde50caffc9326d3fe46a9e19cc6e4448cb135
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_73.pdb.pqr
+    sha256: 0f7ad43377763a82046513ad0753086b37a02d24bb799e34cc16582573df687d
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_74.pdb.pqr
+    sha256: 10dba1ff33248bbe621c7e20ddd701c979d63a90f5f05d31e24a333740a61a5f
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_75.pdb.pqr
+    sha256: 6693f303388dafcb2c3afb377ec9a423532cb986bc5454d993f4f6cfc74ddc6f
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_76.pdb.pqr
+    sha256: b1b7adb8fd2745b69cbcc73cd55e79bdaad9b8195841c1020f5dc2f1b91e2aed
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_77.pdb.pqr
+    sha256: a0cdb74536cba05f37acd75d6e5d74ee596c4b53edf7c9d5397c56de341c7ec3
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_78.pdb.pqr
+    sha256: b4e4a828a5bbddc5020b2806499249431bfff8ce2dca72db4dc582b4f2b516b7
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_79.pdb.pqr
+    sha256: 34fc026fd95d51e5ab1c22403ff38fe0fcdaa5e79860fb49c518207cc339f8a4
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_80.pdb.pqr
+    sha256: 9f74e620e99935cfef5411e0a31736cc33ecde3d90bb0b1e8f52ead5a67589d3
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_81.pdb.pqr
+    sha256: 5a32511d9ea50966854f77208cd162a7d2424bd7d17c0ca589018413c09fb0dc
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_82.pdb.pqr
+    sha256: b4a157d097a38cedbf1ec45845693e3e3891722ebe6496256b65d739cc8d342e
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_83.pdb.pqr
+    sha256: ea7ce332d5436931b96608a4bb94c66e62d642640b9a685ebdf2afd6263157f3
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_84.pdb.pqr
+    sha256: 1518845a9e8d813c6958c6497008db0b9fe63f153fe81af1af7380b3d1f9ec53
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_85.pdb.pqr
+    sha256: e4c2a444cd49fc7b18d783eac421955206a90f089b03cbeafc9fd8a39f9e6624
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_86.pdb.pqr
+    sha256: df4b89746dd52ece5d9d2bef599dbdc8c4e7656b5a555cd951dee20145699333
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_87.pdb.pqr
+    sha256: 6569e0af264fa7068210b51a20a9db75aabb9dc35bfd75aceeeb1ab04649e9d0
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_88.pdb.pqr
+    sha256: f76f8a386f77e6f63d43ced363946466c080cee0101d090491e8aaba27ea4f14
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_89.pdb.pqr
+    sha256: 19306a40964dbdc6f996530c1bd936451c8b0b6fcc5520c19bacc63607c76fce
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_90.pdb.pqr
+    sha256: fb1b50400fbe0a9e60797cf5d37e635fedd6523ee4c776a1c09e57d127a2dfa3
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_91.pdb.pqr
+    sha256: 6493ba6bff4512450e9b833941e9ea19e7ade0147b5416f49948e879f841bce9
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_92.pdb.pqr
+    sha256: 11407ce2e3e2dc97eda316cd1cd740267aa69e95301beff7fdbe8bf1e87b39a7
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_93.pdb.pqr
+    sha256: 2aa207e6289021b7c8fe18ade997217cd03ca1eb1ab095429f2c395c90422093
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_94.pdb.pqr
+    sha256: 76ab868890ad835634eb865e54cf3ebc0978dd8b4e5d981a169585a9e9faf710
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_95.pdb.pqr
+    sha256: 7dd53fc5ad7a52c1a379353ea64802e12cd315a63b30907625c491a21e27ded7
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_96.pdb.pqr
+    sha256: 149ad230129a21740ca74633cb561fc53b0ac6ffd07c1276920826bd14bb8711
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_97.pdb.pqr
+    sha256: 247e8041b20f9022976866f7056dee67cedc54ad71a1aeb97d2c43e6d4792928
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_98.pdb.pqr
+    sha256: 4438bf6715e5fa2fffb5fb733b771ca36657cab4d84c73fbde2c30890d3648e9
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_99.pdb.pqr
+    sha256: 22cf10ce93cf03246d2cef4a5cda4c234ac1548f61e12177d62cca6d49794020
+  sha256: ab840714da8e9771a7046116f3c73d146179ba8d6d42b9448aea94f6f1199a3e
+  model: Molecular dynamics of ClyA-AS, its final 5 ns at 100 ps, the charges and radii by PDB2PQR 2.1.1
+    with PROPKA and CHARMM at pH 7.5
+  taken_over: the half-plane of r and z, in the model's frame
+  weight: 'none: an areal density, whose integral over r and z is the charge'
+  columns: []
+- name: clya-charge.yaml
+  holds: The charge map's header.
+  made: The 50 frames' 2687550 charged atoms, each a Gaussian of half its radius, summed at 0.005 nm,
+    each node's charge then shared between the four nodes round it at 0.02 nm; values below 1e-07 of the
+    largest set to zero, in single precision.
+  sources:
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_50.pdb.pqr
+    sha256: 127ae7af1eae912ca934566948bca33fb849b5829d82f17640c6168c4fccdead
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_51.pdb.pqr
+    sha256: 4335c1ba9d6a9d9b847771dee793a3fcab8cb471e1b687178b722a8f8aeddd5f
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_52.pdb.pqr
+    sha256: d7149e32fead4ed42e4c6c01587e109e9d4630272e28481bac2c8d462a245852
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_53.pdb.pqr
+    sha256: e3a06583b51002173da8a728be9dbccbba49e817ee7d5e5b7116b7db70f7d75f
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_54.pdb.pqr
+    sha256: 89104258396b736ea13da618b5f3c8e974e217992e5481d1a0122dd96f21451d
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_55.pdb.pqr
+    sha256: 181dd4fa5c3842a5129ac03f51eb7ae7457123618e15b678d868469fbd9ab527
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_56.pdb.pqr
+    sha256: 28026cde323a7a802459916186492bbc29e95898abba82bd3560f187df2c05d6
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_57.pdb.pqr
+    sha256: d0ddbe98177e524e847d4075d96ea14f237b374eb77434e792b309757e179bac
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_58.pdb.pqr
+    sha256: a4e2e9333f1085ae5d7a878e3768aceb385a32fe600fca3030dcd11226b4ea30
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_59.pdb.pqr
+    sha256: d8de76d44c5fe7a1268d3bbcc6c7bb030a17507384fde423bd10c946c6bd1851
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_60.pdb.pqr
+    sha256: 23afad40f5d56623898866d4adbbb26ac2c451608eb3085b99ea8bc79d2aabaf
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_61.pdb.pqr
+    sha256: bbfb71e87ce70af27961b714d1d3e14dadaa5d90d69f0382a2ae390079b786ff
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_62.pdb.pqr
+    sha256: ce458cff4ebc6a42f36475704f74c12bce921b80f1160af9e9da42c7763cf117
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_63.pdb.pqr
+    sha256: 77db612f71527cec229fa1a8c49402f43e63d8dc2186faa2c9fd0fe3cda546b8
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_64.pdb.pqr
+    sha256: 62368fc1cd328d9d0e2a2cd0412093f7f89aa71b2961e1812415d2d04a0d7004
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_65.pdb.pqr
+    sha256: da81f434fb82134b4ba3e0bccc24f1f24f6b5943933ab42e386fe18fa5008004
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_66.pdb.pqr
+    sha256: f971e8b8908a56ba7ed1b74f4d2cbde98839e032cfd279cfd0159cee981826cc
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_67.pdb.pqr
+    sha256: 51f0def7fea43ca7f0b7ec8f7ed11171108deb7e715d7b0ba2276955c66709ad
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_68.pdb.pqr
+    sha256: 6ecf16a529912cfdf96b3ad988d689d25a84b5dce5b8c033d98fc0df26de9e3d
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_69.pdb.pqr
+    sha256: 9a0aef3b1137f43a1d77c21ead4a30dd16045af8ad76040dbdf0c96e66276464
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_70.pdb.pqr
+    sha256: e6c5b0e96197425957868f845e746e04653d4bb4a2551ca562885a6eafa04784
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_71.pdb.pqr
+    sha256: c5a9bff47fde6c0176c0aab4f11e2a8b835109c58f18b91fc175698e236eb712
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_72.pdb.pqr
+    sha256: 30b0b98bc8c508683704900f11cde50caffc9326d3fe46a9e19cc6e4448cb135
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_73.pdb.pqr
+    sha256: 0f7ad43377763a82046513ad0753086b37a02d24bb799e34cc16582573df687d
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_74.pdb.pqr
+    sha256: 10dba1ff33248bbe621c7e20ddd701c979d63a90f5f05d31e24a333740a61a5f
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_75.pdb.pqr
+    sha256: 6693f303388dafcb2c3afb377ec9a423532cb986bc5454d993f4f6cfc74ddc6f
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_76.pdb.pqr
+    sha256: b1b7adb8fd2745b69cbcc73cd55e79bdaad9b8195841c1020f5dc2f1b91e2aed
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_77.pdb.pqr
+    sha256: a0cdb74536cba05f37acd75d6e5d74ee596c4b53edf7c9d5397c56de341c7ec3
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_78.pdb.pqr
+    sha256: b4e4a828a5bbddc5020b2806499249431bfff8ce2dca72db4dc582b4f2b516b7
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_79.pdb.pqr
+    sha256: 34fc026fd95d51e5ab1c22403ff38fe0fcdaa5e79860fb49c518207cc339f8a4
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_80.pdb.pqr
+    sha256: 9f74e620e99935cfef5411e0a31736cc33ecde3d90bb0b1e8f52ead5a67589d3
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_81.pdb.pqr
+    sha256: 5a32511d9ea50966854f77208cd162a7d2424bd7d17c0ca589018413c09fb0dc
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_82.pdb.pqr
+    sha256: b4a157d097a38cedbf1ec45845693e3e3891722ebe6496256b65d739cc8d342e
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_83.pdb.pqr
+    sha256: ea7ce332d5436931b96608a4bb94c66e62d642640b9a685ebdf2afd6263157f3
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_84.pdb.pqr
+    sha256: 1518845a9e8d813c6958c6497008db0b9fe63f153fe81af1af7380b3d1f9ec53
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_85.pdb.pqr
+    sha256: e4c2a444cd49fc7b18d783eac421955206a90f089b03cbeafc9fd8a39f9e6624
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_86.pdb.pqr
+    sha256: df4b89746dd52ece5d9d2bef599dbdc8c4e7656b5a555cd951dee20145699333
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_87.pdb.pqr
+    sha256: 6569e0af264fa7068210b51a20a9db75aabb9dc35bfd75aceeeb1ab04649e9d0
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_88.pdb.pqr
+    sha256: f76f8a386f77e6f63d43ced363946466c080cee0101d090491e8aaba27ea4f14
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_89.pdb.pqr
+    sha256: 19306a40964dbdc6f996530c1bd936451c8b0b6fcc5520c19bacc63607c76fce
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_90.pdb.pqr
+    sha256: fb1b50400fbe0a9e60797cf5d37e635fedd6523ee4c776a1c09e57d127a2dfa3
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_91.pdb.pqr
+    sha256: 6493ba6bff4512450e9b833941e9ea19e7ade0147b5416f49948e879f841bce9
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_92.pdb.pqr
+    sha256: 11407ce2e3e2dc97eda316cd1cd740267aa69e95301beff7fdbe8bf1e87b39a7
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_93.pdb.pqr
+    sha256: 2aa207e6289021b7c8fe18ade997217cd03ca1eb1ab095429f2c395c90422093
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_94.pdb.pqr
+    sha256: 76ab868890ad835634eb865e54cf3ebc0978dd8b4e5d981a169585a9e9faf710
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_95.pdb.pqr
+    sha256: 7dd53fc5ad7a52c1a379353ea64802e12cd315a63b30907625c491a21e27ded7
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_96.pdb.pqr
+    sha256: 149ad230129a21740ca74633cb561fc53b0ac6ffd07c1276920826bd14bb8711
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_97.pdb.pqr
+    sha256: 247e8041b20f9022976866f7056dee67cedc54ad71a1aeb97d2c43e6d4792928
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_98.pdb.pqr
+    sha256: 4438bf6715e5fa2fffb5fb733b771ca36657cab4d84c73fbde2c30890d3648e9
+  - path: md_data/prod5_trajectory_last_10ns/frames/prod5_protein_aligned_100ps_99.pdb.pqr
+    sha256: 22cf10ce93cf03246d2cef4a5cda4c234ac1548f61e12177d62cca6d49794020
+  sha256: 962a553ebf723ddfe3256141c39db96ceb8b50daaa8ac92ae5b6769176d99677
+  model: Molecular dynamics of ClyA-AS, its final 5 ns at 100 ps, the charges and radii by PDB2PQR 2.1.1
+    with PROPKA and CHARMM at pH 7.5
+  taken_over: the half-plane of r and z, in the model's frame
+  weight: 'none: an areal density, whose integral over r and z is the charge'
+  columns: []
+- name: currents-epnp-ns.csv
+  holds: The current, conductance and water flow of the full model.
+  made: a copy, byte for byte
+  sources:
+  - path: figure_data/conductance/fluxes_v8_NaCl_ePNP-NS_5mM_to_5M_-500mV_to+500mV.csv
+    sha256: 9e0dd03f7cafe7128c6fc926bdf3055069b4e4722b25dff71f6e46ad8e4ab46f
+  sha256: 9e0dd03f7cafe7128c6fc926bdf3055069b4e4722b25dff71f6e46ad8e4ab46f
+  model: npgrid_clya_v8_NaCl.mph, COMSOL 5.4.0.295
+  taken_over: the boundary of the cis reservoir, which is also the grounded electrode
+  weight: 2 pi r
+  columns:
+  - name: c_salt (mM)
+    quantity: concentration_M
+    unit: mM
+    factor: 0.001
+    sign: 1
+  - name: V_bias (mV)
+    quantity: bias_V
+    unit: mV
+    factor: 0.001
+    sign: 1
+  - name: current (pA)
+    quantity: current_A
+    unit: pA
+    factor: 1.0e-12
+    sign: 1
+  - name: current_cation (pA)
+    quantity: cation_current_A
+    unit: pA
+    factor: 1.0e-12
+    sign: 1
+  - name: current_anion (pA)
+    quantity: anion_current_A
+    unit: pA
+    factor: 1.0e-12
+    sign: 1
+  - name: conductance (nS)
+    quantity: conductance_S
+    unit: nS
+    factor: 1.0e-09
+    sign: 1
+  - name: conductance_cation (nS)
+    quantity: cation_conductance_S
+    unit: nS
+    factor: 1.0e-09
+    sign: 1
+  - name: conductance_anion (nS)
+    quantity: anion_conductance_S
+    unit: nS
+    factor: 1.0e-09
+    sign: 1
+  - name: current_water (nm^3/ns)
+    quantity: eof_m3_s
+    unit: nm^3/ns
+    factor: 1.0e-18
+    sign: 1
+  - name: conductance_water (nm^3/(ns*V))
+    quantity: water_conductance_m3_Vs
+    unit: nm^3/(ns V)
+    factor: 1.0e-18
+    sign: 1
+- name: currents-no-concentration.csv
+  holds: The current, conductance and water flow of the model without the corrections that depend on the
+    concentration.
+  made: a copy, byte for byte
+  sources:
+  - path: figure_data/conductance/fluxes_v8_NaCl_ePNP-NS_no_CDF_5mM_to_5M_-500mV_to+500mV.csv
+    sha256: 1167692e849af2c1586637d6fb138f6b6c108da5901fe38a773ea8a097ff61a3
+  sha256: 1167692e849af2c1586637d6fb138f6b6c108da5901fe38a773ea8a097ff61a3
+  model: npgrid_clya_v8_NaCl.mph, COMSOL 5.4.0.388
+  taken_over: the boundary of the cis reservoir, which is also the grounded electrode
+  weight: 2 pi r
+  columns:
+  - name: c_salt (mM)
+    quantity: concentration_M
+    unit: mM
+    factor: 0.001
+    sign: 1
+  - name: V_bias (mV)
+    quantity: bias_V
+    unit: mV
+    factor: 0.001
+    sign: 1
+  - name: current (pA)
+    quantity: current_A
+    unit: pA
+    factor: 1.0e-12
+    sign: 1
+  - name: current_cation (pA)
+    quantity: cation_current_A
+    unit: pA
+    factor: 1.0e-12
+    sign: 1
+  - name: current_anion (pA)
+    quantity: anion_current_A
+    unit: pA
+    factor: 1.0e-12
+    sign: 1
+  - name: conductance (nS)
+    quantity: conductance_S
+    unit: nS
+    factor: 1.0e-09
+    sign: 1
+  - name: conductance_cation (nS)
+    quantity: cation_conductance_S
+    unit: nS
+    factor: 1.0e-09
+    sign: 1
+  - name: conductance_anion (nS)
+    quantity: anion_conductance_S
+    unit: nS
+    factor: 1.0e-09
+    sign: 1
+  - name: current_water (nm^3/ns)
+    quantity: eof_m3_s
+    unit: nm^3/ns
+    factor: 1.0e-18
+    sign: 1
+  - name: conductance_water (nm^3/(ns*V))
+    quantity: water_conductance_m3_Vs
+    unit: nm^3/(ns V)
+    factor: 1.0e-18
+    sign: 1
+- name: currents-no-steric.csv
+  holds: The current, conductance and water flow of the model without the ions' steric term.
+  made: a copy, byte for byte
+  sources:
+  - path: figure_data/conductance/fluxes_v8_NaCl_ePNP-NS_no_SMP_5mM_to_5M_-500mV_to+500mV.csv
+    sha256: 7094d6f9b9fd75fafe886d445cb3c6df770d4cb6663e97e9b63d8ca8b9e5da83
+  sha256: 7094d6f9b9fd75fafe886d445cb3c6df770d4cb6663e97e9b63d8ca8b9e5da83
+  model: npgrid_clya_v8_NaCl.mph, COMSOL 5.4.0.388
+  taken_over: the boundary of the cis reservoir, which is also the grounded electrode
+  weight: 2 pi r
+  columns:
+  - name: c_salt (mM)
+    quantity: concentration_M
+    unit: mM
+    factor: 0.001
+    sign: 1
+  - name: V_bias (mV)
+    quantity: bias_V
+    unit: mV
+    factor: 0.001
+    sign: 1
+  - name: current (pA)
+    quantity: current_A
+    unit: pA
+    factor: 1.0e-12
+    sign: 1
+  - name: current_cation (pA)
+    quantity: cation_current_A
+    unit: pA
+    factor: 1.0e-12
+    sign: 1
+  - name: current_anion (pA)
+    quantity: anion_current_A
+    unit: pA
+    factor: 1.0e-12
+    sign: 1
+  - name: conductance (nS)
+    quantity: conductance_S
+    unit: nS
+    factor: 1.0e-09
+    sign: 1
+  - name: conductance_cation (nS)
+    quantity: cation_conductance_S
+    unit: nS
+    factor: 1.0e-09
+    sign: 1
+  - name: conductance_anion (nS)
+    quantity: anion_conductance_S
+    unit: nS
+    factor: 1.0e-09
+    sign: 1
+  - name: current_water (nm^3/ns)
+    quantity: eof_m3_s
+    unit: nm^3/ns
+    factor: 1.0e-18
+    sign: 1
+  - name: conductance_water (nm^3/(ns*V))
+    quantity: water_conductance_m3_Vs
+    unit: nm^3/(ns V)
+    factor: 1.0e-18
+    sign: 1
+- name: currents-no-wall.csv
+  holds: The current, conductance and water flow of the model without the corrections near the wall.
+  made: a copy, byte for byte
+  sources:
+  - path: figure_data/conductance/fluxes_v8_NaCl_ePNP-NS_no_WDF_5mM_to_5M_-500mV_to+500mV.csv
+    sha256: 1984df0f587cf710e9f64a752e145a11ae5ffd447f6cdf667ba73fbfab0356ec
+  sha256: 1984df0f587cf710e9f64a752e145a11ae5ffd447f6cdf667ba73fbfab0356ec
+  model: npgrid_clya_v8_NaCl.mph, COMSOL 5.4.0.388
+  taken_over: the boundary of the cis reservoir, which is also the grounded electrode
+  weight: 2 pi r
+  columns:
+  - name: c_salt (mM)
+    quantity: concentration_M
+    unit: mM
+    factor: 0.001
+    sign: 1
+  - name: V_bias (mV)
+    quantity: bias_V
+    unit: mV
+    factor: 0.001
+    sign: 1
+  - name: current (pA)
+    quantity: current_A
+    unit: pA
+    factor: 1.0e-12
+    sign: 1
+  - name: current_cation (pA)
+    quantity: cation_current_A
+    unit: pA
+    factor: 1.0e-12
+    sign: 1
+  - name: current_anion (pA)
+    quantity: anion_current_A
+    unit: pA
+    factor: 1.0e-12
+    sign: 1
+  - name: conductance (nS)
+    quantity: conductance_S
+    unit: nS
+    factor: 1.0e-09
+    sign: 1
+  - name: conductance_cation (nS)
+    quantity: cation_conductance_S
+    unit: nS
+    factor: 1.0e-09
+    sign: 1
+  - name: conductance_anion (nS)
+    quantity: anion_conductance_S
+    unit: nS
+    factor: 1.0e-09
+    sign: 1
+  - name: current_water (nm^3/ns)
+    quantity: eof_m3_s
+    unit: nm^3/ns
+    factor: 1.0e-18
+    sign: 1
+  - name: conductance_water (nm^3/(ns*V))
+    quantity: water_conductance_m3_Vs
+    unit: nm^3/(ns V)
+    factor: 1.0e-18
+    sign: 1
+- name: currents-pnp-ns.csv
+  holds: The current, conductance and water flow of the classical model.
+  made: a copy, byte for byte
+  sources:
+  - path: figure_data/conductance/fluxes_v8_NaCl_PNP-NS_5mM_to_5M_-500mV_to+500mV.csv
+    sha256: 9c3cc949cb5a09a5277b76a255f0205036d74df6f1ba394f25112ccc54ee09fe
+  sha256: 9c3cc949cb5a09a5277b76a255f0205036d74df6f1ba394f25112ccc54ee09fe
+  model: npgrid_clya_v8_NaCl.mph, COMSOL 5.4.0.295
+  taken_over: the boundary of the cis reservoir, which is also the grounded electrode
+  weight: 2 pi r
+  columns:
+  - name: c_salt (mM)
+    quantity: concentration_M
+    unit: mM
+    factor: 0.001
+    sign: 1
+  - name: V_bias (mV)
+    quantity: bias_V
+    unit: mV
+    factor: 0.001
+    sign: 1
+  - name: current (pA)
+    quantity: current_A
+    unit: pA
+    factor: 1.0e-12
+    sign: 1
+  - name: current_cation (pA)
+    quantity: cation_current_A
+    unit: pA
+    factor: 1.0e-12
+    sign: 1
+  - name: current_anion (pA)
+    quantity: anion_current_A
+    unit: pA
+    factor: 1.0e-12
+    sign: 1
+  - name: conductance (nS)
+    quantity: conductance_S
+    unit: nS
+    factor: 1.0e-09
+    sign: 1
+  - name: conductance_cation (nS)
+    quantity: cation_conductance_S
+    unit: nS
+    factor: 1.0e-09
+    sign: 1
+  - name: conductance_anion (nS)
+    quantity: anion_conductance_S
+    unit: nS
+    factor: 1.0e-09
+    sign: 1
+  - name: current_water (nm^3/ns)
+    quantity: eof_m3_s
+    unit: nm^3/ns
+    factor: 1.0e-18
+    sign: 1
+  - name: conductance_water (nm^3/(ns*V))
+    quantity: water_conductance_m3_Vs
+    unit: nm^3/(ns V)
+    factor: 1.0e-18
+    sign: 1
+- name: measured-currents.csv
+  holds: The current measured through ClyA-AS in NaCl at 25 C, with its standard deviation; not corrected
+    for the current at zero volts. A conductance is the current over the bias, and so its deviation is
+    negative at a negative bias.
+  made: a copy whose line 'Collected by' gives the collector's full name
+  sources:
+  - path: figure_data/conductance/fluxes_exp_25C.csv
+    sha256: 01075bc355557082545f6e9addae4457d08d8a124af9ea50a7383538cfcb2202
+  sha256: 7a22acf7f7280cde7b07ce3af7d5f3a2961849ef9163566a940d2d8f01a3e172
+  model: Experiment, collected by Florian L. R. Lucas, analysed by Kherim Willems, 19 April 2018
+  taken_over: the whole pore, between the two electrodes
+  weight: none
+  columns:
+  - name: c_salt (mM)
+    quantity: concentration_M
+    unit: mM
+    factor: 0.001
+    sign: 1
+  - name: V_bias (mV)
+    quantity: bias_V
+    unit: mV
+    factor: 0.001
+    sign: 1
+  - name: Current (pA)
+    quantity: measured_A
+    unit: pA
+    factor: 1.0e-12
+    sign: 1
+  - name: Current SD (pA)
+    quantity: sd_A
+    unit: pA
+    factor: 1.0e-12
+    sign: 1
+  - name: Conductance (nS)
+    quantity: conductance_S
+    unit: nS
+    factor: 1.0e-09
+    sign: 1
+  - name: Conductance SD (nS)
+    quantity: conductance_sd_S
+    unit: nS
+    factor: 1.0e-09
+    sign: 1
+- name: pore-integrals.csv
+  holds: Integrals over the pore, of the full model where the six enable_ columns are 1 and of the classical
+    model where they are 0. A mean is an integral over pore_volume.
+  made: a copy, byte for byte
+  sources:
+  - path: figure_data/concentration/pa-allvar-NaCl_5mM_to_5M_-500mV_to_+500mV.csv
+    sha256: ceaa235b789d5a5e155a91851c8f275e1b367b5d6ca78ec24e7c756a85ada5c1
+  sha256: ceaa235b789d5a5e155a91851c8f275e1b367b5d6ca78ec24e7c756a85ada5c1
+  model: npgrid_clya_v6_NaCl.mph, COMSOL 5.3.0.316
+  taken_over: 'the pore''s inside: from z = -1.85 to 12.25 nm, nearer the axis than the pore''s wall at
+    each height'
+  weight: 2 pi r, by a rule of order 4
+  columns:
+  - name: enable_cdf_rho
+    quantity: density_correction
+    unit: '1'
+    factor: 1.0
+    sign: 1
+  - name: enable_cdf_epsr
+    quantity: permittivity_correction
+    unit: '1'
+    factor: 1.0
+    sign: 1
+  - name: enable_cdf_eta
+    quantity: viscosity_correction
+    unit: '1'
+    factor: 1.0
+    sign: 1
+  - name: enable_cdf_mob
+    quantity: mobility_correction
+    unit: '1'
+    factor: 1.0
+    sign: 1
+  - name: enable_wdf
+    quantity: wall_correction
+    unit: '1'
+    factor: 1.0
+    sign: 1
+  - name: enable_smp
+    quantity: steric_correction
+    unit: '1'
+    factor: 1.0
+    sign: 1
+  - name: csalt
+    quantity: concentration_M
+    unit: mM
+    factor: 0.001
+    sign: 1
+  - name: vbias
+    quantity: bias_V
+    unit: mV
+    factor: 0.001
+    sign: 1
+  - name: pore_volume
+    quantity: volume_nm3
+    unit: m^3
+    factor: 1.0e+27
+    sign: 1
+  - name: cpos
+    quantity: cation_mol
+    unit: mol
+    factor: 1.0
+    sign: 1
+  - name: cneg
+    quantity: anion_mol
+    unit: mol
+    factor: 1.0
+    sign: 1
+  - name: D_cpos
+    quantity: cation_diffusivity_m5_s
+    unit: m^5/s
+    factor: 1.0
+    sign: 1
+  - name: D_cneg
+    quantity: anion_diffusivity_m5_s
+    unit: m^5/s
+    factor: 1.0
+    sign: 1
+  - name: mu_cpos
+    quantity: cation_mobility_m5_Vs
+    unit: m^5/(V s)
+    factor: 1.0
+    sign: 1
+  - name: mu_cneg
+    quantity: anion_mobility_m5_Vs
+    unit: m^5/(V s)
+    factor: 1.0
+    sign: 1
+  - name: epsr
+    quantity: permittivity_m3
+    unit: m^3
+    factor: 1.0
+    sign: 1
+  - name: scd_ions
+    quantity: charge_e
+    unit: C
+    factor: 6.241509074460763e+18
+    sign: 1
+- name: pore-wall-integrals.csv
+  holds: Integrals over the pore, within 0.5 nm of the wall, of the full model where the six enable_ columns
+    are 1 and of the classical model where they are 0. A mean is an integral over pore_volume.
+  made: a copy, byte for byte
+  sources:
+  - path: figure_data/charge_density/pa_surface-allvar-NaCl_5mM_to_5M_-500mV_to_+500mV.csv
+    sha256: ab4a4e547f2309af92670f20c71f988787e1ebec84918e665db7e8afa9ec2b49
+  sha256: ab4a4e547f2309af92670f20c71f988787e1ebec84918e665db7e8afa9ec2b49
+  model: npgrid_clya_v6_NaCl.mph, COMSOL 5.3.0.316
+  taken_over: 'the pore''s inside: from z = -1.85 to 12.25 nm, nearer the axis than the pore''s wall at
+    each height, within 0.5 nm of the wall'
+  weight: 2 pi r, by a rule of order 4
+  columns:
+  - name: enable_cdf_rho
+    quantity: density_correction
+    unit: '1'
+    factor: 1.0
+    sign: 1
+  - name: enable_cdf_epsr
+    quantity: permittivity_correction
+    unit: '1'
+    factor: 1.0
+    sign: 1
+  - name: enable_cdf_eta
+    quantity: viscosity_correction
+    unit: '1'
+    factor: 1.0
+    sign: 1
+  - name: enable_cdf_mob
+    quantity: mobility_correction
+    unit: '1'
+    factor: 1.0
+    sign: 1
+  - name: enable_wdf
+    quantity: wall_correction
+    unit: '1'
+    factor: 1.0
+    sign: 1
+  - name: enable_smp
+    quantity: steric_correction
+    unit: '1'
+    factor: 1.0
+    sign: 1
+  - name: csalt
+    quantity: concentration_M
+    unit: mM
+    factor: 0.001
+    sign: 1
+  - name: vbias
+    quantity: bias_V
+    unit: mV
+    factor: 0.001
+    sign: 1
+  - name: pore_volume
+    quantity: volume_nm3
+    unit: m^3
+    factor: 1.0e+27
+    sign: 1
+  - name: cpos
+    quantity: cation_mol
+    unit: mol
+    factor: 1.0
+    sign: 1
+  - name: cneg
+    quantity: anion_mol
+    unit: mol
+    factor: 1.0
+    sign: 1
+  - name: scd_ions
+    quantity: charge_e
+    unit: C
+    factor: 6.241509074460763e+18
+    sign: 1
+- name: radial-potential-maps.csv
+  holds: 'Our own averages of the full model''s maps of the potential at 0 mV: one less the 0.1 nm beside
+    the wall, as the reference takes it, and one to the wall.'
+  made: Each map read linearly between its nodes and integrated exactly up to the wall of clya_reference_profile,
+    at the heights of radial-potential.csv.
+  sources:
+  - path: figure_data/potential/gd-V-all_on-0005mM_+000mV.csv
+    sha256: bd0b292fa8d22b2dd6c166f3e29e36f3ea2cfcd3b903fc9317abd6df2677298d
+  - path: figure_data/potential/gd-V-all_on-0050mM_+000mV.csv
+    sha256: ec01a3e65e3940e21912c49a1c6824b0fc37e6265730795e1872f60e3fbf7e5f
+  - path: figure_data/potential/gd-V-all_on-0150mM_+000mV.csv
+    sha256: 9e5c01a4acac7a2ec225bcfd3daa0b1b557d14b528cb1ca0e2cd7b72aeebcc7d
+  - path: figure_data/potential/gd-V-all_on-0500mM_+000mV.csv
+    sha256: 15d32970f7a7d03b24740acd1368770bf01bfb8525519d1548b66f3b0ab7e981
+  - path: figure_data/potential/gd-V-all_on-5000mM_+000mV.csv
+    sha256: 8fb5bcc8970bfff8b8288808a47311fd7c87dcdf6bfc9c6bda20315324468b4e
+  sha256: 78f98514394fba8be0ffe5b33070de10a9d7ba6990d6e22343926fbe64774a6d
+  model: npgrid_clya_v6_NaCl.mph, COMSOL 5.3.0.316
+  taken_over: 'the pore''s inside: from z = -1.85 to 12.25 nm, nearer the axis than the pore''s wall at
+    each height, at each height'
+  weight: 2 pi r, over the area
+  columns:
+  - name: c_salt (mM)
+    quantity: concentration_M
+    unit: mM
+    factor: 0.001
+    sign: 1
+  - name: z (nm)
+    quantity: z_nm
+    unit: nm
+    factor: 1.0
+    sign: 1
+  - name: V less 0.1 nm at the wall (V)
+    quantity: potential_V
+    unit: V
+    factor: 1.0
+    sign: 1
+  - name: V to the wall (V)
+    quantity: potential_to_wall_V
+    unit: V
+    factor: 1.0
+    sign: 1
+- name: radial-potential.csv
+  holds: The potential of the full model averaged over each cross-section of the pore by the reference
+    itself, at 0 mV and 21 salts.
+  made: The rows at 0 mV and inside the pore. The author's table names neither salt nor voltage; its profiles
+    stand in the order of the pore's table, and each was checked to run from its own voltage to 0.
+  sources:
+  - path: figure_data/potential/ra-V-all_on.csv
+    sha256: 5a17b71c13fb5f9659f53f878b158f1ff56cb3dc7f7d9a0207e5a6ea16f30518
+  sha256: 88f8757eab7e1c142cf105bba245ad9713315c65c365d3d013879e3fa05a851b
+  model: npgrid_clya_v6_NaCl_clean.mph, COMSOL 5.3.0.316
+  taken_over: 'the pore''s inside: from z = -1.85 to 12.25 nm, nearer the axis than the pore''s wall at
+    each height, less the 0.1 nm beside the wall, at each height'
+  weight: 2 pi r, over the area
+  columns:
+  - name: c_salt (mM)
+    quantity: concentration_M
+    unit: mM
+    factor: 0.001
+    sign: 1
+  - name: z (nm)
+    quantity: z_nm
+    unit: nm
+    factor: 1.0
+    sign: 1
+  - name: V (V)
+    quantity: potential_V
+    unit: V
+    factor: 1.0
+    sign: 1

@@ -1,0 +1,26 @@
+schema: nanopnp/field/v0.5
+name: ClyA-AS fixed charge
+quantity: areal_charge_density
+units: C/m^2
+provenance:
+  source: The 50 charge frames of the published ClyA-AS model
+  citation: Willems et al., Nanoscale 12, 16775-16795 (2020)
+  notes: 'The 50 frames'' 2687550 charged atoms, each a Gaussian of half its radius, summed at 0.005 nm,
+    each node''s charge then shared between the four nodes round it at 0.02 nm; values below 1e-07 of
+    the largest set to zero, in single precision. Read it with inputs.charge.deposit: true.'
+data:
+  path: clya-charge.npz
+  format: npz
+  sha256: ab840714da8e9771a7046116f3c73d146179ba8d6d42b9448aea94f6f1199a3e
+grid:
+  origin_nm:
+  - 0.0
+  - -3.3000000000000003
+  spacing_nm:
+  - 0.02
+  - 0.02
+  shape:
+  - 360
+  - 831
+q_net_e: -72.0
+model_frame_centre_z_nm: 0.0

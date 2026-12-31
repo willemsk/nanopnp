@@ -64,10 +64,16 @@ test whose file is absent SHALL **skip** rather than fail: Tier 3 is recorded an
 unavailable reference is missing evidence, not a defect. Tier 1 and Tier 2 SHALL NOT read the
 archive, so the push gate is unaffected by whether it is present.
 
-NOTE (the reference files that are committed; RUL-P12.1-2; from WP12.02): the paper's tables, the measured currents and
-one charge file made from the 50 charge frames are small, and SHALL be kept in the repository with their source, unit
-and sign, so that VAL-07, VAL-08, VAL-10 and the gated legs of VAL-16 and VAL-17 run on any machine and never skip for a
-missing file. The charge file SHALL be shown, once, to give the charge and the current that the frames give, within
-bounds registered before the comparison. The frames, the trajectory and the reference model's full maps stay in the
-archive. From WP12.05 PlyAB's small files are kept the same way: its measured currents, the reference model's currents
-and outline, and one charge file for each variant (RUL-P12.1-11). Its atomic structures stay in the archive.
+NOTE (the reference files that are committed; RUL-P12.1-2; RUL-12.02-2, RUL-12.02-6, RUL-12.02-7; from WP12.02): the
+paper's tables, the measured currents and one charge file made from the 50 charge frames are small, and SHALL be kept in
+the repository with their source, unit and sign, so that VAL-07, VAL-08, VAL-10 and the gated legs of VAL-16 and VAL-17
+run on any machine and never skip for a missing file. ClyA-AS's stand in `data/reference/clya-as/`, under the program's
+own licence, with a page that asks a reader to cite the paper; their `index.yaml` holds each file's source, digests,
+units and signs, and a file that departs from it is refused (VER-156). The measured currents name who collected and who
+analysed them. The charge file SHALL be shown, once, to give the charge and the current that the frames give, within
+bounds registered before the comparison. It was, on 31 December 2026, at 0.05 M and +50 mV: the current moves by 1.3 ×
+10⁻⁵ against a bound of 2 × 10⁻⁴, the water flow by 2.1 × 10⁻⁵ against 5 × 10⁻⁴, and the charge below each of 12 heights
+by at most 1.9 × 10⁻⁵ of the whole against 10⁻³ (`docs/project/clya-charge-file.json`). The frames, the trajectory and
+the reference model's full maps stay in the archive. From WP12.05 PlyAB's small files are kept the same way: its
+measured currents, the reference model's currents and outline, and one charge file for each variant (RUL-P12.1-11). Its
+atomic structures stay in the archive.

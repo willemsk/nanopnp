@@ -79,6 +79,7 @@ __all__ = [
     "RECORD_FILE",
     "RECORD_SCHEMA",
     "TABLES",
+    "check_case",
     "disc_average",
     "judge",
     "main",
@@ -106,6 +107,9 @@ MAPS = {
 }
 """The author's files, by their paths in the archive; the potential maps by their salt in mM."""
 
+# Who collected the measured currents, as CITATION.cff spells the name (RUL-12.02-7).
+COLLECTOR = "Florian L. R. Lucas"
+_COLLECTED = "% Collected by: "
 FRAMES_FOLDER = "md_data/prod5_trajectory_last_10ns/frames/"
 
 PORE_FILE = "pore-integrals.csv"
@@ -242,16 +246,16 @@ def _copied(archive: Path, out: Path, name: str) -> ReferenceFile:
     raw = path.read_bytes()
     made = "a copy, byte for byte"
     if name == MEASURED_FILE:
-        # A public file names no colleague (the plan's D8).
-        lines = raw.splitlines(keepends=True)
-        kept = [line for line in lines if not line.startswith(b"% Collected by")]
-        if len(kept) != len(lines) - 1:
+        # The author's file gives the collector's first name alone.
+        short = f"{_COLLECTED}{COLLECTOR.split()[0]}\n".encode()
+        if raw.count(b"% Collected by") != 1 or raw.count(short) != 1:
             raise InvalidValueError(
-                "The measured table has not exactly one line that names who collected it. Read "
+                f"The measured table has not exactly one line '{short.decode().strip()}'. Read "
                 "its first lines before it is made public.",
                 file=str(path),
             )
-        raw, made = b"".join(kept), "a copy without the header line that names who measured it"
+        raw = raw.replace(short, f"{_COLLECTED}{COLLECTOR}\n".encode())
+        made = "a copy whose line 'Collected by' gives the collector's full name"
     (out / name).write_bytes(raw)
     read_table(out / name, columns)
     facts: dict[str, Any]
@@ -269,7 +273,9 @@ def _copied(archive: Path, out: Path, name: str) -> ReferenceFile:
                 "deviation; not corrected for the current at zero volts. A conductance is the "
                 "current over the bias, and so its deviation is negative at a negative bias."
             ),
-            "model": "Experiment, analysed 19 April 2018",
+            "model": (
+                f"Experiment, collected by {COLLECTOR}, analysed by Kherim Willems, 19 April 2018"
+            ),
             "taken_over": "the whole pore, between the two electrodes",
             "weight": "none",
         }
@@ -692,7 +698,8 @@ def make_charge(frames: Path, out: Path, *, q_net_e: float = NET_CHARGE_E) -> Pa
     return out / CHARGE_FILE
 
 
-def _check_case(bundle: Path, charge: Path | None) -> Case:
+def check_case(bundle: Path, charge: Path | None) -> Case:
+    """Return the case of the check: the frames' bundle, or the charge file in its place."""
     document = reference_case(bundle)
     if charge is not None:
         inputs = dict(cast(Mapping[str, object], document["inputs"]))
@@ -827,7 +834,7 @@ def measure(  # pragma: no cover - runs two whole solves
         fresh.replace(bundle)
     planes = default_planes(load_field(charge))
     files = (charge, charge.with_suffix(".npz"))
-    cases = {"frames": _check_case(bundle, None), "charge-file": _check_case(bundle, charge)}
+    cases = {"frames": check_case(bundle, None), "charge-file": check_case(bundle, charge)}
     # Side by side, each on its share of the cores: a solve's factorisation takes one.
     threads = max(1, thread_count() // len(cases))
     with ThreadPoolExecutor(len(cases)) as pool:

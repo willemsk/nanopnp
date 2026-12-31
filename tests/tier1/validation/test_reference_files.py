@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 import shutil
 from collections.abc import Sequence
@@ -30,9 +31,12 @@ from nanopnp_dev.reference_files import (
     PORE_FILE,
     PORE_SOURCE,
     PROFILE_FILE,
+    PROFILE_LIMIT_V,
     PROFILE_MAPS_FILE,
     PROFILE_SOURCE,
+    RECORD_FILE,
     TABLES,
+    WALL_FILE,
     WALL_SOURCE,
     judge,
     main,
@@ -42,6 +46,7 @@ from nanopnp_dev.reference_files import (
 )
 from nanopnp_dev.reference_index import (
     CURRENT_COLUMNS,
+    FOLDER,
     INDEX_FILE,
     MEASURED_FILE,
     PORE_COLUMNS,
@@ -54,6 +59,7 @@ from nanopnp_dev.reference_index import (
     read_index,
     write_entries,
 )
+from tests import REPOSITORY
 
 NAME = "currents.csv"
 ROW = "150,-50,-80,-60,-20,1.6,1.2,0.4,-0.25,5"
@@ -182,7 +188,7 @@ def _walls_nm(z_nm: np.ndarray) -> np.ndarray:
 
 def _put(path: Path, *lines: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
 
 
 def _profile_rows(salt_mM: float, bias_mV: float) -> list[str]:
@@ -204,7 +210,9 @@ def whole(tmp_path_factory: pytest.TempPathFactory) -> Path:
             _put(folder / source, *head, "% " + ",".join(column_names(columns)), ROW)
         elif columns not in (PORE_COLUMNS, WALL_COLUMNS):
             names = "% " + ",".join(column_names(columns))
-            _put(folder / source, "% Data", "% Collected by: A Name", names, "150,50,80,1,1.6,0.02")
+            _put(
+                folder / source, "% Data", "% Collected by: Florian", names, "150,50,80,1,1.6,0.02"
+            )
     pore, wall, bulk = [], [], []
     for salt in SALTS_MM:
         for bias in BIASES_MV:
@@ -244,7 +252,7 @@ def _tables(archive: Path, out: Path, *more: str) -> int:
     return main(["tables", "--archive", str(archive), "--out", str(out), *more])
 
 
-def test_ver156_the_tables_keep_the_authors_rows_and_name_no_colleague(
+def test_ver156_the_tables_keep_the_authors_rows_and_name_the_collector_in_full(
     archive: Path, tmp_path: Path
 ) -> None:
     out = tmp_path / "made"
@@ -254,12 +262,37 @@ def test_ver156_the_tables_keep_the_authors_rows_and_name_no_colleague(
     for name, (source, _) in TABLES.items():
         kept = (archive / source).read_bytes()
         if name == MEASURED_FILE:
-            kept = kept.replace(b"% Collected by: A Name\n", b"")
+            kept = kept.replace(b": Florian\n", b": Florian L. R. Lucas\n")
         assert (out / name).read_bytes() == kept
         assert len(read(name, out).values) == len(TABLES[name][1])
+    model = read(MEASURED_FILE, out).entry.model
+    assert "Florian L. R. Lucas" in model and "Kherim Willems" in model
     entry = read(PORE_FILE, out).entry
     assert entry.model == "none.mph, COMSOL 5.4"
     assert entry.sources[0].sha256 == file_hash(archive / PORE_SOURCE)
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "",
+        "% Collected by: A Name\n",
+        "% Collected by: A Name\r\n",
+        "% Collected by: Florian\r\n",
+        "% Collected by: Florian\n" * 2,
+    ],
+)
+def test_ver156_a_measured_table_whose_collector_is_not_the_one_we_name_is_refused(
+    archive: Path, tmp_path: Path, line: str
+) -> None:
+    path = archive / TABLES[MEASURED_FILE][0]
+    text = path.read_text(encoding="utf-8")
+    changed = text.replace("% Collected by: Florian\n", line)
+    assert changed != text
+    path.write_text(changed, encoding="utf-8", newline="\n")
+    with pytest.raises(InvalidValueError, match="not exactly one line"):
+        make_tables(archive, tmp_path / "made")
+    assert not (tmp_path / "made" / MEASURED_FILE).exists()
 
 
 def test_ver156_our_average_of_a_map_is_its_closed_form_with_and_without_the_margin(
@@ -412,3 +445,146 @@ def test_ver156_the_record_judges_each_quantity_by_its_own_limit() -> None:
     ]
     nothing = dict.fromkeys(LIMITS, math.nan)
     assert not any(row["passes"] for row in judge(frames, nothing, [], [-72.0], [math.nan]))
+
+
+def test_ver156_each_committed_file_has_the_digest_that_its_index_states() -> None:
+    entries = read_index().files
+    kept = {path.name for path in FOLDER.iterdir()} - {INDEX_FILE, "README.md"}
+    assert {entry.name for entry in entries} == kept
+    assert [entry.name for entry in entries if file_hash(FOLDER / entry.name) != entry.sha256] == []
+
+
+# Read by hand from the author's own files at 150 mM and -100 mV: the columns after the salt and
+# the bias, or for the pore's integrals its volume, the two ions and their charge.
+CURRENT_ROWS = {
+    "currents-epnp-ns.csv": (-142.33572466213758, -124.34763105654805, -0.9020560958103232),
+    "currents-pnp-ns.csv": (-199.03020013206114, -169.49620984127625, -1.089173044087262),
+    "currents-no-concentration.csv": (
+        -170.2984699504832,
+        -146.96853086978064,
+        -0.8698330875294733,
+    ),
+    "currents-no-wall.csv": (-164.982293813867, -146.87575952759923, -1.2143153973878686),
+    "currents-no-steric.csv": (-143.74910324697734, -121.92756112317525, -0.8475744985179156),
+}
+PORE_ROWS = {
+    PORE_FILE: (3.8402638890682003e-25, 9.825060444343484e-23, 2.0113140210473932e-23),
+    WALL_FILE: (1.2952393152926088e-25, 5.0708130188606495e-23, 4.7731638257203764e-24),
+}
+# scd_ions of the pore, of its wall's layer and of the rest; the last file is not committed.
+CHARGES_C = (7.539119247697713e-18, 4.4320505208140195e-18, 3.1070687268836823e-18)
+
+
+def _row(name: str) -> dict[str, float]:
+    values = read(name).values
+    at = np.isclose(values["concentration_M"], 0.15) & np.isclose(values["bias_V"], -0.1)
+    if "steric_correction" in values:
+        at &= values["steric_correction"] == 1.0
+    (row,) = np.flatnonzero(at)
+    return {key: float(column[row]) for key, column in values.items()}
+
+
+@pytest.mark.parametrize("name", CURRENT_ROWS)
+def test_ver156_a_row_of_each_table_of_currents_is_the_authors(name: str) -> None:
+    current, cation, water = CURRENT_ROWS[name]
+    row = _row(name)
+    assert row["current_A"] == pytest.approx(current * 1e-12, rel=1e-14)
+    assert row["cation_current_A"] == pytest.approx(cation * 1e-12, rel=1e-14)
+    assert row["eof_m3_s"] == pytest.approx(water * 1e-18, rel=1e-14)
+
+
+def test_ver156_the_measured_currents_credit_who_collected_and_who_analysed_them() -> None:
+    head = (FOLDER / MEASURED_FILE).read_text(encoding="utf-8").splitlines()[1:3]
+    assert head == ["% Collected by: Florian L. R. Lucas", "% Analyzed by: Kherim Willems"]
+
+
+def test_ver156_a_row_of_the_measured_currents_is_the_authors() -> None:
+    row = _row(MEASURED_FILE)
+    assert row["measured_A"] == pytest.approx(-141.1493225e-12, rel=1e-14)
+    assert row["sd_A"] == pytest.approx(3.622722127e-12, rel=1e-14)
+
+
+@pytest.mark.parametrize("name", PORE_ROWS)
+def test_ver156_a_row_of_the_pores_integrals_is_the_authors(name: str) -> None:
+    volume, cation, anion = PORE_ROWS[name]
+    row = _row(name)
+    assert row["volume_nm3"] == pytest.approx(volume * 1e27, rel=1e-14)
+    assert row["cation_mol"] == pytest.approx(cation, rel=1e-14)
+    assert row["anion_mol"] == pytest.approx(anion, rel=1e-14)
+
+
+def test_ver156_the_charge_in_the_middle_is_the_pores_less_its_wall_layers() -> None:
+    whole, layer = _row(PORE_FILE)["charge_e"], _row(WALL_FILE)["charge_e"]
+    pore_C, layer_C, middle_C = CHARGES_C
+    assert whole == pytest.approx(pore_C / ELEMENTARY_CHARGE, rel=1e-14)
+    assert layer == pytest.approx(layer_C / ELEMENTARY_CHARGE, rel=1e-14)
+    assert whole - layer == pytest.approx(middle_C / ELEMENTARY_CHARGE, rel=1e-12)
+
+
+def test_ver156_the_averaged_potential_has_the_authors_value_at_the_authors_height() -> None:
+    values = read(PROFILE_FILE).values
+    at = np.isclose(values["concentration_M"], 0.15) & np.isclose(values["z_nm"], -1.036)
+    assert values["potential_V"][at] == pytest.approx([-0.058706941317597114], rel=1e-14)
+
+
+def test_ver156_our_average_of_each_map_is_the_references_own_at_every_height() -> None:
+    # OPN-01 rests on this: a profile taken for another salt's, or a map's radius misread, shows.
+    own, maps = read(PROFILE_FILE).values, read(PROFILE_MAPS_FILE).values
+    assert set(np.round(1e3 * maps["concentration_M"])) == set(MAPS)
+    for salt in MAPS:
+        ours = np.isclose(maps["concentration_M"], 1e-3 * salt)
+        theirs = np.isclose(own["concentration_M"], 1e-3 * salt)
+        np.testing.assert_allclose(maps["z_nm"][ours], own["z_nm"][theirs], atol=1e-9)
+        gap = np.abs(maps["potential_V"][ours] - own["potential_V"][theirs])
+        assert gap.size == 378
+        assert np.max(gap) < PROFILE_LIMIT_V == 5e-4, salt
+
+
+def test_opn01_the_reference_at_150_mM_gives_the_tables_peaks_and_the_texts_means() -> None:
+    # Two quantities of one profile: a peak read as a mean, or a mean as a peak, is off by 11 mV
+    # or more. The thesis parts the constriction from the lumen at 1.6 nm.
+    values = read(PROFILE_FILE).values
+    at = np.isclose(values["concentration_M"], 0.15)
+    z_nm, potential_mV = values["z_nm"][at], 1e3 * values["potential_V"][at]
+    narrow = z_nm < 1.6
+    lumen = potential_mV[(z_nm > 4.0) & (z_nm < 6.0)].min()
+    constriction = potential_mV[narrow].min()
+    assert lumen == potential_mV[~narrow].min()
+    assert lumen == pytest.approx(-29.23, abs=5e-3)
+    assert constriction == pytest.approx(-58.71, abs=5e-3)
+    # The table prints -29 and -57 mV, which the reference's own output meets within 2 mV.
+    assert [lumen, constriction] == pytest.approx([-29.0, -57.0], abs=2.0)
+
+    # The text prints -14 and -47 mV, met within half its last digit, and at this salt alone.
+    def means(salt_M: float) -> list[float]:
+        held = np.isclose(values["concentration_M"], salt_M)
+        z, v = values["z_nm"][held], 1e3 * values["potential_V"][held]
+        parts = (z > 1.6, z < 1.6)
+        return [float(np.trapezoid(v[part], z[part]) / np.ptp(z[part])) for part in parts]
+
+    printed = pytest.approx([-14.0, -47.0], abs=0.5)
+    assert [salt for salt in np.unique(values["concentration_M"]) if means(salt) == printed] == [
+        pytest.approx(0.15)
+    ]
+
+
+def test_val16_every_limit_of_the_charge_files_record_is_met() -> None:
+    path = REPOSITORY / "docs" / "project" / RECORD_FILE
+    record = json.loads(path.read_text(encoding="utf-8"))
+    judged = {row["quantity"]: row for row in record["rows"]}
+    assert set(LIMITS) < set(judged)
+    assert len(judged) == len(LIMITS) + 13
+    for name, row in judged.items():
+        limit, relative = LIMITS.get(name, (PLANE_LIMIT, True))
+        assert (row["limit"], row["relative"]) == (limit, relative)
+        # Below a height, the charge is judged against the whole.
+        whole = judged["charge_e"]["frames"] if name.startswith("charge_") else row["frames"]
+        moved = abs(row["charge_file"] - row["frames"]) / (abs(whole) if relative else 1.0)
+        assert moved == pytest.approx(row["difference"], rel=1e-9, abs=1e-15)
+        assert moved < limit, name
+        assert row["passes"] is True
+    assert record["passes"] is True
+    assert record["machine"]["dirty"] is False
+    files = {name: file_hash(FOLDER / name) for name in record["charge_file"]}
+    assert files == record["charge_file"]
+    assert CHARGE_FILE in files

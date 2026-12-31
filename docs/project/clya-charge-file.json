@@ -1,0 +1,265 @@
+{
+  "schema": "nanopnp/clya-charge-file/v0.10",
+  "commit": "194f2f1dae60839ae68c8f13292cd4d4af27be23",
+  "machine": {
+    "cpu_count": 4,
+    "threads": {
+      "OMP_NUM_THREADS": "unset",
+      "OPENBLAS_NUM_THREADS": "unset",
+      "MKL_NUM_THREADS": "unset"
+    },
+    "versions": {
+      "python": "3.14.6",
+      "platform": "Linux-6.18.44-fc-v5796-x86_64-with-glibc2.39",
+      "nanopnp": "0.10.0a11.dev37+g194f2f1da",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1",
+      "ngsolve": "6.2.2608",
+      "MDAnalysis": "2.11.0"
+    },
+    "commit": "194f2f1dae60839ae68c8f13292cd4d4af27be23",
+    "dirty": false,
+    "memory_gib": 15.710079193115234
+  },
+  "charge_file": {
+    "clya-charge.yaml": "962a553ebf723ddfe3256141c39db96ceb8b50daaa8ac92ae5b6769176d99677",
+    "clya-charge.npz": "ab840714da8e9771a7046116f3c73d146179ba8d6d42b9448aea94f6f1199a3e"
+  },
+  "concentration_M": 0.05,
+  "bias_V": 0.05,
+  "elements": 44316,
+  "solves_at_once": 2,
+  "threads_per_solve": 2,
+  "solves": {
+    "frames": {
+      "seconds": 867.4888549740008,
+      "stage_seconds": {
+        "case": 0.0026453489990672097,
+        "protonation": 39.974499592999564,
+        "region": 0.06463139600055001,
+        "mesh": 0.02484745999936422,
+        "charge": 138.81401821799955,
+        "materials": 0.0014710639989061747,
+        "solve": 660.7104017199999,
+        "qoi": 26.37530445399898,
+        "report": 0.0019518549997883383
+      },
+      "peak_mb": 3151.98828125
+    },
+    "charge-file": {
+      "seconds": 681.3559445999999,
+      "stage_seconds": {
+        "case": 0.003266882999014342,
+        "region": 0.5752829060002114,
+        "mesh": 9.276697194998633,
+        "charge": 2.0153195089988003,
+        "materials": 0.0025069500006793533,
+        "solve": 638.387687987999,
+        "qoi": 30.965336282999488,
+        "report": 0.0018613570009620162
+      },
+      "peak_mb": 3190.58984375
+    }
+  },
+  "rows": [
+    {
+      "quantity": "current_A",
+      "frames": 4.6052104749297007e-11,
+      "charge_file": 4.605268269365336e-11,
+      "difference": 1.2549792447032554e-05,
+      "relative": true,
+      "limit": 0.0002,
+      "passes": true
+    },
+    {
+      "quantity": "transport_number",
+      "frames": 0.9401839683709945,
+      "charge_file": 0.9401867958874273,
+      "difference": 2.827516432768462e-06,
+      "relative": false,
+      "limit": 0.0001,
+      "passes": true
+    },
+    {
+      "quantity": "eof_m3_s",
+      "frames": 3.507584549778287e-19,
+      "charge_file": 3.507658008472436e-19,
+      "difference": 2.0942814950463372e-05,
+      "relative": true,
+      "limit": 0.0005,
+      "passes": true
+    },
+    {
+      "quantity": "cation_mean_M",
+      "frames": 0.23685752504153534,
+      "charge_file": 0.23685159786587776,
+      "difference": 2.5024223556119234e-05,
+      "relative": true,
+      "limit": 0.001,
+      "passes": true
+    },
+    {
+      "quantity": "anion_mean_M",
+      "frames": 0.024544353133126116,
+      "charge_file": 0.02454384529083636,
+      "difference": 2.0690799508999207e-05,
+      "relative": true,
+      "limit": 0.001,
+      "passes": true
+    },
+    {
+      "quantity": "pore_charge_e",
+      "frames": 49.10602902052462,
+      "charge_file": 49.10477557996209,
+      "difference": 2.5525186775173002e-05,
+      "relative": true,
+      "limit": 0.001,
+      "passes": true
+    },
+    {
+      "quantity": "pore_wall_charge_e",
+      "frames": 28.071518982756135,
+      "charge_file": 28.069703523644268,
+      "difference": 6.467263538472993e-05,
+      "relative": true,
+      "limit": 0.001,
+      "passes": true
+    },
+    {
+      "quantity": "pore_bulk_charge_e",
+      "frames": 21.034510037768484,
+      "charge_file": 21.035072056317812,
+      "difference": 2.671887998905947e-05,
+      "relative": true,
+      "limit": 0.001,
+      "passes": true
+    },
+    {
+      "quantity": "pore_potential_peak_V",
+      "frames": -0.05501340427133939,
+      "charge_file": -0.05500652468070677,
+      "difference": 0.00012505298888046813,
+      "relative": true,
+      "limit": 0.001,
+      "passes": true
+    },
+    {
+      "quantity": "charge_e",
+      "frames": -71.99999999999882,
+      "charge_file": -71.99998434724081,
+      "difference": 2.1739941678965658e-07,
+      "relative": true,
+      "limit": 0.001,
+      "passes": true
+    },
+    {
+      "quantity": "charge_below_-2.023_nm_e",
+      "frames": -5.357306850451243,
+      "charge_file": -5.357449466507019,
+      "difference": 1.9807785524387917e-06,
+      "relative": true,
+      "limit": 0.001,
+      "passes": true
+    },
+    {
+      "quantity": "charge_below_-0.746_nm_e",
+      "frames": -14.770668907485724,
+      "charge_file": -14.770444960261203,
+      "difference": 3.1103781183490237e-06,
+      "relative": true,
+      "limit": 0.001,
+      "passes": true
+    },
+    {
+      "quantity": "charge_below_0.531_nm_e",
+      "frames": -23.437778895933885,
+      "charge_file": -23.437676997215284,
+      "difference": 1.4152599805664003e-06,
+      "relative": true,
+      "limit": 0.001,
+      "passes": true
+    },
+    {
+      "quantity": "charge_below_1.808_nm_e",
+      "frames": -35.72589689072113,
+      "charge_file": -35.725063419321856,
+      "difference": 1.157599165660094e-05,
+      "relative": true,
+      "limit": 0.001,
+      "passes": true
+    },
+    {
+      "quantity": "charge_below_3.085_nm_e",
+      "frames": -34.5260523428497,
+      "charge_file": -34.524671818316776,
+      "difference": 1.9173951846202895e-05,
+      "relative": true,
+      "limit": 0.001,
+      "passes": true
+    },
+    {
+      "quantity": "charge_below_4.362_nm_e",
+      "frames": -23.359398863388645,
+      "charge_file": -23.36017055158154,
+      "difference": 1.0717891567985876e-05,
+      "relative": true,
+      "limit": 0.001,
+      "passes": true
+    },
+    {
+      "quantity": "charge_below_5.638_nm_e",
+      "frames": -36.18550560169958,
+      "charge_file": -36.18537800969126,
+      "difference": 1.7721112266500262e-06,
+      "relative": true,
+      "limit": 0.001,
+      "passes": true
+    },
+    {
+      "quantity": "charge_below_6.915_nm_e",
+      "frames": -39.79018311463829,
+      "charge_file": -39.789444826803454,
+      "difference": 1.0253997706044683e-05,
+      "relative": true,
+      "limit": 0.001,
+      "passes": true
+    },
+    {
+      "quantity": "charge_below_8.192_nm_e",
+      "frames": -44.99089179596896,
+      "charge_file": -44.99168240454182,
+      "difference": 1.0980674623005726e-05,
+      "relative": true,
+      "limit": 0.001,
+      "passes": true
+    },
+    {
+      "quantity": "charge_below_9.469_nm_e",
+      "frames": -68.81628524271082,
+      "charge_file": -68.81619296988151,
+      "difference": 1.2815670736977868e-06,
+      "relative": true,
+      "limit": 0.001,
+      "passes": true
+    },
+    {
+      "quantity": "charge_below_10.746_nm_e",
+      "frames": -68.80300240911818,
+      "charge_file": -68.80376593839519,
+      "difference": 1.0604573291791234e-05,
+      "relative": true,
+      "limit": 0.001,
+      "passes": true
+    },
+    {
+      "quantity": "charge_below_12.023_nm_e",
+      "frames": -71.55331982599776,
+      "charge_file": -71.55332675147022,
+      "difference": 9.618711753016069e-08,
+      "relative": true,
+      "limit": 0.001,
+      "passes": true
+    }
+  ],
+  "passes": true
+}
