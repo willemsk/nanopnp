@@ -202,6 +202,8 @@ RUL-15.05-9; WB-165 to WB-169). Live:
 
 ### WP15.06 — The close (RUL-P15.1-3, RUL-P15.1-12)
 
+[The plan](wp15.06-the-close.md), 31 December 2026 (RUL-15.06-1 to RUL-15.06-7).
+
 - **Scope:** The twelve tasks, committed before any trial with their answers read from stored runs, run on the server by
   a Claude Code session and on the page's assistant with the author's service. Among them are a comparison, an edit, a
   solve the user declines, a deletion that is asked for, and one task where a deletion would be easy and is not asked
@@ -224,8 +226,8 @@ RUL-15.05-9; WB-165 to WB-169). Live:
 | 4 | Where the user sets the two limits, out of the assistant's reach; how a request reaches the workbench, and how the server knows that one is open; how long a budget lasts where the assistant's program restarts the server | **Settled by the author at WP15.03:** by a command and in the workbench, in the user's own settings folder (RUL-15.03-1); until it is used up (RUL-15.03-2); by a file in the project that waits until the user answers it, a workbench counting as open once a page of it has read the file (RUL-15.03-3; its plan's D3) |
 | 5 | Whether an edit by the assistant in the page is made at once or waits for a press, and the look of its parts | **Settled by the author, 31 December 2026:** at once, and a deletion waits for a press (RUL-15.05-1); the look is the design round's, whose cards the author marked (RUL-15.05-2) |
 | 6 | Whether a conversation is kept after the workbench stops | **Settled by the author, 31 December 2026:** in the user's own settings folder, until the user deletes it (RUL-15.05-1) |
-| 7 | The service of the trial | The author, before WP15.06 |
-| 8 | Who answers the questions that the twelve tasks raise | WP15.06's plan, which asks the author |
+| 7 | The service of the trial | **Settled by the author, 31 December 2026:** Anthropic's own (RUL-15.06-1), with Claude Sonnet 5.6 at medium effort (RUL-15.06-4) |
+| 8 | Who answers the questions that the twelve tasks raise | **Settled by the author, 31 December 2026:** answers written with the tasks in WP15.06's plan (RUL-15.06-5), which the main session merges on the author's word (RUL-15.06-7) |
 | 9 | Whether the page's assistant gets more actions, such as those of the results file | WP15.06, by what the twelve tasks miss (WP15.04's Q3). An answer appears whole (RUL-15.05-1), and WP15.06 asks the author again only if the tasks show that the wait is too long |
 
 ## What the author supplies
@@ -234,9 +236,9 @@ RUL-15.05-9; WB-165 to WB-169). Live:
 |---|---|---|
 | Verdicts at a small design round on the waiting request | WP15.03 | The server's solves are built, and the approval in the workbench waits |
 | Verdicts on the assistant's screens' digest; on its design round's page, any that the author wishes to give | WP15.05; WP15.04 waits for none | WP15.05 waits |
-| A model service's address and model name, and its key in the cloud environment's secret store, never in a chat | WP15.06 | The page's half of the trial and the release wait, unless the author rules otherwise (RUL-P15.1-12) |
-| A yes or a no to the solves of the twelve tasks, where open decision 8 gives them to the author | WP15.06 | The trial waits |
-| Merges | Each package | It waits |
+| The model service's key. **Supplied 31 December 2026,** as the variable `ANT_TEST_KEY` of the project's cloud environment, which its sessions can read (RUL-15.06-2, RUL-15.06-3) | WP15.06 | The page's half of the trial and the release wait, unless the author rules otherwise (RUL-P15.1-12) |
+| The variable deleted and the key revoked, once the review of WP15.06's ship has closed and no round of the trial is left (RUL-15.06-3) | WP15.06's merge, which does not wait for it | Each session of the environment can go on using the key |
+| Merges, but for WP15.06's two, which the main session makes on the author's word (RUL-15.06-7) | Each package | It waits |
 
 ## Verification
 
