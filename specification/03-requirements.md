@@ -517,7 +517,8 @@ twice, a refusal of their disagreement SHALL name both keys. The rule for a fiel
 charge is the §5.3.1 NOTE on `inputs.charge`.
 
 NOTE (FR-35, QR-12, the words; WB-42): a refusal's text, a gate's diagnostic and the workbench's own
-messages SHALL follow the writing rules of ASD-STE100, Issue 9: an instruction in the imperative of at
+messages SHALL follow the writing rules of ASD-STE100, Issue 9, except in the workbench, whose texts the
+next NOTE governs: an instruction in the imperative of at
 most 20 words, a description of at most 25, one topic to a sentence, the active voice and the simple
 tenses, *must* for an obligation and *can* for an ability, and no noun cluster of more than three
 words. The rule, the value, the case path and the remedy that FR-35 and QR-12 ask for stay in the text,
@@ -528,8 +529,19 @@ refusal to its clause (RUL-p801-1). A text is plain words, never a value as Pyth
 brackets or quoted keys; a constraint is a short formula where that is clearer, as *Value > 0.*
 (RUL-p801-2). The same rules hold the library's and its tools' warnings, the command line's own
 refusals, its help text and the exit codes' meanings, each in whole sentences (RUL-7.14-1); VER-88 (e) counts
-what can be counted (RUL-7.14-3). The workbench's own words, its forms' and its views', follow it too
-(§8.2.47 AW1; §8.2.49 AY1; §8.2.50 AZ3; §8.2.53 BC7).
+what can be counted (RUL-7.14-3). (§8.2.47 AW1; §8.2.49 AY1; §8.2.50 AZ3; §8.2.53 BC7.)
+
+NOTE (FR-35, the workbench's voice; REV-15.05-3; RUL-p1264-1, RUL-p1264-2): a text that the workbench
+shows SHALL be written in one of three voices, chosen by what its reader is doing: *Short* by default,
+*Plain* where the reader has to act before the work goes on, and *Explained* where the reader meets
+something that they may not know or is about to change more than they see. The skill
+`.claude/skills/np-voice/SKILL.md` holds how each is written and the pairs that the author marked. This
+voice replaces ASD-STE100 for these texts, the refusals and gate diagnostics built under `gui/` among
+them: a sentence holds at most 25 words and no semicolon, and the passive voice and modal verbs are
+allowed. The NOTE above keeps the rest of its requirements, the rule, value, case path and remedy and
+the ban on identifiers and Python representations, for these texts too. A text that the library
+raises, which the command line shows as well, keeps ASD-STE100. A reader who knows no more than a user
+reads each new screen text before the author sees the screen (§8.4.5).
 
 NOTE (QR-16, the keyboard; §8.2.47 AW1, AW8): v0.6 shipped with three keyboard gaps, which the workbench does not
 have, each closed by the Phase 8 package that rebuilt its screen. A chord is unbound in Settings (WP8.04; REV-236);

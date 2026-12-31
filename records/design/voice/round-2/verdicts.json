@@ -1,0 +1,42 @@
+{
+ "r2-rules": {
+  "verdict": "right",
+  "note": ""
+ },
+ "r2-clear-unused": {
+  "verdict": "new",
+  "note": ""
+ },
+ "r2-clear-all": {
+  "verdict": "now",
+  "note": ""
+ },
+ "r2-width": {
+  "verdict": "new",
+  "note": ""
+ },
+ "r2-gamma": {
+  "verdict": "new",
+  "note": "Consider using an equation here."
+ },
+ "r2-numbers": {
+  "verdict": "new",
+  "note": ""
+ },
+ "r2-key": {
+  "verdict": "new",
+  "note": ""
+ },
+ "r2-changed": {
+  "verdict": "new",
+  "note": ""
+ },
+ "r2-permissions": {
+  "verdict": "new",
+  "note": ""
+ },
+ "r2-properties": {
+  "verdict": "new",
+  "note": ""
+ }
+}

@@ -76,7 +76,8 @@ paths:
     `InvalidValueError` (or a class-level `rule`), via `raise RuledValueError("…", rule=…)` inside
     Pydantic validators (collected by schema refusals), via `extra={"rule": ("NUM-16",)}` on log
     records, or in a code comment on the line constructing the message. VER-88 (e) verifies this.
-  - Write messages in plain words (ASD-STE100, FR-35's NOTE): never interpolate raw `{…}`, `[…]`,
+  - Write messages in plain words (FR-35's NOTEs): a text that the workbench shows takes the voice
+    of `.claude/skills/np-voice/SKILL.md`, and any other follows ASD-STE100. Never interpolate raw `{…}`, `[…]`,
     or `!r` representations of lists, tuples, mappings, or quoted keys. Join list items in words and
     express constraints as short formulas such as `Value > 0.` or `0 < r ≤ R.`, while still naming
     the rule, actual value, case path, and remedy.
