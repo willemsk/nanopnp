@@ -6,7 +6,7 @@
    "fields": [],
    "tables": [],
    "actions": [
-    {"id": "build", "label": "Build molecular model", "icon": null, "symbol": null, "primary": true, "beside": false, "held": "Name a structure file first.", "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "build", "label": "Build molecular model", "icon": null, "symbol": null, "primary": true, "beside": false, "held": "Choose a structure file first.", "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
@@ -18,7 +18,7 @@
      "id": "every",
      "tone": "info",
      "title": null,
-     "lines": ["An edit acts on the residue in every chain and frame."],
+     "lines": ["An edit applies to the residue in every chain and frame."],
      "list": null,
      "terms": null,
      "actions": [],
@@ -40,10 +40,10 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "Type to find one, or pick one in the molecule or the titratable groups.",
+     "help": "Search for one, or select it in the molecule or in the titratable groups.",
      "terms": null,
      "hint": null,
-     "held": "Name a structure file first.",
+     "held": "Choose a structure file first.",
      "aside": null,
      "step": null,
      "digits": null,
@@ -75,7 +75,7 @@
      "help": null,
      "terms": null,
      "hint": null,
-     "held": "Name a structure file first.",
+     "held": "Choose a structure file first.",
      "aside": null,
      "step": null,
      "digits": null,
@@ -103,7 +103,7 @@
      "help": null,
      "terms": null,
      "hint": null,
-     "held": "Name a structure file first.",
+     "held": "Choose a structure file first.",
      "aside": null,
      "step": null,
      "digits": null,
@@ -119,7 +119,7 @@
    ],
    "tables": [],
    "actions": [
-    {"id": "add-edit", "label": "Add edit", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "Name a structure file first.", "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "add-edit", "label": "Add edit", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "Choose a structure file first.", "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false

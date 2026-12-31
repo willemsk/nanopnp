@@ -24,10 +24,10 @@
    "link": null,
    "fork": false,
    "tools": [
-    {"title": "Prepare structure", "item": "molecular/charged-tube", "tool": "molecular:prepare", "field": "", "state": "none", "word": "reads its atoms and charges from a PQR file", "tip": ""},
-    {"title": "Ensemble", "item": "molecular/charged-tube", "tool": "molecular:ensemble", "field": "", "state": "none", "word": "reads its atoms and charges from a PQR file", "tip": ""},
-    {"title": "Protonation", "item": "molecular/charged-tube", "tool": "molecular:protonation", "field": "", "state": "none", "word": "reads its atoms and charges from a PQR file", "tip": ""},
-    {"title": "Charge edit", "item": "molecular/charged-tube", "tool": "molecular:edit", "field": "", "state": "none", "word": "reads its atoms and charges from a PQR file", "tip": ""},
+    {"title": "Prepare structure", "item": "molecular/charged-tube", "tool": "molecular:prepare", "field": "", "state": "none", "word": "takes its atoms and charges from a PQR file", "tip": ""},
+    {"title": "Ensemble", "item": "molecular/charged-tube", "tool": "molecular:ensemble", "field": "", "state": "none", "word": "takes its atoms and charges from a PQR file", "tip": ""},
+    {"title": "Protonation", "item": "molecular/charged-tube", "tool": "molecular:protonation", "field": "", "state": "none", "word": "takes its atoms and charges from a PQR file", "tip": ""},
+    {"title": "Charge edit", "item": "molecular/charged-tube", "tool": "molecular:edit", "field": "", "state": "none", "word": "takes its atoms and charges from a PQR file", "tip": ""},
     {"title": "View", "item": "molecular/charged-tube", "tool": "molecular:view", "field": "", "state": "none", "word": "", "tip": ""},
     {"title": "Exposed values", "item": "molecular/charged-tube", "tool": "molecular:exposed", "field": "", "state": "none", "word": "", "tip": ""}
    ],
@@ -180,7 +180,7 @@
   "lines": [
    ["Builds", "materials, solve, quantities and report"],
    ["Reuses", "case, protonation, region, mesh and charge map"],
-   ["Last time", "not known, as no run built these stages together"],
+   ["Last time", "unknown, because no run built these stages together"],
    ["Outputs", "Current"],
    ["Threads", "1"]
   ],

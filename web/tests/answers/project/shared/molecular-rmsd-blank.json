@@ -31,7 +31,7 @@
  "series": [],
  "bands": [],
  "rules": [],
- "notes": ["No structure yet: choose its file in Prepare structure."],
+ "notes": ["No structure yet. Choose its file in Prepare structure."],
  "omitted": 0,
  "label": "Each frame's RMSD from the first, after superposition: nothing drawn",
  "key": "beside",

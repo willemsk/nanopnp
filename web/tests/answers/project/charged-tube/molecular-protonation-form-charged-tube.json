@@ -7,7 +7,7 @@
      "id": "pqr",
      "tone": "info",
      "title": null,
-     "lines": ["A PQR file supplies the atoms and charges: nothing to prepare, align or protonate.", "It gives no outline of the pore, so a study of this model needs a continuum model with an idealised pore or an outline file."],
+     "lines": ["A PQR file supplies the atoms and charges, so there is nothing to prepare, align or protonate.", "It gives no outline of the pore, so a study of this model needs a continuum model with an idealised pore or an outline file."],
      "list": null,
      "terms": null,
      "actions": [],
@@ -38,7 +38,7 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "PROPKA compares each group's pKa with it.",
+     "help": "PROPKA compares the pKa of each group with this pH.",
      "terms": ["pka"],
      "hint": null,
      "held": "Set by the PQR file.",
@@ -158,7 +158,7 @@
      "search": false,
      "columns": null
     },
-    {"id": "look.find", "label": "Find a residue", "kind": "text", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "As GLU 57, 57 or A:57.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+    {"id": "look.find", "label": "Find a residue", "kind": "text", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "Enter a residue as GLU 57, 57 or A:57.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [
     {

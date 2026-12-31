@@ -16,7 +16,7 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "The study whose case gives the values around the model.",
+     "help": "The study that gives the other values, such as the mesh and the bias.",
      "terms": ["study"],
      "hint": null,
      "held": null,
@@ -45,7 +45,7 @@
      "id": "problem",
      "tone": "error",
      "title": "Study blocked",
-     "lines": ["The file models/continuum/charged-tube.yaml holds “wide”. Type a length in nm: it replaces “wide”."],
+     "lines": ["The file models/continuum/charged-tube.yaml contains “wide”. Enter a length in nm to replace it."],
      "list": null,
      "terms": null,
      "actions": [
@@ -243,7 +243,7 @@
      "title": "Boundaries",
      "columns": ["Boundary conditions"],
      "rows": [],
-     "empty": "The shown study is blocked with this model, so no role is shown.",
+     "empty": "The shown study is blocked with this model, so no boundary role is shown.",
      "next": {
       "id": "to-box",
       "label": "Go to Reservoir radius",

@@ -7,7 +7,7 @@
      "id": "problem",
      "tone": "error",
      "title": "Study blocked",
-     "lines": ["The file models/continuum/charged-tube.yaml holds “wide”. Type a length in nm: it replaces “wide”."],
+     "lines": ["The file models/continuum/charged-tube.yaml contains “wide”. Enter a length in nm to replace it."],
      "list": null,
      "terms": null,
      "actions": [
@@ -65,7 +65,7 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "A second run or sweep point to compare the picked one with.",
+     "help": "A second run or sweep point to compare with the picked one.",
      "terms": null,
      "hint": null,
      "held": "The picked run has no record.",

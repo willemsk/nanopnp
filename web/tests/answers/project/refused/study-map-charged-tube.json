@@ -24,10 +24,10 @@
    "link": null,
    "fork": false,
    "tools": [
-    {"title": "Prepare structure", "item": "molecular/charged-tube", "tool": "molecular:prepare", "field": "", "state": "none", "word": "reads its atoms and charges from a PQR file", "tip": ""},
-    {"title": "Ensemble", "item": "molecular/charged-tube", "tool": "molecular:ensemble", "field": "", "state": "none", "word": "reads its atoms and charges from a PQR file", "tip": ""},
-    {"title": "Protonation", "item": "molecular/charged-tube", "tool": "molecular:protonation", "field": "", "state": "none", "word": "reads its atoms and charges from a PQR file", "tip": ""},
-    {"title": "Charge edit", "item": "molecular/charged-tube", "tool": "molecular:edit", "field": "", "state": "none", "word": "reads its atoms and charges from a PQR file", "tip": ""},
+    {"title": "Prepare structure", "item": "molecular/charged-tube", "tool": "molecular:prepare", "field": "", "state": "none", "word": "takes its atoms and charges from a PQR file", "tip": ""},
+    {"title": "Ensemble", "item": "molecular/charged-tube", "tool": "molecular:ensemble", "field": "", "state": "none", "word": "takes its atoms and charges from a PQR file", "tip": ""},
+    {"title": "Protonation", "item": "molecular/charged-tube", "tool": "molecular:protonation", "field": "", "state": "none", "word": "takes its atoms and charges from a PQR file", "tip": ""},
+    {"title": "Charge edit", "item": "molecular/charged-tube", "tool": "molecular:edit", "field": "", "state": "none", "word": "takes its atoms and charges from a PQR file", "tip": ""},
     {"title": "View", "item": "molecular/charged-tube", "tool": "molecular:view", "field": "", "state": "none", "word": "", "tip": ""},
     {"title": "Exposed values", "item": "molecular/charged-tube", "tool": "molecular:exposed", "field": "", "state": "none", "word": "", "tip": ""}
    ],
@@ -45,15 +45,15 @@
    "title": "charged-tube",
    "line": "",
    "state": "blocked",
-   "word": "does not load",
+   "word": "cannot be loaded",
    "tip": "models/continuum/charged-tube.yaml: Reservoir radius: you entered 'wide', but an expression belongs to the study, not to a continuum model. A model file holds numbers. Write a number here. Or give the expression as an override in the study.",
    "link": null,
    "fork": false,
    "tools": [
-    {"title": "Density", "item": "continuum/charged-tube", "tool": "meso:density", "field": "", "state": "blocked", "word": "blocked", "tip": "The file models/continuum/charged-tube.yaml holds “wide”, and this value takes a length in nm."},
-    {"title": "Outline", "item": "continuum/charged-tube", "tool": "meso:outline", "field": "", "state": "blocked", "word": "blocked", "tip": "The file models/continuum/charged-tube.yaml holds “wide”, and this value takes a length in nm."},
-    {"title": "Region", "item": "continuum/charged-tube", "tool": "continuum:region", "field": "", "state": "blocked", "word": "blocked", "tip": "The file models/continuum/charged-tube.yaml holds “wide”, and this value takes a length in nm."},
-    {"title": "Mesh", "item": "continuum/charged-tube", "tool": "continuum:mesh", "field": "", "state": "blocked", "word": "blocked", "tip": "The file models/continuum/charged-tube.yaml holds “wide”, and this value takes a length in nm."},
+    {"title": "Density", "item": "continuum/charged-tube", "tool": "meso:density", "field": "", "state": "blocked", "word": "blocked", "tip": "The file models/continuum/charged-tube.yaml contains “wide”, but this value must be a length in nm."},
+    {"title": "Outline", "item": "continuum/charged-tube", "tool": "meso:outline", "field": "", "state": "blocked", "word": "blocked", "tip": "The file models/continuum/charged-tube.yaml contains “wide”, but this value must be a length in nm."},
+    {"title": "Region", "item": "continuum/charged-tube", "tool": "continuum:region", "field": "", "state": "blocked", "word": "blocked", "tip": "The file models/continuum/charged-tube.yaml contains “wide”, but this value must be a length in nm."},
+    {"title": "Mesh", "item": "continuum/charged-tube", "tool": "continuum:mesh", "field": "", "state": "blocked", "word": "blocked", "tip": "The file models/continuum/charged-tube.yaml contains “wide”, but this value must be a length in nm."},
     {"title": "Exposed values", "item": "continuum/charged-tube", "tool": "continuum:exposed", "field": "", "state": "none", "word": "", "tip": ""}
    ],
    "question": "",
@@ -71,11 +71,11 @@
    "line": "on charged-tube",
    "state": "blocked",
    "word": "blocked",
-   "tip": "The file models/continuum/charged-tube.yaml holds “wide”, and this value takes a length in nm.",
+   "tip": "The file models/continuum/charged-tube.yaml contains “wide”, but this value must be a length in nm.",
    "link": null,
    "fork": false,
    "tools": [
-    {"title": "Charge map", "item": "continuum/charged-tube", "tool": "meso:charge", "field": "", "state": "blocked", "word": "blocked", "tip": "The file models/continuum/charged-tube.yaml holds “wide”, and this value takes a length in nm."}
+    {"title": "Charge map", "item": "continuum/charged-tube", "tool": "meso:charge", "field": "", "state": "blocked", "word": "blocked", "tip": "The file models/continuum/charged-tube.yaml contains “wide”, but this value must be a length in nm."}
    ],
    "question": "",
    "held": "",
@@ -147,7 +147,7 @@
     {"title": "Runs", "item": "study/charged-tube", "tool": "study:runs", "field": "", "state": "empty", "word": "no run", "tip": ""}
    ],
    "question": "",
-   "held": "The study is blocked. The file models/continuum/charged-tube.yaml holds “wide”. Type a length in nm: it replaces “wide”.",
+   "held": "The study is blocked. The file models/continuum/charged-tube.yaml contains “wide”. Enter a length in nm to replace it.",
    "change": "",
    "downstream": []
   },
@@ -173,7 +173,7 @@
  ],
  "before": {
   "title": "Before the run",
-  "verdict": "The file models/continuum/charged-tube.yaml holds “wide”. Type a length in nm: it replaces “wide”.",
+  "verdict": "The file models/continuum/charged-tube.yaml contains “wide”. Enter a length in nm to replace it.",
   "tone": "error",
   "link": {"title": "Go to Reservoir radius", "item": "continuum/charged-tube", "tool": "", "field": "geometry.reservoir.radius_nm", "state": "none", "word": "", "tip": ""},
   "lines": [],
@@ -181,7 +181,7 @@
   "physics": []
  },
  "unrun": 0,
- "unrun_held": "Each study with no run yet is blocked, waiting or running.",
+ "unrun_held": "Every study without a run is blocked, queued or running.",
  "topics": ["study:study", "frame:queue", "frame:project", "frame:settings", "frame:store", "study:stale", "analysis:results"],
  "context": {"root": "/project", "study": "charged-tube"},
  "next": null

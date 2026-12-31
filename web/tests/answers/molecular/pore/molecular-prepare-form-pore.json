@@ -67,7 +67,7 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "C1 where the pore has no symmetry.",
+     "help": "Use C1 for a pore without symmetry.",
      "terms": ["point-group"],
      "term": "point-group",
      "hint": null,
@@ -283,7 +283,7 @@
     }
    ],
    "fields": [
-    {"id": "prepare.tilt", "label": "Tilt", "kind": "number", "value": null, "unit": "°", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank: the axis is estimated when the structure is saved.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "prepare.tilt", "label": "Tilt", "kind": "number", "value": null, "unit": "°", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank: estimated when the structure is saved.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {"id": "prepare.azimuth", "label": "Azimuth", "kind": "number", "value": null, "unit": "°", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
@@ -301,7 +301,7 @@
      "id": "leaflets",
      "tone": "info",
      "title": null,
-     "lines": ["The registration residues' centre, or all C-alphas', sits at this height.", "No study names this model yet: the leaflets drawn are the default membrane, centred at 0 nm, 2.8 nm thick."],
+     "lines": ["This is the height of the centre of the registration residues, or of all C-alpha atoms.", "No study uses this model yet, so the leaflets show the default membrane, centred at 0 nm, 2.8 nm thick."],
      "list": null,
      "terms": ["registration-residues"],
      "actions": [],
@@ -323,7 +323,7 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "First and last, as 164:186.",
+     "help": "First and last residue, such as 164:186.",
      "terms": ["registration-residues"],
      "term": "registration-residues",
      "hint": null,

@@ -2,7 +2,7 @@
  "title": "Exposed values",
  "columns": ["Value", "Name", "Model's value", "Unit", "Range"],
  "rows": [],
- "notes": ["The model is blocked, so its list is not read."],
+ "notes": ["The model is blocked, so its list cannot be read."],
  "topics": ["continuum:model", "frame:queue", "frame:store"],
  "keys": null,
  "picked": [],

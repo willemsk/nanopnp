@@ -31,7 +31,7 @@
      "id": "conservation",
      "tone": "info",
      "title": null,
-     "lines": ["No charge is built, so nothing is checked yet."],
+     "lines": ["The charge map is not built yet, so nothing is checked."],
      "list": null,
      "terms": null,
      "actions": [],
@@ -62,7 +62,7 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "The molecular model this model is built over outside a study. A study names its own.",
+     "help": "The molecular model to use when no study is involved. A study uses its own.",
      "terms": ["molecular-model"],
      "hint": null,
      "held": null,
@@ -105,7 +105,7 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "The charge on the lattice, the deployed charge as the solve reads it, or the solid fraction by which the dielectric blends each element's permittivity.",
+     "help": "The charge on the lattice, the deployed charge that the solve uses, or the solid fraction that sets the permittivity of each element.",
      "terms": ["deployed-charge"],
      "hint": null,
      "held": "Build the charge map first.",
@@ -163,7 +163,7 @@
          "help": null,
          "terms": null,
          "hint": null,
-         "held": "No atoms are built to draw yet.",
+         "held": "The atoms are not built yet.",
          "aside": null,
          "step": null,
          "digits": null,
@@ -198,7 +198,7 @@
          "help": null,
          "terms": null,
          "hint": null,
-         "held": "No atoms are built to draw yet.",
+         "held": "The atoms are not built yet.",
          "aside": null,
          "step": null,
          "digits": null,
@@ -233,7 +233,7 @@
          "help": null,
          "terms": null,
          "hint": null,
-         "held": "No atoms are built to draw yet.",
+         "held": "The atoms are not built yet.",
          "aside": null,
          "step": null,
          "digits": null,
@@ -246,16 +246,16 @@
          "search": false,
          "columns": null
         },
-        {"id": "layers.0.opacity", "label": "Opacity", "kind": "slider", "value": 1.0, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "No atoms are built to draw yet.", "aside": null, "step": 0.05, "digits": null, "resets": false, "accepts": null, "folder": null, "min": 0.1, "max": 1.0, "lines": null, "search": false, "columns": null}
+        {"id": "layers.0.opacity", "label": "Opacity", "kind": "slider", "value": 1.0, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "The atoms are not built yet.", "aside": null, "step": 0.05, "digits": null, "resets": false, "accepts": null, "folder": null, "min": 0.1, "max": 1.0, "lines": null, "search": false, "columns": null}
        ],
        "pressed": null,
        "actions": [
-        {"id": "remove-layer:0", "label": "Remove layer", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "No atoms are built to draw yet.", "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "remove-layer:0", "label": "Remove layer", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "The atoms are not built yet.", "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null,
        "folds": true,
        "swatch": [],
-       "shown": {"id": "layers.0.shown", "label": "Show layer 1", "kind": "toggle", "value": true, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "No atoms are built to draw yet.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+       "shown": {"id": "layers.0.shown", "label": "Show layer 1", "kind": "toggle", "value": true, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": "The atoms are not built yet.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
       }
      ],
      "empty": null,
@@ -265,8 +265,8 @@
     }
    ],
    "actions": [
-    {"id": "add-layer", "label": "Add layer", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "No atoms are built to draw yet.", "field": null, "confirm": null, "command": null, "args": null},
-    {"id": "reset-layers", "label": "Reset layers", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "No atoms are built to draw yet.", "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "add-layer", "label": "Add layer", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "The atoms are not built yet.", "field": null, "confirm": null, "command": null, "args": null},
+    {"id": "reset-layers", "label": "Reset layers", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "The atoms are not built yet.", "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false

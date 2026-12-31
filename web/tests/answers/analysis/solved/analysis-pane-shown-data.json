@@ -44,7 +44,7 @@
      "tone": null,
      "help": null,
      "terms": ["data-node"],
-     "hint": "charged-tube, +50 mV, 2026-12-30T23:38:10+00:00",
+     "hint": "charged-tube, +50 mV, 2026-12-31T22:21:53+00:00",
      "held": null,
      "aside": null,
      "step": null,
@@ -184,7 +184,7 @@
        "group": null
       }
      ],
-     "empty": "The run recorded no quantity.",
+     "empty": "The run recorded no quantities.",
      "next": null,
      "folds": false,
      "folded": false
@@ -215,7 +215,7 @@
       {
        "id": "run",
        "label": "Run",
-       "lines": ["charged-tube, +50 mV, 2026-12-30T23:38:10+00:00"],
+       "lines": ["charged-tube, +50 mV, 2026-12-31T22:21:53+00:00"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -233,14 +233,14 @@
       {
        "id": "written",
        "label": "Written",
-       "lines": ["2026-12-30T23:38:10+00:00"],
+       "lines": ["2026-12-31T22:21:53+00:00"],
        "fields": [],
        "pressed": null,
        "actions": [],
        "group": null
       }
      ],
-     "empty": "Nothing is known yet.",
+     "empty": "Nothing to show yet.",
      "next": null,
      "folds": false,
      "folded": false

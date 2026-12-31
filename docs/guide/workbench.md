@@ -149,8 +149,8 @@ arrangement returns when you widen the window.
 
 **Tables and number formatting:** Drag the right edge of any table column header (or focus it with
 `Tab` and press `←`/`→`) to resize it; double-click or press `Enter` on the edge to fit the
-column's longest value, or choose *View → Show the table's texts whole* to expand every column.
-Truncated values end in an ellipsis and show their full text on hover; custom widths reset on page
+column's longest value, or choose *View → Show full table texts or restore column widths* to
+expand every column. Truncated values end in an ellipsis and show their full text on hover; custom widths reset on page
 reload. Numbers use a true minus sign (`−`) and scientific notation (`1.02 × 10⁻¹⁶`) where no SI
 prefix fits, and ion labels carry superscript charges (*Na⁺ concentration*). Numeric inputs accept
 either `−` or `-`.
@@ -215,15 +215,15 @@ setting or a project override is active, with a button to reset it.
   and enter any `#rrggbb` hex value to update the interface live. Custom themes are not checked
   automatically for contrast, so ensure text remains legible. If a chosen theme file is missing,
   the workbench falls back to system light/dark.
-- **The store (*Runs and storage*):** Displays total disk usage alongside space actively referenced
+- **Stored results (*Runs and storage*):** Displays total disk usage alongside space actively referenced
   by project runs and open views. *Remove the unused results…* deletes the stored results that no
   run, sweep, model build, or open window uses; *Remove every result…* deletes them all, and a later
   run computes again what it needs; *Remove the runs of deleted studies…* deletes those runs and the
-  results only they used. All three ask first, and undo brings nothing back. Set *Store size cap* to
+  results only they used. All three ask first, and undo brings nothing back. Set *Storage limit* to
   automatically evict the least recently used unreferenced artefacts once the store exceeds the cap.
   If another process cleans the store (for example,
-  `project.storage.clean()`), the workbench updates within a second; enable *Notice files deleted
-  from the store by hand* if you manually delete store files (polls every 5 seconds, which can be
+  `project.storage.clean()`), the workbench updates within a second; enable *Watch storage
+  folder* if you manually delete store files (polls every 5 seconds, which can be
   slow on network drives).
 
 ### Undo and redo

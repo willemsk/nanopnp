@@ -16,10 +16,10 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "The molecular model this model is built over outside a study. A study names its own.",
+     "help": "The molecular model to use when no study is involved. A study uses its own.",
      "terms": ["molecular-model"],
      "hint": null,
-     "held": "Not used: the model draws its own pore.",
+     "held": "Not used, because the model draws its own pore.",
      "aside": null,
      "step": null,
      "digits": null,
@@ -45,7 +45,7 @@
      "id": "gate",
      "tone": "info",
      "title": "Quality gate",
-     "lines": ["SICN and gamma each above 0.3. The mesh is not built yet."],
+     "lines": ["SICN and gamma must each be above 0.3. The mesh is not built yet."],
      "list": null,
      "terms": ["gate"],
      "actions": [],
@@ -82,7 +82,7 @@
      "terms": null,
      "term": "mesher",
      "hint": null,
-     "held": "An idealised pore sits at z = 0 and is meshed by netgen.",
+     "held": "An idealised pore is at z = 0 and is meshed by netgen.",
      "aside": null,
      "step": null,
      "digits": null,
@@ -109,7 +109,7 @@
      "id": "salt",
      "tone": "info",
      "title": null,
-     "lines": ["Built alone at 0.15 M. A study at another salt builds its own mesh."],
+     "lines": ["Without a study, the mesh is built for 0.15 M. A study with another salt concentration builds its own mesh."],
      "list": null,
      "terms": null,
      "actions": [],
@@ -121,7 +121,7 @@
      "id": "later",
      "tone": "info",
      "title": null,
-     "lines": ["Refinement regions and boundary layers come in a later phase."],
+     "lines": ["Refinement regions and boundary layers are not available yet."],
      "list": null,
      "terms": null,
      "actions": [],
@@ -135,12 +135,12 @@
     {
      "id": "parts",
      "title": null,
-     "columns": ["Part", "Size the build uses, × 1"],
+     "columns": ["Part", "Size for the build, × 1"],
      "rows": [
       {
        "id": "protein",
        "label": "Protein",
-       "lines": ["not used", "An idealised pore's mesh reads only the global and wall sizes."],
+       "lines": ["not used", "The mesh of an idealised pore uses only the global and wall sizes."],
        "fields": [],
        "pressed": false,
        "actions": [
@@ -151,7 +151,7 @@
       {
        "id": "electrolyte",
        "label": "Electrolyte",
-       "lines": ["not used", "An idealised pore's mesh reads only the global and wall sizes."],
+       "lines": ["not used", "The mesh of an idealised pore uses only the global and wall sizes."],
        "fields": [],
        "pressed": false,
        "actions": [
@@ -162,7 +162,7 @@
       {
        "id": "membrane",
        "label": "Membrane",
-       "lines": ["4 nm, the global size", "The membrane takes the global size."],
+       "lines": ["4 nm, the global size", "The membrane uses the global size."],
        "fields": [],
        "pressed": false,
        "actions": [
@@ -186,7 +186,7 @@
       {
        "id": "arc",
        "label": "Outer boundary",
-       "lines": ["not used", "An idealised pore's mesh reads only the global and wall sizes."],
+       "lines": ["not used", "The mesh of an idealised pore uses only the global and wall sizes."],
        "fields": [],
        "pressed": false,
        "actions": [
@@ -197,7 +197,7 @@
       {
        "id": "axis",
        "label": "Axis in the pore",
-       "lines": ["not used", "An idealised pore's mesh reads only the global and wall sizes."],
+       "lines": ["not used", "The mesh of an idealised pore uses only the global and wall sizes."],
        "fields": [],
        "pressed": false,
        "actions": [
@@ -210,7 +210,7 @@
        "label": "Global",
        "lines": ["4 nm, typed"],
        "fields": [
-        {"id": "numerics.mesh.maxh_nm", "label": "Global size", "kind": "number", "value": 4, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": "value", "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank uses the default, 10 nm.", "held": null, "aside": null, "step": null, "digits": null, "resets": true, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "numerics.mesh.maxh_nm", "label": "Global size", "kind": "number", "value": 4, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": "value", "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank: default, 10 nm.", "held": null, "aside": null, "step": null, "digits": null, "resets": true, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": false,
        "actions": [
@@ -272,7 +272,7 @@
      "title": "SICN",
      "columns": ["Quality"],
      "rows": [],
-     "empty": "The mesh is not built yet: build it to see its quality.",
+     "empty": "The mesh is not built yet. Build it to see its quality.",
      "next": null,
      "folds": true,
      "folded": false
@@ -282,7 +282,7 @@
      "title": "Worst elements",
      "columns": ["Element"],
      "rows": [],
-     "empty": "The mesh is not built yet: build it to see its worst elements.",
+     "empty": "The mesh is not built yet. Build it to see its worst elements.",
      "next": null,
      "folds": true,
      "folded": false

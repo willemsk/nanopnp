@@ -38,7 +38,7 @@ maps studies against models—click any empty cell to assign that model to that 
 
 Clicking *Change…* in the project tree, on the project map, or in **Study setup** opens a
 three-column picker: sources on the left, available models in the middle, and a diff of parameters
-that differ from the current model on the right. Click *Use* (or *Copy in and use* for an external
+that differ from the current model on the right. Click *Use* (or *Copy and use* for an external
 library model) to switch the study to the selected model.
 
 For scripted equivalents (`project.library` and `nanopnp model`), see

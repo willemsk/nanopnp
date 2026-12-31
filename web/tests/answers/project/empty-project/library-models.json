@@ -2,7 +2,7 @@
  "title": "This project",
  "columns": ["Model", "Description", "Used by", "State", "Source"],
  "rows": [],
- "notes": ["This project holds no model yet."],
+ "notes": ["This project has no models yet."],
  "topics": ["library:shown", "frame:project", "frame:settings", "study:study"],
  "keys": [],
  "picked": [],

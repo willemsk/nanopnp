@@ -16,10 +16,10 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "The molecular model this model is built over outside a study. A study names its own.",
+     "help": "The molecular model to use when no study is involved. A study uses its own.",
      "terms": ["molecular-model"],
      "hint": null,
-     "held": "Not used: the model draws its own pore.",
+     "held": "Not used, because the model draws its own pore.",
      "aside": null,
      "step": null,
      "digits": null,
@@ -116,7 +116,7 @@
        "group": null
       }
      ],
-     "empty": "The model exposes no value.",
+     "empty": "The model exposes no values.",
      "next": null,
      "folds": false,
      "folded": false

@@ -625,7 +625,7 @@ test("test_ver118_o_a_section_pnp_ns_reads_none_of_shows_its_sentence_folded_and
   await eventually(() => first(`${section} [data-fold]`).getAttribute("aria-expanded")).toBe("true");
   await eventually(shown).toBe(true);
   await eventually(() => first(`${section} [data-field='${DIFFUSIVITY}'][data-held]`).checkVisibility()).toBe(true);
-  expect(sentence).toBe("pnp-ns reads none of these values. Choose another model in Equations.");
+  expect(sentence).toBe("pnp-ns uses none of these values. Choose another model in Equations.");
   expect(page.errors).toEqual([]);
 });
 

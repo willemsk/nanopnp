@@ -3,8 +3,8 @@ id: REV-15.05-3
 title: "The workbench's texts keep turning out awkward, although eight rules hold their wording"
 area: interface
 severity: medium
-status: deferred
-ruling: 'RUL-15.05-8'
+status: fixed
+ruling: 'RUL-15.05-8. Fixed by the chore that began as pull request 1264, 31 December 2026'
 ---
 
 # REV-15.05-3: a lasting way to write the workbench's texts well

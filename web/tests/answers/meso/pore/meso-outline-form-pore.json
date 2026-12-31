@@ -31,7 +31,7 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "The molecular model this model is built over outside a study. A study names its own.",
+     "help": "The molecular model to use when no study is involved. A study uses its own.",
      "terms": ["molecular-model"],
      "hint": null,
      "held": null,
@@ -272,7 +272,7 @@
        ],
        "pressed": null,
        "actions": [
-        {"id": "remove-layer:0", "label": "Remove layer", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "A structure is drawn in one layer at least.", "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "remove-layer:0", "label": "Remove layer", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "A structure needs at least one layer.", "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null,
        "folds": true,
@@ -300,7 +300,7 @@
      "id": "edit",
      "tone": "info",
      "title": null,
-     "lines": ["Edit the built outline, or the one the model supplies.", "Where the outline does not build, Seed from map traces one to edit."],
+     "lines": ["Edit the built outline, or the one that the model supplies.", "If the outline cannot be built, use Seed from map to trace one and edit it."],
      "list": null,
      "terms": null,
      "actions": [],
@@ -312,7 +312,7 @@
      "id": "later",
      "tone": "info",
      "title": null,
-     "lines": ["Drawing the pore's outline by hand comes in a later phase."],
+     "lines": ["Drawing the pore's outline by hand is not available yet."],
      "list": null,
      "terms": null,
      "actions": [],
@@ -343,7 +343,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-30T23:38:56+00:00"],
+       "lines": ["2026-12-31T22:22:29+00:00"],
        "fields": [],
        "pressed": null,
        "actions": [],

@@ -2,7 +2,7 @@
  "title": "Residues, charged-tube",
  "columns": ["Residue", "Distance (kernel widths)"],
  "rows": [],
- "notes": ["This model draws no density, so no atom is named near a point."],
+ "notes": ["This model has no density map, so atoms near a point cannot be listed."],
  "topics": ["continuum:model", "molecular:layers", "frame:queue", "frame:store", "frame:settings", "meso:look"],
  "keys": [],
  "picked": [],

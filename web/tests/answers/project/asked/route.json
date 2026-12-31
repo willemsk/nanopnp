@@ -5,7 +5,7 @@
   {
    "id": "structure",
    "title": "Load a structure",
-   "lines": ["A PQR file gives the atoms where they stand: there is nothing to prepare."],
+   "lines": ["A PQR file already gives the position of each atom, so there is nothing to prepare."],
    "target": {"item": "molecular/charged-tube", "tool": "molecular:prepare", "field": "structure.source.path", "action": null, "panel": null, "run": null},
    "done": true,
    "held": null,
@@ -13,8 +13,8 @@
   },
   {
    "id": "charges",
-   "title": "Give it its charges",
-   "lines": ["The PQR file gives each atom its charge: there is nothing to build."],
+   "title": "Assign the charges",
+   "lines": ["The PQR file already gives the charge of each atom, so there is nothing to build."],
    "target": {"item": "molecular/charged-tube", "tool": "molecular:protonation", "field": "charge.ph", "action": null, "panel": null, "run": null},
    "done": true,
    "held": null,
@@ -23,7 +23,7 @@
   {
    "id": "mesh",
    "title": "Build the mesh",
-   "lines": ["Press Build mesh: it draws the pore's outline, the membrane and the reservoirs, and divides them into triangles.", "Each size starts at the reference model's."],
+   "lines": ["The equations are solved on a mesh: the pore, the membrane and the reservoirs, divided into small triangles.", "Press Build mesh to create it. The element sizes are already set to those of the reference model, so you can start without changing them."],
    "target": {"item": "continuum/charged-tube", "tool": "continuum:mesh", "field": null, "action": "build", "panel": null, "run": null},
    "done": true,
    "held": null,
@@ -32,7 +32,7 @@
   {
    "id": "salt",
    "title": "Set the salt",
-   "lines": ["The study takes 1 M. Keep it, or type another. The corrections hold for 0 < c ≤ 5.3 M."],
+   "lines": ["The salt concentration is 1 M. Keep it or enter another value. The corrections are valid for 0 < c ≤ 5.3 M."],
    "target": {"item": "physics/charged-tube", "tool": "physics:electrolyte", "field": "electrolyte.concentration_M", "action": null, "panel": null, "run": null},
    "done": true,
    "held": null,
@@ -41,7 +41,7 @@
   {
    "id": "bias",
    "title": "Set the bias",
-   "lines": ["Type the voltage across the pore, such as 0.05 V. It is set for this study alone."],
+   "lines": ["The bias is the voltage across the pore, and it drives the ionic current. Enter a value, such as 0.05 V. It applies to this study only."],
    "target": {"item": "study/charged-tube", "tool": "study:setup", "field": "boundary_conditions.bias_V", "action": null, "panel": null, "run": null},
    "done": true,
    "held": null,
@@ -50,7 +50,7 @@
   {
    "id": "run",
    "title": "Start the run",
-   "lines": ["Press Run study. A whole pore at the published mesh can take tens of minutes.", "The run goes on if you close this page."],
+   "lines": ["Press Run study to solve the equations. For a whole pore with the published mesh, this can take tens of minutes.", "The run continues if you close this page."],
    "target": {"item": "study/charged-tube", "tool": "study:runs", "field": null, "action": "run", "panel": null, "run": null},
    "done": true,
    "held": null,
@@ -59,7 +59,7 @@
   {
    "id": "queue",
    "title": "Follow the run",
-   "lines": ["The queue shows the run and how far it is.", "You can go on working in the project meanwhile."],
+   "lines": ["The queue shows the progress of the run.", "You can continue working in the project in the meantime."],
    "target": {"item": "", "tool": "", "field": null, "action": null, "panel": "queue", "run": null},
    "done": true,
    "held": null,

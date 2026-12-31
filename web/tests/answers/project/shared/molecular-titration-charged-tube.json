@@ -19,7 +19,7 @@
  "series": [],
  "bands": [],
  "rules": [],
- "notes": ["The net charge does not vary with pH: the PQR file sets every charge."],
+ "notes": ["The net charge does not depend on the pH, because the PQR file sets every charge."],
  "omitted": 0,
  "label": "The averaged net charge against pH: nothing drawn",
  "key": "beside",

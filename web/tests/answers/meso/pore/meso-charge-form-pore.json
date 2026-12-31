@@ -42,7 +42,7 @@
       {
        "id": "leg-2",
        "label": "Mesh against a finer quadrature",
-       "lines": ["2.144 × 10⁻¹⁴ against 10⁻⁴: ✓ within"],
+       "lines": ["2.204 × 10⁻¹⁴ against 10⁻⁴: ✓ within"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -51,7 +51,7 @@
       {
        "id": "leg-3",
        "label": "Worst plane (lattice)",
-       "lines": ["1.202 × 10⁻¹⁵ against 0.001: ✓ within", "z = 0.6863 nm"],
+       "lines": ["1.402 × 10⁻¹⁵ against 0.001: ✓ within", "z = 1.67 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -151,7 +151,7 @@
       },
       {
        "id": "figure-8",
-       "label": "Charge whose atoms lie in the solid",
+       "label": "Charge of atoms in the solid",
        "lines": ["96.90 %"],
        "fields": [],
        "pressed": null,
@@ -189,7 +189,7 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "The molecular model this model is built over outside a study. A study names its own.",
+     "help": "The molecular model to use when no study is involved. A study uses its own.",
      "terms": ["molecular-model"],
      "hint": null,
      "held": null,
@@ -226,13 +226,13 @@
      "choices": [
       {"value": "lattice", "label": "Lattice map", "held": null},
       {"value": "deployed", "label": "Deployed on the mesh", "held": null},
-      {"value": "dielectric", "label": "Dielectric on the mesh", "held": "The dielectric transition width is 0, so each material takes its constant permittivity and there is no solid fraction to draw."}
+      {"value": "dielectric", "label": "Dielectric on the mesh", "held": "The dielectric transition width is 0, so each material has its constant permittivity and there is no solid fraction to show."}
      ],
      "default": null,
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "The charge on the lattice, the deployed charge as the solve reads it, or the solid fraction by which the dielectric blends each element's permittivity.",
+     "help": "The charge on the lattice, the deployed charge that the solve uses, or the solid fraction that sets the permittivity of each element.",
      "terms": ["deployed-charge"],
      "hint": null,
      "held": null,
@@ -248,7 +248,7 @@
      "search": false,
      "columns": null
     },
-    {"id": "map.range", "label": "Map range", "kind": "number", "value": 16.7, "unit": "C m⁻²", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "How far the colour scale runs each side of zero.", "terms": null, "hint": "The scale opens on 16.7 C m⁻², the 90th percentile of the charge's size. The largest is 951 C m⁻².", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+    {"id": "map.range", "label": "Map range", "kind": "number", "value": 16.7, "unit": "C m⁻²", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "The largest value of the colour scale, on both sides of zero.", "terms": null, "hint": "Default: 16.7 C m⁻² (90th percentile). Maximum: 951 C m⁻².", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
    "actions": [],
@@ -378,7 +378,7 @@
        ],
        "pressed": null,
        "actions": [
-        {"id": "remove-layer:0", "label": "Remove layer", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "A structure is drawn in one layer at least.", "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "remove-layer:0", "label": "Remove layer", "icon": null, "symbol": null, "primary": false, "beside": false, "held": "A structure needs at least one layer.", "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null,
        "folds": true,
@@ -406,7 +406,7 @@
      "id": "overlay",
      "tone": "info",
      "title": null,
-     "lines": ["Each charged atom smoothed to at least 0.4 nm, drawn at plus and minus a level."],
+     "lines": ["The charge of each atom is smoothed to at least 0.4 nm and drawn at plus and minus a level."],
      "list": null,
      "terms": null,
      "actions": [],
@@ -492,7 +492,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-30T23:39:03+00:00"],
+       "lines": ["2026-12-31T22:22:36+00:00"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -591,7 +591,7 @@
       {
        "id": "11",
        "label": "charge, conservation, per plane, grid worst plane z",
-       "lines": ["686.3 pm"],
+       "lines": ["1.670 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -600,7 +600,7 @@
       {
        "id": "12",
        "label": "charge, conservation, per plane, grid worst relative error",
-       "lines": ["1.202 × 10⁻¹⁵"],
+       "lines": ["1.402 × 10⁻¹⁵"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -717,7 +717,7 @@
       {
        "id": "25",
        "label": "charge, conservation, quadrature agreement, relative error",
-       "lines": ["2.144 × 10⁻¹⁴"],
+       "lines": ["2.204 × 10⁻¹⁴"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -906,7 +906,7 @@
       {
        "id": "46",
        "label": "charge, lattice, grid digest",
-       "lines": ["a7cf806cfd92891902c1feab3fbab083c93f7634044c263327bfda64741bc777"],
+       "lines": ["8d9c4b6212a59fc76dc11f86872c10aeceeb6e7e62d02fefc943664c11d21d81"],
        "fields": [],
        "pressed": null,
        "actions": [],

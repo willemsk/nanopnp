@@ -32,7 +32,7 @@
      "search": false,
      "columns": null
     },
-    {"id": "residuals", "label": "Residuals", "kind": "toggle", "value": true, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "A plot below, of each line of a sweep less each measured file.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+    {"id": "residuals", "label": "Residuals", "kind": "toggle", "value": true, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "Adds a plot below with each line of a sweep minus each measured file.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [
     {
@@ -53,7 +53,7 @@
       },
       {
        "id": "data:shown",
-       "label": "charged-tube, +50 mV, 2026-12-30T23:38:10+00:00",
+       "label": "charged-tube, +50 mV, 2026-12-31T22:21:53+00:00",
        "lines": [],
        "fields": [],
        "pressed": false,
@@ -132,9 +132,9 @@
    "title": "Measured data",
    "notes": [],
    "fields": [
-    {"id": "measured.x_column", "label": "Bias column", "kind": "text", "value": "bias", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "The column's header. The bias is the trans side's less the cis.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "measured.x_column", "label": "Bias column", "kind": "text", "value": "bias", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "Name in the header row. The bias is the trans side minus the cis side.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {"id": "measured.x_unit", "label": "Bias unit", "kind": "text", "value": "mV", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
-    {"id": "measured.y_column", "label": "Measured column", "kind": "text", "value": "current", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "The column's header.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "measured.y_column", "label": "Measured column", "kind": "text", "value": "current", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "Name in the header row.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {
      "id": "measured.y_key",
      "label": "Measured quantity",
@@ -167,7 +167,7 @@
      "columns": null
     },
     {"id": "measured.y_unit", "label": "Measured unit", "kind": "text", "value": "pA", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
-    {"id": "measured.error_column", "label": "Error column", "kind": "text", "value": "", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "The column's header.", "terms": null, "hint": "Blank: no error bars.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "measured.error_column", "label": "Error column", "kind": "text", "value": "", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "Name in the header row.", "terms": null, "hint": "Blank: no error bars.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {"id": "measured.error_unit", "label": "Error unit", "kind": "text", "value": "pA", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {
      "id": "measured.file",
@@ -181,7 +181,7 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "A table with a header row, read by the columns above and copied into the project's inputs.",
+     "help": "A table with a header row and the columns named above. It is copied into the project's inputs.",
      "terms": null,
      "hint": null,
      "held": null,
@@ -251,7 +251,7 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "85 mm is a journal's column, 175 mm its page.",
+     "help": "A journal column is 85 mm wide, and a page is 175 mm.",
      "terms": null,
      "hint": null,
      "held": null,
@@ -282,7 +282,7 @@
      "help": null,
      "terms": null,
      "hint": null,
-     "held": "A PDF and an SVG are drawn as vectors.",
+     "held": "PDF and SVG figures are vector drawings.",
      "aside": null,
      "step": null,
      "digits": null,

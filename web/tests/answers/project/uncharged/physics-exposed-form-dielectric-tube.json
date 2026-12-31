@@ -16,7 +16,7 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "The study whose case gives the values around the model.",
+     "help": "The study that gives the other values, such as the mesh and the bias.",
      "terms": ["study"],
      "hint": null,
      "held": null,
@@ -57,7 +57,7 @@
       {"value": "electrolyte.species.0.z", "label": "Charge number of ion 1", "held": null},
       {"value": "electrolyte.temperature_K", "label": "Temperature", "held": null},
       {"value": "electrolyte.trans_concentration_M", "label": "Trans concentration", "held": null},
-      {"value": "numerics.wall_distance.max_distance_nm", "label": "Distance cap", "held": null}
+      {"value": "numerics.wall_distance.max_distance_nm", "label": "Distance limit", "held": null}
      ],
      "default": null,
      "changed": null,
@@ -117,7 +117,7 @@
        "group": null
       }
      ],
-     "empty": "The model exposes no value.",
+     "empty": "The model exposes no values.",
      "next": null,
      "folds": false,
      "folded": false

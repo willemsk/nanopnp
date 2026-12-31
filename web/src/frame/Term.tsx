@@ -11,8 +11,18 @@ export function openGlossary(id = ""): void {
   store.set({ dialog: "help", opening: `glossary#${id}` });
 }
 
-/** A meaning as a hover title says it, which draws no mathematics: without the `$` signs around each formula. */
-const titled = (meaning: string): string => mathParts(meaning).join("");
+// The few commands of a meaning's formulas, as plain text writes them.
+const plain = (latex: string): string =>
+  latex
+    .replace(/\\gamma/g, "\u03b3")
+    .replace(/\\mathrm\{([^{}]*)\}/g, "$1")
+    .replace(/_\{([^{}]*)\}/g, "_$1");
+
+/** A meaning as a hover title says it, which draws no mathematics: each formula as plain text, without its `$` signs. */
+const titled = (meaning: string): string =>
+  mathParts(meaning)
+    .map((part, index) => (index % 2 === 0 ? part : plain(part)))
+    .join("");
 
 /** Draw a marker for the term `id` as a plain-DOM element, for a plugin's view (`WorkbenchApi.term`). */
 export function termElement(id: string, text?: string): HTMLElement {

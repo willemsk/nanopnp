@@ -6,7 +6,7 @@
    "fields": [],
    "tables": [],
    "actions": [
-    {"id": "build", "label": "Build molecular model", "icon": null, "symbol": null, "primary": true, "beside": false, "held": "Name a structure file first.", "field": null, "confirm": null, "command": null, "args": null}
+    {"id": "build", "label": "Build molecular model", "icon": null, "symbol": null, "primary": true, "beside": false, "held": "Choose a structure file first.", "field": null, "confirm": null, "command": null, "args": null}
    ],
    "folds": false,
    "folded": false
@@ -27,10 +27,10 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "PROPKA compares each group's pKa with it.",
+     "help": "PROPKA compares the pKa of each group with this pH.",
      "terms": ["pka"],
      "hint": null,
-     "held": "Name a structure file first.",
+     "held": "Choose a structure file first.",
      "aside": null,
      "step": null,
      "digits": null,
@@ -63,7 +63,7 @@
      "terms": null,
      "term": "force-field",
      "hint": null,
-     "held": "Name a structure file first.",
+     "held": "Choose a structure file first.",
      "aside": null,
      "step": null,
      "digits": null,
@@ -92,7 +92,7 @@
      "terms": ["titration"],
      "term": "titration",
      "hint": null,
-     "held": "Name a structure file first.",
+     "held": "Choose a structure file first.",
      "aside": null,
      "step": null,
      "digits": null,
@@ -147,7 +147,7 @@
      "search": false,
      "columns": null
     },
-    {"id": "look.find", "label": "Find a residue", "kind": "text", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "As GLU 57, 57 or A:57.", "terms": null, "hint": null, "held": "Name a structure file first.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+    {"id": "look.find", "label": "Find a residue", "kind": "text", "value": null, "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "Enter a residue as GLU 57, 57 or A:57.", "terms": null, "hint": null, "held": "Choose a structure file first.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [
     {

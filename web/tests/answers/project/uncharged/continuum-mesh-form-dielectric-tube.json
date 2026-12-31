@@ -16,10 +16,10 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "The molecular model this model is built over outside a study. A study names its own.",
+     "help": "The molecular model to use when no study is involved. A study uses its own.",
      "terms": ["molecular-model"],
      "hint": null,
-     "held": "Not used: the model draws its own pore.",
+     "held": "Not used, because the model draws its own pore.",
      "aside": null,
      "step": null,
      "digits": null,
@@ -109,7 +109,7 @@
      "id": "salt",
      "tone": "info",
      "title": null,
-     "lines": ["Built alone at 0.15 M. A study at another salt builds its own mesh."],
+     "lines": ["Without a study, the mesh is built for 0.15 M. A study with another salt concentration builds its own mesh."],
      "list": null,
      "terms": null,
      "actions": [],
@@ -121,7 +121,7 @@
      "id": "later",
      "tone": "info",
      "title": null,
-     "lines": ["Refinement regions and boundary layers come in a later phase."],
+     "lines": ["Refinement regions and boundary layers are not available yet."],
      "list": null,
      "terms": null,
      "actions": [],
@@ -142,7 +142,7 @@
        "label": "Protein",
        "lines": ["0.5 nm, default"],
        "fields": [
-        {"id": "numerics.mesh.sizes.protein_nm", "label": "Size, protein", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank uses the default, 0.1 nm.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "numerics.mesh.sizes.protein_nm", "label": "Size, protein", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank: default, 0.1 nm.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": false,
        "actions": [
@@ -155,7 +155,7 @@
        "label": "Electrolyte",
        "lines": ["14 nm, default"],
        "fields": [
-        {"id": "numerics.mesh.sizes.electrolyte_nm", "label": "Size, electrolyte", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank uses the default, 2.8 nm.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "numerics.mesh.sizes.electrolyte_nm", "label": "Size, electrolyte", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank: default, 2.8 nm.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": false,
        "actions": [
@@ -166,7 +166,7 @@
       {
        "id": "membrane",
        "label": "Membrane",
-       "lines": ["50 nm, the global size", "The membrane takes the global size."],
+       "lines": ["50 nm, the global size", "The membrane uses the global size."],
        "fields": [],
        "pressed": false,
        "actions": [
@@ -192,7 +192,7 @@
        "label": "Outer boundary",
        "lines": ["25 nm, default"],
        "fields": [
-        {"id": "numerics.mesh.sizes.arc_nm", "label": "Size, outer boundary", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank uses the default, 5 nm.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "numerics.mesh.sizes.arc_nm", "label": "Size, outer boundary", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank: default, 5 nm.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": false,
        "actions": [
@@ -205,7 +205,7 @@
        "label": "Axis in the pore",
        "lines": ["0.375 nm, default"],
        "fields": [
-        {"id": "numerics.mesh.sizes.axis_in_pore_nm", "label": "Size, axis in the pore", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank uses the default, 0.075 nm.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "numerics.mesh.sizes.axis_in_pore_nm", "label": "Size, axis in the pore", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank: default, 0.075 nm.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": false,
        "actions": [
@@ -218,7 +218,7 @@
        "label": "Global",
        "lines": ["50 nm, default"],
        "fields": [
-        {"id": "numerics.mesh.maxh_nm", "label": "Global size", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank uses the default, 10 nm.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "numerics.mesh.maxh_nm", "label": "Global size", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank: default, 10 nm.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": false,
        "actions": [
@@ -391,7 +391,7 @@
        "group": null
       }
      ],
-     "empty": "The mesh is not built yet: build it to see its quality.",
+     "empty": "The mesh is not built yet. Build it to see its quality.",
      "next": null,
      "folds": true,
      "folded": false
@@ -512,7 +512,7 @@
        "group": null
       }
      ],
-     "empty": "The mesh is not built yet: build it to see its worst elements.",
+     "empty": "The mesh is not built yet. Build it to see its worst elements.",
      "next": null,
      "folds": true,
      "folded": false
@@ -575,7 +575,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-30T23:39:28+00:00"],
+       "lines": ["2026-12-31T22:23:01+00:00"],
        "fields": [],
        "pressed": null,
        "actions": [],

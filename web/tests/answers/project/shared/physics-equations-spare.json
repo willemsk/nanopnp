@@ -225,7 +225,7 @@
  "lists": [
   {
    "title": "Fields",
-   "items": ["The shown study is blocked with this model. The fields are not shown. The equations use the switches of the model."]
+   "items": ["The shown study is blocked with this model, so the fields are not shown. The equations use the switches of the model."]
   }
  ],
  "tables": [
