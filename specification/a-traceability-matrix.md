@@ -69,7 +69,7 @@ needed.
 | FR-46 | From WP7.13 (§8.2.53 BC9; RUL-7.13-1, RUL-7.13-2): VER-100 (the estimate's orders, its estimate against the true error and its bar on VER-14's flow rate, VER-18's manufactured integral, the exact current of a Gouy–Chapman layer between coaxial electrodes and VER-17's pore through the case path), with `tests/tier1/mesh/test_mesh_error_estimate.py` (the estimate's arithmetic, each verdict and refusal) and `tests/tier1/sweep/test_sweep_plan.py` (the ladders and the collection) |
 | FR-47 | None yet; Phase 13, argued on VER-12 and VER-77 (§8.2.53 BC17; RUL-p1150-3) |
 | FR-48 | VER-95 (the reversal potential searched on one run and read from a sweep against Planck's junction and the electrodes' term; the slope conductance against a sweep's members), with `tests/tier2/numerics/test_ladder.py` (the ladder's top with unequal reservoirs against a cold solve) and `tests/tier1/sweep/test_reversal_search.py` (the search, the slope and the crossing), from WP7.10 (§8.2.18 T6; §8.2.53 BC21; RUL-7.10-1 to RUL-7.10-3) |
-| FR-49 | None yet; WP12.06 (§8.2.53 BC19; RUL-p1150-3; RUL-P12.1-6) |
+| FR-49 | From WP12.03: VER-158 (the range's rule); the class itself from WP12.06 (§8.2.53 BC19; RUL-p1150-3; RUL-P12.1-6) |
 | FR-50 | The library, from WP8.31: VER-119 (a) to (j) (who uses a model, stale runs and an edit's impact, forks, send back, the tidy, a model taken from outside with its update, and the presets) (RUL-8.31-1 to RUL-8.31-3); its screens, from WP8.32: VER-120 (a) to (m) (the project tree, the project map, the Library, the chooser, the notes and marks, and each write undone) (RUL-P8.6-2; RUL-8.32-1 to RUL-8.32-3) |
 | FR-51 | None yet; Phase 13: each rate law against an analytic case of the ledger (FR-45), a reaction that does not conserve charge refused, a fixed site with one reaction at its equilibrium, and a buffer's reduction against explicit rates inside and outside its guard's regime (RUL-p1150-11) |
 | FR-52 | None yet; Phase 13: the regulated charge against FR-43's average where the potential at the sites vanishes, and the charge of a planar wall of one kind of site against its closed-form isotherm; an analyte's groups in Phase 11 (RUL-p1150-12) |
@@ -83,10 +83,10 @@ needed.
 | FR-60 | None yet; Phase 17: the install and the server's self-test on each platform (RUL-p1150-20) |
 | FR-61 | From WP12.02: VER-154 (the averages against closed forms) and VER-157 (the pore's volume and wall layer against the reference model's); from WP12.03: VAL-17 (the published averages) |
 | QR-01 | VER-12 to VER-22, in particular VER-17 and VER-18; VER-138 (the water at rest in the classical model) |
-| QR-02 | VAL-16, VAL-17 (gating v0.11, Phase 12's release); VAL-01, VAL-02 (kept, not required) |
+| QR-02 | VAL-16, VAL-17 (gating v0.11, Phase 12's release), with VER-158 (their tolerances and verdicts, from WP12.03); VAL-01, VAL-02 (kept, not required) |
 | QR-03 | VER-01, VER-29, VER-58, VAL-15 |
 | QR-04 | VER-11, VER-40 (the route disagreement as a resolution gate), VER-42 (the identity under a stabilisation mode); VER-130 (each term's current by the NUM-24 indicator form, adding up to the run's, from WP0.1127) |
-| QR-05 | VAL-07, VAL-08, from WP12.03; VAL-09, recorded (RUL-P12.1-7) |
+| QR-05 | VAL-07, VAL-08, with VER-158 (the verdicts and the range), from WP12.03; VAL-09, recorded (RUL-P12.1-7) |
 | QR-06 | VER-39 (measured, recorded, not gated) |
 | QR-07 | The speed-up harness's `whole` leg, `nanopnp_dev.speedup` (measured, recorded in `docs/project/speed-up.json`, not gated; WP7.16; RUL-7.16-2) |
 | QR-08 | VER-26 for manifest sufficiency; VER-34, VER-35 for QoI reproduction, a route agreement's gap compared by how far it moved (`tests/tier2/api/test_reproducibility.py`, RUL-p888-1); VER-53 (a regenerated mesh's content hash against the recorded one); VER-89 (b) (a run record reads back equal, a NaN among its quantities, from WP7.03); VER-94 (e) (a reproduction reports an extension of another version and refuses one not installed, from WP7.08); `test_qr08_a_key_a_counter_alone_moved_gives_the_counters_recorded_value`, `test_qr08_a_run_older_than_two_counters_reproduces_by_its_numbers` (a moved revision counter, REV-p1033-1, from WP8.19) |

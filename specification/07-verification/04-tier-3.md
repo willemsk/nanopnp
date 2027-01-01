@@ -77,17 +77,45 @@ not QR-02's 1 % and 0.5 %. The published values carry no discretisation error ba
 streamline and crosswind stabilisation on, and are quoted to two or three significant figures. Each tolerance is
 measured (RUL-P12.1-3). A few points are solved in the validated configuration and again in the reference's settings
 (NUM-14's `willems2020` mode with its element orders), and the difference between these two results of the project's own,
-with the published value's rounding and the project's own mesh error (FR-46), is the tolerance of that quantity. For an
-in-pore average the difference between the two versions of the reference model joins it, since the published averages
-come from version 6 and the currents from version 8. WP12.03 registers how the parts are added and over which points,
-before any run. The verdict SHALL be taken on salts and biases that no earlier comparison covered; the 27 points of
-WP7.17 stand beside it and decide nothing. Where the reference's settings do not converge on the pore, the tolerances are
-2 % for the current, the conductance and the rectification, 5 % for the water flow, 0.01 for the transport number,
-10 % for an in-pore average, 10 % or 0.5 mV, whichever is larger, for the peak averaged potential, and 10 % or 1 e,
-whichever is larger, for the mobile charge and each of its two parts (RUL-P12.1-12). The published
+with the published value's rounding and the project's own mesh error (FR-46), is the tolerance of that quantity, as the
+NOTE below registers it. The verdict SHALL be taken on salts and biases that no earlier comparison covered; the 27 points
+of WP7.17 stand beside it and decide nothing. Where the reference's settings do not converge on the pore, the tolerances
+are the fixed ones: 2 % for the current, the conductance and the rectification, 5 % for the water flow, 0.01 for the
+transport number, 10 % for an in-pore average, 10 % or 0.5 mV, whichever is larger, for the peak averaged potential, and
+10 % or 1 e, whichever is larger, for the mobile charge and each of its two parts (RUL-P12.1-12). The published
 correction-ablation percentages (`knowledge/04-clya-geometry-and-charge/06-validation-targets.md#65-correction-ablation-targets-t-sectransportcomparison_corrections`) are recorded beside the verdict. A
 discrepancy that appears under one correction family alone localises to it, which recovers part of
 what a field comparison would have localised.
+
+NOTE (VAL-16 and VAL-17, how a tolerance is made; RUL-12.03-1; from WP12.03; registered on 1 January 2027, before any of
+its runs): each quantity has one tolerance, which holds at every salt and bias. It is the sum of five parts, because each
+can shift a result the same way: the largest difference between the project's two results over the points below; the
+larger of two mesh-error bars (FR-46), at 0.05 M and 3 M, counted twice for the rectification, which divides two currents;
+the published rounding, zero where a committed table holds full digits; for VAL-17 alone 0.7 %, the largest difference
+read between versions 6 and 8 of the reference model, since the published averages come from version 6 and the currents
+from version 8; and for the water flow alone 4.5 × 10⁻⁴, by which the reference's own continuity row sets its flow apart
+(PHY-07's NOTE). No tolerance SHALL exceed the fixed one of the NOTE above. The points are 0.005, 0.05, 0.5, 3 and 5 M at
+0 and ±150 mV, each solved in the validated default and in the reference's settings: `willems2020`, `φ` and `c_i` of
+second order, `u` and `p` of first, and 0.05 nm at the pore's wall at every salt, as the reference's mesh has. A point
+that either setting refuses, by a gate or because it does not converge, gives no difference, and where fewer than 8 of the
+15 remain the fixed tolerances hold. A run that ended in any other way, or that left no result, is no refusal: no tolerance
+SHALL be made until it has run again. The bars are those of a ladder of meshes at +150 mV, and for the averaged potential
+of one at 0 mV, where it is compared, on the values that are compared. A difference and a bar are relative to the value,
+and both are absolute for the transport number. The averaged potential and the mobile charge with its two parts are judged
+relatively or by a floor, whichever is larger. Their relative parts, the difference's and the bar's, are measured where
+the value reaches a fifth of its scale, 25.7 mV or 50 e. The floor is the current's tolerance times the scale, or, where
+that is larger, the largest difference between the two results below that fifth with the larger bar below it added, both
+absolute; it is at most the fixed floor. The averaged potential is compared in its lowest value within each of three parts
+of the pore: below z = 1.6 nm, from there to 8 nm, and above. A rectification is judged only where neither of its two
+currents was compared before, and stands beside the verdict elsewhere. The tolerances SHALL be committed, each with its
+parts, before a run is set beside a published value, and SHALL NOT move after it (RUL-P7.1-8). A solve that is refused is
+reported and not judged, and fails the comparison unless a review item holds it.
+
+NOTE (VAL-16 and VAL-17, the conditions compared; RUL-12.03-4; from WP12.03; registered on 1 January 2027, before any of
+its runs): the full model is compared at each of the 21 salts of the published tables, from 0.005 to 5 M, and at no bias
+beyond ±200 mV, the end of FR-17's range, though the tables reach ±500 mV. The five measured salts are compared at every
+published bias up to there; 0.005 and 5 M at 0, ±50, ±100, ±125, ±150, ±175 and ±200 mV; and the other 14 at 0, ±100 and
+±200 mV. The averaged potential is compared at 0 mV, the one bias of its table.
 
 NOTE: the reference model carries no mesh convergence study, so part of any residual difference may
 originate in the reference (RSK-09). The project's own discretisation error is quantified first

@@ -2,19 +2,20 @@
 
 **Status: in progress. Delivered: WP12.01, WP12.02. Eight packages, WP12.01 to WP12.08, planned on 29 December 2026 by Opus 5.6 at `xhigh`
 effort, the author's choice for this session (RUL-P12.1-1 to RUL-P12.1-12), and reviewed the same day
-([the report](../../code_reviews/pr1185.md)). Release: v0.10, or the next minor version if Phase 15 closes first
+([the report](../../code_reviews/pr1185.md)). Release: v0.11, since Phase 15 closed first and took v0.10
 (§2.7).**
 
 ## In brief
 
-**What changes.** Version 0.10 is the first release whose numbers were checked against your paper and against your
+**What changes.** Version 0.11 is the first release whose numbers were checked against your paper and against your
 measured currents. Every run says whether it is validated, extrapolated or outside, and why. PlyAB is solved as a second
 pore. The water stands still at 0 mV in the classical model, as it should. The program can be installed from PyPI and
 cited by its own DOI, and a tutorial works on ClyA with its charge.
 
 **Cost.** About 14 sessions, 71 agent hours and 93 times you act, against 9, 41 and 58 first estimated: PlyAB, the split
-into smaller steps, and the two small extras you chose make the difference. The runs take about 10 to 20 machine hours.
-Small files made from your data on both pores become public, and that cannot be undone.
+into smaller steps, and the two small extras you chose make the difference. The runs take about 70
+machine hours on GitHub, which are free. Small files made from your data on both pores become public, and that cannot be
+undone.
 
 **What could go wrong.** Correcting the water may move stored numbers, which you then approve. The match with the paper
 may miss its mark, which holds the release and comes to you. A measured current may be missed, which narrows the range
@@ -127,6 +128,10 @@ run on Linux alone, so the full run after the merge is the first of both.
 
 ### WP12.03 — ClyA-AS against the paper and the measurements (VAL-07 to VAL-10, VAL-16, VAL-17, QR-02, QR-05)
 
+*Planned 1 January 2027.* [The plan](wp12.03-clya-as-against-the-paper-and-the-measurements.md) (VER-158; RUL-12.03-1 to
+RUL-12.03-4). Its runs take about 40 machine hours on GitHub, and the close's full set about 28 more, where the phase had
+estimated 10 to 20 for all of it.
+
 - **Scope:** First the marks, from a few points solved in both settings, committed before any comparison. Then the new
   points against the paper; the classical model and the three ablations; every measured current; the reversal potential
   between 1 M and 0.15 M beside the measured selectivity (VAL-09, FR-48). The nightly leg and the release's full set.
@@ -140,7 +145,7 @@ run on Linux alone, so the full run after the merge is the first of both.
   set over jobs by that measurement, in a job that can fail the run.
 - **When the full set runs is settled here.** Each package's merge gets a tag, and `release.yml` then runs `ci.yml` with
   `full: true` on it. Left so, every package's merge would pay for the full set, and the close's miss would be found
-  with v0.10.0 already tagged. So the set runs on the close's tree before it merges, and on no alpha's tag.
+  with v0.11.0 already tagged. So the set runs on the close's tree before it merges, and on no alpha's tag.
 - **Proposed test:** the gated leg fails on a planted error of twice the current's mark, and on a missing file.
 
 ### WP12.04 — ClyA-AS on the program's own outline, and the edges of the range (VAL-16, VAL-17, FR-17, REV-61)
@@ -206,8 +211,8 @@ The interactive pages are computed again here, with `numerics.log_variables: tru
 | 2 | The bound of the water at rest, the repair, and the re-pin | **Bound and repair settled, 30 December 2026**, before the first run: VER-138, and a change in the solver on the present outline (RUL-12.01-1). **Re-pin approved by the author the same day** (RUL-12.01-9) |
 | 3 | Whether the coupled models gain a quadrature order (NUM-07's NOTE). It moved no compared number by more than 1.7 × 10⁻⁷, so the comparison cannot judge it | **Settled by the author, 30 December 2026:** every model gains it, at WP12.01 (RUL-12.01-2) |
 | 4 | Which continuity the model states | **Settled by the author, 31 December 2026:** mass conservation, by default (RUL-12.02-3) |
-| 5 | How the parts of a mark are added; the mark of VAL-10's *same order*; which points are solved; how a range is drawn around a miss; which points run nightly | WP12.03's plan, before any run. The fallback marks are settled (RUL-P12.1-3, RUL-P12.1-12) |
-| 6 | Whether a solve that stays refused at 5 M narrows FR-17 or changes PHY-06's gate | The author, at WP12.04 |
+| 5 | How the parts of a mark are added; the mark of VAL-10's *same order*; which points are solved; how a range is drawn around a miss; which points run nightly | **Settled at WP12.03's plan, 1 January 2027,** before any run: the author ruled one mark for each quantity under the fixed ones, VAL-10's mark and the range's rule (RUL-12.03-1 to RUL-12.03-3), and that every salt of the tables is compared (RUL-12.03-4); the plan decided the rest (§7.4's and §7.5's NOTEs) |
+| 6 | Whether a solve that stays refused at 5 M, or the classical model's at 3 and 5 M, narrows FR-17 or changes PHY-06's gate | The author, at WP12.04 |
 | 7 | Which of the outline's settings name a reference case | The author, at WP12.04's plan |
 | 8 | The sign of E2's voltage | **Settled by the author, 29 December 2026:** as in the simulation and the file beside it |
 | 9 | The two salts of the measurement near zero bias, and the side of each | The author, before WP12.05 |
