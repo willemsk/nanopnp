@@ -1,6 +1,6 @@
-# Warm colours and an accent setting
+# WP0.1299 — Warm colours and an accent setting
 
-**Status: requested, 1 January 2027.**
+**Status: requested, 1 January 2027; next: `/np-carry wp 0.1299`.**
 
 The author's words, in the session of 1 January 2027:
 
@@ -12,6 +12,10 @@ The author's words, in the session of 1 January 2027:
 Asked "Shall I start the branding package now?":
 
 > Yes you may.
+
+Asked for it to be carried:
+
+> Please start it as np-carry in a subsession
 
 ## Already answered
 

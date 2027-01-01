@@ -1,7 +1,8 @@
 # Intake of the Monograph bundle (branch `future-directions`)
 
 **Status: intake written 1 January 2027. The author chose violet as the accent, with amber as a choice, and a
-branding package of its own before Phase 16. Nothing else in it is decided.**
+branding package of its own before Phase 16, now
+WP0.1299. Nothing else in it is decided.**
 
 Planning, not requirements: `SPECIFICATION.md` governs.
 
