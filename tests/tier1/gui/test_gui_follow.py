@@ -540,11 +540,11 @@ def test_ver124_f_analysis_says_a_solve_removed_after_another_object_cleaned_the
             for note in section["notes"]
         ]
 
-    assert "Solve removed" not in said()
+    assert "Solve deleted" not in said()
     stored.opened.follow.catch_up(stored.opened)
     _emptied(stored)
     assert stored.opened.follow.catch_up(stored.opened) == STORE
-    assert "Solve removed" in said()
+    assert "Solve deleted" in said()
 
 
 def test_ver124_f_each_suites_tools_and_scenes_are_read_again_on_the_stores_topic(

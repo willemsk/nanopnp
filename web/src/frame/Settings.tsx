@@ -264,23 +264,23 @@ const counted = (count: number, one: string, many: string): string => `${count} 
 /** Each clean-up's question, with the write it sends. */
 const CLEANS: Record<Clean, { title: string; text: (usage: StoreView) => string; write: string; values: object }> = {
   unused: {
-    title: "Remove stored results?",
+    title: "Delete unused results?",
     text: (usage) => `Deletes unused results. Frees about ${usage.unused}.`,
     write: "store-clean",
     values: { everything: false },
   },
   deleted: {
-    title: "Remove the runs of deleted studies?",
+    title: "Delete the runs of deleted studies?",
     text: (usage) =>
       usage.deleted === 0
-        ? "No deleted study has runs left, so there is nothing to remove."
-        : `Removes ${usage.deleted_runs === 0 ? "what is left" : counted(usage.deleted_runs, "run", "runs")} of ${counted(usage.deleted, "deleted study", "deleted studies")} and frees about ${usage.deleted_size}. This cannot be undone.`,
+        ? "No deleted study has runs left, so there is nothing to delete."
+        : `Deletes ${usage.deleted_runs === 0 ? "what is left" : counted(usage.deleted_runs, "run", "runs")} of ${counted(usage.deleted, "deleted study", "deleted studies")} and frees about ${usage.deleted_size}. This cannot be undone.`,
     write: "clear-deleted",
     values: {},
   },
   every: {
-    title: "Remove stored results?",
-    text: (usage) => `Removes every stored result and frees about ${usage.total}. They are solved again when needed.`,
+    title: "Delete every stored result?",
+    text: (usage) => `Deletes every stored result and frees about ${usage.total}. They are solved again when needed.`,
     write: "store-clean",
     values: { everything: true },
   },
@@ -330,7 +330,7 @@ function StoreBlock() {
       asking: {
         title,
         text: text(now),
-        action: "Remove",
+        action: "Delete",
         always: true,
         run: () => {
           store.set({ dialog: "settings" });
@@ -359,13 +359,13 @@ function StoreBlock() {
           </p>
           <div className="np-StoreActions">
             <Button className="np-Button" data-clean="unused" onPress={() => ask("unused", usage)}>
-              Remove the unused results…
+              Delete unused results…
             </Button>
             <Button className="np-Button np-Danger" data-clean="deleted" onPress={() => ask("deleted", usage)}>
-              Remove the runs of deleted studies…
+              Delete the runs of deleted studies…
             </Button>
             <Button className="np-Button np-Danger" data-clean="every" onPress={() => ask("every", usage)}>
-              Remove every result…
+              Delete every result…
             </Button>
           </div>
         </>

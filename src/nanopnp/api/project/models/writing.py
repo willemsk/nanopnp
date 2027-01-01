@@ -322,7 +322,7 @@ class _ModelWriting:
         body = _body(location)
         if not _linked(body):
             raise ProjectError(
-                f"{kind} {name!r} is no fork. Only a fork sends its values back to its source."
+                f"{kind} {name!r} is no linked copy. Only a linked copy sends its values back."
             )
         # Refuses a fork whose source is gone or is itself a fork, and any value the source would
         # be refused with: once they are sent, the source holds every value the fork reads now.
@@ -474,8 +474,8 @@ class _ModelWriting:
                 exposed_values(kind, merged, str(location))
             except CaseValidationError as error:
                 raise CaseValidationError(
-                    f"The fork {fork} of {kind} model {name!r} cannot be read after this edit. "
-                    f"{error.message}",
+                    f"The linked copy {fork} of {kind} model {name!r} cannot be read "
+                    f"after this edit. {error.message}",
                     case_paths=error.case_paths,
                     file=str(location),
                 ) from None

@@ -74,7 +74,7 @@
     "runs": "views:table?item=study%2Fcharged-tube&source=study%2Fruns&study=charged-tube&title=Runs%2C%20charged-tube",
     "manifest": "views:table?item=study%2Fcharged-tube&source=study%2Fmanifest&study=charged-tube&title=Manifest%2C%20charged-tube",
     "differences": "views:table?item=study%2Fcharged-tube&source=study%2Fdifferences&study=charged-tube&title=Differences%2C%20charged-tube",
-    "rungs": "views:table?item=study%2Fcharged-tube&source=study%2Frungs&study=charged-tube&title=Rungs%2C%20charged-tube",
+    "rungs": "views:table?item=study%2Fcharged-tube&source=study%2Frungs&study=charged-tube&title=Continuation%20steps%2C%20charged-tube",
     "project-map": "study:map"
   },
   "macros": {
@@ -152,7 +152,7 @@
         "drawn": "views:table?item=study%2Fcharged-tube&source=study%2Fruns&study=charged-tube&title=Runs%2C%20charged-tube"
       },
       {
-        "drawn": "views:table?item=study%2Fcharged-tube&source=study%2Frungs&study=charged-tube&title=Rungs%2C%20charged-tube"
+        "drawn": "views:table?item=study%2Fcharged-tube&source=study%2Frungs&study=charged-tube&title=Continuation%20steps%2C%20charged-tube"
       },
       {
         "wait": 500

@@ -7,7 +7,7 @@
     {"id": "library/sources:all", "label": "All models", "icon": "library", "tool": "library:models", "count": 5},
     {"id": "library/sources:project", "label": "This project", "icon": "library", "tool": "library:models", "count": 0},
     {"id": "library/sources:user", "label": "My library", "icon": "library", "tool": "library:models", "count": 0},
-    {"id": "library/sources:presets", "label": "Shipped", "icon": "library", "tool": "library:models", "count": 5}
+    {"id": "library/sources:presets", "label": "Built-in", "icon": "library", "tool": "library:models", "count": 5}
    ]
   },
   {

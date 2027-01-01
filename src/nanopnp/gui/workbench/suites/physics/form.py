@@ -434,7 +434,7 @@ class _Form:
         ]
 
     def parameter_set(self) -> FormSection:
-        """Return *Parameter set*: the set chosen, a file added, *Clone*, and an own set's text."""
+        """Return *Parameter set*: the set, an added file, *Duplicate* and an own set's text."""
         model = self.model
         held = self.held(PARAMETERS)
         fields = [
@@ -466,7 +466,7 @@ class _Form:
                     ),
                 )
             )
-        clone = Action(id="clone", label="Clone", held=held)
+        clone = Action(id="clone", label="Duplicate", held=held)
         return FormSection(title="Parameter set", fields=fields, actions=[clone])
 
     def summary(self) -> FormTable:
@@ -566,7 +566,7 @@ class _Form:
                     label=title,
                     lines=list(lines),
                     pressed=self.picked == name,
-                    actions=[Action(id=f"pick:{name}", label=f"Pick {title.lower()}")],
+                    actions=[Action(id=f"pick:{name}", label=f"Select {title.lower()}")],
                 )
             )
         yield FormTable(

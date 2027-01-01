@@ -106,7 +106,7 @@ const commandsOf = (kind: string, item: string): Entry[] =>
 
 /** A plugin's managed item: *Clone…* and *Rename…* open the frame's dialog, and *Delete…* asks first (WB-110). */
 const managing = (item: string): Entry[] => [
-  { id: "clone", label: "Clone…", run: () => store.set({ dialog: "clone-model", opening: item }) },
+  { id: "clone", label: "Duplicate…", run: () => store.set({ dialog: "clone-model", opening: item }) },
   { id: "rename", label: "Rename…", run: () => store.set({ dialog: "rename-model", opening: item }) },
   { id: "delete", label: "Delete…", run: () => void deleteModel(item) },
 ];
@@ -125,7 +125,7 @@ const changing = (study: string, kind: string): Entry => ({
 
 const forking = (study: string, kind: string, source: string): Entry => ({
   id: "fork",
-  label: "Fork for this study",
+  label: "Copy for this study",
   run: () =>
     asked(
       store.write<{ select: string }>("fork-for-study", { study, kind }).then((made) => {
@@ -317,9 +317,9 @@ function Standing({ model }: { model: NamedModel }) {
   return (
     <>
       {model.fork && (
-        <span className="np-Standing" data-fork="" title="Fork of another model">
+        <span className="np-Standing" data-fork="" title="Linked copy of another model">
           <Icon name="fork" size={12} />
-          <span className="sr-only">, a fork</span>
+          <span className="sr-only">, a linked copy</span>
         </span>
       )}
       {shared && (
@@ -538,7 +538,7 @@ export function Rail({ head = true, hidden = false }: { head?: boolean; hidden?:
     const chargeMap = toolbox.get(CHARGE_MAP);
     const isOpen = each.name === openStudy;
     const entries: Entry[] = [
-      { id: "clone", label: "Clone study…", run: () => run("app:clone-study", { study: each.name }) },
+      { id: "clone", label: "Duplicate study…", run: () => run("app:clone-study", { study: each.name }) },
       { id: "delete", label: "Delete…", run: () => run("app:delete-study", { study: each.name }) },
       ...commandsOf("study", item),
     ];

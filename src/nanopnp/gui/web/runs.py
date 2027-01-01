@@ -76,7 +76,7 @@ logger = logging.getLogger(__name__)
 
 RUNG_COLUMNS: list[dict[str, str]] = [
     {"name": "number", "label": "#", "field": "number", "align": "right"},
-    {"name": "rung", "label": "Rung", "field": "rung", "align": "left"},
+    {"name": "rung", "label": "Continuation step", "field": "rung", "align": "left"},
     {"name": "steps", "label": "Steps", "field": "steps", "align": "right"},
     {"name": "closed_on", "label": "Closed on", "field": "closed_on", "align": "left"},
     {"name": "last", "label": "Last update", "field": "last", "align": "right"},
@@ -531,7 +531,7 @@ def _silence(band: Band) -> str:
     if band.steps:
         return ""
     if band.reporting is None:
-        return "no step recorded"
+        return "no Newton step recorded"
     if not band.reporting:
         return "no Newton steps"
     return "converged on entry" if band.closed else ""
@@ -705,7 +705,7 @@ def convergence_chart(model: ConvergenceModel) -> Chart:
         tuple(series),
         bands,
         label=f"{named}: {', '.join(band.name for band in model.bands)}",
-        banded="Rung",
+        banded="Continuation step",
     )
 
 

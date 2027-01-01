@@ -70,7 +70,7 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "Or pick one on the map.",
+     "help": "Or select one on the map.",
      "terms": null,
      "hint": null,
      "held": null,
@@ -179,7 +179,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2027-01-01T08:42:58+00:00"],
+       "lines": ["2027-01-01T09:34:24+00:00"],
        "fields": [],
        "pressed": null,
        "actions": [],

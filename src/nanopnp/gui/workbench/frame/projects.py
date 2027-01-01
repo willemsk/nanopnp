@@ -118,7 +118,7 @@ class _FrameProjects:
             raise InvalidValueError(str(error)) from None
         self.opened.cleaned += 1
         freed = sum(entry.size_bytes for entry in removed)
-        line = f"removed {len(removed)} stored results, {size_text(freed)}"
+        line = f"deleted {len(removed)} stored results, {size_text(freed)}"
         self.opened.bench.queue.say(line)
         context.changed("frame:log")
         context.changed("frame:store")
@@ -143,7 +143,7 @@ class _FrameProjects:
             if each.name not in left:
                 disown_runs(self.opened.queues_for(current.root), each.name)
         line = (
-            f"removed {runs} run{'' if runs == 1 else 's'} of deleted studies and "
+            f"deleted {runs} run{'' if runs == 1 else 's'} of deleted studies and "
             f"{len(removed)} stored results"
         )
         self.opened.bench.queue.say(line)

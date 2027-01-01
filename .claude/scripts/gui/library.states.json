@@ -366,7 +366,7 @@
           "focus": "[data-region=\"rail\"] [role=\"row\"]"
         },
         {
-          "type": "Shipped"
+          "type": "Built-in"
         },
         {
           "wait": 200

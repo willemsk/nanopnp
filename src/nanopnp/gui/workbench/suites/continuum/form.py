@@ -183,14 +183,14 @@ class _Form:
             return FormNote(
                 id="gate",
                 tone="info",
-                title="Quality gate",
+                title="Quality check",
                 lines=[
                     (
                         f"SICN and gamma must each be above {QUALITY_FLOOR:g}. The mesh is not "
                         "built yet."
                     )
                 ],
-                terms=["gate"],
+                terms=["quality-check"],
                 verdict=True,
             )
         sicn, gamma, floor = found
@@ -198,7 +198,7 @@ class _Form:
             id="gate",
             tone="ok",
             verdict=True,
-            title="Quality gate passed",
+            title="Quality check passed",
             lines=[
                 f"Least SICN {self.text(sicn)}, least gamma {self.text(gamma)}. Each is above "
                 f"{self.text(floor, exact=True)}."
@@ -305,7 +305,7 @@ class _Form:
                 *(Choice(value=name, label=DOMAINS[name]) for name in named),
             ],
             held=None if self.usable else self.unusable,
-            help="Or pick one on the map.",
+            help="Or select one on the map.",
         )
         paths = list(self.tool.fields)
         if self.usable and model.own_outline() == "geometry.pore":
@@ -378,7 +378,7 @@ class _Form:
                     lines=lines,
                     fields=fields,
                     pressed=self.look["part"] == part,
-                    actions=[Action(id=f"pick:{part}", label=f"Pick {PARTS[part].lower()}")],
+                    actions=[Action(id=f"pick:{part}", label=f"Select {PARTS[part].lower()}")],
                     group=group or "Global",
                 )
             )

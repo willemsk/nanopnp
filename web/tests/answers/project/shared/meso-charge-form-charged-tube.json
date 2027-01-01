@@ -458,7 +458,7 @@
      "id": "residue",
      "tone": "info",
      "title": null,
-     "lines": ["Pick a residue on the map, the molecule or Residues.", "The map, the molecule and Residues are linked."],
+     "lines": ["Select a residue on the map, the molecule or Residues.", "The map, the molecule and Residues are linked."],
      "list": null,
      "terms": null,
      "actions": [],
@@ -488,7 +488,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2027-01-01T08:42:58+00:00"],
+       "lines": ["2027-01-01T09:34:25+00:00"],
        "fields": [],
        "pressed": null,
        "actions": [],

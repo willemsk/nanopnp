@@ -180,7 +180,7 @@ const APP: Command[] = [
     run: (args) => open("settings", typeof args?.search === "string" ? args.search : ""),
   },
   { id: "app:assistant-settings", label: "Assistant settings", enabled: hasProject, run: () => setUp() },
-  { id: "app:route", label: "Guided route", run: openRoute },
+  { id: "app:route", label: "Step-by-step guide", run: openRoute },
   { id: "app:help", label: "Help", keys: ["F1"], run: () => open("help") },
   {
     id: "app:glossary",
@@ -336,7 +336,7 @@ const APP: Command[] = [
   { id: "app:new-item", label: "New item…", hidden: true, enabled: hasProject, run: newItem },
   {
     id: "app:clone-model",
-    label: "Clone a model…",
+    label: "Duplicate a model…",
     hidden: true,
     enabled: hasProject,
     run: (args) => openNaming("clone-model", modelOf(args), args?.answer === true),
@@ -350,7 +350,7 @@ const APP: Command[] = [
   },
   {
     id: "app:clone-study",
-    label: "Clone a study…",
+    label: "Duplicate a study…",
     hidden: true,
     enabled: hasProject,
     run: (args) => {
@@ -574,11 +574,11 @@ function deleteStudy(study: string): Promise<void> {
 const keptWords = ({ runs, sweeps }: { runs: number; sweeps: number }): string => {
   const where = "in Settings › Runs and storage.";
   // A sweep whose points were all refused has a record and no run, and still holds the study's name.
-  if (runs === 0 && sweeps > 0) return `It has no runs. The record of its sweep is kept. You can remove it ${where}`;
+  if (runs === 0 && sweeps > 0) return `It has no runs. The record of its sweep is kept. You can delete it ${where}`;
   if (runs === 0) return "It has no runs.";
   return runs === 1
-    ? `Its run is kept. You can remove it ${where}`
-    : `Its ${runs} runs are kept. You can remove them ${where}`;
+    ? `Its run is kept. You can delete it ${where}`
+    : `Its ${runs} runs are kept. You can delete them ${where}`;
 };
 
 /** Ask before a write that deletes `item`, once the server has checked that it may go; then close the item's views. */

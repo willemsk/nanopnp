@@ -49,7 +49,7 @@ Applies = Literal["at once", "next run", "next start"]
 
 SECTIONS: dict[str, str] = {
     "appearance": "Appearance and accessibility",
-    "keyboard": "Keyboard and editing guards",
+    "keyboard": "Keyboard and confirmations",
     "runs": "Runs and storage",
     "compute": "Compute",
     "numbers": "Units and numbers",
@@ -223,9 +223,9 @@ register(
     Setting(
         "density",
         "appearance",
-        "Density",
-        "Height of rows and controls.",
-        ("compact", "rows", "size"),
+        "Row height",
+        "Also sets the height of buttons and boxes.",
+        ("density", "compact", "rows", "size"),
         "user",
         "medium",
         TypeAdapter(Literal["medium", "compact"]),
@@ -236,9 +236,9 @@ register(
     Setting(
         "spacing",
         "appearance",
-        "Spacing",
-        "Space between groups in a panel.",
-        ("tight", "padding", "gaps"),
+        "Group spacing",
+        "Tight shows more of a panel.",
+        ("spacing", "tight", "padding", "gaps"),
         "user",
         "default",
         TypeAdapter(Literal["default", "tight"]),
@@ -393,7 +393,7 @@ register(
     Setting(
         "solves_at_once",
         "compute",
-        "Solves at once",
+        "Parallel solves",
         "Further builds and runs are queued.",
         ("parallel", "concurrent", "queue", "processes", "workers", "builds"),
         "user",

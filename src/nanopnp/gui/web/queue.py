@@ -176,7 +176,7 @@ class Queue:
     Parameters
     ----------
     limit
-        How many entries run at once, the user's *Solves at once*.
+        How many entries run at once, the user's *Parallel solves*.
     moved
         Counts each change of an entry or the log, so a window redraws only after one.
     lines

@@ -189,7 +189,7 @@ class _StudyWrites:
             picked = self._read.picked(model)
             if not isinstance(picked, Listed) or picked.entry is None or picked.entry.ended:
                 raise InvalidValueError(
-                    "The picked run has ended. Pick a run that is still running."
+                    "The selected run has ended. Select a run that is still running."
                 )
             # The queue's own entry: the row holds a copy.
             queue.drop(next(each for each in queue.entries if each.number == picked.entry.number))

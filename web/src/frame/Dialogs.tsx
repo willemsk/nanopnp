@@ -404,8 +404,8 @@ function CloneStudy() {
   const [name, setName] = useState(`${opening}-copy`);
   return (
     <Ask
-      title={`Clone the study ${opening}`}
-      action="Clone"
+      title={`Duplicate the study ${opening}`}
+      action="Duplicate"
       ready={name !== "" && name !== opening}
       why={name === "" ? "Name the study." : "Enter a new name."}
       act={async () => {
@@ -416,7 +416,7 @@ function CloneStudy() {
       }}
     >
       <p className="np-Muted">
-        The clone uses the same three models and has a copy of {opening}'s own values and sweep. It has no runs.
+        The duplicate uses the same three models and has {opening}'s own values and sweep. It has no runs.
       </p>
       <TextField value={name} onChange={setName} className="np-Text np-Stacked" autoFocus>
         <Label className="np-Label">Name</Label>
@@ -440,7 +440,7 @@ function NameModel({ dialog, opening }: { dialog: Which; opening: string }) {
     dialog === "rename-model"
       ? [`Rename the ${words} ${model}`, "Rename"]
       : dialog === "clone-model"
-        ? [`Clone the ${words} ${model}`, "Clone"]
+        ? [`Duplicate the ${words} ${model}`, "Duplicate"]
         : [`New ${words}`, "Create"];
   return (
     <Ask
@@ -460,7 +460,7 @@ function NameModel({ dialog, opening }: { dialog: Which; opening: string }) {
         else naming(answer.select);
       }}
     >
-      {dialog === "clone-model" && <p className="np-Muted">The clone has a copy of {model}'s own values.</p>}
+      {dialog === "clone-model" && <p className="np-Muted">The duplicate has {model}'s own values.</p>}
       <TextField value={name} onChange={setName} className="np-Text np-Stacked" autoFocus>
         <Label className="np-Label">Name</Label>
         <Input className="np-Input" placeholder={`my-${kind.slice(kind.indexOf(":") + 1)}`} />

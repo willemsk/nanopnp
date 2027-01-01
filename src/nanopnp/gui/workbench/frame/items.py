@@ -114,7 +114,8 @@ class _FrameItems:
         current = _project(context, root)
         with refused(current, context.look):
             current.studies.clone(study, name)
-        return self._study_made(context, current.root, f"cloned study {study} as {name}", name)
+        line = f"duplicated study {study} as {name}"
+        return self._study_made(context, current.root, line, name)
 
     def delete_study(
         self, context: Context, study: str, root: str | None = None, check: bool = False
@@ -156,7 +157,7 @@ class _FrameItems:
             current.models.fork_for_study(study, model_kind, wanted)
         move_model(self.opened, current.root, model_kind, wanted, None)
         _files_changed(context, "study")
-        line = f"forked {kind}/{source} as {wanted} for study {study}"
+        line = f"copied {kind}/{source} as {wanted} for study {study}"
         return self._model_changed(context, line, f"{kind}/{wanted}", kind)
 
     def _study_new(self, root: Path, name: str) -> None:
@@ -206,11 +207,12 @@ class _FrameItems:
         if plugin_item is not None:
             current.plugin_items.clone(*plugin_item, name)
             kind = plugin_item[0]
-            return self._model_changed(context, f"cloned {item} as {name}", f"{kind}/{name}", kind)
+            line = f"duplicated {item} as {name}"
+            return self._model_changed(context, line, f"{kind}/{name}", kind)
         kind, parent = _model_item(current, item)
         current.models.derive(kind, parent, name, {})
         move_model(self.opened, current.root, kind, name, None)
-        return self._model_changed(context, f"cloned {item} as {name}", f"{kind}/{name}", kind)
+        return self._model_changed(context, f"duplicated {item} as {name}", f"{kind}/{name}", kind)
 
     def rename_model(
         self, context: Context, item: str, name: str, root: str | None = None

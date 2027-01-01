@@ -92,8 +92,8 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
           on.chosen?.kind === "pick"
             ? describe(on, on.chosen)
             : titles.length > 0
-              ? `${inWords(titles)} picked.`
-              : "Nothing picked.",
+              ? `${inWords(titles)} selected.`
+              : "Nothing selected.",
         );
       }
       workbench.views.changed(context.id);

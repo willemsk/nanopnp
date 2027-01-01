@@ -34,7 +34,7 @@ VIEWS: dict[str, tuple[tuple[str, str, str], ...]] = {
         ("views:table", "manifest", "Manifest"),
         ("views:table", "differences", "Differences"),
         ("views:table", "runs", "Runs"),
-        ("views:table", "rungs", "Rungs"),
+        ("views:table", "rungs", "Continuation steps"),
     ),
 }
 """The views each tool opens: the kind, the read and the title of each."""

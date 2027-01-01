@@ -259,7 +259,7 @@ def stored_artefact(event: Produced) -> Artefact:
     if found is None:
         raise MissingFileError(
             f"The artefact {event.schema} {event.hash[:12]} of the stage {event.name} is not in "
-            f"the store at {event.store}. It was removed after the build. Build the stage again."
+            f"the store at {event.store}. It was deleted after the build. Build the stage again."
         )
     return found
 

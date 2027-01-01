@@ -400,7 +400,9 @@ test("test_ver126_l_the_route_is_left_at_any_step", { tags: ["ci"] }, async () =
 
 test("test_ver126_l_the_help_menu_opens_the_route_and_a_reload_keeps_it", async () => {
   await button("Help", ".np-TitleBar");
-  await pressed(() => all("[role='menuitem']").find((each) => each.textContent?.includes("Guided route")) as Element);
+  await pressed(
+    () => all("[role='menuitem']").find((each) => each.textContent?.includes("Step-by-step guide")) as Element,
+  );
   await eventually(step).toBe("run");
   const kept = (): unknown =>
     JSON.parse(window.sessionStorage.getItem("nanopnp/workbench/v0") ?? "{}").shared?.frame?.route;

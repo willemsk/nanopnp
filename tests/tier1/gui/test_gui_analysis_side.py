@@ -2755,7 +2755,7 @@ def test_ver126_g_the_tree_lists_a_deleted_studys_runs_under_it(
     assert (usage["deleted"], usage["deleted_runs"]) == (1, counted)
     context = copy.context()
     said = frame.clear_deleted(context, copy.root)
-    assert isinstance(said, str) and said.startswith(f"removed {counted} runs of deleted studies")
+    assert isinstance(said, str) and said.startswith(f"deleted {counted} runs of deleted studies")
     assert set(TOPICS_OF["run"]) | {"frame:store", "frame:log", "frame:queue"} <= set(
         context.topics
     )

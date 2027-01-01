@@ -254,7 +254,7 @@ export function FirstStudy() {
           className="np-Link"
           onPress={() => void commands.execute("library:show", { node: "library/sources:project" })}
         >
-          Create a model or use a shipped one in the Library
+          Create a model or use a built-in one in the Library
         </Button>
       </p>
     </section>

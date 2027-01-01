@@ -186,7 +186,7 @@ class ProjectRuns:
         if any(each.name == name for each in self.deleted()):
             raise ProjectError(
                 f"The runs of the deleted study {name} are still kept. Restore the study from "
-                "the Edit menu, remove its runs in Settings, or choose another name."
+                "the Edit menu, delete its runs in Settings, or choose another name."
             )
 
     def removable(self) -> tuple[Path, ...]:

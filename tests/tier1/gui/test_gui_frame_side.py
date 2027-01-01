@@ -300,7 +300,7 @@ def test_ver110_f_cleared_runs_stay_in_runs_a_retry_queues_anew_and_a_run_names_
     assert row["steps"] == {"done": 7, "of": 20}
     # Its line selects the study with its runs.
     assert (row["item"], row["tool"]) == (f"study/{study}", "study:runs")
-    assert "rung 7 of 20" in row["progress"]
+    assert "continuation step 7 of 20" in row["progress"]
     again.status = "failed"
 
 
@@ -886,7 +886,7 @@ def test_ver102_y_removing_every_result_empties_the_store_and_makes_no_step(
     said = configured.clean_store(context, everything=True, root=_root(configured))
     after = _store(configured)
     assert (after["entries"], after["total_bytes"]) == (0, 0)
-    assert str(said).startswith(f"removed {before['entries']} stored results, ")
+    assert str(said).startswith(f"deleted {before['entries']} stored results, ")
     assert (frame.NAME, "store-clean") in frame.UNRECORDED
     assert configured.history(context) == history
 

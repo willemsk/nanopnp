@@ -150,7 +150,7 @@ function Progress({ entry }: { entry: Entry }) {
       minValue={0}
       maxValue={steps === null ? 100 : Math.max(steps.of, 1)}
       isIndeterminate={steps === null}
-      valueLabel={steps === null ? undefined : `rung ${steps.done} of ${steps.of}`}
+      valueLabel={steps === null ? undefined : `continuation step ${steps.done} of ${steps.of}`}
       aria-label={`Progress of ${name}`}
     >
       {({ percentage }) => (

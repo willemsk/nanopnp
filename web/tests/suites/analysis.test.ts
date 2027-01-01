@@ -1331,7 +1331,7 @@ test("test_ver112_l_a_point_entered_says_the_run_it_shows_and_the_chart_says_ent
   await userEvent.keyboard("{Enter}");
   await eventually(() => written("picked")).toEqual([{ root: "/project", key: run }]);
   await eventually(() => all(".np-views-readout", panel(plot))[0]?.textContent).toBe(PICKED);
-  const says = "Enter picks the point chosen, as a click does.";
+  const says = "Enter selects the chosen point, as a click does.";
   await eventually(() => {
     const chart = first(".np-views-chart", panel(plot));
     const described = document.getElementById(chart.getAttribute("aria-describedby") ?? "")?.textContent;

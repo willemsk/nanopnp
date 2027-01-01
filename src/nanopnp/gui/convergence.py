@@ -108,14 +108,14 @@ class Band:
         if self.failed:
             return "failed from the neighbour's solution, so the ladder starts again from scratch"
         if self.reporting is None and not self.steps:
-            return "no step recorded, and the record does not say why"
+            return "no Newton step recorded, and the record does not say why"
         if self.reporting is False:
-            return "no Newton steps, because the rung's model does not report them"
+            return "no Newton steps, because the model solved there does not report them"
         if not self.steps:
             if not self.closed:
                 return "no Newton step reported yet"
-            return "converged on entry, with the residual below target before the first step"
-        parts = [f"{len(self.steps)} step{'s' if len(self.steps) != 1 else ''}"]
+            return "converged on entry, with the residual below target before the first Newton step"
+        parts = [f"{len(self.steps)} Newton step{'s' if len(self.steps) != 1 else ''}"]
         closed = self.closed_on()
         if closed == "residual":
             parts.append("closed on the residual test")
@@ -254,14 +254,15 @@ class ConvergenceModel:
                 "This solve was already stored. It took no Newton step, so there is no "
                 "convergence history to show."
             )
-        rungs = f"{len(self.bands)} rung{'s' if len(self.bands) != 1 else ''}"
+        count = len(self.bands)
+        counted = f"{count} continuation step{'s' if count != 1 else ''}"
         steps = sum(len(band.steps) for band in self.bands)
         tail = {
             "running": "solving",
             "complete": "complete",
             "stopped": "stopped before the ladder finished",
         }[self.state]
-        text = f"{rungs}, {steps} Newton step{'s' if steps != 1 else ''}: {tail}"
+        text = f"{counted}, {steps} Newton step{'s' if steps != 1 else ''}: {tail}"
         if omitted and self.omitted_samples:
             samples = "sample" if self.omitted_samples == 1 else "samples"
             text += f" ({self.omitted_samples} {samples} not positive, omitted)"

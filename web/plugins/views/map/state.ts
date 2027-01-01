@@ -194,7 +194,7 @@ export class MapState {
           listed = given ?? [];
           const prompt = document.createElement("option");
           prompt.value = "";
-          prompt.textContent = "Choose a place";
+          prompt.textContent = "Select…";
           prompt.disabled = true;
           select.replaceChildren(
             prompt,

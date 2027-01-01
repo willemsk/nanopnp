@@ -481,14 +481,14 @@ class PhysicsSide:
         folder.mkdir(parents=True, exist_ok=True)
         target = folder / f"{stem}.yaml"
         atomic_write_bytes(target, cloned.encode("utf-8"))
-        context.named(f"Clone of parameter set {source.stem}")
+        context.named(f"Duplicate parameter set {source.stem}")
         self._choose_set(model, model.project.inputs.path_for("physics", target))
 
     def _save_text(self, context: Context, model: PhysicsModel, value: object) -> None:
         own = model.own_set()
         if own is None:
             raise InvalidValueError(
-                "The project does not own this parameter set. Clone it to edit its text."
+                "The project does not own this parameter set. Duplicate it to edit its text."
             )
         if not isinstance(value, str):
             raise InvalidValueError("A parameter set's text is a text.")

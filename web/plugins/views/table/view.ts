@@ -828,7 +828,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       const ours = pickedHere;
       const at = ours !== null && picked.includes(ours) ? (read.keys ?? []).indexOf(ours) : -1;
       const head = at < 0 ? undefined : next.row(at).querySelector("th")?.textContent;
-      said = head ? `${head} picked.` : "";
+      said = head ? `${head} selected.` : "";
       if (head) pickedHere = null;
       // A table with no row has nothing to filter.
       filter.hidden = !read.filter || read.rows.length === 0;

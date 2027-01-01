@@ -217,7 +217,7 @@ class Chart:
         Where each panel's key stands: beside the panel on its right, or above it in one row,
         which leaves the curves the panel's whole width.
     banded
-        What the bands' labels name, written at the left end of their row, as ``Rung``.
+        What the bands' labels name, written over their row's left end, as ``Continuation step``.
     """
 
     panels: tuple[Panel, ...]

@@ -127,11 +127,11 @@ export function hintOf(writes: Marks["writes"]): string {
   const moving = Boolean(writes.cut || writes.vertex || writes.handle);
   const choosing =
     moving && writes.pick
-      ? "[ and ] choose a mark to move or a line or region to pick"
+      ? "[ and ] choose a mark to move or a line or region to select"
       : moving
         ? "[ and ] choose a mark to move"
         : writes.pick
-          ? "[ and ] choose a line or a region, Enter picks it"
+          ? "[ and ] choose a line or a region, Enter selects it"
           : "";
   const editing =
     writes.insert && writes.remove
@@ -168,7 +168,7 @@ export function keysOf(writes: Marks["writes"]): string {
 // What a click and a drag do with each of the strip's modes; with none pressed, a drag on the plane
 // pans and one on a mark moves it, and a click picks.
 export const SAID: Record<Tool, string> = {
-  select: "A drag pans or moves a mark. A click picks.",
+  select: "A drag pans or moves a mark. A click selects.",
   pan: "A drag moves the map. A click centres it there.",
   probe: "A click places a probe.",
   cut: "A click places a cut along z.",

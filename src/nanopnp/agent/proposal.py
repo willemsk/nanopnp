@@ -150,7 +150,7 @@ class Proposal:
 
     def _named(self) -> str:
         if self.what == "rebuild":
-            return f"the run {self.run} again, whose stored solve was removed,"
+            return f"the run {self.run} again, whose stored solve was deleted,"
         if self.what == "study":
             return f"the study {self.study}"
         kind = "sweep" if self.what == "sweep" else "mesh check"

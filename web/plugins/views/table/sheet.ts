@@ -25,7 +25,7 @@ export const LEAST_PX = 48;
 export const MOST_PX = 4000;
 export const STEP_PX = 16;
 
-export const KEYS = "Up and down arrows, Home and End move between the rows. Enter picks the row.";
+export const KEYS = "Up and down arrows, Home and End move between the rows. Enter selects the row.";
 export const OPEN_KEYS = " Right and left arrows show and hide a row's own rows.";
 
 const GRIP_KEYS =

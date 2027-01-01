@@ -58,7 +58,7 @@ const CHART_KEYS =
   "A drag zooms to a box, Shift and a drag pans, a double click fits. Arrows choose a point: left and right along a curve, up and down between curves. + and − zoom about it, 0 fits";
 
 /** The key that picks, said in the title and the description of a chart whose points pick. */
-const PICK_KEYS = "Enter picks the point chosen, as a click does.";
+const PICK_KEYS = "Enter selects the chosen point, as a click does.";
 
 let plots = 0;
 

@@ -448,7 +448,7 @@ function Layer() {
       >
         <div className="np-RouteHead">
           <p className="np-RouteCount">
-            Guided route, step {index + 1} of {view.steps.length}
+            Guide, step {index + 1} of {view.steps.length}
           </p>
           <h2 id="np-route-title" className="np-RouteTitle">
             {step.title}
@@ -517,7 +517,7 @@ function Layer() {
             Show it
           </Button>
           <Button className="np-Button np-Quiet" data-route-leave="" onPress={leave}>
-            Leave the route
+            Exit guide
           </Button>
         </div>
       </section>

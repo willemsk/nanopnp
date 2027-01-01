@@ -765,7 +765,7 @@ CONDITIONS: dict[str, tuple[str, str]] = {
     ),
     "n.grad phi = 0, natural, unless a ladder rung imposes zeta or sigma_s": (
         r"\mathbf{n} \cdot \nabla \phi = 0",
-        "natural, unless a continuation rung sets $\\zeta$ or $\\sigma_s$",
+        "natural, unless a continuation step sets $\\zeta$ or $\\sigma_s$",
     ),
     "c_i = c_i,cis": (r"c_i = c_{i,\mathrm{cis}}", "the cis reservoir's bulk concentration"),
     "c_i = c_i,trans": (

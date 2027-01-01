@@ -179,7 +179,7 @@ class Context:
     ) -> int:
         """Queue ``work`` as a job in the open project's queue; return its entry's number.
 
-        The job waits for a slot under the setting *Solves at once*, then runs ``work(job)`` in
+        The job waits for a slot under the setting *Parallel solves*, then runs ``work(job)`` in
         a thread of its own: :class:`Job` says lines, steps and topics, sends the plugin's
         stream and tells whether the user cancelled it. It is done once ``work`` returns,
         blocked where it raises a refusal, failed where it raises anything else, and dropped

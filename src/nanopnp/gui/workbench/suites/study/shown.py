@@ -475,7 +475,7 @@ class _StudyShown:
         )
 
     def rungs(self, context: Context, study: str, **_view: str) -> object:
-        """Return *Rungs*: a row a rung of the picked run, its steps, its test and its damping.
+        """Return *Continuation steps*: a row a step of the picked run, its test and its damping.
 
         A rung's note is said under the table, once for the rungs that share it.
         """
@@ -489,11 +489,12 @@ class _StudyShown:
             if row["note"]:
                 noted.setdefault(row["note"], []).append(row["number"])
         notes = [
-            f"Rung{'' if len(numbers) == 1 else 's'} {listed_words(numbers)}: {note.rstrip('.')}."
+            f"Continuation step{'' if len(numbers) == 1 else 's'} {listed_words(numbers)}: "
+            f"{note.rstrip('.')}."
             for note, numbers in noted.items()
         ]
         return scenes.table(
-            "Rungs",
+            "Continuation steps",
             tuple(column["label"] for column in shown),
             [[row[column["field"]] for column in shown] for row in rows],
             values=[
@@ -505,7 +506,7 @@ class _StudyShown:
             ],
             notes=notes
             if rows
-            else [said if found is None else ("The run has not reported a rung yet.")],
+            else [said if found is None else ("The run has not reported a continuation step yet.")],
             topics=RUN_TOPICS,
             pace_ms=PACE_MS,
             leads_to=to_run(model.project, study),
@@ -563,7 +564,7 @@ class _StudyShown:
         notes: list[str] = []
         waits = None
         if not isinstance(first, Listed) or first.key not in names:
-            notes.append("Pick a run that has a record in Runs.")
+            notes.append("Select a run that has a record in Runs.")
             waits = to_run(model.project, study)
         elif len(names) == 1:
             notes.append(NO_SECOND)

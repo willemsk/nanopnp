@@ -108,7 +108,7 @@ const plugin: Plugin = {
     for (const verb of ["clone", "rename"]) {
       workbench.commands.register({
         id: `${NAME}:${verb}`,
-        label: `${verb === "clone" ? "Clone" : "Rename"} a model`,
+        label: `${verb === "clone" ? "Duplicate" : "Rename"} a model`,
         hidden: true,
         run: async (args) => {
           const item = await named(workbench, `app:${verb}-model`, { item: text(args, "item") });

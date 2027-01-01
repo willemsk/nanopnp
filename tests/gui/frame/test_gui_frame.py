@@ -291,7 +291,7 @@ def test_ver102_f_a_rebound_chord_runs_after_a_reload_and_the_old_and_an_unbound
     served = shared(servers, "empty")
     page.goto(served.url)
     ready(page)
-    _open_settings_section(page, "Keyboard and editing guards")
+    _open_settings_section(page, "Keyboard and confirmations")
     page.get_by_role("button", name="Change the keys of Help", exact=True).click()
     _written(page, lambda: page.keyboard.press("Control+Alt+Y"))
     _written(page, page.get_by_role("button", name="Unbind Command palette", exact=True).click)
