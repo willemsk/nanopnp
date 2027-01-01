@@ -206,9 +206,12 @@ beside its parent. Probed with three children of one Opus 5.5 session, none of w
   planner on that answer. Neither `interrupt_session` nor the child's idle state stopped the planner it
   had started as an async agent; archiving the session did, at $9.00 of usage. [verified][^carry]
 - **The documentation says that a question waits** until it is answered, unless a user or an
-  administrator sets `askUserQuestionTimeout`. It does not explain the observation above, which has not
-  been tried again. The workflow's child sessions ask with the tool like any other (RUL-p1284-4).
+  administrator sets `askUserQuestionTimeout`. It does not explain the observation above.
   [verified][^asktimeout]
+- **Tried again, it waited.** In a session that another one had started, on 1 January 2027 with Claude
+  Code 2.1.358 in auto mode, a question stayed open for 454 s and returned the second option, which the
+  author chose. One trial. The workflow's child sessions ask with the tool like any other (RUL-p1284-4).
+  [verified][^askwait]
 - **A session's GitHub comment names the `claude` app; the author's own does not.** A cloud session
   posts through the Claude GitHub App under the author's account, so its comment's `user.login` is the
   owner's and `author_association` is `OWNER`, but GitHub sets `performed_via_github_app.slug` to
@@ -225,6 +228,8 @@ beside its parent. Probed with three children of one Opus 5.5 session, none of w
 [^asktimeout]: Claude Code documentation, *Tools reference*, *Question auto-continue timeout*, read on
     1 January 2027: <https://code.claude.com/docs/en/tools-reference.md>. "Questions stay open until you answer
     them."
+[^askwait]: The session of pull request 1284: the transcript's `AskUserQuestion` call at 13:08:04 UTC and its
+    result at 13:15:39 UTC; the dialog had asked the author to wait and to pick the second option.
 [^child]: Three child sessions of 3 December 2026 on the claude.ai cloud host, Claude Code 2.1.335, at
     commit `812c4a8`: one on Opus 5.5 at high effort that listed its tools, started `physics-reviewer`,
     ran `code-review` at low effort on `HEAD~1..HEAD`, read its transcript and answered a follow-up by
