@@ -134,7 +134,7 @@ def test_ver114_g_a_quote_left_open_drops_no_point_without_a_message(
 def test_ver114_g_a_column_named_twice_is_not_read_from_its_first(
     tmp_path: Path, header: str, repeated: str
 ) -> None:
-    """The first of the two was read, so the residuals could be another recording's."""
+    # The first of the two was read, so the residuals could be another recording's.
     with pytest.raises(InvalidValueError, match=f"names the column {repeated} more than once"):
         read_dataset(
             _written(tmp_path, f"{header}\n0.1,2,0.3,4\n"),
