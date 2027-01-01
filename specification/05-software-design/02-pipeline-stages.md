@@ -177,7 +177,9 @@ states are PROPKA's at the case's pH and not the source file's. The disulfide na
 PDB2PQR writes under `SWANSON` and `PEOEPB`, is read as `CYS` the same way: without it every disulfide-bonded cysteine named a residue the ensemble does
 not hold. PDB2PQR treats `HSD` and
 `HSE` as fixed residues that PROPKA does not titrate, and refuses `HSE` with its hydrogens present,
-so a CHARMM-named MD frame passed through verbatim would pin every histidine (observed on 3.7.1). The reference passed
+so a CHARMM-named MD frame passed through verbatim would pin every histidine (observed on 3.7.1). The two oxygens of a
+chain's last residue that GROMACS names `OC1` and `OC2`, or `O1` and `O2`, SHALL be written as `O` and `OXT`, because
+PDB2PQR drops those names and builds the pair anew in another place (observed on 3.8.0). The reference passed
 its frames verbatim to PDB2PQR 2.1.1, and its PQRs keep `HSE`; the difference is measured at Tier 3
 rather than reproduced. Under CHARMM, PDB2PQR cannot represent a neutral terminus, `CYS⁻`, `LYS⁰`,
 `TYR⁻` or `ARG⁰`, and keeps the standard state where PROPKA prefers one of these; it never applies

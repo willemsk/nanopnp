@@ -35,6 +35,13 @@ COORDINATE_DECIMALS = 3
 Q_NET_TOLERANCE_E = 1e-6
 """How far ``Q_net`` may lie from an integer, in e (PHY-16 step 3)."""
 
+CARBOXYLATE_NAMES: tuple[tuple[str, str], ...] = (("OC1", "OC2"), ("O1", "O2"))
+"""The two oxygens of a chain's last residue as GROMACS names them, the backbone's own first.
+
+PDB2PQR drops these and builds the pair anew, so each frame is written with ``O`` and ``OXT``
+(``knowledge/07-software-stack/03-charge-and-electrostatics.md``).
+"""
+
 MINIMUM_CALPHA = 3
 """C-alpha pairs a registration needs: three points fix a rigid motion."""
 
@@ -187,6 +194,22 @@ def pqr_frames(table: ProtonationTable) -> tuple[PQRFrame, ...]:
     return tuple(frames)
 
 
+def _pdb_names(ensemble: AlignedEnsemble, heavy: np.ndarray) -> list[str]:
+    # Only a residue with a backbone is renamed: a ligand may hold an O1 and an O2 of its own.
+    names = [str(ensemble.name[index]) for index in heavy.tolist()]
+    residues: dict[tuple[str, int, str], dict[str, int]] = {}
+    for row, index in enumerate(heavy.tolist()):
+        key = str(ensemble.chain[index]), int(ensemble.resid[index]), str(ensemble.icode[index])
+        residues.setdefault(key, {})[names[row]] = row
+    for rows in residues.values():
+        if not rows.keys() >= {"N", "CA", "C"} or rows.keys() & {"O", "OXT"}:
+            continue
+        for first, second in CARBOXYLATE_NAMES:
+            if first in rows and second in rows:
+                names[rows[first]], names[rows[second]] = "O", "OXT"
+    return names
+
+
 def frame_pdb(
     ensemble: AlignedEnsemble,
     frame: int,
@@ -196,8 +219,8 @@ def frame_pdb(
     """Return the PDB that PDB2PQR is given for one frame, heavy atoms only."""
     lines: list[str] = []
     positions = ensemble.positions_nm[frame] * 10.0
-    for serial, index in enumerate(heavy.tolist(), start=1):
-        name = str(ensemble.name[index])
+    written = zip(heavy.tolist(), _pdb_names(ensemble, heavy), strict=True)
+    for serial, (index, name) in enumerate(written, start=1):
         resname = parent_residue(str(ensemble.resname[index]))
         resid = int(ensemble.resid[index])
         chain = chains[str(ensemble.chain[index])]
