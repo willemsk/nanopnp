@@ -24,7 +24,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
 NAME = "continuum"
 """The plugin Continuum's front end reads and writes through."""
-IDEALISED_HELD = "An idealised pore is at z = 0 and is meshed by netgen."
+IDEALISED_HELD = "An idealised pore is centred at z = 0 and is meshed by netgen."
 MESHER = "numerics.mesh.backend"
 GMSH_HELD = "Not installed. Install the gmsh extra."
 """Why the mesher ``gmsh`` cannot be chosen where its extra's module is not found."""

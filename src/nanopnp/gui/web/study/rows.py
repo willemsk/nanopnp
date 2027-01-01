@@ -59,7 +59,9 @@ def owner_of(model: StudyModel, case: Case, path: str) -> str:
         return "the study"
     record = case.models_record
     files = () if record is None else record.files
-    return next((f"{file.kind} {file.name}" for file in files if sets(file.body, owned)), "default")
+    return next(
+        (f"{file.kind} model {file.name}" for file in files if sets(file.body, owned)), "default"
+    )
 
 
 def case_rows(model: StudyModel, case: Case, *, whole: bool) -> list[tuple[str, object, str]]:

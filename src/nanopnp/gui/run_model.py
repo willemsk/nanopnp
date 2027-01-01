@@ -159,7 +159,7 @@ class RunModel:
         """Return the running walk's stage and rung, or an empty string unless it runs."""
         if self.state != "running" or self.stage is None:
             return ""
-        line = f"stage {self.stage.index + 1} of {self.stage.total}: {self.stage.name}"
+        line = f"stage {self.stage.index + 1} of {self.stage.total} ({self.stage.name})"
         if self.rung is not None:
             line += f", rung {self.rung.index + 1} of {self.rung.total}"
         return line

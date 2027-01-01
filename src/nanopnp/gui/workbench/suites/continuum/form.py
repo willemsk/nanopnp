@@ -346,8 +346,8 @@ class _Form:
         built = model.built_table() if usable else {}
         table = built or (model.next_table() if usable else {})
         wall_used = model.built_wall_nm() if usable else None
-        said = "Size used" if built else "Size for the build"
-        column = f"{said}, {TIMES} {scale:g}"
+        said = "Size used" if built else "Next build"
+        column = f"Element size, size scale {scale:g}"
         rows: list[TableRow] = []
         for part, group, path, row in PART_ROWS:
             base, source = sizes.get(part, (None, ""))
@@ -359,7 +359,9 @@ class _Form:
                 size = self.text(wall_used, "nm") if wall_used is not None else "auto"
             else:
                 size = self.text(table.get(row or "", base * scale), "nm", exact=True)
-            lines = [f"{size}, {SOURCES.get(source, source)}" if source else size]
+            # The box below holds the size before the scale, so the line says which size it gives.
+            of = SOURCES.get(source, source)
+            lines = [f"{said}: {size}{f' ({of})' if of != size else ''}" if source else size]
             fields = []
             if part == "membrane":
                 lines.append("The membrane uses the global size.")
@@ -410,7 +412,7 @@ class _Form:
             # The wall's auto is no number: the box shows blank, and the hint says it.
             return self.field(path, label=label, hint=WALL_HINT)
         table = getattr(SIZES, row or "", None)
-        hint = None if table is None else f"Blank: default, {table:g} nm."
+        hint = None if table is None else f"Blank: {table:g} nm {TIMES} size scale."
         return self.field(path, label=label, hint=hint)
 
     def elements(self) -> FormSection:

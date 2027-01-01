@@ -433,9 +433,10 @@ class _MesoForm(_Form):
                     label=leg.name,
                     lines=[
                         (
-                            f"{self.text(leg.value)} against "
+                            f"Relative error: {self.text(leg.value)}. "
                             # The verdict keeps its mark: no line breaks between the two.
-                            f"{self.text(leg.tolerance, exact=True)}: {leg.glyph}\u00a0{leg.word}"
+                            f"Limit: {self.text(leg.tolerance, exact=True)}. "
+                            f"{leg.glyph}\u00a0{leg.word}"
                             if leg.value is not None
                             else leg.word
                         ),

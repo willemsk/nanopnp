@@ -1645,7 +1645,7 @@ test("test_ver121_k_a_pick_is_said_by_name_and_state_and_a_solve_leaves_the_stat
   page.changed("study:study", "frame:queue");
   await eventually(() => saidQueue.some((each) => each.includes("Queue running"))).toBe(true);
   for (const rung of [4, 5, 6]) {
-    entry.progress = `stage 7 of 9: solve, rung ${rung} of 19`;
+    entry.progress = `stage 7 of 9 (solve), rung ${rung} of 19`;
     noteOf("runs", "progress").lines = [`${rung} rungs, ${3 * rung} Newton steps: solving`];
     page.changed("study:run", "frame:queue");
     await eventually(progress).toContain(`${3 * rung} Newton steps`);

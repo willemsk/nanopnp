@@ -291,7 +291,7 @@ class _AnalysisWrites:
         # A run turned about the axis: a revolution of its entry, and a map group over it.
         made, entry = self._entry_of(project, results, key)
         if not isinstance(_entry(made, entry), RunNode):
-            raise InvalidValueError(f"{key} is not a run. Only a run can be turned in 3D.")
+            raise InvalidValueError(f"{key} is not a run. Only a run can be shown in 3D.")
         revolution = RevolutionNode(
             id=_free(f"{entry[:50]}-3d-", [node.id for node in made.data]), of=entry
         )

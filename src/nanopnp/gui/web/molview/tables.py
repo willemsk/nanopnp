@@ -214,12 +214,15 @@ def net_changes(
 def _clash(residue: str, kind: str, kinds: set[str]) -> str | None:
     # Why the build refuses an edit beside those listed before it, as the case's check words it.
     if kind in kinds:
-        return f"{residue} already has a {kind} edit. Use one {kind} edit for each residue."
+        return (
+            f"{residue} already has a {kind} edit. A residue can have only one, so remove that "
+            "edit first."
+        )
     if {kind, *kinds} >= {"state", "charge"}:
         other = "charge" if kind == "state" else "state"
         return (
-            f"{residue} already has a {other} edit. Do not set a state and a charge change on one "
-            "residue."
+            f"{residue} already has a {other} edit. A residue cannot have both a state and a "
+            "charge edit, so remove that edit first."
         )
     return None
 

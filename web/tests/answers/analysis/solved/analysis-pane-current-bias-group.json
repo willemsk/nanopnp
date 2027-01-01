@@ -53,7 +53,7 @@
       },
       {
        "id": "data:shown",
-       "label": "charged-tube, +50 mV, 2026-12-31T22:21:53+00:00",
+       "label": "charged-tube, +50 mV, 2027-01-01T01:04:44+00:00",
        "lines": [],
        "fields": [],
        "pressed": false,
@@ -132,9 +132,9 @@
    "title": "Measured data",
    "notes": [],
    "fields": [
-    {"id": "measured.x_column", "label": "Bias column", "kind": "text", "value": "bias", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "Name in the header row. The bias is the trans side minus the cis side.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "measured.x_column", "label": "Bias column", "kind": "text", "value": "bias", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "Enter the column's name in the header row. The bias is the trans side minus the cis side.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {"id": "measured.x_unit", "label": "Bias unit", "kind": "text", "value": "mV", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
-    {"id": "measured.y_column", "label": "Measured column", "kind": "text", "value": "current", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "Name in the header row.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "measured.y_column", "label": "Measured column", "kind": "text", "value": "current", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "Enter the column's name in the header row.", "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {
      "id": "measured.y_key",
      "label": "Measured quantity",
@@ -167,7 +167,7 @@
      "columns": null
     },
     {"id": "measured.y_unit", "label": "Measured unit", "kind": "text", "value": "pA", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
-    {"id": "measured.error_column", "label": "Error column", "kind": "text", "value": "", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "Name in the header row.", "terms": null, "hint": "Blank: no error bars.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
+    {"id": "measured.error_column", "label": "Error column", "kind": "text", "value": "", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": "Enter the column's name in the header row.", "terms": null, "hint": "Blank: no error bars.", "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {"id": "measured.error_unit", "label": "Error unit", "kind": "text", "value": "pA", "unit": null, "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {
      "id": "measured.file",

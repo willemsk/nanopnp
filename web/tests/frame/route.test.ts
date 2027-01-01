@@ -169,7 +169,7 @@ test("test_ver126_l_the_drawers_button_is_lit_and_then_the_control_in_the_open_d
   await opened();
   await lit();
   expect(within(box("[data-drawer]"), box(RING))).toBe(true);
-  expect(first(CARD).textContent).toContain("Open Project and properties first");
+  expect(first(CARD).textContent).toContain("Press Project and properties first");
   await pressed("[data-route-show]");
   await eventually(() => document.activeElement === first("[data-drawer]")).toBe(true);
   await pressed("[data-drawer]");

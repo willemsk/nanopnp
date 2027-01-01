@@ -75,7 +75,7 @@ def _elements(artefact: Artefact) -> MeshElements:
         found = mesh_of(artefact, None)
         if found is None:
             raise ComputedValueError(
-                f"The mesh stage's artefact {artefact.hash[:12]} contains no mesh."
+                f"The stored mesh result contains no mesh. Its hash is {artefact.hash[:12]}."
             )
         return found
 

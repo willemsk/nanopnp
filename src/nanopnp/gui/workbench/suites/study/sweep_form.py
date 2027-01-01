@@ -14,7 +14,6 @@ from nanopnp.gui.web.settings import SETTINGS
 from nanopnp.gui.web.study import (
     AXIS_FORMS,
     METHODS,
-    NOTHING_NEW,
     SWEEP_MODES,
     AxisRow,
     Planned,
@@ -444,11 +443,11 @@ class _SweepForm:
             lines.append(TIME_UNKNOWN)
         if found.forecast is not None:
             builds = ", ".join(
-                f"{count} {STAGE_WORDS.get(stage, stage)}"
+                f"{STAGE_WORDS.get(stage, stage)} \N{MULTIPLICATION SIGN}{count}"
                 for stage, count in found.forecast.builds.items()
                 if count
             )
-            lines.append(f"Builds: {builds or NOTHING_NEW}.")
+            lines.append(f"Stages to build: {builds or 'none'}.")
         lines.append(f"Solves at once: {self.side.at_once()}.")
         taken = self.side.estimated(self.model, found)
         if taken is not None:

@@ -51,7 +51,7 @@ function reasonOf(error: unknown): string {
 /** Which prompt runs, and whether a source runs, in words. */
 function stateWords(state: State | null): { said: string; hint: string } {
   if (state === null) return { said: "No project is open", hint: "Open a project to use the console." };
-  if (!state.started) return { said: "Not started", hint: "Python starts with the first code you run." };
+  if (!state.started) return { said: "Not started", hint: "Python starts when you first run code." };
   if (state.prompt === null) return { said: "Starting", hint: "" };
   const prompt = state.prompt === "ipython" ? "IPython" : "Python";
   const hint = state.prompt === "python" ? "Plain Python prompt. Install the console extra for IPython." : "";
@@ -173,7 +173,7 @@ class ConsoleView {
     this.log.tabIndex = 0;
     this.box.className = "np-console-box";
     this.box.setAttribute("aria-label", "Python to run");
-    this.box.placeholder = "Python: Enter runs it, Shift+Enter starts a new line";
+    this.box.placeholder = "Enter runs the code. Shift+Enter starts a new line.";
     this.box.rows = 1;
     this.box.spellcheck = false;
     this.box.autocomplete = "off";

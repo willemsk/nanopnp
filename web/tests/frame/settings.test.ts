@@ -37,12 +37,12 @@ test("test_ver102_y_the_stores_clean_ups_ask_with_the_confirmations_off_and_writ
   };
   expect(held.entries).toBeGreaterThan(0);
   await page.execute("app:settings");
-  await eventually(usage).toContain(`${held.total} in ${held.entries} results`);
+  await eventually(usage).toContain(`Total: ${held.total} (${held.entries} results).`);
   await userEvent.keyboard("{Escape}");
   expect(await clean("Remove the unused results…")).toBe(1);
   await eventually(() => page.state().dialog).toBe("settings");
   expect(await clean("Remove every result…")).toBe(1);
-  await eventually(usage).toMatch(/^0 B in 0 results/);
+  await eventually(usage).toContain("Total: 0 B (0 results).");
   await page.quiet();
   expect(page.writes.map((each) => [each.name, each.values.everything])).toEqual([
     ["frame/store-clean", false],

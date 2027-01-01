@@ -23,8 +23,8 @@
      "rows": [
       {
        "id": "leg-0",
-       "label": "Lattice against the net charge",
-       "lines": ["−3.005 × 10⁻¹⁶ against 0.001: ✓ within"],
+       "label": "Lattice compared to the net charge",
+       "lines": ["Relative error: −3.005 × 10⁻¹⁶. Limit: 0.001. ✓ within"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -32,8 +32,8 @@
       },
       {
        "id": "leg-1",
-       "label": "Mesh against the lattice",
-       "lines": ["3.456 × 10⁻¹⁵ against 0.001: ✓ within"],
+       "label": "Mesh compared to the lattice",
+       "lines": ["Relative error: 3.456 × 10⁻¹⁵. Limit: 0.001. ✓ within"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -41,8 +41,8 @@
       },
       {
        "id": "leg-2",
-       "label": "Mesh against a finer quadrature",
-       "lines": ["7.513 × 10⁻¹⁶ against 10⁻⁴: ✓ within"],
+       "label": "Mesh compared to a finer quadrature",
+       "lines": ["Relative error: 7.513 × 10⁻¹⁶. Limit: 10⁻⁴. ✓ within"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -51,7 +51,7 @@
       {
        "id": "leg-3",
        "label": "Worst plane (lattice)",
-       "lines": ["3.005 × 10⁻¹⁶ against 0.001: ✓ within", "z = −0.8077 nm"],
+       "lines": ["Relative error: 3.005 × 10⁻¹⁶. Limit: 0.001. ✓ within", "z = −0.8077 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -60,7 +60,7 @@
       {
        "id": "leg-4",
        "label": "Worst plane (mesh)",
-       "lines": ["1.221 × 10⁻⁴ against 0.001: ✓ within", "z = 0.8077 nm"],
+       "lines": ["Relative error: 1.221 × 10⁻⁴. Limit: 0.001. ✓ within", "z = 0.8077 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -106,7 +106,7 @@
       },
       {
        "id": "figure-3",
-       "label": "Lost at the axis guard",
+       "label": "Removed near the pore axis",
        "lines": ["0 e"],
        "fields": [],
        "pressed": null,
@@ -115,8 +115,8 @@
       },
       {
        "id": "figure-4",
-       "label": "Boundary ring",
-       "lines": ["2.427 × 10⁻¹⁶ of the interior's largest"],
+       "label": "Largest value at the lattice's edge",
+       "lines": ["2.427 × 10⁻¹⁶ of the largest on the lattice"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -488,7 +488,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-31T22:21:47+00:00"],
+       "lines": ["2027-01-01T01:04:35+00:00"],
        "fields": [],
        "pressed": null,
        "actions": [],

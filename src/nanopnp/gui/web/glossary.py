@@ -235,8 +235,9 @@ GLOSSARY: tuple[Term, ...] = (
     Term(
         "Log concentrations",
         "Solves for the logarithm of each concentration, which reduces the false flow that a "
-        "solution shows in water at rest. If it is not set, it is on with the flow. It stays off "
-        "with the stabilisation of Willems 2020 and with a setting that does not allow it.",
+        "solution shows in water at rest. By default, it is on where the flow is solved. The "
+        "exceptions are the stabilisation of Willems 2020 and settings that do not support it, "
+        "such as Dielectric forces.",
         "NUM-02",
         "guide/case-files/#log-concentrations",
     ),
@@ -315,7 +316,7 @@ GLOSSARY: tuple[Term, ...] = (
     ),
     Term(
         "Project",
-        "The folder that contains the library, the runs, the store and the project file.",
+        "The folder that contains the library, the runs, the storage folder and the project file.",
         "S11",
     ),
     Term(
@@ -396,7 +397,9 @@ GLOSSARY: tuple[Term, ...] = (
         _ELECTROLYTE,
     ),
     Term(
-        "Store", "The folder where the project keeps its artefacts, so that they can be used again."
+        "Store",
+        "The storage folder, where the project keeps its stored results so that they can be used "
+        "again.",
     ),
     Term(
         "Study",
@@ -446,7 +449,8 @@ GLOSSARY: tuple[Term, ...] = (
     Term(
         "Wave",
         "The points of a sweep that start together. After the first wave, each point starts from "
-        "the solution of a point in the previous wave, so that wave must finish first.",
+        "the solution of a point in the previous wave. A wave therefore starts only when the "
+        "previous one has finished.",
         "WB-46",
     ),
 )

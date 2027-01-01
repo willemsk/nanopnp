@@ -214,8 +214,8 @@ NOT_CHECKED = "Checking the points…"
 """Why a sweep neither runs nor is scripted until its plan is known."""
 TIME_UNKNOWN = "Working out what the sweep builds and how long it takes…"
 WAVE_NOTE = (
-    "After the first wave, each point starts from the solution of a point in the previous wave, "
-    "so that wave must finish first."
+    "After the first wave, each point starts from the solution of a point in the previous wave. "
+    "A wave therefore starts only when the previous one has finished."
 )
 RUN_COLUMNS = ("Run", "State", "Bias", "Current", "Conductance")
 STATE_COLUMN = RUN_COLUMNS.index("State")
@@ -760,7 +760,7 @@ def _moving(entry: Entry) -> list[str]:
     if entry.run is None:
         return []
     progress = entry.run.progress_line()
-    lines = [f"Reached: {progress}."] if progress else []
+    lines = [f"Reached {progress}."] if progress else []
     return [*lines, entry.run.convergence.headline] if entry.run.convergence.bands else lines
 
 

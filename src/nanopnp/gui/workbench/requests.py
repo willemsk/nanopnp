@@ -46,7 +46,7 @@ from nanopnp.agent.requests import (
 from nanopnp.agent.solves import SPEND_S
 from nanopnp.api.project import project_lock
 from nanopnp.api.project.runs import remove_folder
-from nanopnp.core.errors import InvalidValueError, NanopnpError
+from nanopnp.core.errors import InvalidValueError, NanopnpError, listed
 from nanopnp.core.paths import without_root
 from nanopnp.core.stages import STAGE_WORDS
 from nanopnp.gui.web.behind import Behind, SupersededError
@@ -454,16 +454,17 @@ class Requests:
             return view
         view.points = found.points
         view.builds, view.reuses = _worded(found.builds), _worded(found.reuses)
-        view.forecast = found.forecast()
+        view.forecast = _forecast_words(found)
         view.time = None if found.seconds is None else time_words(found.seconds)
         view.key = found.key
         view.blocked = self._blocked(project.root, budget, found.points)
         if view.blocked is None and budget is not None and found.seconds is not None:
             left = budget.left_s
             if found.seconds > left:
+                what = {"sweep": "sweep", "mesh-check": "mesh check"}.get(request.what, "solve")
                 view.over = (
-                    f"This is longer than the {time_words(left)} left. The solve will be stopped "
-                    "when the time runs out."
+                    f"The {what} is expected to take longer than the {time_words(left)} left in "
+                    "the budget. It will be stopped when the time runs out."
                 )
         return view
 
@@ -527,9 +528,10 @@ class Requests:
             return "The time budget is used up. Set the limits again."
         if not points <= budget.left_solves:
             needs = "1 solve" if points == 1 else f"{points} solves"
+            left = f"only {budget.left_solves}" if budget.left_solves else "none"
             return (
-                f"This needs {needs}, but the budget has only {budget.left_solves} left. Set the "
-                "limits again, with enough solves."
+                f"This needs {needs}, but the budget has {left} left. Set the limits again, with "
+                "enough solves."
             )
         return None
 
@@ -903,6 +905,24 @@ def _say(root: Path, states: Iterable[tuple[_Approved, tuple[AnswerState, str | 
 
 def _worded(stages: Mapping[str, int]) -> dict[str, int]:
     return {STAGE_WORDS.get(stage, stage): count for stage, count in stages.items()}
+
+
+# What a request builds and what it finds in the store, as a list of values: the assistant's own
+# program words the same counts in sentences, ``Proposal.forecast``.
+def _forecast_words(found: Proposal) -> str:
+    if not found.builds:
+        return "Nothing to compute. Every result is already stored."
+    # What a part of the points reuses is said by how many of them build it.
+    reuses = {stage: count for stage, count in found.reuses.items() if stage not in found.builds}
+    words = f"Computes: {_counted(found.builds, found.points)}."
+    return f"{words} Reuses: {_counted(reuses, found.points)}." if reuses else words
+
+
+def _counted(stages: Mapping[str, int], points: int) -> str:
+    words = {STAGE_WORDS.get(stage, stage): count for stage, count in stages.items()}
+    if points == 1:
+        return listed(words)
+    return ", ".join(f"{name} \N{MULTIPLICATION SIGN}{count}" for name, count in words.items())
 
 
 def _uncount(hold: Hold, points: int, fresh: bool) -> None:

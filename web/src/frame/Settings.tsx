@@ -32,7 +32,6 @@ import { FieldRow } from "./Form";
 import { IconButton } from "./FormAction";
 import { Info } from "./Info";
 import { type SettingView, store, type ThemeView, useFrame } from "./store";
-import { Term } from "./Term";
 
 type Scope = "user" | "project";
 
@@ -346,14 +345,17 @@ function StoreBlock() {
   };
   return (
     <div className="np-StoreBlock" data-store="" ref={shown}>
-      <h4 className="np-SubHead np-Flush">
-        <Term id="store">Stored results</Term>
-      </h4>
+      <div className="np-LabelLine">
+        <h4 className="np-SubHead np-Flush">Stored results</h4>
+        <Info name="Stored results" id="np-about-stored">
+          The project keeps its stored results in the storage folder, so that they can be used again.
+        </Info>
+      </div>
       {usage === null && <p className="np-Help">Open a project to see its stored results.</p>}
       {usage && (
         <>
           <p className="np-Help" role="status" data-store-usage="">
-            {usage.total} in {usage.entries} results, {usage.kept} of it in use.
+            Total: {usage.total} ({counted(usage.entries, "result", "results")}). In use: {usage.kept}.
           </p>
           <div className="np-StoreActions">
             <Button className="np-Button" data-clean="unused" onPress={() => ask("unused", usage)}>

@@ -1090,7 +1090,10 @@ def test_ver125_d_a_difference_says_neither_which_run_is_subtracted_nor_where_it
     bar, notes = drawn.head["bars"]["field"], drawn.head["notes"]
     assert f"First: {first}. Second: {second}." in notes
     assert bar["clipped"]
-    ends = f"Colour range: ±{bar['high_text']}, the 99th percentile of |values| near the pore."
+    ends = (
+        f"Colour range: ±{bar['high_text']} (99th percentile of |values| near the pore). Values "
+        "outside it take the end colour."
+    )
     assert ends in notes
     typed = {"field.low": "-1", "field.high": "1"}
     ranged = _notes(bench, "tube-bias", **typed)
@@ -1101,11 +1104,11 @@ def test_ver125_d_a_difference_says_neither_which_run_is_subtracted_nor_where_it
 @pytest.mark.parametrize(
     ("near", "words"),
     [
-        (np.r_[np.zeros(1), np.ones(99)], "the 99th percentile of |values| near the pore."),
+        (np.r_[np.zeros(1), np.ones(99)], "99th percentile of |values| near the pore"),
         # map_scale then ends at the largest value, or at 0.5 where nothing differs.
-        (np.r_[np.zeros(999), -2.0, np.nan], "the largest |value| near the pore."),
-        (np.zeros(9), "since no value near the pore differs from zero."),
-        (np.full(9, np.nan), "since no value near the pore differs from zero."),
+        (np.r_[np.zeros(999), -2.0, np.nan], "largest |value| near the pore"),
+        (np.zeros(9), "no value near the pore differs from zero"),
+        (np.full(9, np.nan), "no value near the pore differs from zero"),
     ],
 )
 def test_ver125_d_a_differences_colours_are_said_to_end_at_a_percentile_that_they_do_not(
@@ -2052,7 +2055,8 @@ def test_ver114_k_a_relative_difference_is_the_librarys_in_percent_on_its_floor(
     factor = scenes.display_of("potential", Look())[1]
     floor_text = bench.context().look.text(floor * factor, "mV")
     assert drawn.head["notes"][0] == (
-        f"Where |first| < {floor_text}, the difference is divided by {floor_text}."
+        f"The difference is divided by the first run's |value|, or by {floor_text} where that is "
+        "smaller."
     )
     tree = bench.side.tree(bench.context())
     groups = next(b for b in tree["branches"] if b["id"] == "groups")["nodes"]
@@ -2458,7 +2462,7 @@ def test_ver114_k_a_global_plots_note_holds_the_librarys_residuals(bench: Bench)
     for value in (held.rmse, held.mae, held.largest):
         assert look.text(value * factor, unit) in note
     assert f"χ² {look.text(held.chi_square, '')}" in note
-    assert "3 points used, 1 beyond the line's ends" in note
+    assert "3 points used, 1 outside the simulated range" in note
 
 
 def test_ver114_k_a_groups_saved_data_is_the_librarys_export_and_its_figure_the_groups_look(

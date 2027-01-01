@@ -100,10 +100,7 @@ EDIT_KINDS = {
 """What an edit sets, by its key in ``charge.edits``, and the words a form names it by."""
 PQR_REASON = "takes its atoms and charges from a PQR file"
 """Why a model that reads a PQR file builds no stage: the building tools' rows say it."""
-STAGED_HELD = (
-    "Save the staged edits as a variant or remove them first, because a build uses the model's "
-    "file."
-)
+STAGED_HELD = "Save the staged edits as a variant or remove them before you build."
 """Why a build waits while edits are staged on a model that is no variant."""
 
 

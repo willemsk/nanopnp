@@ -127,7 +127,7 @@ regions:
 - **Project tree:** lists the project's studies along with their linked models and tools (`Ctrl+B`
   toggles it); see [The project tree and the map](#the-project-tree-and-the-map). **Library** and
   **Analysis** replace it with their own specialised trees.
-- **Properties pane:** displays parameters, validation messages, and per-field reset buttons for the
+- **Properties panel:** displays parameters, validation messages, and per-field reset buttons for the
   selected tool or active view.
 - **View area:** tabbed, splittable panels (`Ctrl+\` splits right) synchronised with the project
   tree.

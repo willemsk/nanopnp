@@ -322,7 +322,7 @@ class _StudyShown:
             verdict="Ready to run",
             tone="ok",
             lines=(
-                ("Builds", _stage_words(found.builds, "nothing, because all stages are stored")),
+                ("Builds", _stage_words(found.builds, "Nothing. All stages are stored.")),
                 ("Reuses", _stage_words(found.reuses, "nothing")),
                 *_time_line(context.look, found),
                 ("Outputs", listed_words(output_label(each) for each in found.outputs)),

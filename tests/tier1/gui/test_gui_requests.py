@@ -244,8 +244,14 @@ def test_ver145_a_a_request_shows_the_workbenchs_own_forecast(desk: Desk, what: 
         assert shown == {STAGE_WORDS[stage]: count for stage, count in counted.items()}
     assert "quantities" in view["builds"]
     assert "qoi" not in view["forecast"]
+    computed, _, reused = view["forecast"].partition(" Reuses: ")
+    assert computed.startswith("Computes: ")
+    for stage, count in own.builds.items():
+        word = STAGE_WORDS[stage]
+        assert (word if own.points == 1 else f"{word} \N{MULTIPLICATION SIGN}{count}") in computed
+        assert word not in reused
     assert (view["points"], view["key"]) == (own.points, own.key)
-    assert (view["forecast"], view["time"], view["blocked"]) == (own.forecast(), None, None)
+    assert (view["time"], view["blocked"]) == (None, None)
     assert (view["actor"], view["study"], view["what"]) == (request.actor, TUBE, what)
     # A change of the study is worked out anew, with another key.
     desk.project.studies.set_value(TUBE, BIAS, 0.07)
@@ -259,8 +265,8 @@ def test_ver145_a_a_request_shows_the_workbenchs_own_forecast(desk: Desk, what: 
         (
             600.0,
             20,
-            "This is longer than the 10 min left. The solve will be stopped when the time runs "
-            "out.",
+            "The sweep is expected to take longer than the 10 min left in the budget. It will be "
+            "stopped when the time runs out.",
         ),
         (10_800.0, 20, None),
         # Why it cannot be approved stands alone.
@@ -354,7 +360,7 @@ def test_ver145_b_an_approved_request_queues_its_study_once_and_is_followed_to_i
         ("changed", "has changed"),
         ("no-budget", "No budget is set"),
         ("time-used-up", "is used up"),
-        ("too-few-solves", "has only 2 left. Set the limits again, with enough solves."),
+        ("too-few-solves", "the budget has only 2 left. Set the limits again, with enough solves."),
         ("server-solves", "Another program is using"),
         ("study-gone", f"The study {TUBE} is no longer in the project. Decline the request."),
         ("answered", "request is closed"),

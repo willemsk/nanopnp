@@ -591,7 +591,7 @@ function Changes() {
         <span className="np-Mark" aria-hidden="true">
           ◆
         </span>{" "}
-        Show only these in the tree and form
+        Show only changed values in the tree and the properties panel
       </ToggleButton>
       <ToggleButtonGroup
         className="np-Segmented"
