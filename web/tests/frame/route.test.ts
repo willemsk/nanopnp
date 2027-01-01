@@ -287,6 +287,25 @@ test("test_ver126_l_the_card_takes_no_press_while_the_pane_still_moves_its_contr
   await eventually(step).toBeUndefined();
 });
 
+test("test_ver126_l_the_card_shows_after_4_s_where_the_view_above_its_control_never_opens", async () => {
+  // It has the focus while it is unseen, so a user would type on a card that they cannot see.
+  const start = performance.now();
+  const clock = vi.spyOn(performance, "now").mockReturnValue(start);
+  const { workspace } = await import("../../src/platform/workspace");
+  const { commands } = await import("../../src/platform/commands");
+  const opening = vi.spyOn(workspace, "opening").mockReturnValue(true);
+  onTestFinished(() => {
+    for (const each of [clock, opening]) each.mockRestore();
+  });
+  await commands.execute("app:route");
+  await found(RING);
+  clock.mockReturnValue(start + 3_900);
+  for (let frame = 0; frame < 20; frame += 1) await new Promise(requestAnimationFrame);
+  expect(first(CARD).dataset.waits).toBeDefined();
+  clock.mockReturnValue(start + 4_100);
+  await eventually(() => first(CARD).dataset.waits).toBeUndefined();
+});
+
 test("test_ver126_l_next_is_held_with_the_refusals_words_until_the_project_answers_otherwise", async () => {
   const words = "No concentration is set. Type one: 0 < c ≤ 5.3 M.";
   standing("salt", words);

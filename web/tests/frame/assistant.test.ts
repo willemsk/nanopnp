@@ -80,7 +80,7 @@ test("test_ver153_e_an_undo_that_is_refused_says_why_on_its_card", async () => {
 const WAITING = {
   id: "d".repeat(16),
   title: "Delete the study tube-100mV?",
-  said: "Its file and its sweep's setup are removed. Its 2 runs stay.",
+  said: "Deletes the study file and its sweep settings. Its 2 runs are kept.",
 };
 
 test.each([
@@ -115,6 +115,13 @@ test("test_ver153_e_a_refused_value_is_said_with_the_values_that_its_setting_tak
   await eventually(said).toContain(
     "Could not set the model of study tube-100mV to npp, which is not a physics model. " +
       "Use epnp-ns, pb, pb-linear, pnp, pnp-ns or poisson.",
+  );
+  // One with a space stands between quotation marks in the message.
+  const refusal = { ...recorded("refusal"), label: "Model", item: "study/tube-100mV", value: "pnp ns" };
+  const message = "Model is “pnp ns”, which is not a physics model. Use pnp-ns.";
+  talked(page, () => [{ ...refusal, message }]);
+  await eventually(said).toContain(
+    "Could not set the model of study tube-100mV to “pnp ns”, which is not a physics model. Use pnp-ns.",
   );
 });
 

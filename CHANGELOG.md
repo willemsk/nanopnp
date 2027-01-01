@@ -35,7 +35,8 @@ number changes. The [plan](records/plans/phase-15/wp15.06-the-close.md) records 
 
 Twelve tasks with known answers were given to Claude Sonnet 5.6, once in Claude Code over `nanopnp agent serve` and once
 in the workbench's assistant. Claude Code did all twelve. The workbench's assistant gave one wrong number in its first
-round. After the fix below it did eleven of twelve in the second, with no wrong number. No solve started without a yes.
+round. After the fix below it did eleven of twelve in the second, with no wrong number, and again in the third, which
+tried the changes of the release's review. No solve started without a yes.
 [The report](records/project/assistant-trial/report.md) gives each answer.
 
 - **Added**
@@ -52,9 +53,11 @@ round. After the fix below it did eleven of twelve in the second, with no wrong 
 - **Fixed**
   - The workbench's assistant could give the wrong setting of a study, because the model had miscounted a list. It now
     names the entry that it means, and a number that it gives by its place in such a list is not linked.
-  - Numbers that the assistant writes out as words are marked in Dutch too.
+  - Numbers that the assistant writes out as words are marked in Dutch too, and so is a Dutch sign or unit beside a number
+    that it links.
   - A press on a step's card of the guided route could be lost while the step's screen was still being drawn, because the
-    card then moved. It now shows only once its button or field stands still. Earlier versions have this fault too.
+    card then moved. It now shows only once its button or field stands still, or after 4 s. Earlier versions have this
+    fault too.
   - A structure whose last residue names its oxygens as GROMACS does (`OC1` and `OC2`, or `O1` and `O2`) no longer stops
     at the protonation. Where nanopnp computes the density, it still refuses these names
     ([REV-15.06-3](records/project/review/REV-15.06-3.md)).

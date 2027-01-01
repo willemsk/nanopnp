@@ -107,6 +107,9 @@ def _drawn(parts: tuple[Part, ...]) -> str:
         "De stroom ⟦verdubbelt⟧, ⟦anderhalf⟧ keer, ⟦een derde⟧, de ⟦helft⟧, ⟦tweehonderd⟧",
         "Een run is een oplossing, ten opzichte van de eerste, ten minste achteraf, de tweede.",
         "⟦Zestig⟧ van de ⟦tien⟧. Of the ⟦ten⟧ runs, ⟦ten nanometres⟧.",
+        "⟦Driekwart⟧ of ⟦tweederde⟧, ⟦Eén⟧ van de ⟦honderdeen⟧, een ⟦tiental⟧, ⟦tweeënhalf uur⟧",
+        "⟦Halveren⟧ of een ⟦halvering⟧, ⟦vertienvoudigd⟧ en ⟦vijf ampère⟧, ⟦min vijf procent⟧",
+        "De vijftiende, ten tijde van, ten goede, ten grondslag, het aantal en nu eenmaal.",
         # A table, and code.
         "| bias | current |\n|---|---|\n| ⟦50 mV⟧ | ⟦\u22121.2 nA⟧ |",
         "```\nbias_V = ⟦0.05⟧\n⟦1⟧. x\n```",
@@ -118,6 +121,8 @@ def _drawn(parts: tuple[Part, ...]) -> str:
         f"The current is ⟪{CURRENT}⟫.",
         f"⟦\u2212⟧⟪{CURRENT}⟫, ⟦minus⟧ ⟪{CURRENT}⟫, and ⟪{CURRENT}⟫ ⟦%⟧",
         f"- ⟪{CURRENT}⟫ ⟦nA⟧ of ⟦-48 pA⟧\n- **⟪{CURRENT}⟫** × ⟦10⁻³⟧",
+        f"⟦min⟧ ⟪{CURRENT}⟫, een ⟦negatieve⟧ ⟪{CURRENT}⟫, ⟪{CURRENT}⟫ ⟦procent⟧",
+        f"⟪{CURRENT}⟫ ⟦ampère⟧ en ⟪{CURRENT}⟫ ⟦uur⟧",
         f"⟪`{CURRENT}`⟫",
         "⟪[[a1/record/quantities/currents_A/Na+]]⟫",
         # References to no number of a run or a setting.
@@ -381,11 +386,23 @@ def test_ver151_c_an_entry_that_is_counted_wrongly_gives_no_number_of_another_on
         {"quantity": "conductance_S", "value": 3.0, "order": 1.5, "elements": [90, 180]},
     ]
     stages = [{"stage": "mesh", "seconds": 0.8}, {"stage": "solve", "seconds": 1.7}]
+    # A sweep over three meshes at two voltages: each quantity stands once for each voltage.
+    errors = [
+        {"line": line, "quantity": quantity, "value": value}
+        for line, quantity, value in (
+            ([0, 2, 4], "conductance_S", 1e-10),
+            ([0, 2, 4], "current_A", 1e-12),
+            ([1, 3, 5], "conductance_S", 2e-10),
+            ([1, 3, 5], "current_A", 2e-12),
+        )
+    ]
     had = {
         "a1": Had("read_item", {"item": "study/tube", "values": values}),
         "a2": Had("read_run", {"run": RUN, "record": {"stages": stages}, "trust": estimates}),
         "a3": Had("read_item", {"item": "study/tube", "values": [values[2], values[2]]}),
         "a4": Had("read_item", {"item": "study/tube", "values": values[2:]}),
+        "a5": Had("read_sweep", {"sweep": "sweeps/tube-1", "dataset": {"mesh_error": errors}}),
+        "a6": Had("read_sweep", {"sweep": "sweeps/tube-2", "dataset": {"mesh_error": errors[:2]}}),
     }
     for reference, held in {
         "a1/values/electrolyte.concentration_M/value": (0.3, "molar"),
@@ -401,6 +418,11 @@ def test_ver151_c_an_entry_that_is_counted_wrongly_gives_no_number_of_another_on
         "a1/values/gone/value": None,
         "a2/record/stages/1/seconds": None,
         "a3/values/electrolyte.concentration_M/value": None,
+        "a5/dataset/mesh_error/current_A@1-3-5/value": (2e-12, "ampere"),
+        "a5/dataset/mesh_error/current_A/value": None,
+        "a5/dataset/mesh_error/3/value": None,
+        "a6/dataset/mesh_error/current_A/value": (1e-12, "ampere"),
+        "a6/dataset/mesh_error/current_A@0-2-4/value": (1e-12, "ampere"),
     }.items():
         (part,) = checked(f"[[{reference}]]", had, (), lambda item, path, field: 0.3)
         assert part.kind == ("marked" if held is None else "linked"), reference

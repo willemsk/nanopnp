@@ -126,21 +126,33 @@ _ENTRY_NAMES = ("path", "name", "quantity", "id", "point_id", "stage")
 
 
 def _by_name(entries: Sequence[object]) -> dict[str, set[int]]:
-    # The places of a list's entries by each name that tells them all apart.
+    # The places of a list's entries by each name that tells them all apart. Where none does, each
+    # name with every place that it stands at, so that neither a shared one nor a place is taken.
     found: dict[str, set[int]] = {}
+    shared: dict[str, set[int]] = {}
+    lines = [line for each in entries if isinstance(line := _below(each, ("line",)), (list, tuple))]
     for key in _ENTRY_NAMES:
         names = [name for each in entries if isinstance(name := _below(each, (key,)), str)]
-        if len(set(names)) == len(entries):
-            for place, name in enumerate(names):
-                found.setdefault(name, set()).add(place)
-    return found
+        if len(names) != len(entries):
+            continue
+        ways = [names]
+        if len(lines) == len(entries):
+            # A sweep has a mesh error of one quantity for each line of its points.
+            of_lines = zip(names, lines, strict=True)
+            ways.append([f"{name}@{'-'.join(map(str, line))}" for name, line in of_lines])
+        for written in ways:
+            apart = len(set(written)) == len(entries)
+            for place, name in enumerate(written):
+                (found if apart else shared).setdefault(name, set()).add(place)
+    return found or shared
 
 
 def _placed(document: object, keys: Sequence[str], *, counted: bool = False) -> list[str] | None:
     """Return the way to a value with each entry of a list by its place, None where it has none.
 
     A list whose entries have names takes a name alone, because a model that counts them wrongly
-    would give another number as the one that it means. A list of one entry takes its place too.
+    would give another number as the one that it means. A name that several entries share is taken
+    with the entry's line, as ``current_A@0-2-4``. A list of one entry takes its place too.
 
     Parameters
     ----------
@@ -342,10 +354,12 @@ _SYMBOL = (
 
 _SPELLED = (
     r"(?i:(?:femto|pico|nano|micro|milli|centi|kilo|mega|giga)?"
-    r"(?:volts?|amp(?:ere)?s?|siemens|newtons?|met(?:re|er)s?|molar|kelvins?|pascals?|seconds?"
-    r"|lit(?:re|er)s?|moles?|coulombs?|hertz|joules?)"
+    r"(?:volts?|amp(?:[eè]re)?s?|siemens|newtons?|met(?:re|er)s?|molar|kelvins?|pascals?|seconds?"
+    r"|lit(?:re|er)s?|moles?|coulombs?|hertz|joules?|seconden?|molair)"
     r"|(?:å|a)ngstr(?:ö|o)ms?|minutes?|hours?|days?|per[ -]?cent(?:age points?)?|degrees?"
-    r"|elementary charges?)"
+    r"|elementary charges?"
+    r"|procent(?:punt(?:en)?)?|promille|minuut|minuten|uur|uren|dag(?:en)?|graad|graden"
+    r"|elementaire lading(?:en)?)"
 )
 
 _UNIT = (
@@ -356,8 +370,10 @@ _UNIT = (
 
 # "ten" is no number in the Dutch of "ten opzichte van" and its like.
 _TEN = (
-    rf"ten(?!{_H}+(?:opzichte|minste|hoogste|slotte|laatste|eerste|tweede|derde|gevolge|gunste"
-    r"|koste|behoeve|aanzien|onrechte|dele)(?!\w))"
+    rf"ten(?!{_H}+(?:opzichte|minste|hoogste|slotte|laatste|eerste|tweede|derde|vierde|vijfde"
+    r"|gevolge|gunste|koste|behoeve|aanzien|onrechte|dele|deel|tijde|einde|goede|grondslag|volle"
+    r"|bate|nadele|voordele|name|zeerste|sterkste|beste|noorden|oosten|zuiden|westen|overstaan"
+    r"|uitvoer|spijt)(?!\w))"
 )
 
 # Dutch writes a number as one word, such as "vijfentwintig". Without its accents "een" is mostly
@@ -367,9 +383,17 @@ _DUTCH_PART = (
     r"|dertig|veertig|tachtig|honderd|duizend)"
 )
 
+# A fraction is one word too, such as "driekwart" and "tweederde"; "vijftiende" is an ordinal.
+_DUTCH_ORDINAL = (
+    r"(?:(?:der|vier|vijf|zes|zeven|negen|tien)de|(?:acht|honderd|duizend|miljoen|miljard)ste)"
+)
+
 _DUTCH = (
-    rf"(?:één|(?:[eé][eé]nen)?{_DUTCH_PART}(?:(?:[eë]n)?(?:{_DUTCH_PART}|tig))*"
-    r"(?:maal|voudige?|voud)?|anderhal(?:f|ve))"
+    r"(?:(?:[eé]én|é[eé]n)(?:maal)?"
+    rf"|(?:[eé][eé]n|twee|drie|vier|(?:vijf|zes|zeven|acht|negen)(?!tiende))(?:kwart|{_DUTCH_ORDINAL})"
+    rf"|(?:[eé][eé]nen)?{_DUTCH_PART}(?:(?:[eë]n)?(?:{_DUTCH_PART}|tig))*"
+    r"(?:(?<=honderd|duizend)(?:en)?[eé][eé]n)?"
+    r"(?:maal|voudige?|voud|tal(?:len)?|[eë]n(?:een)?hal(?:f|ve))?|anderhal(?:f|ve))"
 )
 
 _CARDINAL = (
@@ -380,7 +404,7 @@ _CARDINAL = (
 
 _SCALE = (
     r"(?:hundreds?|thousands?|[mbtr]+illions?|dozens?"
-    r"|honderden|duizenden|tientallen|mil(?:joen|jard)(?:en)?|dozijn)"
+    r"|honderden|duizenden|[mb]il(?:joen|jard)(?:en)?|dozijn(?:en)?)"
 )
 
 _PORTION = (
@@ -390,12 +414,13 @@ _PORTION = (
 
 _ORDINAL = (
     r"(?:third|(?:four|fif|six|seven|eigh|nin|ten|hundred|thousand|million)th"
-    r"|(?:der|vier|vijf|zes|zeven|negen|tien)de|(?:acht|honderd|duizend)ste)"
+    rf"|{_DUTCH_ORDINAL})"
 )
 
 _MANIFOLD = (
     r"(?:twice|thrice|(?:doubl|tripl|quadrupl|halv)(?:e[ds]?|ing)"
-    r"|dubbele?|(?:verdubbel|verdrievoudig|(?:ge)?halveer)(?:t|de?)|verdubbel(?:en|ing))"
+    rf"|dubbele?|(?:verdubbel|ver{_DUTCH_PART}voudig|(?:ge)?halveer)(?:t|de?n?)"
+    rf"|(?:verdubbel|ver{_DUTCH_PART}voudig|halver)(?:en|ing))"
 )
 
 _GAP = rf"(?:{_H}+|-)"
@@ -410,7 +435,9 @@ _WORDS = (
     rf"|one(?=(?:{_H}+|-)(?-i:{_UNIT})))"
 )
 
-_SIGN = rf"(?:(?<![\w)\]])[+{_MINUS}]|[±~≈]{_H}?|(?i:minus|negative|plus){_H}+)?"
+_NEGATIVE = r"(?i:minus|negative|min|negatie(?:f|ve))"
+
+_SIGN = rf"(?:(?<![\w)\]])[+{_MINUS}]|[±~≈]{_H}?|(?:{_NEGATIVE}|(?i:plus)){_H}+)?"
 
 _AMOUNT = rf"{_SIGN}(?:(?<!\w){_FIGURE}|(?<!\w){_WORDS})(?:(?:{_H}+|-)?{_UNIT})?"
 
@@ -426,7 +453,7 @@ _TICKED = re.compile(r"(?<!`)`(?P<word>[^`\n]{1,500})`(?!`)")
 _FIXED = re.compile(rf"(?<![\w.,/^{_CROSS}·+{_MINUS}])(?:2D|3D|H2O)(?!\w)")
 
 # A sign and a unit beside a linked number would change what the stored value says.
-_SIGNED = re.compile(rf"(?<![\w)\]])[{_MINUS}](?=\**\Z)|(?<!\w)(?i:minus|negative)(?={_H}+\**\Z)")
+_SIGNED = re.compile(rf"(?<![\w)\]])[{_MINUS}](?=\**\Z)|(?<!\w){_NEGATIVE}(?={_H}+\**\Z)")
 _MEASURED = re.compile(rf"(?P<between>\**(?:{_H}+|-)?){_UNIT}")
 
 # A span of code, which stays, or a link: to an address without a space, and a title after it.

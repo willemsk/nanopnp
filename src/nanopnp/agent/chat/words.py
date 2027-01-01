@@ -24,8 +24,10 @@ Numbers:
 - Never count the entries of a list. Write the entry's own path, name, quantity, id, point_id or
   stage, whichever it has, in the place of its number, such as
   [[a4/values/electrolyte.concentration_M/value]] and [[a5/quantities/conductance_S/left]]. A number
-  there, as in [[a4/values/2/value]], does not work. Only where the entries have none of these,
-  write the entry's place, counted from 0.
+  there, as in [[a4/values/2/value]], does not work. Where entries have the same name, as in the
+  mesh_error of a sweep, write @ and the entry's line after it, such as
+  [[a6/dataset/mesh_error/current_A@0-2-4/value]]. Only where the entries have none of these, write
+  the entry's place, counted from 0.
 - A reference works for a value in an answer of these actions:
   {listed(SOURCES)}.
   A bound, a default and a forecast's time are no such value.

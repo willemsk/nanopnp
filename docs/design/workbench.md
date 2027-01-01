@@ -324,7 +324,8 @@ takes no pointer, so every other control stays usable, and is faint enough that 
 control the focus. The card stands beside the control, under 768 px of width at the window's foot or head, and never
 over it; where a field has no room beside the card, its box alone is lit. While a step's screen is still being drawn,
 the card stays unseen and takes no press, so that it never moves from under the pointer: it shows once its control has
-stood still for a few frames and, for a button at the pane's foot, once the active view above it has opened. After 1 s
+stood still for a few frames and, for a button at the pane's foot, once the active view above it has opened, and at
+the latest 4 s after the control was found, because the unseen card has the keyboard's focus. After 1 s
 without its control it shows at the window's foot. From 768 to 960 px the drawer's button is lit first (WB-104). A model from a PQR file has
 nothing to prepare or build, so steps 1 and 2 light the field that the file sets.
 

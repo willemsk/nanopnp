@@ -43,7 +43,7 @@ that package, so they are left to this chore, each with the reader's proposal, w
 | `Service.tsx` | Your messages, and the assistant's instructions and list of actions | Your messages, the assistant's instructions and the list of actions it can take |
 | `Service.tsx` | On this computer | What happens in your project |
 | `Service.tsx` | Deletions and solves need your approval. | You must approve every deletion and every simulation run. The author's pair in `np-voice`, *Deletions and solves need approval.*, goes before it |
-| `gui/workbench/suites/assistant.py`, `_question` | Its file and its sweep's setup are removed. You can undo this until the workbench stops. Its run is kept. … | The words and the order of the page's question (`deleteStudy` in `commands.ts`), with the undo last |
+| `gui/workbench/suites/assistant.py`, `_question` | Its file and its sweep's setup are removed. You can undo this until the workbench stops. Its run is kept. … | Done in WP15.06's review: the words and the order of the page's question (`deleteStudy` in `commands.ts`), with the undo last |
 | `gui/web/numbers.py`, `shown` | A length of 0 reads *0 m*, beside a message that says *0 nm* | The same unit in both |
 
 Two more are general. The screens say *the workbench* in some places and *nanopnp* in others, and the reader had to
@@ -54,3 +54,9 @@ model spare?*), which the reader would add.
 its second, the rewriting of the texts, is open as pull request 1267. So the item is deferred to that pull request, which
 closes it. This was decided by the session under RUL-15.06-6. Whichever of the two merges second keeps the table above
 until each of its rows has its text or its answer.
+
+*Also found by WP15.06's review,* in texts that the package did not change: the *Deletion* row of the guide's table of
+cards (`docs/guide/workbench/assistant.md`) and the form of a deletion that the model reads
+(`src/nanopnp/agent/chat/offered.py`) say *until the workbench stops*, where both questions now say *until you quit
+nanopnp*. The review recommends leaving both to pull request 1267. A change to `offered.py` repeats the page's half of
+WP15.06's trial (*What repeats a half* in that package's plan), so it goes with a change that needs a round anyway.

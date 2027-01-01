@@ -65,7 +65,9 @@ PROPKA predicting titratable residue protonation states. Existing hydrogens and 
 stripped first, and protonation-specific residue names (such as `HSE` or `GLH`) are normalised to
 their parent names so the assigned states reflect PROPKA at the requested pH rather than labels
 left in the input file. The two oxygens of a chain's last residue may carry the names that GROMACS
-writes (`OC1` and `OC2`, or `O1` and `O2`). Chain identifiers are preserved.
+writes (`OC1` and `OC2`, or `O1` and `O2`). The density step does not recognise those names, though, so
+rename the two atoms to `O` and `OXT` if `nanopnp` also builds the geometry from your structure. Chain
+identifiers are preserved.
 
 Setting `titration: none` skips PROPKA and assigns standard force-field protonation states to every
 residue. Three force fields are supported—`CHARMM` ([Best et al. (2012)][best2012]), `PEOEPB`, and

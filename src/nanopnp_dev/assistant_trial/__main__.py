@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import shutil
 import subprocess
@@ -17,7 +18,15 @@ from pydantic import SecretStr
 
 from nanopnp import __version__
 from nanopnp.core.paths import CONFIG_VARIABLE, LIBRARY_VARIABLE
-from nanopnp_dev.assistant_trial.judge import Attempt, Round, Task, TrialError, read_tasks, summary
+from nanopnp_dev.assistant_trial.judge import (
+    TASKS,
+    Attempt,
+    Round,
+    Task,
+    TrialError,
+    read_tasks,
+    summary,
+)
 from nanopnp_dev.assistant_trial.page import ADDRESS, MODEL, browsing, on_page, price_usd, refusal
 from nanopnp_dev.assistant_trial.probe import by_program, paid
 from nanopnp_dev.assistant_trial.project import build, fund
@@ -28,6 +37,9 @@ from nanopnp_dev.stand_in import StandIn
 
 PRICE_MOST_USD = 20.0
 """What a round of the page's half may cost before no further task starts, in dollars."""
+
+FAILED, OPEN = 3, 4
+"""The exit codes of a half that has failed, and of one with a task or a criterion still open."""
 
 ATTEMPTS_MOST = 3
 """How often one call runs a task that the service or the script broke, the first included."""
@@ -64,7 +76,12 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="python -m nanopnp_dev.assistant_trial")
+    parser = argparse.ArgumentParser(
+        prog="python -m nanopnp_dev.assistant_trial",
+        epilog="server, page and verdict exit 0 where the half has passed, 2 where the round "
+        f"stopped early, {FAILED} where the half has failed, and {OPEN} where it is still open, "
+        "as it is until each criterion is judged. Each command exits 1 where the script fails.",
+    )
     commands = parser.add_subparsers(dest="command", required=True)
     probe = commands.add_parser("probe", help="Try the service and Claude Code once each.")
     server = commands.add_parser("server", help="Run the server's half of a round.")
@@ -127,7 +144,8 @@ def _page(
                 log = folder / "workbench.log"
                 return on_page(task, root, browser, address=address, key=key, log=log)
 
-            return _half("page", out, only or (PLAYED if stand_in else None), run, guard)
+            chosen = only or (PLAYED if stand_in else None)
+            return _half("page", out, chosen, run, guard, rehearsed=stand_in)
 
     if not stand_in:
         return _ended(asking(ADDRESS), tasks)
@@ -140,7 +158,14 @@ def _page(
 
 
 def _half(
-    name: str, out: Path, only: tuple[int, ...] | None, run: Run, guard: Guard, program: str = ""
+    name: str,
+    out: Path,
+    only: tuple[int, ...] | None,
+    run: Run,
+    guard: Guard,
+    *,
+    program: str = "",
+    rehearsed: bool = False,
 ) -> Round:
     """Run the tasks of one half that are not done yet, and keep each attempt as it ends."""
     tasks, path = read_tasks(), out / f"{name}.json"
@@ -150,10 +175,14 @@ def _half(
             "commit": _commit(),
             "model": MODEL,
             "program": program or f"nanopnp {__version__}",
+            "rehearsed": rehearsed,
         }
     )
     if path.is_file():
         stood = Round.load(path)
+        if stood.rehearsed != rehearsed:
+            played = "a rehearsal" if stood.rehearsed else "a real round"
+            raise TrialError(f"{path} is of {played}. Give this run another folder.")
         if stood.commit != half.commit:
             raise TrialError(f"{path} is of the commit {stood.commit}, and this is {half.commit}.")
         half = stood.model_copy(update={"stopped": None})
@@ -213,7 +242,9 @@ def _own_project(guard: Guard) -> Iterator[tuple[Path, Path]]:
 def _attempt(task: Task, run: Run, guard: Guard) -> Attempt:
     try:
         with _own_project(guard) as (root, folder):
-            return run(task, root, folder)
+            held = run(task, root, folder)
+            broken = None if held.broken is None else guard.clean(held.broken)
+            return held.model_copy(update={"broken": broken})
     except KeyFoundError:
         raise
     except Exception as error:
@@ -223,13 +254,20 @@ def _attempt(task: Task, run: Run, guard: Guard) -> Attempt:
 
 
 def _commit() -> str:
-    def git(*arguments: str) -> str:
-        return subprocess.run(
-            ["git", *arguments], check=True, capture_output=True, text=True
-        ).stdout.strip()
+    # The commit, and a digest of what differs from it in the code and the tasks. The folders of the
+    # rounds are left out, because a round writes its own file there.
+    def git(*arguments: str) -> bytes:
+        return subprocess.run(["git", *arguments], check=True, capture_output=True).stdout
 
-    changed = git("status", "--porcelain", "--", "src", "web", "records/project/assistant-trial")
-    return git("rev-parse", "HEAD") + (" with changes" if changed else "")
+    tried = ("--", "src", "web", TASKS.as_posix())
+    changes = git("diff", "--binary", "HEAD", *tried)
+    for name in git("ls-files", "-z", "--others", "--exclude-standard", *tried).split(b"\0"):
+        if name:
+            changes += name + b"\0" + Path(os.fsdecode(name)).read_bytes()
+    commit = git("rev-parse", "HEAD").decode().strip()
+    return (
+        f"{commit} with changes {hashlib.sha256(changes).hexdigest()[:12]}" if changes else commit
+    )
 
 
 def _ended(half: Round, tasks: Mapping[int, Task]) -> int:
@@ -237,8 +275,12 @@ def _ended(half: Round, tasks: Mapping[int, Task]) -> int:
     _say("\n".join(lines))
     if half.stopped is not None:
         _say(f"The round stopped: {half.stopped}")
+    if half.rehearsed:
+        _say("The answers were played on this computer, so this says nothing of a model.")
     _say(f"The half has {({True: 'passed', False: 'failed', None: 'not ended'})[passed]}.")
-    return 0 if half.stopped is None else 2
+    if half.stopped is not None:
+        return 2
+    return {True: 0, False: FAILED, None: OPEN}[passed]
 
 
 def _verdict(file: Path) -> int:

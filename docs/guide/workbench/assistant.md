@@ -53,7 +53,7 @@ under your account can read the variable while the workbench runs.
 
 If the model itself runs on your own computer, nothing that the assistant sends leaves it. The model
 needs a context of at least 32,000 tokens: in our tests with Claude Sonnet 5.6, a single question
-about a small project took up to 25,000, and a longer conversation takes more. Many programs start
+about a small project took up to 28,000, and a longer conversation takes more. Many programs start
 with a much shorter context and drop the beginning of a longer conversation without a warning, which
 removes the instructions first. Set the length in the program that runs the model:
 

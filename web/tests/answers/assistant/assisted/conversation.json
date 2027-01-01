@@ -5,9 +5,9 @@
  "model": "large-chat",
  "sent": 8,
  "entries": [
-  {"at": "2027-01-01T00:17:26.405350Z", "kind": "words", "text": "Compare charged-tube with tube-100mV. Then set tube-iv to 75 mV and run it."},
+  {"at": "2027-01-01T04:34:39.072256Z", "kind": "words", "text": "Compare charged-tube with tube-100mV. Then set tube-iv to 75 mV and run it."},
   {
-   "at": "2027-01-01T00:17:26.450366Z",
+   "at": "2027-01-01T04:34:39.119040Z",
    "action": "list_project",
    "answer": "a1",
    "kind": "step",
@@ -17,7 +17,7 @@
    "runs": null
   },
   {
-   "at": "2027-01-01T00:17:26.455910Z",
+   "at": "2027-01-01T04:34:39.124573Z",
    "action": "read_item",
    "answer": "a2",
    "kind": "step",
@@ -27,7 +27,7 @@
    "runs": null
   },
   {
-   "at": "2027-01-01T00:17:26.483891Z",
+   "at": "2027-01-01T04:34:39.154970Z",
    "action": "compare_runs",
    "answer": "a3",
    "kind": "step",
@@ -37,7 +37,7 @@
    "runs": ["runs/charged-tube/000000000001", "runs/tube-100mV/000000000002"]
   },
   {
-   "at": "2027-01-01T00:17:26.494151Z",
+   "at": "2027-01-01T04:34:39.166503Z",
    "kind": "spoken",
    "parts": [
     {"kind": "text", "text": "The current is ", "value": null, "unit": null, "of": null, "changed": false},
@@ -68,12 +68,12 @@
     {
      "kind": "linked",
      "text": "[[a3/quantities/current_A/right]]",
-     "value": 3.4331303692253874e-09,
+     "value": 3.433130369225389e-09,
      "unit": "ampere",
      "of": {"kind": "run", "names": ["runs/tube-100mV/000000000002"], "path": null},
      "changed": false,
      "shown": "3.433 nA",
-     "stored": "3.4331303692253874 × 10⁻⁹ A",
+     "stored": "3.433130369225389 × 10⁻⁹ A",
      "name": "Current"
     },
     {"kind": "text", "text": " at ", "value": null, "unit": null, "of": null, "changed": false},
@@ -104,12 +104,12 @@
     {
      "kind": "linked",
      "text": "[[a3/quantities/conductance_S/right]]",
-     "value": 3.4331303692253874e-08,
+     "value": 3.433130369225389e-08,
      "unit": "siemens",
      "of": {"kind": "run", "names": ["runs/tube-100mV/000000000002"], "path": null},
      "changed": false,
      "shown": "34.33 nS",
-     "stored": "3.4331303692253874 × 10⁻⁸ S",
+     "stored": "3.433130369225389 × 10⁻⁸ S",
      "name": "Conductance"
     },
     {"kind": "text", "text": ", which is about ", "value": null, "unit": null, "of": null, "changed": false},
@@ -118,12 +118,12 @@
    ]
   },
   {
-   "at": "2027-01-01T00:17:26.529871Z",
+   "at": "2027-01-01T04:34:39.206681Z",
    "action": "set_value",
    "answer": "a4",
    "kind": "edit",
    "label": "Assistant: Bias of study tube-iv",
-   "step": "e787765b35d291dd",
+   "step": "47136e29b02e3e52",
    "item": "study/tube-iv",
    "path": "boundary_conditions.bias_V",
    "problems": [],
@@ -133,7 +133,7 @@
    "values": [{"path": "boundary_conditions.bias_V", "label": "Bias", "before": "10 mV", "after": "75 mV"}]
   },
   {
-   "at": "2027-01-01T00:17:26.558712Z",
+   "at": "2027-01-01T04:34:39.271889Z",
    "action": "run_study",
    "answer": "a5",
    "kind": "solve",
@@ -146,7 +146,7 @@
     "said": "Approve or decline this request.",
     "request": {
      "id": "0000000000000001",
-     "at": "2027-01-01T00:17:26.556580Z",
+     "at": "2027-01-01T04:34:39.235065Z",
      "actor": "the assistant in the workbench, large-chat",
      "study": "tube-iv",
      "what": "study",
@@ -167,20 +167,20 @@
    }
   },
   {
-   "at": "2027-01-01T00:17:26.565368Z",
+   "at": "2027-01-01T04:34:39.280324Z",
    "kind": "spoken",
    "parts": [
     {"kind": "text", "text": "The bias of `study/tube-iv` is set. Its run waits for your approval.", "value": null, "unit": null, "of": null, "changed": false}
    ]
   },
-  {"at": "2027-01-01T00:17:26.579202Z", "kind": "words", "text": "Set the reservoir of tube-100mV to 0 nm and its model to npp."},
+  {"at": "2027-01-01T04:34:39.300084Z", "kind": "words", "text": "Set the reservoir of tube-100mV to 0 nm and its model to npp."},
   {
-   "at": "2027-01-01T00:17:26.620146Z",
+   "at": "2027-01-01T04:34:39.417602Z",
    "action": "set_value",
    "answer": "a6",
    "kind": "edit",
    "label": "Assistant: Reservoir radius of study tube-100mV",
-   "step": "5624921c18e2be90",
+   "step": "ab1c9f651d07be1f",
    "item": "study/tube-100mV",
    "path": "geometry.reservoir.radius_nm",
    "problems": ["Reservoir radius is 0 nm. It must be > 0 nm."],
@@ -189,9 +189,9 @@
    "stands": "gone",
    "values": [{"path": "geometry.reservoir.radius_nm", "label": "Reservoir radius", "before": null, "after": "0 m"}]
   },
-  {"at": "2027-01-01T00:17:26.640432Z", "action": "set_value", "answer": "a7", "kind": "refusal", "message": "Model is npp, which is not a physics model. Use epnp-ns, pb, pb-linear, pnp, pnp-ns or poisson.", "item": "study/tube-100mV", "path": "physics.model", "value": "npp", "label": "Model"},
+  {"at": "2027-01-01T04:34:39.463076Z", "action": "set_value", "answer": "a7", "kind": "refusal", "message": "Model is npp, which is not a physics model. Use epnp-ns, pb, pb-linear, pnp, pnp-ns or poisson.", "item": "study/tube-100mV", "path": "physics.model", "value": "npp", "label": "Model"},
   {
-   "at": "2027-01-01T00:17:26.647748Z",
+   "at": "2027-01-01T04:34:39.471248Z",
    "kind": "spoken",
    "parts": [
     {"kind": "text", "text": "The reservoir needs a radius above ", "value": null, "unit": null, "of": null, "changed": false},
@@ -199,9 +199,9 @@
     {"kind": "text", "text": ", and no model is named `npp`.", "value": null, "unit": null, "of": null, "changed": false}
    ]
   },
-  {"at": "2027-01-01T00:17:26.664670Z", "kind": "words", "text": "How much does the current grow from 50 mV to 100 mV?"},
+  {"at": "2027-01-01T04:34:39.487339Z", "kind": "words", "text": "How much does the current grow from 50 mV to 100 mV?"},
   {
-   "at": "2027-01-01T00:17:26.677133Z",
+   "at": "2027-01-01T04:34:39.501229Z",
    "kind": "spoken",
    "parts": [
     {"kind": "text", "text": "| Study | Bias | Current |\n|---|---:|---:|\n| `charged-tube` | ", "value": null, "unit": null, "of": null, "changed": false},
@@ -244,12 +244,12 @@
     {
      "kind": "linked",
      "text": "[[a3/quantities/current_A/right]]",
-     "value": 3.4331303692253874e-09,
+     "value": 3.433130369225389e-09,
      "unit": "ampere",
      "of": {"kind": "run", "names": ["runs/tube-100mV/000000000002"], "path": null},
      "changed": false,
      "shown": "3.433 nA",
-     "stored": "3.4331303692253874 × 10⁻⁹ A",
+     "stored": "3.433130369225389 × 10⁻⁹ A",
      "name": "Current"
     },
     {"kind": "text", "text": "** |\n\nThe current grows by a factor of ", "value": null, "unit": null, "of": null, "changed": false},
@@ -269,9 +269,9 @@
     {"kind": "text", "text": ".\n\n- Both runs use the model `pnp-ns`.\n- *Neither* is a check of the mesh.", "value": null, "unit": null, "of": null, "changed": false}
    ]
   },
-  {"at": "2027-01-01T00:17:26.691171Z", "kind": "words", "text": "Where can I read more about selectivity?"},
+  {"at": "2027-01-01T04:34:39.513129Z", "kind": "words", "text": "Where can I read more about selectivity?"},
   {
-   "at": "2027-01-01T00:17:26.698795Z",
+   "at": "2027-01-01T04:34:39.521398Z",
    "kind": "spoken",
    "parts": [
     {"kind": "text", "text": "Read the guide first.\n\nA pore\n\n<img src=\"http://example.org/pixel.png\"> <b>Selectivity</b> is the share of one ion.", "value": null, "unit": null, "of": null, "changed": false}

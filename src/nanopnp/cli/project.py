@@ -400,7 +400,9 @@ def register_actions(actions: Subparsers) -> None:
             help="List the models, studies, runs, sweeps and problems of a project.",
             description="List each model, and each study with the models it reads, its runs with "
             "the newest first, and its sweeps. A run is out of date where its models have changed "
-            "since. The problems come last.",
+            "since. The line 'now' names the newest run of the study as it is now, or says that "
+            "there is none. A value set on the study itself does not make a run out of date. The "
+            "problems come last.",
         )
     )
     found.add_argument("project", type=Path, help="The project folder.")

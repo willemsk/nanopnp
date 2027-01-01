@@ -1108,8 +1108,8 @@ def test_ver153_k_the_question_before_a_studys_deletion_counts_the_runs_that_sta
         asked = _asked_about(desk, "delete_study", {"study": TUBE})
         assert asked["title"] == f"Delete the study {TUBE}?"
         assert asked["said"] == (
-            "Its file and its sweep's setup are removed. You can undo this until the workbench "
-            f"stops. {words}"
+            f"Deletes the study file and its sweep settings. {words} You can undo this until you "
+            "quit nanopnp."
         )
 
 
@@ -1119,8 +1119,8 @@ def test_ver153_k_the_question_before_a_models_deletion_names_each_and_no_run(de
         models.new(kind, name)
     one = {
         "title": "Delete the continuum model one?",
-        "said": "Its file is removed from the project. You can undo this until the workbench "
-        "stops. Nothing in the project uses one.",
+        "said": "Deletes its file from the project. Nothing in the project uses this model. "
+        "You can undo this until you quit nanopnp.",
     }
     for asked in (
         _asked_about(desk, "delete_model", {"kind": "continuum", "name": "one"}),
@@ -1131,9 +1131,9 @@ def test_ver153_k_the_question_before_a_models_deletion_names_each_and_no_run(de
     asked = _asked_about(desk, "tidy_models", {"models": every})
     assert asked["title"] == "Delete 3 models?"
     assert asked["said"] == (
-        "Their files are removed from the project: continuum model one, physics model two and "
-        "physics model three. You can undo this until the workbench stops. Nothing that "
-        "stays in the project uses them."
+        "Deletes their files from the project: continuum model one, physics model two and "
+        "physics model three. Nothing that stays in the project uses them. You can undo this "
+        "until you quit nanopnp."
     )
 
 

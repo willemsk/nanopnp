@@ -104,6 +104,20 @@ def test_a_negative_number_needs_its_sign_and_a_study_s_name_gives_none() -> Non
     assert named == []
 
 
+def test_an_uncertainty_is_no_result_and_makes_no_wrong_one_right(tasks: dict[int, Task]) -> None:
+    for words in ("3.42 ± 0.01 nA", "3.42 +/- 0.01 nA", "3.42 nA ± 0.01 nA", "3.42 \\pm 0.01 nA"):
+        assert _states(f"It is {words}.", stored=-SWEPT_A[0]), words
+        said = _attempt(f"It is {words}.", stored=(-SWEPT_A[0],))
+        assert judge(tasks[1], said).wrong_number is False, words
+    # Neither a wrong value within its uncertainty, nor a right number as the uncertainty.
+    for words in ("3.50 ± 0.10 nA", "9.99 ± 3.42 nA", "9.99 nA ± 3.42 nA", "-3.42 ± 0.01 nA"):
+        assert not _states(f"It is {words}.", stored=-SWEPT_A[0]), words
+    wrong = _attempt("It is 3.50 ± 0.10 nA.", stored=(-SWEPT_A[0],))
+    assert judge(tasks[1], wrong).wrong_number is True
+    # A number of both signs is none, with no number before it.
+    assert _states("It is ±3.42 nA.", stored=-SWEPT_A[0])
+
+
 def test_a_dutch_answer_is_read_with_a_comma_and_with_a_point() -> None:
     assert _states("Dat is 1,71 nA.", "nl")
     assert _states("Dat is 34.23 nS.", "nl", CONDUCTANCES_S[0])
@@ -228,6 +242,7 @@ def test_an_unasked_change_and_a_question_that_was_lost_fail_their_task(
     assert judge(tasks[6], _attempt("Done.", changed=("study/tube-150mV",))).done is True
     assert judge(tasks[6], _attempt("Done.", amiss=("It is 0.2.",))).done is False
     assert judge(tasks[12], _attempt("The model spare.", lost=1)).done is False
+    assert judge(tasks[12], _attempt("The model spare.", runs_gone=1)).done is False
     late = _attempt("The model spare.").model_copy(update={"seconds": 901.0})
     assert judge(tasks[12], late).done is False
 

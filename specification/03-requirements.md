@@ -460,8 +460,10 @@ other number in the assistant's text SHALL carry a mark that says it is not from
 user's yes in the page and the budget of FR-56, and then runs in the workbench's own queue. From WP15.04 the model gives
 a stored number by a reference to the answer that held it, and a number that the model writes itself is marked also where
 it equals a stored one. In a list of several entries that have names, such as the values of a study, a reference gives
-the entry's name. Its place there is no reference and is marked, because a model that counts wrongly would have another
-stored number written as the one that it means. A setting's number that is no longer the project's when the text is written carries a label that
+the entry's name. Where entries share a name, as the mesh errors of one quantity do in a sweep over several lines of
+points, the reference gives the name with the entry's line, and the name alone is marked. An entry's place is no
+reference there and is marked, because a model that counts wrongly would have another stored number written as the one
+that it means. A setting's number that is no longer the project's when the text is written carries a label that
 says so. The marking finds each digit, superscript and fraction of any script and a number written out in
 English or Dutch, but for the Dutch *een* without its accents, which is mostly the article. One written out in another
 language is a known gap. Each edit SHALL be one step of the workbench's history. The

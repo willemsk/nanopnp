@@ -21,5 +21,5 @@ dialog's silence can be read either way. The dialog is older than WP15.05, which
 `gui/workbench/suites/assistant.py:_undone`. It would change if WB-107's rule, that what the history reverses asks no
 question, is extended to deletions, since the dialog then goes.
 
-**Fixed** on 31 December 2026, in WP15.06. Both questions end with *You can undo this until the workbench stops.*, the
-words of the assistant's card (`gui/workbench/suites/assistant.py:_UNDONE`).
+**Fixed** on 31 December 2026, in WP15.06. Both questions end with *You can undo this until you quit nanopnp.*, and
+so does the assistant's card (`gui/workbench/suites/assistant.py:_UNDONE`).
