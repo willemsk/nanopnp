@@ -454,7 +454,8 @@ def _line(salt_M: float, at: Mapping[float, list[Verdict]]) -> Line:
         # A held solve has not passed either, whatever the comparison makes of it.
         worst.append(stopped[0] if stopped else max(found, key=lambda one: one.share))
         # Nor has an accepted miss: a ruling lets the comparison pass, and not the point.
-        missed = any(one.verdict in ("miss", "accepted") for one in found)
+        # A shown verdict reaches here only where it lies beyond its tolerance.
+        missed = any(one.verdict in ("miss", "accepted", "shown") for one in found)
         verdicts.append("refused" if stopped else "miss" if missed else "pass")
     items = tuple(one.item if one.verdict == "held" else None for one in worst)
     return Line(
@@ -478,11 +479,15 @@ def _grid(found: Iterable[tuple[At, Verdict]]) -> Grid:
 
 def _published(verdicts: Iterable[Verdict]) -> Iterable[tuple[At, Verdict]]:
     for one in verdicts:
-        if one.table not in ("VAL-16", "VAL-17") or one.verdict == "shown":
+        if one.table not in ("VAL-16", "VAL-17"):
+            continue
+        # What is not judged at a point of WP7.17 still takes it out of the range where it lies
+        # beyond its tolerance (RUL-12.03-6).
+        if one.verdict == "shown" and one.share <= 1.0:
             continue
         if one.quantity != RECTIFICATION:
             yield one.at, one
-        elif one.verdict in ("pass", "miss", "accepted"):
+        elif one.verdict in ("pass", "miss", "accepted", "shown"):
             # It belongs to both of its solves. A refusal is its own solve's alone.
             salt, bias = one.at
             yield from (((salt, side), one) for side in (bias, -bias))

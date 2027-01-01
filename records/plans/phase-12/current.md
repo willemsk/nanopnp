@@ -31,7 +31,7 @@ tested the likely cause, the fixed charge. If that cause is a fault of ours, the
   RUL-12.02-7](../../../specification/history/wp12.02-the-pores-averages-and-the-reference-files.md)), as #1251.
 - **Built:** [WP12.03](wp12.03-clya-as-against-the-paper-and-the-measurements.md), ClyA-AS against the paper and the
   measurements (VER-158; [RUL-12.03-1 to
-  RUL-12.03-5](../../../specification/history/wp12.03-clya-as-against-the-paper-and-the-measurements.md)).
+  RUL-12.03-6](../../../specification/history/wp12.03-clya-as-against-the-paper-and-the-measurements.md)).
 - **Next:** `/np-ship wp 12.03`. After its merge, `/np-plan wp 12.04`.
 - **From another stream:** nothing is waited for. Phase 15's trust summary shows a run's class once WP12.06 has merged.
 - **Waiting on the author:** for WP12.04, one session on the computer that holds the trajectory; before WP12.05, the two

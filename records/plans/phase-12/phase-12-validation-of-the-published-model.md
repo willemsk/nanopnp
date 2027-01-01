@@ -129,17 +129,17 @@ run on Linux alone, so the full run after the merge is the first of both.
 ### WP12.03 — delivered
 
 *Delivered 1 January 2027.* [The plan](wp12.03-clya-as-against-the-paper-and-the-measurements.md) (VER-158; VAL-07 to
-VAL-10, VAL-16, VAL-17; RUL-12.03-1 to RUL-12.03-5). Live: 143 of 1,676 comparisons with the paper miss, and the author
+VAL-10, VAL-16, VAL-17; RUL-12.03-1 to RUL-12.03-6). Live: 143 of 1,676 comparisons with the paper miss, and the author
 accepted them at their sizes, listed in `src/nanopnp_dev/comparison/accepted.yaml`. Only the author's ruling adds to that
 list, and a change that moves a result by more than 1 % of a mark past its listed size fails the night. `HELD` of
 `comparison/sets.py` names the 46 refused solves, the full model's at 4 and 5 M (REV-12.03-2) and the classical model's
 from 0.5 M up (REV-12.03-3). WP12.04 solves them again and takes each one that passes off it. WP12.05 gives the same
 tool PlyAB. WP12.06 reads the range from `data/validation/clya-as.yaml` with `validated_range.load_range`, and its
-`Grid.covers` holds RUL-12.03-2's rule. WP12.07's page states each accepted miss with its size, and that no run has
-tested the likely cause, the fixed charge (REV-12.03-1). No full set has passed on GitHub yet: the one run failed on what
-was then neither accepted nor held, and passes when it is judged again. WP12.08 dispatches the full set on its own tree,
-about 24 machine hours, and `release.yml` refuses v0.11.0 without it. A later change of `src/nanopnp/` outside its
-shells, or of `data/`, makes the set run again.
+`Grid.covers` holds RUL-12.03-2's rule, over a range that RUL-12.03-6 narrows. WP12.07's page states each accepted miss
+with its size, and that no run has tested the likely cause, the fixed charge (REV-12.03-1). No full set has passed on
+GitHub yet: the one run failed on what was then neither accepted nor held, and passes when it is judged again. WP12.08
+dispatches the full set on its own tree, about 24 machine hours, and `release.yml` refuses v0.11.0 without it. A later
+change of `src/nanopnp/` outside its shells, or of `data/`, makes the set run again.
 
 ### WP12.04 — ClyA-AS on the program's own outline, and the edges of the range (VAL-16, VAL-17, FR-17, REV-61)
 

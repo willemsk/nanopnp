@@ -19,7 +19,7 @@ sources:
   title: WP12.03 plan, D1 to D14 and the Outcomes of items 6, 8 and 9
 - id: rulings
   resource: specification/history/wp12.03-clya-as-against-the-paper-and-the-measurements.md
-  title: RUL-12.03-1 to RUL-12.03-5
+  title: RUL-12.03-1 to RUL-12.03-6
 generated:
   by: claude-code/0.10.1.dev58
   at: '2027-01-01T00:00:00Z'
@@ -102,4 +102,4 @@ tolerance [verified].[^plan] The full set took 24 machine hours, its longest job
 [^record]: `docs/project/clya-as-comparison.json`, `solves`, run on `bdfd042`; its figure stands beside it.
 [^marks]: `data/validation/clya-as-marks.yaml`, run on `003f682`; the table in `SPECIFICATION.md` §7.4.
 [^plan]: WP12.03 plan, the Outcomes of items 6, 8 and 9.
-[^rulings]: RUL-12.03-1 to RUL-12.03-5.
+[^rulings]: RUL-12.03-1 to RUL-12.03-6.

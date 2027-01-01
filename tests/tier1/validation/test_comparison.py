@@ -746,6 +746,39 @@ def test_ver158_a_known_point_and_a_current_at_zero_bias_give_no_verdict(
     assert _found(compared, "measured", zero)["current_A"].verdict == "shown"
 
 
+def test_ver158_a_shown_flow_beyond_its_mark_takes_its_point_out_of_the_range_alone(
+    published: dict[Key, Point], tables: Tables
+) -> None:
+    key, name = _full(0.05, 0.05), "transport_number"
+    assert key.at in KNOWN
+    value, mark = published[key].values[name], MARKS.marks[name].mark
+
+    def moved_by(times: float) -> tuple[str, str, bool]:
+        compared = _compared(_moved(published, key, name, value + times * mark), tables)
+        assert compared.failures() == []
+        grid = validated_range(compared, CLYA_AS).published
+        line = next(line for line in grid.lines if line.concentration_M == 0.05)
+        verdict = line.verdicts[line.biases_V.index(0.05)]
+        return _found(compared, "VAL-16", key)[name].verdict, verdict, grid.covers(0.05, 0.05)
+
+    assert moved_by(2.0) == ("shown", "miss", False)
+    assert moved_by(0.5) == ("shown", "pass", True)
+
+    # A shown rectification takes out both of its points, one of them with nothing else judged.
+    key = _full(3.0, 0.01)
+    current = published[key].values["current_A"]
+
+    def at_10_mv(times: float) -> dict[float, str]:
+        compared = _compared(_moved(published, key, "current_A", times * current), tables)
+        lines = validated_range(compared, CLYA_AS).published.lines
+        line = next(line for line in lines if line.concentration_M == 3.0)
+        found = zip(line.biases_V, line.verdicts, strict=True)
+        return {bias: verdict for bias, verdict in found if abs(bias) == 0.01}
+
+    assert at_10_mv(1.0) == {-0.01: "pass"}
+    assert at_10_mv(1.004) == {-0.01: "miss", 0.01: "miss"}
+
+
 def test_ver158_val07_a_measured_current_that_misses_fails_nothing_and_narrows_the_range(
     published: dict[Key, Point], tables: Tables
 ) -> None:
