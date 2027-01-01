@@ -1,0 +1,94 @@
+{
+ "settings": {
+  "verdict": "change",
+  "note": "",
+  "pins": []
+ },
+ "charge-map": {
+  "verdict": "keep",
+  "note": "",
+  "pins": []
+ },
+ "assistant": {
+  "verdict": "keep",
+  "note": "",
+  "pins": []
+ },
+ "sweep": {
+  "verdict": "change",
+  "note": "",
+  "pins": []
+ },
+ "route": {
+  "verdict": "change",
+  "note": "",
+  "pins": []
+ },
+ "suite": {
+  "verdict": "keep",
+  "note": "",
+  "pins": []
+ },
+ "exposed": {
+  "verdict": "change",
+  "note": "",
+  "pins": [
+   {
+    "x": 322,
+    "y": 212,
+    "note": "\"Choose one\" sounds strange. What do other choice pickers typically says there?"
+   }
+  ]
+ },
+ "fork": {
+  "verdict": "change",
+  "note": "",
+  "pins": []
+ },
+ "shipped": {
+  "verdict": "change",
+  "note": "What does shipped mean in this context? Not immediately obvious even to me.",
+  "pins": []
+ },
+ "quality": {
+  "verdict": "change",
+  "note": "",
+  "pins": []
+ },
+ "rung": {
+  "verdict": "change",
+  "note": "",
+  "pins": [
+   {
+    "x": 540,
+    "y": 130,
+    "note": "Not sure what \"Rung\" indicated there."
+   },
+   {
+    "x": 854,
+    "y": 167,
+    "note": "Can the legends move to underneath the graph."
+   }
+  ]
+ },
+ "picked": {
+  "verdict": "change",
+  "note": "",
+  "pins": []
+ },
+ "case": {
+  "verdict": "keep",
+  "note": "",
+  "pins": []
+ },
+ "protonation": {
+  "verdict": "keep",
+  "note": "",
+  "pins": []
+ },
+ "store": {
+  "verdict": "change",
+  "note": "",
+  "pins": []
+ }
+}

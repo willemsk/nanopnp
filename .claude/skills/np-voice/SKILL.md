@@ -7,8 +7,9 @@ description: The voice of the texts a user reads in the nanopnp workbench - labe
 
 The reader is a scientist who knows ion channels and simulation but not how nanopnp works inside.
 Write what a well-made scientific program would write in the same place. The author marked the
-pairs at the end of this file in two rounds on 31 December 2026 (`REV-15.05-3`). When a rule and a
-pair seem to disagree, follow the pair.
+pairs at the end of this file in two rounds on 31 December 2026 (`REV-15.05-3`). A third round, on
+the screens, marked words to replace (1 January 2027). When a rule and a pair seem to disagree,
+follow the pair.
 
 This voice holds for each text built in `src/nanopnp/gui/` or `web/`. A text that the library raises
 keeps ASD-STE100, even where the workbench shows it, because the command line shows it too (FR-35's
@@ -20,7 +21,7 @@ Ask these questions in order about the text's reader. The first *yes* decides.
 
 | Question | Voice | Where this happens |
 |---|---|---|
-| Is the reader meeting something that they may not know, or about to change more than what is in front of them without having asked to? | **Explained** | The (i) text of a technical term (not the (i) line of a setting), a step of the guided route, and a note beside a form whose edits reach other studies or finished runs. |
+| Is the reader meeting something that they may not know, or about to change more than what is in front of them without having asked to? | **Explained** | The (i) text of a technical term (not the (i) line of a setting), a step of the step-by-step guide, and a note beside a form whose edits reach other studies or finished runs. |
 | Does the reader have to do something before the work can go on? | **Plain** | An error that stops a build or a run, a refused action, an empty screen or panel that says what to do next, and the help of a field that asks for free input. |
 | Neither of these. | **Short** | Labels, setting names and descriptions, choices, statuses, notices, search results, notes of values, and the dialog that confirms a change or a deletion that the reader asked for. |
 
@@ -35,7 +36,7 @@ Most texts are Short.
 - Give values as *Name: value*: *Blank: no limit.* *Default: 1.2 e/nm³ (99th percentile).*
 - Give a task that is running as the *-ing* form and an ellipsis: *Reconnecting…*
 - In a confirmation dialog, say what the action does and what follows, with no background. It may
-  keep whole sentences: *Removes every stored result and frees about 3.4 GB. They are solved again
+  keep whole sentences: *Deletes every stored result and frees about 3.4 GB. They are solved again
   when needed.*
 
 ## Plain
@@ -84,6 +85,19 @@ Most texts are Short.
 | original files | the files where they lie |
 | appears when it is ready | the map shows it when the drawing ends |
 | Cannot undo this edit | it is not undone alone |
+| Select… (the empty value of a choice picker), Search… (of a picker that is typed in) | Choose one, Type to find one, Choose a place |
+| select, selected | pick, picked |
+| click (a cell, a row, a mark), hover over. *Press* stays for a button or a key | press a cell, point at |
+| Delete (a stored result or a run). *Remove* stays for an entry of a list or a key | Remove |
+| Duplicate (an independent second item) | Clone |
+| linked copy (a model that follows its source), Copy for this study | fork |
+| Built-in, copied | Shipped, taken (of a model from a library) |
+| quality check, minimum quality, click a bar | quality gate, quality floor, pick a bar |
+| step-by-step guide, guide, Exit guide | guided route, route, Leave the route |
+| continuation step | rung |
+| Parallel solves | Solves at once |
+| confirmations | editing guards |
+| Row height, Group spacing (two settings) | Density, Spacing |
 
 ## Approved pairs
 
@@ -102,10 +116,10 @@ Most texts are Short.
 | Help of a free-input field (Plain) | A number, or an expression of the fields and the other definitions. | Enter a number, or an expression that uses fields and other definitions. |
 | Refused undo (Plain) | Another edit was made after this one, so it is not undone alone. Undo the later one first. | Cannot undo this edit, because a later edit was made after it. Undo the later edit first. |
 | (i) text of a term (Explained) | **Deployed charge.** The fixed charge as the solve reads it: deposited onto the mesh's elements, one r-weighted mean per element, each atom's charge kept. | **Deployed charge.** The charges of the protein belong to its atoms, but the solver needs them on the mesh. The deployed charge is the result of that transfer: one average value for each mesh element, weighted by the distance to the pore axis. The transfer conserves the charge of each atom. |
-| Step of the guided route (Explained) | Press Build mesh: it draws the pore's outline, the membrane and the reservoirs, and divides them into triangles. Each size starts at the reference model's. | The equations are solved on a mesh: the pore, the membrane and the reservoirs, divided into small triangles. Press Build mesh to create it. The element sizes are already set to those of the reference model, so you can start without changing them. |
-| Note before an edit of a shared model (Explained) | tube-iv and tube-ph use this model. An edit changes it for each of them and leaves 3 finished runs out of date, each point of a sweep counted. | tube-iv and tube-ph both use this model, so an edit here changes both. Their 3 finished runs, including sweep points, would then no longer match the model. To change this study alone, fork the model first. |
+| Step of the step-by-step guide (Explained) | Press Build mesh: it draws the pore's outline, the membrane and the reservoirs, and divides them into triangles. Each size starts at the reference model's. | The equations are solved on a mesh: the pore, the membrane and the reservoirs, divided into small triangles. Press Build mesh to create it. The element sizes are already set to those of the reference model, so you can start without changing them. |
+| Note before an edit of a shared model (Explained) | tube-iv and tube-ph use this model. An edit changes it for each of them and leaves 3 finished runs out of date, each point of a sweep counted. | tube-iv and tube-ph both use this model, so an edit here changes both. Their 3 finished runs, including sweep points, would then no longer match the model. To change this study alone, copy the model first. |
 | Dialog that removes unused results (Short) | Removes the results nothing uses and frees about 1.2 GB. | Deletes unused results. Frees about 1.2 GB. |
-| Dialog that removes every result (Short) | Removes every stored result and frees about 3.4 GB. They are solved again when needed. | Kept as it was. A longer text that explained the store was not wanted. |
+| Dialog that removes every result (Short) | Removes every stored result and frees about 3.4 GB. They are solved again when needed. | Deletes every stored result and frees about 3.4 GB. They are solved again when needed. |
 | (i) text of a term (Explained) | The distance over which the permittivity goes from the protein's to the water's. At 0 it steps at the outline. | The protein and the water have different permittivities. The transition width is the distance over which the permittivity goes from one value to the other. At 0, it changes in one step at the protein's outline. |
 | (i) text of a term (Explained) | A mesh triangle's quality: twice its inscribed circle's radius over its circumscribed circle's, 1 for an equilateral triangle and near 0 for a flat one. | The equations are solved on small triangles, and their shape affects the accuracy of the result. Gamma rates that shape: $\gamma = 2 r_{\mathrm{in}} / r_{\mathrm{circ}}$, the radii of the inscribed and circumscribed circles. It is 1 for an equilateral triangle and near 0 for a flat one, so higher is better. |
 | Note under the assistant's answer (Short) | All 3 numbers were written by the model, not read from a run or a setting. Check them before you use them. | All 3 numbers were written by the AI model, not read from a run or setting. Check them before use. |
@@ -113,6 +127,11 @@ Most texts are Short.
 | Old value on a card (Short) | The value in the project has changed since. | Project value has since changed. |
 | What the assistant may do (Short) | Edits apply immediately, and you can undo them. Deletions and solves need your approval. | Edits apply immediately and can be undone. Deletions and solves need approval. |
 | Empty properties panel (Plain) | Select an item in the project tree to set its Continuum values. | No item is selected. Select an item in the project tree to set its Continuum values. |
+
+Round 3 changed words in three of these pairs. *Fork the model first* became *copy the model first*.
+In the dialog that removes every result, the author kept the old text and rejected a longer one that
+explained the store, and *Removes* is now *Deletes*. The place *Step of the guided route* is now
+*Step of the step-by-step guide*.
 
 Two approved texts use a colon to introduce a list or a definition after a whole sentence. That use
 is fine. A colon that joins two sentences is not.
