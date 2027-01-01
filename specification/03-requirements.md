@@ -639,6 +639,12 @@ user has installed one, as the author chose on 18 December 2026; that path SHALL
 hold the two paths together from one seed, within the tolerance and with the source of the noise that Phase 14's plan
 names.
 
+NOTE (CON-09, a font; WB-21; WP0.1299's plan, D8): a font that the workbench's front end ships SHALL be under a
+permissive licence or under the SIL Open Font Licence 1.1 (OFL-1.1), which asks that the font is not sold by itself and
+that its licence goes with it. It SHALL be redistributed unmodified, as the file that a named release or package holds,
+beside its licence text and a notice that gives its source and its checksum. The OFL-1.1 licenses the font alone, so
+the library stays under the BSD-3-Clause.
+
 NOTE (CON-08, CON-11): the library's default is `numerics/linear.py:DEFAULT_SOLVER`, `"umfpack"`; the
 workbench ships no bundle (§8.2.17 S12). `src/nanopnp/THIRD-PARTY-LICENSES.md` is the installation's licence
 notice, `nanopnp --env` names its path (REV-141), and `nanopnp gui --selftest` fails naming it where it is
