@@ -380,7 +380,9 @@ the salt are the same, the condition lies no further than the solves that match 
 either the pore is another one or the condition lies beyond the validated range. It is *outside* in every other case, on
 any pore: a switch set away from the default, unequal reservoirs (FR-48), another salt, or a concentration or a bias
 beyond every compared one. The reason SHALL name what was compared at the nearest checked condition, or what took the
-run out of the class above. The range is data, read from the comparison's record and written in no code. A stored run
+run out of the class above. §7.5's NOTE on how the range is drawn says when a salt and a bias lie inside the validated
+range and inside that of the solves that match, where points between them miss (RUL-12.03-2). The range is data, read from
+the comparison's record and written in no code. A stored run
 keeps the class it was given, with the range that gave it.
 
 NOTE (FR-56, the user's yes and the budget; RUL-P15.1-1, RUL-P15.1-5, RUL-P15.1-6; RUL-15.03-1 to RUL-15.03-3): the

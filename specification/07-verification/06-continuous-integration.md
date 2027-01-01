@@ -12,8 +12,8 @@ description: "Maps each CI trigger, a pull request, a push to main, or the night
 | A push to a draft pull request | No test: the last row's checks, ruff and mypy, reported as `draft result` (RUL-p988-7) |
 | A dispatch with `early: true` | A ready pull request's legs on a branch, reported as `early result`, for a session whose pull request is still a draft (§8.4.4; RUL-p988-7) |
 | A push to `main` | The per-push selection on ubuntu, Python 3.14; macOS and Windows run nightly (RUL-8.30-7). A dispatch without `full`, a phase close's check, runs it on ubuntu, macOS and Windows (§8.4.4; §8.2.50 AZ8) |
-| Nightly | 1 and 2 in full (`--nightly`, and `--slow` for the `slow` tests) on ubuntu, macOS and Windows, Python 3.14; from WP12.03 a few points of VAL-16 and VAL-17, whose miss fails the run (RUL-P12.1-2); the rest of 3, and 1 on Python 3.12 and 3.13 on the three platforms, recorded and not gated; a failed run opens an issue and blocks nothing |
-| Before a tagged release | 1 and 2 in full (`--nightly`, and `--slow` for the `slow` tests), Python 3.12 to 3.14, on the three platforms; 3 on ubuntu, Python 3.14, recorded and not gated, but for VAL-10, VAL-16 and VAL-17, whose full set gates the release from WP12.03, with the measured currents of Tier 4 compared and reported in the same job (§7.5; RUL-P12.1-2, RUL-P12.1-7) |
+| Nightly | 1 and 2 in full (`--nightly`, and `--slow` for the `slow` tests) on ubuntu, macOS and Windows, Python 3.14; from WP12.03 a few points of VAL-16 and VAL-17, whose miss fails the run (RUL-P12.1-2; the NOTE on the comparison); the rest of 3, and 1 on Python 3.12 and 3.13 on the three platforms, recorded and not gated; a failed run opens an issue and blocks nothing |
+| Before a tagged release | 1 and 2 in full (`--nightly`, and `--slow` for the `slow` tests), Python 3.12 to 3.14, on the three platforms; 3 on ubuntu, Python 3.14, recorded and not gated. From WP12.03 the full set of VAL-10, VAL-16 and VAL-17 gates a release, with the measured currents of Tier 4 compared and reported in the same run (§7.5; RUL-P12.1-2, RUL-P12.1-7): it runs on the close's tree before the merge, and on no tag (the NOTE on the comparison) |
 | Every pull request, from the base branch | `protected paths` (`.github/workflows/guard.yml`, on `pull_request_target`, checking out nothing): it fails where a pull request whose author is not the repository's owner changes `.claude/`, `CLAUDE.md`, `CLAUDE.local.md` or `AGENTS.md` at any depth, `.mcp.json`, `.devcontainer.json`, `.devcontainer/`, `.github/`, `.githooks/`, `justfile`, `pyproject.toml`, `uv.lock`, `data/corrections/`, `records/`, `SPECIFICATION.md` or `specification/`, the paths `.github/CODEOWNERS` names, or a package's note, `changelog.d/wp*`, which earns an alpha tag at the merge (§8.2.67 BQ1, BQ2). Dependabot alone may change `.github/workflows/` and `.github/actions/`, from a branch of this repository (the NOTE on actions) |
 | Every push, prose-only pushes included | The strict documentation build of VER-45; `.claude/scripts/decisions.py --check` and `ruff`, which the gate also runs at every commit; the scan for secrets and the check of the actions' lockfile (their NOTEs below); and `.claude/scripts/links.py`, every relative link of the tracked Markdown. A prose-only push changes only Markdown, the history's holds files (`holds-now.yaml`, `*.holds.yaml`), the development records in `records/` and the workflow under `.claude/`, but `.claude/scripts/decisions.py`, which a test loads (`.github/scripts/prose-only.sh`; §8.2.56 BF11; RUL-0.1173-1) |
 
@@ -99,6 +99,19 @@ NOTE (the component tests' legs; WP0.1015): CI runs the component tests in two l
 records), so that together they run every file once. A leg fails unless the legs' numbers run from 1 to their count, and
 `CI result` needs both. The run records no trace, which made the suite about a third longer. A leg with a failure runs
 its failed files once more with a trace, as evidence, and stays failed whatever that second run gives.
+
+NOTE (the comparison with the paper; VAL-07 to VAL-10, VAL-16, VAL-17; RUL-P12.1-2; from WP12.03): `ci.yml` runs the
+comparison in jobs of its own, which fail the run on a miss, a missing row or file, and a refused solve that no review
+item holds. `tier3`, which is recorded and not gated, holds none of it. The nightly run takes the nightly set. A
+dispatch with `comparison: marks`, `nightly` or `full` runs that set alone. The full set runs on a release's own tree, by
+the close's dispatch, before the close merges; no tag runs it, an alpha's or a release's. In its place `release.yml`
+SHALL refuse to release a milestone tag, from v0.11.0 on and however the release was started, where no full set passed on
+a commit that agrees with the tag in all that gives the verdict: the code and the data, which are `src/nanopnp/` less the
+shells `gui/`, `cli/` and `agent/` (QR-13), `data/` and `uv.lock`; and the rules, which are the comparison's own package
+`src/nanopnp_dev/comparison/` with its sets, its list of held solves and its verdicts, the modules that it takes its cases
+and its tables from (`paper.py`, `reference_files.py` and `reference_index.py` of `src/nanopnp_dev/`), and the frozen case
+`docs/validation/cases/clya-0.5M-plus50mV.case.yaml`. The committed tolerances are in `data/` and count. The validated
+range, `data/validation/clya-as.yaml`, is left out, because the comparison writes it and does not read it.
 
 NOTE (a draft; RUL-p988-7): GitHub counts a required check that was skipped as passed, and marking a
 draft ready gives its head no new commit. A draft's run therefore never reports `CI result`, skipped or
