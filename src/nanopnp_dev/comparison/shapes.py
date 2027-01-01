@@ -104,7 +104,9 @@ class Row(_Strict):
         )
         gate, quantity = str(found["gate"]), str(found["quantity"])
         named = quantity if gate in quantity else f"{gate}: {quantity}"
-        return f"{named} = {found['value']:.4g}{where}"
+        # JSON has no number for a value that is not finite, so the shard's file holds none.
+        value = "not finite" if found["value"] is None else f"{found['value']:.4g}"
+        return f"{named} = {value}{where}"
 
 
 class Shard(_Strict):

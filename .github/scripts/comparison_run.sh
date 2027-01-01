@@ -6,9 +6,10 @@
 #
 # It dispatches ci.yml with `comparison: <set>` on the branch as GitHub holds it, writes the
 # run's number to <folder>/run, and waits. Where that file is there already, it waits for the run
-# it names and dispatches none, so the same command goes on after a wait that ended; remove the
-# file to run the set again. Once the run has ended, <folder>/results holds the file of each shard
-# and the verdict's own, each in the folder of its artefact.
+# it names and dispatches none, so the same command goes on after a wait that ended. Once the run
+# has ended and its files are fetched, <folder>/results holds the file of each shard and the
+# verdict's own, each in the folder of its artefact, and <folder>/run becomes <folder>/ended, so
+# the same command then runs the set again.
 #
 # Exit codes: 0, the run passed; 1, it did not, or something here failed; 75, it still goes on
 # after 110 minutes, and the same command waits again.
@@ -47,7 +48,13 @@ if [[ ! -s $folder/run ]]; then
     echo "$run" > "$folder/run"
 fi
 run="$(< "$folder/run")"
-echo "run $run: $(gh run view "$run" --json url --jq .url)"
+title="$(gh run view "$run" --json displayTitle --jq .displayTitle)"
+if [[ $title != "comparison $set" ]]; then
+    echo "$folder/run names the run $run, '$title', and not one of 'comparison $set'." \
+        "Give each set a folder of its own." >&2
+    exit 1
+fi
+gh run view "$run" --json headSha,url --jq "\"run $run of \(.headSha): \(.url)\""
 
 # A call that fails is made again at the next turn, so a lost connection does not end the wait.
 until [[ "$(gh run view "$run" --json status --jq .status || true)" == completed ]]; do
@@ -67,6 +74,9 @@ gh run view "$run" --json jobs --jq '.jobs[] | select(.conclusion != "skipped")
 conclusion="$(gh run view "$run" --json conclusion --jq .conclusion)"
 echo "run $run: $conclusion"
 if [[ $fetched == false ]]; then
-    echo "The run's files were not fetched. Where it left any, the same command fetches them." >&2
+    echo "The run's files were not fetched. Where it left any, the same command fetches them;" \
+        "remove $folder/run to run the set again." >&2
+else
+    mv "$folder/run" "$folder/ended"
 fi
 [[ $conclusion == success && $fetched == true ]]

@@ -6,14 +6,14 @@ import json
 import logging
 import tempfile
 import time
-from collections.abc import Collection, Iterator, Mapping
+from collections.abc import Iterator, Mapping
 from pathlib import Path
 from typing import cast
 
 from nanopnp.api.case import Case
 from nanopnp.api.session import Session
 from nanopnp.api.sweep import SweepResult
-from nanopnp.core.errors import NanopnpError, classify
+from nanopnp.core.errors import classify
 from nanopnp.core.hashing import JSONValue, decode_floats
 from nanopnp.io.manifest import MANIFEST_FILENAME
 from nanopnp.io.store import Store, atomic_write_bytes
@@ -93,23 +93,28 @@ def _row(run: Run, bias_V: float, mesh: int, row: Mapping[str, object], store: S
     return Row.model_validate(document)
 
 
-def _stopped(run: Run, error: NanopnpError, ended: Collection[Key]) -> Iterator[Row]:
-    # What stops a sweep before its first solve, as the mesh's own gate does, stops each solve.
-    refusal = _mapping(decode_floats(cast(JSONValue, refusal_by_gate(error))))
-    for key in run.solves():
-        if key in ended:
-            continue
-        yield Row(
-            **key._asdict(),
-            status="failed",
-            exit_class=classify(error),
-            error=f"{type(error).__name__}: {error}",
-            refusal=refusal,
-            seconds=0.0,
-            iterations=None,
-            warm_start=None,
-            quantities={},
-        )
+def _failed(key: Key, error: Exception) -> Row:
+    return Row(
+        **key._asdict(),
+        status="failed",
+        exit_class=classify(error),
+        error=f"{type(error).__name__}: {error}",
+        refusal=_mapping(decode_floats(cast(JSONValue, refusal_by_gate(error)))),
+        seconds=0.0,
+        iterations=None,
+        warm_start=None,
+        quantities={},
+    )
+
+
+def _filed(run: Run, bias_V: float, mesh: int, row: Mapping[str, object], store: Store) -> Row:
+    # A solve that cannot be read back is lost alone, and not with the solves beside it.
+    try:
+        return _row(run, bias_V, mesh, row, store)
+    except Exception as error:
+        key = run.key(bias_V, mesh)
+        logger.exception("The %s could not be read back.", key.words())
+        return _failed(key, error)
 
 
 def _rows(result: SweepResult) -> list[Mapping[str, object]]:
@@ -131,7 +136,7 @@ def _solved(run: Run, document: Case, session: Session) -> Iterator[Row]:
             progress=progress,
         )
         for row in _rows(swept):
-            yield _row(run, _assigned(row, _BIAS_PATH), 0, row, session.store)
+            yield _filed(run, _assigned(row, _BIAS_PATH), 0, row, session.store)
         return
     for bias in run.biases_V:
         ladder = session.mesh_error(
@@ -139,7 +144,7 @@ def _solved(run: Run, document: Case, session: Session) -> Iterator[Row]:
         )
         rows = sorted(_rows(ladder), key=lambda row: _assigned(row, SIZE_SCALE), reverse=True)
         for mesh, row in enumerate(rows):
-            yield _row(run, bias, mesh, row, session.store)
+            yield _filed(run, bias, mesh, row, session.store)
 
 
 def solve(name: str, out: Path, *, pore: Pore = CLYA_AS, size_scale: float = 1.0) -> Path:
@@ -160,9 +165,11 @@ def solve(name: str, out: Path, *, pore: Pore = CLYA_AS, size_scale: float = 1.0
             try:
                 for row in _solved(run, document, session):
                     ended[row.point().key] = row
-            except NanopnpError as error:
+            except Exception as error:
+                # What stops a sweep before its first solve, as the mesh's own gate does, stops
+                # each solve of it, and no solve of another run.
                 logger.exception("The run at %g M stopped.", run.concentration_M)
-                rows += _stopped(run, error, ended)
+                rows += [_failed(key, error) for key in run.solves() if key not in ended]
             rows += ended.values()
     machine = environment_record()
     shard = Shard(
