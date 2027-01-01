@@ -153,7 +153,7 @@ def test_val16_a_run_is_solved_on_its_own_salt_and_the_committed_charge() -> Non
     assert document.boundary_conditions.bias_V == 0.0
     assert document.inputs is not None and document.inputs.charge is not None
     assert str(document.inputs.charge.path) == str(CLYA_AS.charge.resolve())
-    unequal = case(SHARDS["full-ends"][-1])
+    unequal = case(SHARDS["full-0.005"][-1])
     assert unequal.electrolyte.concentration_M == 1.0
     assert unequal.electrolyte.trans_concentration_M == 0.15
     assert unequal.outputs == ["reversal_potential"]
@@ -895,6 +895,24 @@ def test_ver158_a_changed_reference_file_is_refused(tmp_path: Path) -> None:
 
 
 # --- the committed files' form, on results made from the tables ---------------------------------
+
+
+def test_ver158_the_committed_marks_are_what_their_own_points_give() -> None:
+    marks = read_marks(marks_module.marks_file(CLYA_AS))
+    points = {point.key: point for point in marks.points}
+    assert set(points) == {key for keys in expected("marks").values() for key in keys}
+    again, both = make(points, rtol=marks.rtol, element_order=marks.element_order)
+    assert (both, both < marks_module.LEAST_POINTS) == (marks.both, marks.fixed)
+    assert set(again) == set(marks.marks) == set(RULES)
+    for name, mark in marks.marks.items():
+        made, kept = again[name].model_dump(), mark.model_dump()
+        assert made.pop("kind") == kept.pop("kind")
+        floors = made.pop("floor") or {}, kept.pop("floor") or {}
+        assert floors[0] == pytest.approx(floors[1], rel=1e-12), name
+        assert made == pytest.approx(kept, rel=1e-12), name
+    # Every shard was solved on one commit, and no mark passes the fixed one.
+    assert set(marks.commits) == set(SETS["marks"]) and len(set(marks.commits.values())) == 1
+    assert all(mark.mark <= RULES[name].ceiling for name, mark in marks.marks.items())
 
 
 @pytest.fixture
