@@ -295,9 +295,9 @@ entry = project.results.add_dataset(
 measured = project.results.dataset(entry)  # x, y, and error in SI
 ```
 
-Missing or repeated columns, non-numeric cells, and incompatible units are rejected with a diagnostic naming the
-offending column without modifying the project. Experimental biases must match the run's
-[sign convention](#sign-convention). Once a global plot group references the dataset,
+Missing or repeated columns, non-numeric cells, and incompatible units are rejected with a
+diagnostic naming the offending column without modifying the project. Experimental biases must match
+the run's [sign convention](#sign-convention). Once a global plot group references the dataset,
 `project.results.residuals(group)` computes simulation-minus-measurement residuals (linearly
 interpolated between solved sweep points) and returns RMSE, MAE, maximum residual, and—when error
 bars are present—χ². Measured points outside the simulated bias range are counted as excluded
