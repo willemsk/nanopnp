@@ -1,0 +1,152 @@
+# Intake of the Monograph bundle (branch `future-directions`)
+
+**Status: intake written 1 January 2027. The author chose violet as the accent, with amber as a choice, and a
+branding package of its own before Phase 16. Nothing else in it is decided.**
+
+Planning, not requirements: `SPECIFICATION.md` governs.
+
+The bundle is one commit, `c810e9a57`, on the branch `future-directions`, which is not to be merged. It stands on
+`af286a2ff`, which was 198 commits behind `main` at this intake. Its folder `future-directions/` holds a vision report
+and a design specification for the *Monograph* (a second perspective inside the workbench), a proposal amending the
+specification and the roadmap, a branding guide, a survey of neural surrogates, seven screenshots and a prototype.
+Keep the branch until each item below is taken up or declined.
+
+## In brief
+
+- **Branding:** take its direction, but not its light theme as written. The amber accent there becomes nearly the same
+  colour as warning and error for a red-green colour-blind reader.
+- **The Monograph:** not ready to plan. It leans on capabilities that Phases 9, 11 and 13 have not built.
+- **The roadmap proposal:** cannot be applied as written. Its identifiers and phase slots are taken, and its order
+  reverses a ruling.
+- **Worth taking early:** two possible speed-ups of the solver that need no machine learning.
+
+## 1. Branding and design
+
+Source: `future-directions/branding-and-workbench-unification.md`.
+
+### What holds
+
+- All 60 contrast ratios of its two palettes recompute as stated (WCAG 2.2 relative luminance).
+- Its principles are sound and mostly ours already: quiet neutral chrome, colour carried by the physics, never colour
+  alone (WB-20).
+- Its warm neutral surfaces pass with today's accent and status colours too (lowest text ratio 5.06:1 light,
+  6.06:1 dark).
+
+### What has to change before it is taken
+
+1. **The light theme's accent runs into warning and error.** Distances are in OKLab, times 100, where about 2 is barely
+   visible. Colour blindness is simulated after Machado et al. (2009) at full severity.
+
+   | Light theme, pair | Today: normal, protan, deutan | Guide: normal, protan, deutan |
+   |---|---|---|
+   | accent and warning | 31.2, 30.0, 30.4 | 7.3, 0.3, 3.4 |
+   | accent and error | 31.9, 29.4, 30.3 | 6.7, 3.8, 2.0 |
+   | warning and error | 11.5, 5.8, 1.5 | 13.7, 4.0, 4.8 |
+
+   A status carries a glyph and a word as well. Focus, selection, the primary button and links carry neither. Tuning
+   helps little: a sampled search of legible amber, ochre and red reached 7.3 at best, with a dull rose for error. In
+   the dark theme the amber accent stays apart (7.7 at worst, against 13.7 today). Violet stays far from warning and
+   error; it already sits close to the information blue for a red-green colour-blind reader.
+2. The amber of the accent (`#e2a04f`) is also the analyte's and the preview's colour, against the guide's own rule
+   that chrome and data never compete.
+3. Its file list misses the nine workbench pictures of the guide (`docs/guide/img/workbench-*.png`) and
+   `.claude/scripts/gui/digest.tpl.html`. The README's voltage sweep takes colours from `explainers.css`: a change to
+   the map ramps, the water or the solid colour there needs the explainers' maps computed again. `plot/style.py` also
+   holds six term colours (`term_1` to `term_6`) that its table leaves out.
+4. Its second and third pull requests are features, not branding: the perspective switch, `np://` links, a trust badge
+   (FR-49's class belongs to WP12.06), the Monograph plugin and the *Lab Card*.
+5. Its serif display face, for the Monograph's masthead and the documentation's hero, amends WB-21 (one sans-serif
+   interface font). That is a matter of taste for the author.
+
+### Found on `main` along the way
+
+- WB-21 says that Inter ships with the application. No shipped front end loads it; only the figure style reads it, from
+  `docs/scripts/_figures/fonts/`.
+- Today's light warning and error are nearly alike under deuteranopia (1.5). The glyph and word cover it.
+
+### Route
+
+Asked on 1 January 2027, the author chose one standalone package (`/np-plan new`), planned before `/np-plan phase 16`,
+so that Phase 16's figure settings and exports start from the final palette, and well before Phase 17's screenshots and
+paper.
+
+On the colours, after comparing both on the real screens, the author wrote: "Violet, with amber under a switch. Accent
+color should be a setting under appearance."
+
+- **The default** is what the comparison showed as *Violet*: the guide's warm surfaces with today's accent, selection
+  and status colours. The logo, the banner and the documentation stay violet; this intake reads the switch as the
+  workbench's alone.
+- **The switch** is a setting, violet or amber, in Settings' *Appearance and accessibility*.
+- **Amber needs more than the accent in the light theme.** Beside today's warning colour it reads 4.4 even with normal
+  vision, and 7.3 beside the guide's ochre warning, so the amber choice should move warning too. For a red-green
+  colour-blind reader the light theme's amber stays alike with warning or error either way. In the dark theme it holds
+  (4.7 at worst).
+- **Left to the package's plan:** amber's warning colour, and whether a colour that a user's own theme sets wins over
+  the switch.
+- **In:** both themes' tokens, the accent setting, `DESIGN.md`, WB-27, logo and banners, the documentation theme, the
+  explainers' style sheet, the figure palette, the colours written into the renderers, the review digest's template,
+  the guide's pictures, and Inter shipped.
+- **Decided in its design round:** the overlays' radius and shadow, and the separator's hairline.
+- **Out:** everything in point 4.
+- **Pass mark:** WCAG 2.2 AA on every shipped pair, both accents included, and the default accent apart from warning and
+  error under simulated colour blindness, held by a test. QR-16 has none of its own today.
+
+## 2. The rest of the bundle
+
+| Item | Verdict | Where it would go |
+|---|---|---|
+| The Monograph perspective (vision report, design specification) | Not ready to plan. It needs FR-47 (Phase 13), analyte forces (Phase 11) and the mutator (Phase 9), and adds a second way of working against RSK-15 and RSK-16 | Input to the project round after v1.0 |
+| Labels for preview, open-pore and blocked results | Take the idea | WP12.06's plan |
+| Factual structural descriptions, never a "safe" verdict on a mutation | Take | Phase 9's plan |
+| `.solve_transpose()` and stored charge sensitivities | Take to planning | Phase 13's plan (FR-47) |
+| Clampfit import (its `FR-62`) | Mostly built: WP8.24 reads a CSV with units, error bars and residuals. New are the confirmations of ground convention, leak subtraction and junction offset | A later screen package |
+| Split-wipe comparison of two variants, clipped in world space | Keep the idea | Phase 16's round |
+| The assistant behind `⌘K` | Built already, as a column (FR-56, FR-57) | None |
+| Scope-amendment proposal | Cannot apply as written. `FR-61` and `VER-147` to `VER-155` are taken. Phase 15 is closed, and Phase 16 is figures, in a lane that changes no solver code. Its order (3D, then time, then companions, no reverse design) reverses RUL-p1150-10 | Only a `/np-plan project` round can re-rule the order |
+| Adaptive initial damping and coarse-to-fine continuation | Worth a spike. `initial_damping` is 0.2 (`numerics/newton.py`), and QR-07's whole solve is past its bound (REV-15.06-4). The speed-up is a projection, not a measurement | `/np-spike`, possibly for Phase 12's close |
+| Neural surrogate and its spike | Backlog. Its own first advice is the two non-ML items above | After v1.0, in `nanopnp-spikes` |
+| Prototype and screenshots | Reference only, left on the branch. Its 24 solves are real (0.10.0a6) but carry no run hashes (FR-25). Forces, dwell times, the transient trace and the Clampfit points are estimates or invented. The protein view prints a net charge under the current's label and a Debye length under the reversal potential's | Nowhere |
+
+## 3. What was checked, and what was not
+
+- **Checked:** the contrast ratios and colour distances; the guide's main code references; identifiers, phases and
+  rulings against `main`; that the prototype requests no outside address; and that four of the survey's citations exist
+  (arXiv 2401.17513, 2511.08811, 2606.21828, 2612.14467).
+- **Stale in the bundle:** its solver timings. It quotes 1,468.5 s for the large solve; `docs/project/speed-up.json`
+  now records 2,169 s.
+- **Not checked:** the other citations, the survey's accuracy and latency figures, the licences and wheels of the
+  libraries proposed for after v1.0, and the prototype in a browser.
+
+## 4. Notes for the branding package
+
+Found at the intake, on `main` of 1 January 2027. The plan checks each before it relies on it.
+
+**The two colour sets, as compared.** Token values for both are in the branding guide's §2.1
+(`git show c810e9a57:future-directions/branding-and-workbench-unification.md`).
+
+- *Amber* is every value in that table.
+- *Violet* takes the table's values for `bg`, `panel`, `line`, `control-edge`, `ink`, `muted`, `canvas-plot`,
+  `canvas-plot-ink`, `canvas-3d` and `canvas-3d-ink` alone. Every other token keeps today's value.
+- In *violet*, the logo takes the warm `ink`, `muted` and membrane colours, and its header mark stays white on violet.
+  The documentation takes the warm page, text, code and surface colours, and keeps its violet header.
+
+**Where colours are set.**
+
+- `docs/design/tokens.css` is the source. `gui/web/theme.py` reads only its `:root {` and
+  `:root[data-theme="dark"]` blocks, and only `#rrggbb` values. `.claude/scripts/gui/design_md.py` reads those and the
+  compact block. An accent block of its own needs both to learn it.
+- The Settings page's section `appearance` (`gui/web/settings.py`) holds theme, density and spacing; the accent
+  setting goes beside them. Plots read the tokens when they draw, so check that a switch redraws them.
+- Written outside the tokens: `SAVED_COLOURS` and fallbacks in `web/plugins/views/plot/axes.ts`; `GREY` in
+  `web/plugins/views/revolved/view.ts`; `_DIVERGING` and `_DIVERGING_DARK` in `gui/geometry.py`; `BACKGROUNDS` in
+  `gui/workbench/suites/molecular/read.py`; `AXIS_COLOUR` in `gui/web/molview/drawing.py`; `CHANGED` in
+  `gui/web/molview/tables.py`.
+- Documentation and figures: `docs/stylesheets/brand.css`, `docs/javascripts/explainers/explainers.css`,
+  `docs/scripts/brand.py` and `plot/style.py`.
+- The README's voltage sweep reuses its committed map pictures while the explainers' ramps, limits, water and solid
+  colours are unchanged (`_look` in `docs/scripts/_figures/sweep.py`).
+
+**Drawing a comparison again.** The project's route is `/np-gui render` and `publish`. For a quick one:
+`nanopnp gui --state solved` and `--state refused` boot demo projects; token values can be laid over the page with a
+Playwright init script; `build_assets()` in `brand.py` returns every logo file without writing it. In a cloud session
+the project's Playwright needs `executable_path="/opt/pw-browsers/chromium"`.
