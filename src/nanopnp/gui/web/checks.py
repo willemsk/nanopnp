@@ -31,12 +31,12 @@ LATTICE = "charge.smearing.grid_spacing_nm"
 AGAIN = "If it fails again, report it with the full message below."
 OFFSET_REMEDY = "Try another ion-exclusion offset, or 0 for no shell."
 REPORT = (
-    "This check tests the method itself, not a value that you entered. Report the problem with "
-    "the full message below."
+    "A check of the method itself failed. The cause is not a value that you entered. Report the "
+    "problem with the full message below."
 )
 FRAMES = (
-    "No value in this form is the cause. Build the density and the outline again with this "
-    "molecular model, so that the structure and the region share one frame. Then build again."
+    "No value in this form is the cause. Build the density, the outline and the charge map again "
+    "with this molecular model, so that the structure and the region share one frame."
 )
 
 
@@ -156,14 +156,14 @@ def _planes_needed(facts: _Facts) -> str:
 _REGION_ITSELF = _Check(
     "The region was not drawn",
     _say(
-        "This check tests the drawing itself, not a value that you entered.",
+        "A check of the drawing itself failed. The cause is not a value that you entered.",
         f"Change a value of the region slightly and build again. {AGAIN}",
     ),
 )
 _MESH_ITSELF = _Check(
     "The mesh was not made",
     _say(
-        "This check tests the mesh itself, not a value that you entered.",
+        "A check of the mesh itself failed. The cause is not a value that you entered.",
         f"Change a size of the mesh slightly and build again. {AGAIN}",
     ),
 )

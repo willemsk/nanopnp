@@ -82,7 +82,7 @@
      "terms": null,
      "term": "mesher",
      "hint": null,
-     "held": "An idealised pore is at z = 0 and is meshed by netgen.",
+     "held": "An idealised pore is centred at z = 0 and is meshed by netgen.",
      "aside": null,
      "step": null,
      "digits": null,
@@ -135,7 +135,7 @@
     {
      "id": "parts",
      "title": null,
-     "columns": ["Part", "Size for the build, × 1"],
+     "columns": ["Part", "Element size, size scale 1"],
      "rows": [
       {
        "id": "protein",
@@ -162,7 +162,7 @@
       {
        "id": "membrane",
        "label": "Membrane",
-       "lines": ["4 nm, the global size", "The membrane uses the global size."],
+       "lines": ["Next build: 4 nm (the global size)", "The membrane uses the global size."],
        "fields": [],
        "pressed": false,
        "actions": [
@@ -173,7 +173,7 @@
       {
        "id": "wall",
        "label": "Wall, the protein's surface",
-       "lines": ["0.35 nm, typed"],
+       "lines": ["Next build: 0.35 nm (typed)"],
        "fields": [
         {"id": "numerics.mesh.wall_h_nm", "label": "Size, wall", "kind": "number", "value": 0.35, "unit": "nm", "reads": null, "choices": null, "default": "auto", "changed": "value", "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank: a fifth of the Debye length, at most 0.05 nm, × the size scale.", "held": null, "aside": null, "step": null, "digits": null, "resets": true, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
@@ -208,9 +208,9 @@
       {
        "id": "global",
        "label": "Global",
-       "lines": ["4 nm, typed"],
+       "lines": ["Next build: 4 nm (typed)"],
        "fields": [
-        {"id": "numerics.mesh.maxh_nm", "label": "Global size", "kind": "number", "value": 4, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": "value", "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank: default, 10 nm.", "held": null, "aside": null, "step": null, "digits": null, "resets": true, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "numerics.mesh.maxh_nm", "label": "Global size", "kind": "number", "value": 4, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": "value", "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank: 10 nm × size scale.", "held": null, "aside": null, "step": null, "digits": null, "resets": true, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": false,
        "actions": [

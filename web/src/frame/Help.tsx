@@ -27,12 +27,12 @@ function Start() {
       </p>
       <ol className="np-Steps">
         <li>
-          Create a project, or one from a <Term id="case-file" />, from the start page or the File menu.
+          Create an empty project, or one from a <Term id="case-file" />, on the start page or in the File menu.
         </li>
         <li>Select an item in the project tree to see its values in the properties panel.</li>
         <li>
           A <Term id="changed-mark">diamond</Term> marks a value changed from its default. The title bar shows how many
-          there are, and opens the list.
+          there are. Press the number to see the list.
         </li>
         <li>
           The <Term id="queue" />, the log and the problems are in the bottom panel. A <Term id="blocked" /> build shows

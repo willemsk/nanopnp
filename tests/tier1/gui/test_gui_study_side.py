@@ -2569,7 +2569,7 @@ def test_ver124_r_points_holds_its_rows_before_what_they_build_is_known(
         "Working out what the sweep builds and how long it takes…",
     ]
     said = " ".join(_notes(form)["plan"]["lines"])
-    assert not any(word in said for word in ("Builds:", "nothing", "About", "min", " 0 "))
+    assert not any(word in said for word in ("Stages to build:", "none", "About", "min", " 0 "))
     assert {note["tone"] for note in _notes(form).values()} == {"info"}
     actions = _actions(form)
     assert actions["sweep"]["held"] == actions["write-script"]["held"] == NOT_CHECKED
@@ -2584,7 +2584,7 @@ def test_ver124_r_points_holds_its_rows_before_what_they_build_is_known(
     for before, after in zip(first["rows"], last["rows"], strict=True):
         assert before[:column] == after[:column]
         assert before[column + 1 :] == after[column + 1 :]
-    until(lambda: "Builds:" in " ".join(_plan_said(bench)), "the form filled")
+    until(lambda: "Stages to build:" in " ".join(_plan_said(bench)), "the form filled")
     assert _actions(bench.pane("sweep"))["sweep"]["held"] is None
 
 
@@ -2938,7 +2938,7 @@ def test_study_side_an_output_the_study_misnames_goes_as_another_is_pressed(benc
 
 @pytest.mark.parametrize(
     ("thickness", "said"),
-    [(-5, "It must be > 0 nm."), ("wide", "contains \u201cwide\u201d")],
+    [(-5, "It must be > 0 nm."), ("wide", "thickness is \u201cwide\u201d in the file")],
 )
 def test_study_side_a_model_outside_the_project_is_named_and_no_model_of_its_name_is_linked(
     bench: Bench, tmp_path: Path, thickness: object, said: str
@@ -3478,7 +3478,7 @@ def test_ver121_h_a_study_solved_as_it_stands_has_nothing_to_build_and_no_time_i
     scene = bench.side._shown.map(bench.context(), bench.name)
     assert isinstance(scene, dict)
     lines = dict(scene["before"]["lines"])
-    assert lines["Builds"] == "nothing, because all stages are stored"
+    assert lines["Builds"] == "Nothing. All stages are stored."
     assert "Last time" not in lines
 
 

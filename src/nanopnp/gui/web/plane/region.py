@@ -229,7 +229,8 @@ CENTRE = "geometry.membrane.centre_z_nm"
 HANDLE_DECIMALS = 2
 """A grip's value is rounded to 0.01 nm, as a typed value would be."""
 UNBUILT_PREVIEW = (
-    "The region is not built yet. The lines show the current values. Build it to see its domains."
+    "The region is not built yet, so the lines show the current values. Build the region to see "
+    "its domains."
 )
 """What Region says over the lines it draws from the values before a build ends."""
 SUPPLIED_MESH = "The model supplies its mesh, so it has no region to draw."

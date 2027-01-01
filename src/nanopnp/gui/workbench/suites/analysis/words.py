@@ -327,8 +327,9 @@ def _floor_field(look: Look, group: MapGroup) -> list[FormField]:
             kind="number",
             value=None if held is None else held * factor,
             unit=unit or None,
-            hint="Blank: a thousandth of the largest |first|.",
-            help="Where |first| is below the floor, the difference is divided by the floor.",
+            hint="Blank: a thousandth of the first run's largest |value|.",
+            help="The difference is divided by the first run's |value|, or by the floor where that "
+            "is smaller.",
             resets=held is not None,
             changed="value" if held is not None else None,
         )
@@ -458,10 +459,11 @@ def _measured_fields(held: dict[str, str]) -> list[FormField]:
         text(
             "x_column",
             "Bias column",
-            "Name in the header row. The bias is the trans side minus the cis side.",
+            "Enter the column's name in the header row. The bias is the trans side minus the cis "
+            "side.",
         ),
         text("x_unit", "Bias unit"),
-        text("y_column", "Measured column", "Name in the header row."),
+        text("y_column", "Measured column", "Enter the column's name in the header row."),
         FormField(
             id="measured.y_key",
             label="Measured quantity",
@@ -470,7 +472,12 @@ def _measured_fields(held: dict[str, str]) -> list[FormField]:
             choices=[Choice(value=key, label=recorded_name(key)) for key in DATASET_KEYS[1:]],
         ),
         text("y_unit", "Measured unit"),
-        text("error_column", "Error column", "Name in the header row.", "Blank: no error bars."),
+        text(
+            "error_column",
+            "Error column",
+            "Enter the column's name in the header row.",
+            "Blank: no error bars.",
+        ),
         text("error_unit", "Error unit"),
         FormField(
             id="measured.file",

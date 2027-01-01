@@ -67,7 +67,7 @@
       {
        "id": "physics.model",
        "label": "Model",
-       "lines": ["pnp-ns, set by physics dielectric-tube"],
+       "lines": ["pnp-ns, set by physics model dielectric-tube"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -94,7 +94,7 @@
       {
        "id": "electrolyte.concentration_M",
        "label": "Concentration",
-       "lines": ["1 M, set by physics dielectric-tube"],
+       "lines": ["1 M, set by physics model dielectric-tube"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -112,7 +112,7 @@
       {
        "id": "boundary_conditions.bias_V",
        "label": "Bias",
-       "lines": ["50 mV, set by physics dielectric-tube"],
+       "lines": ["50 mV, set by physics model dielectric-tube"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -121,7 +121,7 @@
       {
        "id": "boundary_conditions.ground",
        "label": "Grounded side",
-       "lines": ["cis, set by physics dielectric-tube"],
+       "lines": ["cis, set by physics model dielectric-tube"],
        "fields": [],
        "pressed": null,
        "actions": [],

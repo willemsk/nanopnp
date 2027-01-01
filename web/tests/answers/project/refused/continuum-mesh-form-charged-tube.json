@@ -57,7 +57,7 @@
      "id": "problem",
      "tone": "error",
      "title": "No case",
-     "lines": ["The file models/continuum/charged-tube.yaml contains “wide”, but this value must be a length in nm."],
+     "lines": ["Reservoir radius is “wide” in the file models/continuum/charged-tube.yaml, but it must be a length in nm."],
      "list": null,
      "terms": null,
      "actions": [],
@@ -135,14 +135,14 @@
     {
      "id": "parts",
      "title": null,
-     "columns": ["Part", "Size for the build, × 1"],
+     "columns": ["Part", "Element size, size scale 1"],
      "rows": [
       {
        "id": "protein",
        "label": "Protein",
        "lines": ["unknown"],
        "fields": [
-        {"id": "numerics.mesh.sizes.protein_nm", "label": "Size, protein", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank: default, 0.1 nm.", "held": "The model is blocked. Change Reservoir radius first.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "numerics.mesh.sizes.protein_nm", "label": "Size, protein", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank: 0.1 nm × size scale.", "held": "The model is blocked. Change Reservoir radius first.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": false,
        "actions": [
@@ -155,7 +155,7 @@
        "label": "Electrolyte",
        "lines": ["unknown"],
        "fields": [
-        {"id": "numerics.mesh.sizes.electrolyte_nm", "label": "Size, electrolyte", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank: default, 2.8 nm.", "held": "The model is blocked. Change Reservoir radius first.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "numerics.mesh.sizes.electrolyte_nm", "label": "Size, electrolyte", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank: 2.8 nm × size scale.", "held": "The model is blocked. Change Reservoir radius first.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": false,
        "actions": [
@@ -192,7 +192,7 @@
        "label": "Outer boundary",
        "lines": ["unknown"],
        "fields": [
-        {"id": "numerics.mesh.sizes.arc_nm", "label": "Size, outer boundary", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank: default, 5 nm.", "held": "The model is blocked. Change Reservoir radius first.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "numerics.mesh.sizes.arc_nm", "label": "Size, outer boundary", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank: 5 nm × size scale.", "held": "The model is blocked. Change Reservoir radius first.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": false,
        "actions": [
@@ -205,7 +205,7 @@
        "label": "Axis in the pore",
        "lines": ["unknown"],
        "fields": [
-        {"id": "numerics.mesh.sizes.axis_in_pore_nm", "label": "Size, axis in the pore", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank: default, 0.075 nm.", "held": "The model is blocked. Change Reservoir radius first.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "numerics.mesh.sizes.axis_in_pore_nm", "label": "Size, axis in the pore", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank: 0.075 nm × size scale.", "held": "The model is blocked. Change Reservoir radius first.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": false,
        "actions": [
@@ -218,7 +218,7 @@
        "label": "Global",
        "lines": ["unknown"],
        "fields": [
-        {"id": "numerics.mesh.maxh_nm", "label": "Global size", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank: default, 10 nm.", "held": "The model is blocked. Change Reservoir radius first.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
+        {"id": "numerics.mesh.maxh_nm", "label": "Global size", "kind": "number", "value": null, "unit": "nm", "reads": null, "choices": null, "default": null, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "hint": "Blank: 10 nm × size scale.", "held": "The model is blocked. Change Reservoir radius first.", "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
        ],
        "pressed": false,
        "actions": [

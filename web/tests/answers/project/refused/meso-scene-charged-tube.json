@@ -11,7 +11,7 @@
  "context": {"root": "/project", "model": "charged-tube"},
  "framing": null,
  "axis": null,
- "empty": "The model is blocked, so nothing is drawn. The reason is in the properties pane.",
+ "empty": "The model is blocked, so nothing is drawn. The reason is in the properties panel.",
  "next": {
   "id": "to-box",
   "label": "Go to Reservoir radius",

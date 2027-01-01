@@ -148,7 +148,7 @@ def test_ver126_i_each_step_gives_its_control_and_why_next_waits(clean: Route, r
     assert route.done() == ["structure", "charges", "mesh"]
     assert _lit(step) == ("physics/epnp-ns-nacl", "physics:electrolyte", SALT)
     assert step["held"] is None
-    assert _said(step["lines"][0]).startswith("The salt concentration is 0.15 M. Keep it")
+    assert _said(step["lines"][0]).startswith("Keep the salt concentration of 0.15 M or")
     # The step after it waits: the preset's 0 V has no conductance.
     bias = route.step("bias")
     assert _lit(bias) == (f"study/{name}", "study:setup", BIAS)
@@ -199,8 +199,45 @@ def test_ver126_i_a_bias_set_with_nothing_built_skips_no_step(clean: Route, ring
     for cause in ("refused", "dropped"):
         entry.status, entry.cause = "failed", cause
         assert clean.at("structure")["target"]["action"] == "save-prepared"
-        assert "is not aligned with it yet" in clean.step("structure")["lines"][0]
+        assert "is not aligned with it yet" in clean.step("structure")["lines"][1]
         assert clean.done() == ["salt", "bias", "run"]
+
+
+@pytest.mark.parametrize(
+    ("values", "said"),
+    [
+        ({}, "The element sizes are already set to those of the reference model"),
+        (
+            {"numerics.mesh.size_scale": 5.0},
+            "The size scale is 5, so the elements are larger than those of the reference model.",
+        ),
+        (
+            {"numerics.mesh.size_scale": 0.5},
+            "The size scale is 0.5, so the elements are smaller than those of the reference model.",
+        ),
+        (
+            {"numerics.mesh.maxh_nm": 5.0},
+            "Some element sizes differ from those of the reference model.",
+        ),
+        (
+            {"numerics.mesh.wall_h_nm": 0.1},
+            "Some element sizes differ from those of the reference model.",
+        ),
+        (
+            {"numerics.mesh.size_scale": 2.0, "numerics.mesh.sizes.protein_nm": 1.0},
+            "The size scale is 2, and some element sizes differ from those of the reference model.",
+        ),
+    ],
+    ids=["defaults", "coarser", "finer", "global", "wall", "both"],
+)
+def test_ver126_i_a_mesh_with_changed_sizes_is_said_to_have_the_reference_models(
+    clean: Route, ring: Path, values: dict[str, float], said: str
+) -> None:
+    name = clean.project.first_study(ring)
+    clean.project.models.set_values("continuum", name, values)
+    lines = " ".join(_of(clean, name, "mesh")["lines"])
+    assert said in lines
+    assert ("already set" in lines) == (not values)
 
 
 def test_ver126_i_a_study_with_no_structure_file_is_not_said_to_have_one(
@@ -259,7 +296,7 @@ def test_ver126_i_a_finished_run_leads_to_its_conductance_until_the_study_change
     conductance = record.quantities["conductance_S"]
     assert isinstance(conductance, float)
     shown = f"{conductance * 1e9:#.3g}"
-    assert _said(last["lines"][0]) == f"The conductance is {shown} nS, at 50.0 mV."
+    assert _said(last["lines"][0]) == f"The conductance is {shown} nS at 50.0 mV."
     assert all(step["done"] for step in found["steps"][:-1])
     # A model from a PQR file has no button to build with, but the field that the file sets.
     model = "molecular/charged-tube"
@@ -422,7 +459,7 @@ def test_ver126_k_the_route_leads_from_a_clean_project_to_its_runs_conductance(
         assert isinstance(conductance, float)
         assert math.isfinite(conductance) and conductance > 0
         shown = f"{conductance * 1e9:#.4g}"
-        assert _said(last["lines"][0]) == f"The conductance is {shown} nS, at 50.00 mV."
+        assert _said(last["lines"][0]) == f"The conductance is {shown} nS at 50.00 mV."
 
 
 def test_ver126_i_a_project_of_models_and_no_study_leads_to_new_study(clean: Route) -> None:

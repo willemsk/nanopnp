@@ -166,7 +166,7 @@ def plane(  # noqa: PLR0913 - each a view's look, keyword alone
         empty = ("No continuum model is open.",)
         return Plane(frame, ("r (nm)", "z (nm)"), _extent([], blank), (), empty)
     if model.problem() is not None:
-        refused = (f"{MODEL_BLOCKED}, so nothing is drawn. The reason is in the properties pane.",)
+        refused = (f"{MODEL_BLOCKED}, so nothing is drawn. The reason is in the properties panel.",)
         return Plane(frame, ("r (nm)", "z (nm)"), _extent([], blank), (), refused)
     held = model.artefacts()
     if tool in MESO_TOOLS:

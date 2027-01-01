@@ -74,7 +74,7 @@ built workbench and copied into `examples/plugin/src/`).
 ## Declarative property forms
 
 Views and suite tools do not hand-code settings sidebars. Instead, a view handle's `properties()` or
-a tool's `pane()` returns a declarative `Form` rendered natively in the properties pane. Inline
+a tool's `pane()` returns a declarative `Form` rendered natively in the properties panel. Inline
 mathematics wrapped in `$...$` inside labels, hints, notes, and table rows renders automatically
 with KaTeX.
 
@@ -84,7 +84,7 @@ element types:
 
 - **Notes:** Display messages with tones `info`, `ok`, `warning`, or `error`, optional lists,
   actions, and collapsible *Details* blocks. Mark a tool's check-summary note with `verdict: true`
-  to pin it in the pane footer beside the primary action; set `quiet: true` on rapidly updating
+  to pin it in the panel footer beside the primary action; set `quiet: true` on rapidly updating
   notes (such as progress lines) so screen readers do not announce every update.
 - **Fields:** Support defaults, modified indicators, reset icons, `help` popovers (behind an `ⓘ`
   icon), a glossary `term` whose meaning joins the popover, inline `hint` text below the control,
@@ -318,7 +318,7 @@ scenes.table(
       vertices, and `pick` `id` (`None` for none). `scenes.d.ts` types the values of every entry
       (`MarkWrites`).
     - A map `pick` write returning `{"item": "<item id>", "field": "<field path>"}` focuses that
-      field in the properties pane.
+      field in the properties panel.
     - Pass `places=[{"id", "label", "window_nm": [r_low, r_high, z_low, z_high]}]` to populate the
       toolbar's *Zoom to* menu. Give a plane line `title` to add it to the map legend, or `label`
       (e.g. `z = 1.5 nm`) to annotate a horizontal line directly.

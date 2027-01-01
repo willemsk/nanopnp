@@ -198,7 +198,7 @@ class ConservationView:
         """
         report = record.get("conservation")
         if not isinstance(report, dict):
-            raise UnknownNameError("The charge stage's record has no conservation report.")
+            raise UnknownNameError("The stored charge result has no conservation report.")
         deposited = record.get("source") == "deposited"
         legs = [
             _leg("producer", report.get("producer")),

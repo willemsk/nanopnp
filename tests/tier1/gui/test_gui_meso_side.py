@@ -1039,8 +1039,8 @@ def test_ver107_g_conservation_leads_the_form_and_says_each_leg_and_figure(
         (
             leg.name,
             [
-                f"{_text(charged, leg.value)} against {_text(charged, leg.tolerance, exact=True)}: "
-                f"{leg.glyph}\u00a0{leg.word}"
+                f"Relative error: {_text(charged, leg.value)}. Limit: "
+                f"{_text(charged, leg.tolerance, exact=True)}. {leg.glyph}\u00a0{leg.word}"
                 if leg.value is not None
                 else leg.word,
                 *([leg.location] if leg.location else []),
@@ -1048,22 +1048,21 @@ def test_ver107_g_conservation_leads_the_form_and_says_each_leg_and_figure(
         )
         for leg in web_meso.conservation_rows(view)
     ]
+    edge = "Largest value at the lattice's edge"
     figures = [
         (figure.name, [_text(charged, figure.value, figure.unit)])
         for figure in web_meso.conservation_figures(view)
-        if figure.name != "Boundary ring"
+        if figure.name != edge
     ]
     # The ring's figure is a share, and says of what after it, which its short name leaves out.
     ring: Any = view.figures["boundary_ring"]
-    figures.insert(
-        4, ("Boundary ring", [f"{_text(charged, ring['ratio'])} of the interior's largest"])
-    )
+    figures.insert(4, (edge, [f"{_text(charged, ring['ratio'])} of the largest on the lattice"]))
     titled = [each["title"] for each in sections if each["title"] is not None]
     assert titled[0] == "Conservation"
     assert [name for name, _ in legs] == [
-        "Lattice against the net charge",
-        "Mesh against the lattice",
-        "Mesh against a finer quadrature",
+        "Lattice compared to the net charge",
+        "Mesh compared to the lattice",
+        "Mesh compared to a finer quadrature",
         "Worst plane (lattice)",
         "Worst plane (mesh)",
     ]

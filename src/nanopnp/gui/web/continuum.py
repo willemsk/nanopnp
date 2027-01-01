@@ -85,10 +85,7 @@ SUPPLIED = {
     "inputs.mesh": "supplies its mesh",
 }
 """What a model that draws its own pore says of it, by the value that declares it."""
-EDIT_HELD = (
-    "Save or discard the edited outline in Meso \u203a Outline first, because a build uses the "
-    "model's file."
-)
+EDIT_HELD = "Save or discard the edited outline in Meso \u203a Outline before you build."
 """Why a build waits while a hand edit of the outline is held."""
 
 

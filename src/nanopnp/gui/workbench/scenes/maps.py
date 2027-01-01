@@ -166,10 +166,7 @@ def field(  # noqa: PLR0913 - each part of the map is a keyword of its own
     ]
     reach = f"±{bar.high_text}" if scale.signed else bar.high_text
     notes = (
-        [
-            f"Colour range: up to {reach} ({MAP_PERCENTILE:g}th percentile of |values|). Larger "
-            "values take the end colour."
-        ]
+        [_range_note(reach, f"{MAP_PERCENTILE:g}th percentile of |values|")]
         if scale.clipped and scale.kind != "log"
         else []
     )
@@ -303,7 +300,8 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
         notes.append(
             RELATIVE_NONE
             if not np.isfinite(shown).any()
-            else f"Where |first| < {floor_text}, the difference is divided by {floor_text}."
+            else f"The difference is divided by the first run's |value|, or by {floor_text} where "
+            "that is smaller."
         )
         percentile = RELATIVE_PERCENTILE
     else:
@@ -337,7 +335,7 @@ def difference(  # noqa: PLR0913 - each part of the map is a keyword of its own
         scales=CENTRED_KINDS,
     )
     if chosen.typed is None and bar.clipped:
-        notes.append(f"Colour range: ±{bar.high_text}, {_reach_words(near, percentile)}")
+        notes.append(_range_note(f"±{bar.high_text}", _reach_words(near, percentile)))
     lines = None
     if contours:
         levels = _levels(scale, look, unit)
@@ -401,16 +399,20 @@ _LARGEST: list[
 _LARGEST_LOCK = threading.Lock()
 
 
+def _range_note(reach: str, of: str) -> str:
+    return f"Colour range: {reach} ({of}). Values outside it take the end colour."
+
+
 def _reach_words(near: np.ndarray, percentile: float) -> str:
     # What a difference's colours end at, as map_scale falls back where the percentile is zero.
     import numpy as np
 
     sizes = np.abs(near[np.isfinite(near)])
     if sizes.size and float(np.percentile(sizes, percentile)) > 0.0:
-        return f"the {percentile:g}th percentile of |values| near the pore."
+        return f"{percentile:g}th percentile of |values| near the pore"
     if sizes.size and float(sizes.max()) > 0.0:
-        return "the largest |value| near the pore."
-    return "since no value near the pore differs from zero."
+        return "largest |value| near the pore"
+    return "no value near the pore differs from zero"
 
 
 def _largest_of(

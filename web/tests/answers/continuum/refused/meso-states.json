@@ -1,7 +1,7 @@
 {
  "continuum/charged-tube": {
-  "meso:density": {"state": "blocked", "word": "blocked", "tip": "The file models/continuum/charged-tube.yaml contains “wide”, but this value must be a length in nm."},
-  "meso:outline": {"state": "blocked", "word": "blocked", "tip": "The file models/continuum/charged-tube.yaml contains “wide”, but this value must be a length in nm."},
-  "meso:charge": {"state": "blocked", "word": "blocked", "tip": "The file models/continuum/charged-tube.yaml contains “wide”, but this value must be a length in nm."}
+  "meso:density": {"state": "blocked", "word": "blocked", "tip": "Reservoir radius is “wide” in the file models/continuum/charged-tube.yaml, but it must be a length in nm."},
+  "meso:outline": {"state": "blocked", "word": "blocked", "tip": "Reservoir radius is “wide” in the file models/continuum/charged-tube.yaml, but it must be a length in nm."},
+  "meso:charge": {"state": "blocked", "word": "blocked", "tip": "Reservoir radius is “wide” in the file models/continuum/charged-tube.yaml, but it must be a length in nm."}
  }
 }

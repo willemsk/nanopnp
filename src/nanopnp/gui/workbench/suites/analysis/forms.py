@@ -755,7 +755,7 @@ def _marks_form(
                 notes=[
                     _info(
                         "ends",
-                        ["Drag either end of the last cut between two points on a map."],
+                        ["To move the last two-point cut, drag either of its ends on a map."],
                     )
                 ],
             )

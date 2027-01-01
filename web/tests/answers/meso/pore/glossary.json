@@ -28,7 +28,7 @@
  {"id": "later-phase", "name": "Later phase", "meaning": "A tool that is planned but does not work yet. It shows a banner and has no working controls."},
  {"id": "library", "name": "Library", "meaning": "The project's models and studies, each reused without being rebuilt."},
  {"id": "live-link", "name": "Live link", "meaning": "Two linked views share their selection until you unlink them."},
- {"id": "log-concentrations", "name": "Log concentrations", "meaning": "Solves for the logarithm of each concentration, which reduces the false flow that a solution shows in water at rest. If it is not set, it is on with the flow. It stays off with the stabilisation of Willems 2020 and with a setting that does not allow it.", "page": "guide/case-files/#log-concentrations"},
+ {"id": "log-concentrations", "name": "Log concentrations", "meaning": "Solves for the logarithm of each concentration, which reduces the false flow that a solution shows in water at rest. By default, it is on where the flow is solved. The exceptions are the stabilisation of Willems 2020 and settings that do not support it, such as Dielectric forces.", "page": "guide/case-files/#log-concentrations"},
  {"id": "mesher", "name": "Mesher", "meaning": "The program that makes the mesh's triangles.", "page": "guide/meshes/#choosing-the-mesher-of-a-generated-mesh"},
  {"id": "meso", "name": "Meso", "meaning": "The suite between Molecular and Continuum. It derives the pore and the charge of a continuum model from its molecular model, and shows them beside the molecule. It adds no kind of model."},
  {"id": "molecular-model", "name": "Molecular model", "meaning": "A library item built in the Molecular suite: the prepared structure, its ensemble and protonation."},
@@ -40,7 +40,7 @@
  {"id": "pka", "name": "pKa", "meaning": "The pH at which a titratable group has its proton half of the time. Below it, the group mostly has its proton. Above it, the group mostly does not."},
  {"id": "plot-group", "name": "Plot group", "meaning": "A node of the tree of results that draws one view of its data. The view is a 2D map with its layers, a 1D plot or a 3D revolution."},
  {"id": "point-group", "name": "Point group", "meaning": "The rotational symmetry of the pore. Cn means that n identical chains are arranged around one axis, so that a rotation puts each chain on the next.", "page": "guide/structures/#chains-and-symmetry-checks"},
- {"id": "project", "name": "Project", "meaning": "The folder that contains the library, the runs, the store and the project file."},
+ {"id": "project", "name": "Project", "meaning": "The folder that contains the library, the runs, the storage folder and the project file."},
  {"id": "queue", "name": "Queue", "meaning": "The list of builds and runs that are waiting, running or finished. It is always on screen."},
  {"id": "registration-residues", "name": "Registration residues", "meaning": "The registration residues set where the pore is in the membrane. You give the first and the last residue of a range. The centre of its C-alpha atoms is then placed on the axis, at the height of the membrane.", "page": "guide/structures/#preparing-a-structure-beforehand"},
  {"id": "resolved-case-file", "name": "Resolved case file", "meaning": "The complete case file of one run, with every value from the study and its models. It is saved with the run's manifest."},
@@ -54,7 +54,7 @@
  {"id": "smeared-atoms", "name": "Smeared atoms", "meaning": "The atoms that the density is made from. They are either the protonated atoms, with their hydrogens, or the atoms of the file as loaded.", "page": "guide/geometry/#stage-2-3d-density-map"},
  {"id": "stabilisation", "name": "Stabilisation", "meaning": "On a coarse mesh, a solution can have false oscillations. Stabilisation adds terms to the equations to reduce them. These terms can change a result, and the validated default has none.", "page": "guide/stabilisation/"},
  {"id": "steric-flux", "name": "Steric flux", "meaning": "Ions have a size, so there is a limit to how closely they can be packed. The steric flux is the part of each ion's flux that keeps them within that limit.", "page": "guide/workbench/physics/#electrolyte"},
- {"id": "store", "name": "Store", "meaning": "The folder where the project keeps its artefacts, so that they can be used again."},
+ {"id": "store", "name": "Store", "meaning": "The storage folder, where the project keeps its stored results so that they can be used again."},
  {"id": "study", "name": "Study", "meaning": "A study combines one molecular, one continuum and one physics model, with its own overrides and sweep. You set it up and run it in the Study suite."},
  {"id": "suite", "name": "Suite", "meaning": "One of the six parts of the workbench: Molecular, Meso, Continuum and Physics, which build models, and Study and Analysis, which use them."},
  {"id": "sweep", "name": "Sweep", "meaning": "A study that is run for lists of values. Each point sets one or more values of the study and is a separate run in the queue."},
@@ -63,5 +63,5 @@
  {"id": "tree-of-results", "name": "Tree of results", "meaning": "The Analysis suite's one tool: Data, Definitions, Probes and cuts, Quantities and Plot groups, saved in results.yaml."},
  {"id": "variable", "name": "Variable", "meaning": "A name that a study gives to a value or an expression, with its unit. A value of the case can be set to it, and a sweep can vary it."},
  {"id": "variant", "name": "Variant", "meaning": "A model derived from a parent model and shown as its differences from it, such as one residue with a changed charge."},
- {"id": "wave", "name": "Wave", "meaning": "The points of a sweep that start together. After the first wave, each point starts from the solution of a point in the previous wave, so that wave must finish first."}
+ {"id": "wave", "name": "Wave", "meaning": "The points of a sweep that start together. After the first wave, each point starts from the solution of a point in the previous wave. A wave therefore starts only when the previous one has finished."}
 ]

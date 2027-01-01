@@ -382,7 +382,7 @@ def test_a_word_where_a_number_belongs_is_shown_as_the_file_holds_it_and_a_numbe
     )
     assert (
         problem["message"]
-        == f"The file {file} contains “wide”, but this value must be a length in nm."
+        == f"Reservoir radius is “wide” in the file {file}, but it must be a length in nm."
     )
     # The walk that opens the project stops at the same value: it is one problem, not two.
     booted = Opened(boot_project(Project.open(bench.project.root)))

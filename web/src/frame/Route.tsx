@@ -459,7 +459,9 @@ function Layer() {
             {step.lines.map((line) => (
               <p key={line}>{line}</p>
             ))}
-            {drawn.drawer && <p>Open Project and properties first, because the control for this step is there.</p>}
+            {drawn.drawer && (
+              <p>Press Project and properties first. It opens the panel with the control for this step.</p>
+            )}
           </div>
           <div role="status" className="np-RouteState">
             {step.held !== null ? (

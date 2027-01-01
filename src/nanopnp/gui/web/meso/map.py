@@ -385,7 +385,7 @@ def plane_note(model: MesoModel | None, *, project: bool = True) -> str:
     if model is None:
         return "No continuum model is open." if project else "No project is open."
     if model.problem() is not None:
-        return f"{MODEL_BLOCKED}, so nothing is drawn. The reason is in the properties pane."
+        return f"{MODEL_BLOCKED}, so nothing is drawn. The reason is in the properties panel."
     if model.running_stage() is not None:
         return "A build is running. The model appears when it is ready."
     return "The charge map is not built yet. Build it to see the charge."
@@ -468,9 +468,9 @@ def _verdict(leg: Leg) -> tuple[str, str, Literal["ok", "err", "none"]]:
 
 
 _LEGS = {
-    "producer": "Lattice against the net charge",
-    "consumer": "Mesh against the lattice",
-    "quadrature agreement": "Mesh against a finer quadrature",
+    "producer": "Lattice compared to the net charge",
+    "consumer": "Mesh compared to the lattice",
+    "quadrature agreement": "Mesh compared to a finer quadrature",
 }
 
 
@@ -505,7 +505,7 @@ _FIGURES = (
     ("q_net_e", "Net charge"),
     ("q_grid_e", "On the lattice"),
     ("q_mesh_e", "On the mesh"),
-    ("axis_guard_deficit_e", "Lost at the axis guard"),
+    ("axis_guard_deficit_e", "Removed near the pore axis"),
 )
 
 
@@ -531,7 +531,11 @@ def conservation_figures(view: ConservationView) -> list[Figure]:
     ring = found.get("boundary_ring")
     ratio = _finite(ring.get("ratio")) if isinstance(ring, Mapping) else None
     if ratio is not None:
-        shown.append(Figure("Boundary ring", ratio, "", "of the interior's largest"))
+        shown.append(
+            Figure(
+                "Largest value at the lattice's edge", ratio, "", "of the largest on the lattice"
+            )
+        )
     materials = found.get("material_charge_e")
     if isinstance(materials, Mapping):
         for material, charge in materials.items():

@@ -62,7 +62,7 @@ class Misread:
     def said(self, look: Look) -> str:
         """Return what the file holds and what the value takes, as the problems list says it."""
         return (
-            f"The file {self.file} contains “{self.text}”, but this value must be "
+            f"{label_of(self.path)} is “{self.text}” in the file {self.file}, but it must be "
             f"{self._taken(look)}."
         )
 

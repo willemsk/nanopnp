@@ -310,14 +310,14 @@ test("test_ver145_f_a_request_still_worked_out_is_not_approved", async () => {
 test("test_ver145_f_a_refusal_stands_at_its_request_with_the_new_forecast", async () => {
   await opened();
   page.answers["write/frame/approve-request"] = () => {
-    Object.assign(asked(RUN), { key: "new", forecast: "Computes the mesh." });
+    Object.assign(asked(RUN), { key: "new", forecast: "Computes: mesh." });
     throw { refusal: "The study has changed since this page showed the request." };
   };
   await button("Approve", at(RUN));
   await eventually(() => all(`${at(RUN)} [role='alert']`).map((each) => each.textContent)).toEqual([
     "The study has changed since this page showed the request.",
   ]);
-  await eventually(() => first(at(RUN)).textContent).toContain("Computes the mesh.");
+  await eventually(() => first(at(RUN)).textContent).toContain("Computes: mesh.");
   expect(all(`${at(AGAIN)} [role='alert']`)).toEqual([]);
   // The next press agrees to what stands there now.
   page.answers["write/frame/approve-request"] = null;

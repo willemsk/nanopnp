@@ -36,6 +36,7 @@ from nanopnp.gui.web.study import (
 )
 from nanopnp.io.case_paths import value_at
 from nanopnp.io.models import MODEL_KINDS
+from nanopnp.mesh.sizing import SIZES, case_sizes
 from nanopnp.structure.orient import placement
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -424,8 +425,8 @@ class _Steps:
         if source is not None:
             why = f"The structure file {source.name} does not exist."
         lines = [
-            "The study needs the atomic structure of a pore.",
             "Choose a structure file in the highlighted field to add it to the molecular model.",
+            "The study needs the atomic structure of a pore.",
         ]
         return self.step("structure", lines, target, _Held(why), done=False)
 
@@ -467,15 +468,16 @@ class _Steps:
             "The structure is not prepared yet." if tilted else "The ensemble is not built yet.",
         )
         lines = [
-            "The structure is aligned with the z axis.",
-            "Press Build to load its chains and find the symmetry axis that they share.",
+            "Press Build to load the chains of the structure and find the symmetry axis that they "
+            "share.",
+            "The structure in this file is aligned with the z axis.",
         ]
         if tilted:
             lines = [
+                "Press Save prepared to align the pore with the z axis in a copy. Your original "
+                "file stays as it is.",
                 "The equations are solved around the z axis, but the pore in this file is not "
                 "aligned with it yet.",
-                "Press Save prepared to align the pore in a copy. Your original file stays as it "
-                "is.",
             ]
         target = self.tool(model, "molecular:prepare", "save-prepared" if tilted else "build")
         return self.step("structure", lines, target, held, done=False)
@@ -510,14 +512,44 @@ class _Steps:
         target = self.tool(model, "molecular:protonation", "build")
         return self.step("charges", lines, target, held, done=done)
 
+    # What the mesh's sizes are against the reference model's, whose sizes are the defaults.
+    def sizes_said(self, model: ContinuumModel | None) -> str:
+        case = self.model.case() if model is None else model.case()
+        if case is None:
+            return ""
+        mesh = case.numerics.mesh
+        scale = mesh.size_scale
+        changed = (
+            case_sizes(case) != SIZES
+            or mesh.wall_h_nm != "auto"
+            or mesh.wall_for_concentration_M is not None
+        )
+        if scale == 1.0 and not changed:
+            return (
+                "The element sizes are already set to those of the reference model, so you can "
+                "start without changing them."
+            )
+        keep = "You can keep these sizes or change them before you build."
+        if changed and scale == 1.0:
+            return f"Some element sizes differ from those of the reference model. {keep}"
+        if changed:
+            return (
+                f"The size scale is {scale:g}, and some element sizes differ from those of the "
+                f"reference model. {keep}"
+            )
+        way = "larger" if scale > 1.0 else "smaller"
+        return (
+            f"The size scale is {scale:g}, so the elements are {way} than those of the reference "
+            f"model. {keep}"
+        )
+
     def mesh(self, passes: bool) -> RouteStep:
         model = self.continuum
         done = passes or self.built("mesh", model)
         lines = [
             "The equations are solved on a mesh: the pore, the membrane and the reservoirs, "
             "divided into small triangles.",
-            "Press Build mesh to create it. The element sizes are already set to those of the "
-            "reference model, so you can start without changing them.",
+            f"Press Build mesh to create it. {self.sizes_said(model)}".rstrip(),
         ]
         held = _Held() if done else self.unbuilt(model, None, "The mesh is not built yet.")
         target = self.tool(model, "continuum:mesh", "build")
@@ -571,7 +603,7 @@ class _Steps:
         value = self.value(SALT)
         now = "" if value is None else self.look.text(value, path_symbol(SALT), exact=True)
         kept = (
-            f"The salt concentration is {now}. Keep it or enter another value."
+            f"Keep the salt concentration of {now} or enter another value."
             if now
             else "Enter the salt concentration."
         )
@@ -658,7 +690,7 @@ class _Steps:
         lines = ["Quantities lists the current and the conductance of the run."]
         said = [self.recorded(quantities, name) for name in ("conductance_S", "bias_V")]
         if all(said):
-            lines.insert(0, f"The conductance is {said[0]}, at {said[1]}.")
+            lines.insert(0, f"The conductance is {said[0]} at {said[1]}.")
         else:
             lines.insert(0, "No conductance was recorded for this run.")
         folder = run.relative_to(self.model.project.root).as_posix()

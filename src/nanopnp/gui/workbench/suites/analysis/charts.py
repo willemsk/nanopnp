@@ -212,15 +212,15 @@ class _AnalysisCharts:
             head = f"{self._read.entry_label(project, context.look, node)} against {line}"
             held = found.residuals
             if not held.count:
-                notes.append(f"{head}: no measured point is between the line's ends.")
+                notes.append(f"{head}: no measured point is in the simulated range.")
                 continue
             chi = "" if held.chi_square is None else f", χ² {look.text(held.chi_square, '')}"
             notes.append(
                 f"{head}, simulated minus measured: RMSE {look.text(held.rmse * factor, unit)}, "
-                f"MAE {look.text(held.mae * factor, unit)}, largest "
+                f"MAE {look.text(held.mae * factor, unit)}, largest difference "
                 f"{look.text(held.largest * factor, unit)}{chi}. {held.count} "
-                f"point{'' if held.count == 1 else 's'} used, {held.left_out} beyond the line's "
-                "ends."
+                f"point{'' if held.count == 1 else 's'} used, {held.left_out} outside the "
+                "simulated range."
             )
         return notes
 
