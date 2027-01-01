@@ -68,6 +68,8 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      # comparison_passed.sh lists the runs of ci.yml.
+      actions: read
     env:
       TAG: ${{ inputs.tag || github.ref_name }}
       DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
@@ -157,6 +159,17 @@ jobs:
           name: dist-${{ env.TAG }}
           path: dist/
           if-no-files-found: error
+
+      # A milestone is published only where the full comparison with the paper passed on the same
+      # code, data and rules (SPECIFICATION.md section 7.6, the NOTE on the comparison). It asks
+      # however the release was started. A tag from before the script, v0.10.0 the last, has none.
+      - if: >-
+          steps.check.outputs.milestone == 'true' &&
+          hashFiles('.github/scripts/comparison_passed.sh') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: .github/scripts/comparison_passed.sh "refs/tags/$TAG"
 
       # A milestone's notes are its CHANGELOG.md section on the default branch. An
       # alpha's are its notes, a package's first, each as the tag holds it, with
