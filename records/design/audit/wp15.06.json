@@ -1,0 +1,178 @@
+{
+  "about": "The phase's close (WP15.06, criterion 9 of the Phase 15 plan): the screens of an assistant's requests, of the assistant, of the guided route and of a study's deletion, measured on 1 January 2027 on 7ab76a331, at 1440 x 900 but where a state names another size, in Playwright's Chromium on SwiftShader, four cores, with render_workbench.py --kit. K1 is of each state in both themes, words of each state once, K2 and cut in both themes and both densities. K3 walks the frame's 32 actions by keys alone. Its first take missed route-open and route-back in both themes: the script looked at the route's card before the card is drawn, which since f80a94011 waits for its control to stand still. The script now waits for the card, and the second take, given here, holds every action.",
+  "when": [
+    "2027-01-01T03:42:01.783Z",
+    "2027-01-01T03:44:59.526Z",
+    "2027-01-01T03:48:06.762Z"
+  ],
+  "chromium": "159.0.8154.112",
+  "gpu": {
+    "renderer": "ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)",
+    "vendor": "Google Inc. (Google)"
+  },
+  "marks": {
+    "K1": {
+      "met": true,
+      "runs": 110,
+      "failing": 0
+    },
+    "K2": {
+      "met": true,
+      "runs": 220,
+      "failing": 0
+    },
+    "cut": {
+      "met": true,
+      "runs": 220,
+      "failing": 0
+    },
+    "words": {
+      "met": true,
+      "runs": 55,
+      "failing": 0
+    },
+    "K3": {
+      "met": true,
+      "good": {
+        "light": 32,
+        "dark": 32
+      },
+      "of": 32,
+      "regions": {
+        "light": {
+          "forward": {
+            "reached": [
+              "views",
+              "assistant",
+              "bottom",
+              "title",
+              "suites",
+              "rail",
+              "properties"
+            ],
+            "presses": 30,
+            "unringed": []
+          },
+          "backward": {
+            "reached": [
+              "rail",
+              "suites",
+              "title",
+              "bottom",
+              "assistant",
+              "views",
+              "properties"
+            ],
+            "presses": 31,
+            "unringed": []
+          }
+        },
+        "dark": {
+          "forward": {
+            "reached": [
+              "views",
+              "assistant",
+              "bottom",
+              "title",
+              "suites",
+              "rail",
+              "properties"
+            ],
+            "presses": 30,
+            "unringed": []
+          },
+          "backward": {
+            "reached": [
+              "rail",
+              "suites",
+              "title",
+              "bottom",
+              "assistant",
+              "views",
+              "properties"
+            ],
+            "presses": 31,
+            "unringed": []
+          }
+        }
+      }
+    },
+    "K11": {
+      "met": true,
+      "dock": {
+        "tabs": 2,
+        "tabsWired": 2,
+        "separators": 1,
+        "separatorsGood": 1,
+        "closes": 2,
+        "closesGood": 2,
+        "tabsWithNestedControl": 0
+      },
+      "keys": {
+        "found": true,
+        "orientation": "vertical",
+        "moved": true,
+        "valueBefore": "50",
+        "valueAfter": "57"
+      }
+    }
+  },
+  "states": [
+    "requests-notice",
+    "requests-one",
+    "requests-three",
+    "requests-no-budget",
+    "requests-used-up",
+    "requests-gone",
+    "requests-sweep",
+    "requests-mesh-check",
+    "requests-tab",
+    "requests-tab-no-budget",
+    "requests-details",
+    "requests-folded",
+    "requests-over",
+    "requests-tab-over",
+    "requests-answered",
+    "requests-none",
+    "study-delete",
+    "assistant-off",
+    "assistant-setup",
+    "assistant-address",
+    "assistant-talk",
+    "assistant-guide",
+    "assistant-number",
+    "assistant-marks",
+    "assistant-conversations",
+    "assistant-on",
+    "assistant-change",
+    "assistant-kept",
+    "assistant-sent",
+    "assistant-forget",
+    "assistant-1280",
+    "assistant-1024",
+    "assistant-800",
+    "assistant-700",
+    "assistant-empty",
+    "assistant-moved",
+    "assistant-moved-setup",
+    "assistant-waits",
+    "assistant-edits",
+    "assistant-failed",
+    "assistant-deletion",
+    "assistant-dot",
+    "assistant-solved",
+    "assistant-comparison",
+    "route-structure",
+    "route-structure-320",
+    "route-charges",
+    "route-mesh",
+    "route-salt",
+    "route-bias",
+    "route-run",
+    "route-run-900",
+    "route-salt-320",
+    "route-queue",
+    "route-conductance"
+  ],
+  "page_errors": []
+}

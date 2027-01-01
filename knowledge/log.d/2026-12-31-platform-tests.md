@@ -1,2 +1,0 @@
-* **Update**: On Windows, importing marimo makes the selector event loop the process's own, which starts no subprocess and so breaks Playwright after it ([IPython and marimo driven headless from the workbench](../07-software-stack/ipython-and-marimo-driven-headless-from-the-workbench.md))
-* **Update**: On Windows a shutdown of a socket does not end another thread's wait for an answer, so the wait looks at whether it was ended ([Two chat formats spoken with the standard library](../07-software-stack/two-chat-formats-spoken-with-the-standard-library.md))

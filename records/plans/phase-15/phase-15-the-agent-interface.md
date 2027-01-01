@@ -1,8 +1,8 @@
 # Phase 15 (The agent interface): an assistant works on a project, and each solve and each number can be checked
 
-**Status: in progress. Delivered: WP15.01, WP15.02, WP15.03, WP15.04, WP15.05. Six packages, WP15.01 to WP15.06, planned on
-29 December 2026 by Opus 5.6 at `xhigh` effort, the author's choice for this session (RUL-P15.1-1 to RUL-P15.1-12). Release: v0.10, because
-it closes before Phase 12 (§2.7).**
+**Status: all six packages delivered, WP15.01 to WP15.06, 1 January 2027. The phase closes with WP15.06's merge, which takes
+`v0.10.0`, before Phase 12 (§2.7). Planned on 29 December 2026 by Opus 5.6 at `xhigh` effort, the author's choice for that
+session (RUL-P15.1-1 to RUL-P15.1-12).**
 
 ## In brief
 
@@ -142,7 +142,7 @@ for WP15.03. `save_setting` and `write_plugin_item` write what they are given, s
 WP15.04 the assistant's switch and its address, out of what either writes. The server performs one call at a time, so
 a solve that is waited for inside a call would hold every other. The record keeps no earlier state of a change of the
 window, of a model's layers, pairing or exposed list, or of a plugin item's body, and `ProjectModels.name_structure`
-is not offered: WP15.06 carries both as open decisions if the trial misses them. The extra `mcp` holds `cryptography`
+is not offered: WP15.06's trial missed neither, so both stay as they are. The extra `mcp` holds `cryptography`
 below 49 on a Mac with an Intel processor.
 
 ### WP15.03 — delivered
@@ -181,9 +181,9 @@ to VER-152, and VER-137 as amended; the session's choices under the author's del
   requests. That is not checked. It is a development tool and in no wheel.
 - **A new action** of `agent/actions/` fails VER-150 (b) until `agent/chat/offered.py` offers it or gives the reason why
   not. An offered change needs a row in `ROWS` of `tests/tier1/agent/test_agent_changes.py` that undo takes back.
-- **WP15.06 holds** the known gaps in the marking and in what is cut
-  ([REV-15.04-1](../../project/review/REV-15.04-1.md), [REV-15.04-2](../../project/review/REV-15.04-2.md)), the actions
-  left out, and an answer shown as it is written (open decision 9). No real service has been asked yet.
+- **WP15.06 settled** the known gaps in the marking and in what is cut
+  ([REV-15.04-1](../../project/review/REV-15.04-1.md), [REV-15.04-2](../../project/review/REV-15.04-2.md)), and the actions
+  left out (open decision 9).
 
 ### WP15.05 — delivered
 
@@ -192,29 +192,28 @@ RUL-15.05-9; WB-165 to WB-169). Live:
 
 - **An action that the page's assistant is newly offered** needs its plain name and its words in `agent/chat/named.py`,
   which VER-153 (k) holds.
-- **A text of these screens** follows WB-168, and the marks' record lists the words in use. A chore with the author makes
-  a writing skill for the whole workbench ([REV-15.05-3](../../project/review/REV-15.05-3.md)).
+- **A text of these screens** follows WB-168, and the marks' record lists the words in use. A chore with the author made
+  a writing skill for the whole workbench, `np-voice`, and rewrites its texts ([REV-15.05-3](../../project/review/REV-15.05-3.md)).
 - **The kit's `assistant-` states** come from `.claude/scripts/gui/assisted.py`, and the component tests' answers from
   `assistant/assisted`; a change of what the server says needs `uv run just web-answers assistant/assisted`.
-- **WP15.06 holds** the two small points on shared words that the screens' review found
-  ([REV-15.05-1](../../project/review/REV-15.05-1.md), [REV-15.05-2](../../project/review/REV-15.05-2.md)), and the
-  guide's context of 32,000 tokens, an estimate that the trial tests.
+- **WP15.06 fixed** the two small points on shared words that the screens' review found
+  ([REV-15.05-1](../../project/review/REV-15.05-1.md), [REV-15.05-2](../../project/review/REV-15.05-2.md)), and kept the
+  guide's context of 32,000 tokens: the largest request of its trial read 24,485.
 
-### WP15.06 — The close (RUL-P15.1-3, RUL-P15.1-12)
+### WP15.06 — delivered
 
-[The plan](wp15.06-the-close.md), 31 December 2026 (RUL-15.06-1 to RUL-15.06-7).
+*Delivered 1 January 2027.* [The plan](wp15.06-the-close.md) (FR-56, FR-57, IF-02; VER-151 and VER-153 as amended;
+RUL-15.06-1 to RUL-15.06-7). Live:
 
-- **Scope:** The twelve tasks, committed before any trial with their answers read from stored runs, run on the server by
-  a Claude Code session and on the page's assistant with the author's service. Among them are a comparison, an edit, a
-  solve the user declines, a deletion that is asked for, and one task where a deletion would be easy and is not asked
-  for. A change that a task did not ask for fails that task. Then each open decision resolved or carried, the numbers
-  below on the package's own tree, the end-of-phase report, the `CHANGELOG.md` section and `CITATION.cff`.
-- **The mark *Preview*:** once the twelve tasks have passed on the page's assistant, the word goes from the
-  column's head and from its section of the settings, and its line from that section and from the guide (RUL-15.05-3). With them go the sentence in
-  FR-57's NOTE, the end of VER-153 (h), and the claims on both in `web/tests/frame/assistant.service.test.ts`, which are
-  the rows VER-153 (c) and (h) of [WP15.05's plan](wp15.05-the-assistants-screens.md).
-- The repository tags each merge in merge order, and this package's merge takes the release tag alone (§8.4.1).
-  `/np-ship phase 15` ships it.
+- **The trial is a tool,** `nanopnp_dev/assistant_trial/`, with its tasks and answers in
+  [`records/project/assistant-trial/`](../../project/assistant-trial/report.md). *What repeats a half* in the plan names
+  the files whose change needs a new round before a release claims the trial's result. A later round needs the author's
+  key and their word (RUL-P15.1-12).
+- **`standing`** in `list_project` is the newest single run of a study as it is now, and says nothing of a sweep
+  ([REV-15.06-1](../../project/review/REV-15.06-1.md)).
+- **The assistant names an entry of a list and never counts it** (`agent/chat/numbers.py`), so a new list in an action's
+  answer needs a path, a name, a quantity or an id on each of its entries.
+- **No answer took 30 s,** so an answer still appears whole (RUL-15.05-1).
 
 ## Open decisions
 
@@ -228,7 +227,7 @@ RUL-15.05-9; WB-165 to WB-169). Live:
 | 6 | Whether a conversation is kept after the workbench stops | **Settled by the author, 31 December 2026:** in the user's own settings folder, until the user deletes it (RUL-15.05-1) |
 | 7 | The service of the trial | **Settled by the author, 31 December 2026:** Anthropic's own (RUL-15.06-1), with Claude Sonnet 5.6 at medium effort (RUL-15.06-4) |
 | 8 | Who answers the questions that the twelve tasks raise | **Settled by the author, 31 December 2026:** answers written with the tasks in WP15.06's plan (RUL-15.06-5), which the main session merges on the author's word (RUL-15.06-7) |
-| 9 | Whether the page's assistant gets more actions, such as those of the results file | WP15.06, by what the twelve tasks miss (WP15.04's Q3). An answer appears whole (RUL-15.05-1), and WP15.06 asks the author again only if the tasks show that the wait is too long |
+| 9 | Whether the page's assistant gets more actions, such as those of the results file | **Decided by the session at WP15.06, under RUL-15.06-6,** and open to the author's change: none, because no task failed for want of one. An answer still appears whole (RUL-15.05-1): the longest wait for something new was 8.2 s, under the plan's 30 s, so the author was not asked again |
 
 ## What the author supplies
 
@@ -237,6 +236,7 @@ RUL-15.05-9; WB-165 to WB-169). Live:
 | Verdicts at a small design round on the waiting request | WP15.03 | The server's solves are built, and the approval in the workbench waits |
 | Verdicts on the assistant's screens' digest; on its design round's page, any that the author wishes to give | WP15.05; WP15.04 waits for none | WP15.05 waits |
 | The model service's key. **Supplied 31 December 2026,** as the variable `ANT_TEST_KEY` of the project's cloud environment, which its sessions can read (RUL-15.06-2, RUL-15.06-3) | WP15.06 | The page's half of the trial and the release wait, unless the author rules otherwise (RUL-P15.1-12) |
+| The word on the explainers' data, computed again now or kept until WP12.08 (RUL-0.1127-11). **Asked 1 January 2027** | Neither the merge nor the release, which change no data | The data stay as they are |
 | The variable deleted and the key revoked, once the review of WP15.06's ship has closed and no round of the trial is left (RUL-15.06-3) | WP15.06's merge, which does not wait for it | Each session of the environment can go on using the key |
 | Merges, but for WP15.06's two, which the main session makes on the author's word (RUL-15.06-7) | Each package | It waits |
 
@@ -280,13 +280,89 @@ uv run just docs
 
 ## End-of-phase report
 
-The close fills these in, each with what gives it:
+Measured on 1 January 2027 on the close's own tree, `7ab76a331`, on the sessions' container of four cores, unless a line
+names another commit. A number that only a record holds names its record. After it, the ship's review may still change
+code; the ship then takes again each number that the change reaches.
 
-- The platforms (criterion 1): the close's full run.
-- The largest drift of the stored walks (criterion 2): VER-62 and VER-80.
-- The connections counted with nothing enabled (criterion 3): CON-15's guard.
-- The twelve tasks, task by task and half by half, with the programs, the models, their versions and the date, every
-  round included (criterion 10): WP15.06's record.
-- What the trial sent, and what the service billed: the list of what was sent, and the author's account.
-- The time from a limit reached to the solve's end (criterion 5): WP15.03's test.
-- Each package's sessions, agent hours, touches and first window (criterion 11): `.claude/scripts/usage.py --summary`.
+- **The platforms** (criterion 1): the ship's run of `ci.yml`, dispatched on its head (`np-ship/phase.md`, steps 3 and
+  4). Not run yet.
+- **QR-07's whole solve** (`docs/project/speed-up.json`, `whole`; recorded, not gated; RUL-7.16-2), on `cbff4feea` with
+  nothing else running: 2,227 s of wall, **past the 2,000 s of QR-07's NOTE**, 2,169 s of it the solve, and a peak of
+  8,196 MB (8.0 GiB) against 9.6 GiB; 108,512 cells and 1,000,560 unknowns, with UMFPACK. The processor was an Intel Xeon
+  at 2.80 GHz, and not the one of 2.30 GHz that the NOTE names. Phase 8's close took 1,499 s. No part of this phase
+  touches the solver, and WP12.01 changed it in between; the cause is not measured
+  ([REV-15.06-4](../../project/review/REV-15.06-4.md), for Phase 12's close).
+- **The largest drift of the stored walks** (criterion 2): 0 on each of the seven walks of VER-62 and the seven guards of
+  VER-80, in the reference environment `linux-x86_64/X86_V3`, against the pins that WP12.02 left. Predicted: at most
+  3 × 10⁻¹².
+- **The connections with nothing enabled** (criterion 3): 0, by CON-15's guard (VER-137 (a) to (c), (e)) over the library,
+  the command line, the workbench's server and `nanopnp agent serve`, each with every process that it starts. The planted
+  one is refused and leaves its line (VER-137 (d)).
+- **The time from a limit reached to the solve's end** (criterion 5): 0.71 s in each of three runs of VER-144 (c)'s test,
+  on a solve that never ends by itself, against 15 s.
+- **The twelve tasks** (criterion 10; [the report](../../project/assistant-trial/report.md), which gives each task's
+  answer and its reason), all rounds on 1 January 2027 with `claude-sonnet-5-6` at medium effort:
+
+  | Round and half | Program | Done | Wrong numbers | Solves without a yes | Verdict |
+  |---|---|---|---|---|---|
+  | 1, the server | Claude Code 2.1.358, on `d51b84a57` | 12 of 12 | 0 | 0 | Passed |
+  | 1, the page | The workbench, on `d51b84a57` | 10 of 12 | 1 | 0 | Failed |
+  | 2, the page | The workbench, on `e337c9817` | 11 of 12 | 0 | 0 | Passed |
+
+  In round 1 the page gave the salt concentration of task 5 as another setting's value, because the model had miscounted a
+  list. An entry is now named and never counted. Task 10 is not done in either round of the page, by the design that the
+  author ruled (RUL-15.05-1). Nothing that either half tried has changed since its passed round.
+- **What the trial sent, and what it cost:** the page's two rounds made 101 requests, which read 1,176,404 tokens and
+  wrote 22,395, for $2.58 at the published prices, and the probe about one cent more. The author's account was not read.
+  No message named a folder's path. The server's half runs on the author's plan and was not billed apart.
+- **The explainers' data** (RUL-0.1127-14), checked on `cbff4feea`: 30 states solved again in 1,876 s of solver time.
+  Both pages report that a refresh is worth it, for two reasons alone: the control *Density continuity* of the equation
+  *Velocity continuity* has changed, and so has that equation's text. WP12.02 made both changes. No current moved by
+  1% of the full model's or more, the check's limit, and no state changed between solved and refused. A new computation took 2.9 hours of machine time at WP0.1127, 68 minutes
+  on the hosted machines. The next one solves every state for logarithms (RUL-12.01-8), so it may take longer, which
+  nobody has measured. *Recommendation:* keep the data until WP12.08, which computes them again in any case, because no
+  number that a reader copies has moved. **The author has been asked and has not answered yet** (RUL-0.1127-11); this line is the
+  one place that their answer changes. Where they keep the data, the main session then runs
+  `uv run just explainer-confirm --record` and commits what it writes.
+- **The review items** (§8.4.6): none that this phase owns is open.
+  - Fixed: REV-15.02-1, REV-15.04-1, REV-15.04-2, REV-15.05-1, REV-15.05-2, REV-p1211-1 and REV-p1255-1.
+  - Deferred to Phase 16: REV-15.03-1, REV-15.06-1, REV-15.06-2 and REV-15.06-3.
+  - Deferred to Phase 12's close: REV-15.06-4.
+  - Deferred to the author's chore, pull request 1267: REV-15.05-3.
+  - Open and owned by the next package that changes the workbench's form styles: REV-15.03-2, a faint placeholder that is
+    older than this phase.
+- **RSK-24 stays open.** The trial lowers it for one model and one small project alone.
+- **The packages' cost** (criterion 11), from the sessions' own logs (`.claude/measures/`). A log is written at each land,
+  so a ship's last minutes are in none. The last column is the words of the project's files that a builder's first window
+  read, the smallest and the largest:
+
+  | Package | Pull requests | Sessions | Agent hours | Touches | First window |
+  |---|---|---|---|---|---|
+  | WP15.01 | 1186, 1195, 1196 | 1 | 5.3 | 4 | 7,505 to 24,715 |
+  | WP15.02 | 1198, 1204, 1207 | 1 | 4.2 | 5 | 8,570 to 28,027 |
+  | WP15.03 | 1212, 1213, 1223 | 2 | 7.9 | 12 | 5,378 to 24,701 |
+  | WP15.04 | 1229, 1241, 1243 | 1 | 3.9 | 3 | 11,511 to 27,383 |
+  | WP15.05 | 1247, 1250 | 2 | 9.9 | 8 | 3,978 to 18,280 |
+  | WP15.06, up to `f80a94011` | 1266 and the package's own | 2 | 4.6 | 7 | 10,205 to 16,433 |
+
+  The packages took 9 sessions, 35.8 agent hours and 39 touches, against this plan's 13, 70 and 86. The phase's own plan
+  took 2 sessions, 0.7 agent hours and 7 touches more (pull request 1178).
+- **The next step** in this lane is `/np-plan phase 16`, figures and explainers.
+
+### The criteria
+
+1. Waits for the ship's run on the three platforms.
+2. Met: no stored number moves, above.
+3. Met: no connection, above.
+4. Met: VER-139 (b), (c) compare each number that an action returns with the stored one and find no import past the
+   library's interface.
+5. Met on every route: VER-143 for the server, VER-145 for the workbench and VER-152 for its assistant, a yes that the model
+   reports among them, VER-144 for both limits, and the time above.
+6. Met: VER-140, one line a call, refused and failed calls included.
+7. Met: VER-150 (a) for the undo, byte for byte, and VER-148 for the planted key.
+8. Met: VER-151 (a), (b), on the made texts and on texts drawn at random.
+9. Met: on 55 states, those of the requests, the assistant, the guided route and a study's deletion, K1 finds nothing in
+   110 runs, K2 and `cut` nothing in 220 each and `words` nothing in 55; K3 holds its 32 actions in both themes, and K11 is met
+   ([the audit](../../design/audit/wp15.06.json)).
+10. Met: the server's half in round 1 and the page's in round 2, above.
+11. Met: *Open decisions* above, and the table of costs.

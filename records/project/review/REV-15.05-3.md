@@ -3,7 +3,7 @@ id: REV-15.05-3
 title: "The workbench's texts keep turning out awkward, although eight rules hold their wording"
 area: interface
 severity: medium
-status: open
+status: deferred
 ruling: 'RUL-15.05-8'
 ---
 
@@ -49,3 +49,8 @@ that package, so they are left to this chore, each with the reader's proposal, w
 Two more are general. The screens say *the workbench* in some places and *nanopnp* in others, and the reader had to
 guess that they are one program. The titles of the questions give a name without quotation marks (*Delete the physics
 model spare?*), which the reader would add.
+
+*At Phase 15's close,* 1 January 2027: the chore's first part has merged (pull request 1264, the voice and its reader), and
+its second, the rewriting of the texts, is open as pull request 1267. So the item is deferred to that pull request, which
+closes it. This was decided by the session under RUL-15.06-6. Whichever of the two merges second keeps the table above
+until each of its rows has its text or its answer.

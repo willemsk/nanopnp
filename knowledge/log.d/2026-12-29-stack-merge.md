@@ -1,2 +1,0 @@
-* **Update**: a stack is merged through `merge-async` on its top pull request; ten parts came into `main` as one push with one tag run ([GitHub's stacked pull requests](../07-software-stack/githubs-stacked-pull-requests.md)).
-* **Update**: a draft push's late run can cancel the run of marking ready, and GitHub then reads the newer run and finds no `CI result` ([A draft pull request in GitHub Actions](../07-software-stack/a-draft-pull-request-in-github-actions.md)).
