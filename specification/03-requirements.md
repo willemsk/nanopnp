@@ -537,21 +537,22 @@ brackets or quoted keys; a constraint is a short formula where that is clearer, 
 refusals, its help text and the exit codes' meanings, each in whole sentences (RUL-7.14-1); VER-88 (e) counts
 what can be counted (RUL-7.14-3). (§8.2.47 AW1; §8.2.49 AY1; §8.2.50 AZ3; §8.2.53 BC7.)
 
-NOTE (FR-35, the workbench's voice; REV-15.05-3; RUL-p1264-1, RUL-p1264-2, RUL-p1281-1, RUL-p1281-2):
-a text that the workbench shows SHALL be written in one of three voices, chosen by what its reader is
-doing: *Short* by default, *Plain* where the reader has to act before the work goes on, and
-*Explained* where the reader meets something that they may not know, or is about to change more than
-what is in front of them without having asked to. The skill `.claude/skills/np-voice/SKILL.md` holds
-how each is written and the pairs that the author marked. The texts that the workbench shows are those
-built under `gui/` and `web/`, and those that a module outside them builds for the page without
-raising them, such as the names on the assistant's cards. This voice replaces ASD-STE100 for these
-texts, the refusals and gate diagnostics built under `gui/` among them: a sentence holds at most 25
-words and no semicolon, and the passive voice and modal verbs are allowed. They SHALL call the program
-*nanopnp*, not *the workbench*, and a dialog's title that names a thing SHALL put the name between
-quotation marks. The NOTE above keeps the rest of its requirements, the rule, value, case path and
-remedy and the ban on identifiers and Python representations, for these texts too. A text that the
-library raises, which the command line shows as well, keeps ASD-STE100. A reader who knows no more
-than a user reads each new screen text before the author sees the screen (§8.4.5).
+NOTE (FR-35, the workbench's voice; REV-15.05-3; RUL-p1264-1, RUL-p1264-2, RUL-p1281-1 to
+RUL-p1281-4): a text that the workbench shows SHALL be written in one of three voices, chosen by what
+its reader is doing: *Short* by default, *Plain* where the reader has to act before the work goes on,
+and *Explained* where the reader meets something that they may not know, or is about to change more
+than what is in front of them without having asked to. The skill `.claude/skills/np-voice/SKILL.md`
+holds how each is written and the pairs that the author marked. The texts that the workbench shows
+are those built under `gui/` and `web/`, and those that a module outside them builds for the page
+without raising them, such as the names on the assistant's cards. This voice replaces ASD-STE100 for
+these texts, the refusals and gate diagnostics built under `gui/` among them: a sentence holds at
+most 25 words and no semicolon, and the passive voice and modal verbs are allowed. They SHALL call
+the program *nanopnp*, not *the workbench*, and a dialog's title that names a thing SHALL put the
+name between quotation marks. What the assistant's model alone reads SHALL name the program *nanopnp*
+too. The NOTE above keeps the rest of its requirements, the rule, value, case path and remedy and the
+ban on identifiers and Python representations, for these texts too. A text that the library raises,
+which the command line shows as well, keeps ASD-STE100. A reader who knows no more than a user reads
+each new screen text before the author sees the screen (§8.4.5).
 
 NOTE (QR-16, the keyboard; §8.2.47 AW1, AW8): v0.6 shipped with three keyboard gaps, which the workbench does not
 have, each closed by the Phase 8 package that rebuilt its screen. A chord is unbound in Settings (WP8.04; REV-236);
