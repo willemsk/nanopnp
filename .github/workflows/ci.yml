@@ -13,11 +13,21 @@
 # - nightly: Tiers 1 and 2 with `--nightly` and the `slow` tests on the three
 #   platforms, Python 3.14, with the self-test as the probe of the runner images' drift;
 #   Tier 3, and Tier 1 and the self-test on Python 3.12 and 3.13 on the three platforms
-#   from wheels, recorded and not gated. A failed night opens an issue and blocks nothing;
+#   from wheels, recorded and not gated; and a few points of the comparison with the paper,
+#   whose miss fails the night. A failed night opens an issue and blocks nothing;
 # - `full: true` (a dispatch, or `release.yml` before it builds a tag): Tiers 1 and
 #   2 with `--nightly` and the `slow` tests on the three platforms and Python 3.12
-#   to 3.14, and Tier 3. Tier 4 has no job yet: there are no experimental fixtures.
+#   to 3.14, and Tier 3. It runs no comparison with the paper, which a release's close
+#   dispatches on its own tree before it merges;
+# - a dispatch with `comparison: marks`, `nightly` or `full`: that set of the comparison
+#   with the paper and the measured currents (Tiers 3 and 4), and nothing else.
 name: CI
+
+# A dispatch of the comparison is named by its set, by which the scripts that start one and
+# that ask whether one passed find it. Left empty, a run takes GitHub's own name.
+run-name: >-
+  ${{ github.event_name == 'workflow_dispatch' && inputs.comparison != 'none'
+  && format('comparison {0}', inputs.comparison) || '' }}
 
 on:
   push:
@@ -35,6 +45,11 @@ on:
         description: "The release matrix: three platforms, Python 3.12-3.14, --nightly"
         type: boolean
         default: false
+      comparison:
+        description: "A set of the comparison with the paper, run alone"
+        type: choice
+        options: [none, marks, nightly, full]
+        default: none
   workflow_call:
     inputs:
       full:
@@ -52,9 +67,10 @@ on:
 
 # The nightly run takes hours (it adds the `slow` tests), so a push to `main` neither
 # cancels it nor shares its group. An early run has a group of its own too: a draft's next
-# push leaves it running, and so does a phase close's dispatch on the same branch.
+# push leaves it running, and so does a phase close's dispatch on the same branch. So has each
+# set of the comparison, which a close dispatches beside that run.
 concurrency:
-  group: ${{ github.workflow }}-ci-${{ github.event_name == 'schedule' && 'night-' || inputs.early && 'early-' || '' }}${{ github.ref }}-${{ inputs.ref || '' }}
+  group: ${{ github.workflow }}-ci-${{ github.event_name == 'schedule' && 'night-' || inputs.early && 'early-' || '' }}${{ inputs.comparison && inputs.comparison != 'none' && format('comparison-{0}-', inputs.comparison) || '' }}${{ github.ref }}-${{ inputs.ref || '' }}
   cancel-in-progress: ${{ github.event_name != 'schedule' }}
 
 # Read-only by default: a job that writes, or reads more, names its own permissions.
@@ -106,9 +122,14 @@ jobs:
   # What this run is, and whether it touches anything but prose.
   #
   # `mode` is `pr` (a pull request that is ready, or a dispatch with `early`), `draft`,
-  # `main` (a push to main, or a dispatch without either input), `full` (`full: true`,
-  # dispatched or called) or `nightly`. Under `workflow_call` the event is the caller's,
+  # `main` (a push to main, or a dispatch without an input), `full` (`full: true`,
+  # dispatched or called), `nightly` or `comparison` (a dispatch that names a set of the
+  # comparison, which it runs alone). Under `workflow_call` the event is the caller's,
   # so `full` is read before the event.
+  #
+  # `set` is the comparison's set and `shards` the names of its jobs, as `SETS` of
+  # src/nanopnp_dev/comparison/sets.py has them (VER-158 compares the two). Both are empty in
+  # a run without a comparison.
   #
   # `code` is false for a prose-only change (the rule is
   # .github/scripts/prose-only.sh, which the commit gate uses too: Markdown,
@@ -128,6 +149,8 @@ jobs:
     outputs:
       code: ${{ steps.diff.outputs.code }}
       mode: ${{ steps.mode.outputs.mode }}
+      set: ${{ steps.mode.outputs.set }}
+      shards: ${{ steps.mode.outputs.shards }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -139,19 +162,43 @@ jobs:
           EVENT: ${{ github.event_name }}
           FULL: ${{ inputs.full }}
           EARLY: ${{ inputs.early }}
+          COMPARISON: ${{ inputs.comparison }}
           DRAFT: ${{ github.event.pull_request.draft }}
           REF: ${{ github.ref }}
         run: |
-          if [[ $FULL == true ]]; then mode="full"
+          set=""
+          if [[ -n $COMPARISON && $COMPARISON != none ]]; then mode="comparison" set="$COMPARISON"
+          elif [[ $FULL == true ]]; then mode="full"
           elif [[ $EVENT == pull_request && $DRAFT == true ]]; then mode="draft"
           elif [[ $EVENT == pull_request || $EARLY == true ]]; then mode="pr"
-          elif [[ $EVENT == schedule ]]; then mode="nightly"
+          elif [[ $EVENT == schedule ]]; then mode="nightly" set="nightly"
           elif [[ $EVENT == workflow_dispatch || $REF == refs/heads/main ]]; then mode="main"
           else
             echo "::error::no CI mode for event $EVENT on $REF"
             exit 1
           fi
-          echo "mode=$mode" | tee -a "$GITHUB_OUTPUT"
+          case $set in
+            marks)
+              shards='["marks-default", "marks-reference-low", "marks-reference-high",
+                "marks-mesh-0.05", "marks-mesh-3"]'
+              ;;
+            nightly) shards='["nightly"]' ;;
+            full)
+              shards='["full-0.05", "full-0.15", "full-0.5", "full-1", "full-3", "full-ends",
+                "full-between-low", "full-between-high", "classical", "no-concentration",
+                "no-wall", "no-steric"]'
+              ;;
+            "") shards="[]" ;;
+            *)
+              echo "::error::the comparison has no set $set"
+              exit 1
+              ;;
+          esac
+          {
+            echo "mode=$mode"
+            echo "set=$set"
+            echo "shards=${shards//$'\n'/}"
+          } | tee -a "$GITHUB_OUTPUT"
       - id: diff
         shell: bash
         env:
@@ -189,7 +236,7 @@ jobs:
   lint:
     name: lint
     needs: changes
-    if: needs.changes.outputs.mode != 'nightly'
+    if: needs.changes.outputs.mode != 'nightly' && needs.changes.outputs.mode != 'comparison'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
@@ -231,7 +278,7 @@ jobs:
   docs:
     name: documentation (strict build)
     needs: changes
-    if: needs.changes.outputs.mode != 'nightly'
+    if: needs.changes.outputs.mode != 'nightly' && needs.changes.outputs.mode != 'comparison'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -652,7 +699,7 @@ jobs:
   # so a failure there is read in the run, not named here.
   nightly-issue:
     name: nightly issue
-    needs: [changes, platforms]
+    needs: [changes, platforms, comparison, comparison-verdict]
     if: >-
       always() && needs.changes.outputs.mode == 'nightly' &&
       (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
@@ -677,9 +724,8 @@ jobs:
 
   # Tier 3 is RECORDED, NOT GATED (section 7.1, section 7.6): `continue-on-error`
   # is the whole point, and removing it would make a per-cent-level discrepancy
-  # against a different discretisation on a different mesh fail the build. The
-  # acceptance targets of section 7.4 become a gate in Phase 12, and only once both
-  # of that section's preconditions hold.
+  # against a different discretisation on a different mesh fail the build. What gates
+  # of Tier 3, VAL-16 and VAL-17, runs in the `comparison` jobs below.
   #
   # The goldens are named and never vendored (section 7.1 NOTE): five cases x six
   # fields x five patches x two refinements is not a repository file. Where
@@ -692,7 +738,8 @@ jobs:
     needs: changes
     if: >-
       needs.changes.outputs.mode == 'nightly' || needs.changes.outputs.mode == 'full' ||
-      github.event_name == 'workflow_dispatch' && !inputs.early
+      github.event_name == 'workflow_dispatch' && !inputs.early &&
+      needs.changes.outputs.mode != 'comparison'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     continue-on-error: true
@@ -724,4 +771,92 @@ jobs:
             tier3-report.xml
             **/*.attribution.json
             **/*.attribution.md
+          if-no-files-found: warn
+
+  # The comparison with the paper and the measured currents (VAL-07 to VAL-10, VAL-16,
+  # VAL-17; section 7.6, the NOTE on the comparison): one job to a shard of its set, nightly
+  # and on a dispatch that names a set. A job solves and judges nothing, so a refused solve
+  # leaves it green and is written in its file. Each job solves one point at a time, on all
+  # four of the runner's cores.
+  comparison:
+    name: comparison (${{ matrix.shard }})
+    needs: changes
+    if: needs.changes.outputs.mode == 'nightly' || needs.changes.outputs.mode == 'comparison'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.changes.outputs.shards) }}
+    env:
+      OMP_NUM_THREADS: "4"
+      OPENBLAS_NUM_THREADS: "4"
+      MKL_NUM_THREADS: "4"
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          python-version: "3.14"
+      - run: uv sync --all-extras
+      - run: uv run nanopnp --env
+      - run: uv run python -m nanopnp_dev.comparison solve ${{ matrix.shard }} --out out
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: shard-${{ matrix.shard }}
+          path: out
+          # A job that is run again replaces what it left.
+          overwrite: true
+          if-no-files-found: warn
+
+  # What the shards give: the set's verdicts, or its marks. It runs after a failed shard too,
+  # whose missing file fails it by name, and it fails on a miss. `gh` fetches the files, which
+  # it can while the run goes on, so no further action needs a lock.
+  comparison-verdict:
+    name: comparison verdict (${{ needs.changes.outputs.set }})
+    needs: [changes, comparison]
+    if: >-
+      always() &&
+      (needs.changes.outputs.mode == 'nightly' || needs.changes.outputs.mode == 'comparison')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          ref: ${{ inputs.ref }}
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          python-version: "3.14"
+      - run: uv sync --all-extras
+      # It also fails where no shard left a file. The next step then names each as missing.
+      - continue-on-error: true
+        run: gh run download "$GITHUB_RUN_ID" --dir shards --pattern 'shard-*'
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - shell: bash
+        env:
+          SET: ${{ needs.changes.outputs.set }}
+        run: |
+          mkdir -p shards verdict
+          leg=(judge "$SET" --from shards)
+          if [[ $SET == marks ]]; then leg=(marks --from shards --out verdict/clya-as-marks.yaml); fi
+          status=0
+          uv run python -m nanopnp_dev.comparison "${leg[@]}" | tee -a "$GITHUB_STEP_SUMMARY" || status=$?
+          if [[ -f shards/comparison.json ]]; then mv shards/comparison.json verdict/; fi
+          exit "$status"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: comparison-${{ needs.changes.outputs.set }}
+          path: verdict
+          overwrite: true
           if-no-files-found: warn

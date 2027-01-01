@@ -1,14 +1,20 @@
 from __future__ import annotations
 
 import json
+import os
+import re
 import shutil
+import subprocess
+import sys
 import zlib
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
+import yaml
 
 from nanopnp.api.case import Case
 from nanopnp.core.errors import ComputedValueError, InvalidValueError, MissingFileError
@@ -55,6 +61,7 @@ from nanopnp_dev.comparison.sets import (
 from nanopnp_dev.comparison.shapes import Point, Shard
 from nanopnp_dev.comparison.tables import Tables, read_tables
 from nanopnp_dev.reference_index import read_measured, read_published
+from tests import REPOSITORY
 
 # Every switch of each model that its case sets away from the validated default.
 _ON = ("diffusivity", "mobility", "viscosity")
@@ -992,3 +999,84 @@ def test_ver158_a_gap_is_set_beside_every_models_own_at_the_same_point(
     text = markdown(_compared(points, tables), marks, tables)
     assert "| 0.5 | +150 mV | 3 % | 1 % | 3 % | 0 % | 0 % | 0 % |" in text
     assert "miss: current_A of the full model at 1 M" not in text
+
+
+# --- the jobs of ci.yml ------------------------------------------------------------------------
+
+MODES = ("pr", "draft", "main", "full", "nightly", "comparison")
+
+
+@pytest.fixture(scope="module")
+def workflow() -> dict[str, dict[str, Any]]:
+    path = REPOSITORY / ".github" / "workflows" / "ci.yml"
+    return yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"]
+
+
+def _mode(workflow: dict[str, dict[str, Any]], folder: Path, **event: str) -> dict[str, str]:
+    # What the job `changes` gives on an event, by running its own step.
+    [script] = [step["run"] for step in workflow["changes"]["steps"] if step.get("id") == "mode"]
+    given = folder / "output"
+    given.write_text("", encoding="utf-8")
+    unset = dict.fromkeys(("EVENT", "FULL", "EARLY", "COMPARISON", "DRAFT", "REF"), "")
+    subprocess.run(
+        ["bash", "-e", "-o", "pipefail", "-c", script],
+        env={**os.environ, **unset, **event, "GITHUB_OUTPUT": str(given)},
+        capture_output=True,
+        timeout=60,
+        check=True,
+    )
+    return dict(line.split("=", 1) for line in given.read_text(encoding="utf-8").splitlines())
+
+
+def _runs(condition: str, mode: str) -> bool:
+    # A job's condition in a mode, on a dispatch that is not an early one.
+    python = (
+        condition.replace("needs.changes.outputs.mode", repr(mode))
+        .replace("github.event_name", "'workflow_dispatch'")
+        .replace("!inputs.early", "True")
+        .replace("always()", "True")
+        .replace("&&", "and")
+        .replace("||", "or")
+    )
+    assert re.fullmatch(r"(?:'[a-z_]+'|True|and|or|==|!=|[()\s])+", python), condition
+    return bool(eval(" ".join(python.split())))
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the step runs on ubuntu, in its bash")
+def test_ver158_each_set_that_ci_runs_is_the_tools_own(
+    workflow: dict[str, dict[str, Any]], tmp_path: Path
+) -> None:
+    for name, shards in SETS.items():
+        given = _mode(workflow, tmp_path, EVENT="workflow_dispatch", COMPARISON=name)
+        assert (given["mode"], given["set"]) == ("comparison", name)
+        assert json.loads(given["shards"]) == list(shards), name
+    night = _mode(workflow, tmp_path, EVENT="schedule", REF="refs/heads/main")
+    assert (night["mode"], night["set"]) == ("nightly", "nightly")
+    assert json.loads(night["shards"]) == list(SETS["nightly"])
+    # A release's call, a close's dispatch and a pull request solve none of it.
+    for mode, event in {
+        "full": {"EVENT": "push", "FULL": "true", "REF": "refs/tags/v0.11.0"},
+        "main": {"EVENT": "workflow_dispatch", "COMPARISON": "none"},
+        "pr": {"EVENT": "pull_request", "DRAFT": "false"},
+    }.items():
+        assert _mode(workflow, tmp_path, **event) == {"mode": mode, "set": "", "shards": "[]"}
+
+
+def test_ver158_the_comparison_can_fail_a_night_and_runs_in_its_two_modes_alone(
+    workflow: dict[str, dict[str, Any]],
+) -> None:
+    solving, verdict = workflow["comparison"], workflow["comparison-verdict"]
+    for job in (solving, verdict):
+        assert [mode for mode in MODES if _runs(job["if"], mode)] == ["nightly", "comparison"]
+        assert "continue-on-error" not in job
+    # A failed shard's missing file is judged, so the verdict does not wait on a success.
+    assert "always()" in verdict["if"]
+    assert "comparison" in verdict["needs"]
+    assert {"comparison", "comparison-verdict"} <= set(workflow["nightly-issue"]["needs"])
+    # And such a dispatch runs nothing else: the other jobs' conditions leave its mode out.
+    others = [
+        name
+        for name in ("lint", "docs", "tests", "platforms", "full-matrix", "nightly", "tier3")
+        if _runs(workflow[name]["if"], "comparison")
+    ]
+    assert others == []

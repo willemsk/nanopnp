@@ -23,8 +23,8 @@ and reach the repository through `tests.REPOSITORY` or `tests.TESTS`, never thro
 |---|---|---|---|
 | 1 | Unit and property tests (VER-01 … VER-11) | seconds | every push |
 | 2 | Analytic benchmarks (VER-12 … VER-22) | minutes | every push |
-| 3 | Cross-implementation comparison (VAL-01 … VAL-06, VAL-16, VAL-17) | hours | nightly, recorded not gated |
-| 4 | Experimental reproduction (VAL-07 … VAL-14) | hours | before a tagged release |
+| 3 | Cross-implementation comparison (VAL-01 … VAL-06, VAL-16, VAL-17) | hours | nightly, recorded not gated, except VAL-16 and VAL-17: a few of their points can fail the night, and their full set gates a release (§7.6) |
+| 4 | Experimental reproduction (VAL-07 … VAL-14) | hours | before a tagged release; the measured currents and VAL-10 run in the full set of the comparison, where VAL-10 alone gates, and the nightly points are set beside the measured currents too (§7.6) |
 | `gui` | The browser suite (VER-78, VER-101 … VER-113), in `frame/`, `states/`, `suites/` and `views/` | minutes | every pull request that is ready, in CI's browser legs; never in the push gate |
 | `web/tests/` | The component tests (§7.1), in `frame/`, `suites/` and `views/`, with the stand-ins' own in `writes.test.ts`, run by `uv run just web-test` | a minute or two | every pull request that is ready, in CI's `web-` legs; the push gate where the change reaches the workbench, less those tagged `ci` |
 
