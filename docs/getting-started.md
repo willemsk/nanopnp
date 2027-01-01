@@ -113,7 +113,7 @@ The workbench, the command line and Python drive the same solver through the sam
     Run `nanopnp gui` and press *From a structure to a conductance…* on the start page to walk
     through a first run from an example pore or your own structure.
 
-    [:octicons-arrow-right-24: Follow the guided route](guide/workbench/route.md)
+    [:octicons-arrow-right-24: Follow the step-by-step guide](guide/workbench/route.md)
 
 -   :material-console:{ .lg .middle } **On the command line**
 

@@ -65,9 +65,9 @@ except `exclusion` (an optional ion-exclusion Stern layer, [Stern (1924)][stern1
 automatically uses the pure-water dielectric constant because no ions are present inside it). Using
 an `exclusion` domain is recorded as a deviation from the validated model.
 
-## The quality gate
+## The quality check {#the-quality-gate}
 
-Every mesh—whether supplied or generated—must pass an element quality gate before any solve starts.
+Every mesh—whether supplied or generated—must pass an element quality check before any solve starts.
 `nanopnp` rejects inverted elements and requires two triangle-quality metrics—**SICN** (Signed
 Inverse Condition Number, from `−1` to `1`; zero or below marks an inverted element) and **gamma**
 (inscribed-to-circumscribed radius ratio, normalised to `1` for an equilateral triangle)—each to
@@ -121,7 +121,7 @@ $ nanopnp mesh reference --out clya-reference.msh
 - **`nanopnp mesh reference`** builds the ClyA reference geometry using the published mesh preset,
   already tagged with the standard `nanopnp` group vocabulary.
 
-Both commands run the same quality gates as `nanopnp run`, print the mesh's content hash and a
+Both commands run the same quality checks as `nanopnp run`, print the mesh's content hash and a
 ready-to-paste `inputs.mesh` YAML snippet, and refuse to write a file if any gate fails. Because
 these commands produce standalone input files, runs using them record the mesh purely by its
 content hash.

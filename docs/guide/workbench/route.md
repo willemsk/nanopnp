@@ -1,18 +1,18 @@
-# The guided route
+# The step-by-step guide
 
-The guided route walks you from an empty project to your first pore conductance in eight steps. At
+The step-by-step guide walks you from an empty project to your first pore conductance in eight steps. At
 each step, the workbench highlights one control and displays a card explaining what to do. Every
 other control stays interactive, so you can adjust parameters, inspect other suites, or exit the
-route at any time.
+guide at any time.
 
-![The first step of the guided route: the window is dimmed around the button Save prepared of Prepare structure, a card beside it says to press it, and the ClyA structure stands behind them](../img/workbench-route.png)
+![The first step of the step-by-step guide: the window is dimmed around the button Save prepared of Prepare structure, a card beside it says to press it, and the ClyA structure stands behind them](../img/workbench-route.png)
 
-## Starting the route
+## Starting the guide {#starting-the-route}
 
-- **From the start page (no project open):** under *Guided route*, click *From a structure to a
-  conductance…*, choose a folder for the new project, and the route starts automatically.
-- **With a project open:** choose *Help → Guided route* or run it from the command palette
-  (`Ctrl+K`). The route follows the active study and resumes at the first incomplete step.
+- **From the start page (no project open):** under *Step-by-step guide*, click *From a structure to
+  a conductance…*, choose a folder for the new project, and the guide starts automatically.
+- **With a project open:** choose *Help → Step-by-step guide* or run it from the command palette
+  (`Ctrl+K`). The guide follows the active study and resumes at the first incomplete step.
 
 You can supply a PDB or mmCIF file from your computer, fetch an entry by PDB ID, or click *Use the
 example pore* to start with the bundled Cytolysin A (ClyA) structure.
@@ -23,10 +23,10 @@ example pore* to start with the bundled Cytolysin A (ClyA) structure.
   card explains what is needed (including valid parameter ranges).
 - **Back** returns to the previous step without undoing any changes.
 - **Show it** refocuses the current step's control if you have navigated elsewhere.
-- **Leave the route** (or `Escape`) closes the guide while keeping all your progress; restarting
-  the route later resumes at the first incomplete step.
+- **Exit guide** (or `Escape`) closes the guide while keeping all your progress; restarting the
+  guide later resumes at the first incomplete step.
 
-Reloading the browser tab automatically reopens the route at the first incomplete step.
+Reloading the browser tab automatically reopens the guide at the first incomplete step.
 
 ## The eight steps
 
@@ -47,7 +47,7 @@ Reloading the browser tab automatically reopens the route at the first incomplet
    project. If the run fails, the card displays the cause and links directly to any offending
    parameter.
 8. **Read the conductance.** The card reports the computed conductance and applied bias alongside
-   the *Quantities* tab. Click *Finish* to close the route.
+   the *Quantities* tab. Click *Finish* to close the guide.
 
 Steps whose outputs already exist are marked complete automatically—for instance, a molecular model
 created from a PQR file skips preparation and protonation.

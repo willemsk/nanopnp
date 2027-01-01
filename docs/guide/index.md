@@ -81,7 +81,7 @@ specification.
 
     ---
 
-    Supplying external meshes, region and boundary naming, quality gates, and built-in meshers.
+    Supplying external meshes, region and boundary naming, quality checks, and built-in meshers.
 
 -   :material-gradient-horizontal:{ .lg .middle } **[Charge and permittivity fields](fields.md)**
 
@@ -156,7 +156,7 @@ specification.
 
     Self-test, launching, remote SSH forwarding, workspace layout, projects, settings, and undo.
 
--   :material-compass-outline:{ .lg .middle } **[The guided route](workbench/route.md)**
+-   :material-compass-outline:{ .lg .middle } **[The step-by-step guide](workbench/route.md)**
 
     ---
 

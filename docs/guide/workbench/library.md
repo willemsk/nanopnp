@@ -1,26 +1,28 @@
 # Library
 
-The **Library** suite lets you browse, reuse, fork, and tidy the molecular, continuum, and physics
+The **Library** suite lets you browse, reuse, copy, and tidy the molecular, continuum, and physics
 models available to your studies. It gathers models from three sources: *This project*, *My
-library* (your personal collection shared across projects), and *Shipped* (built-in presets).
+library* (your personal collection shared across projects), and *Built-in* (presets that come with
+`nanopnp`).
 
 Under those sources, three filters group your project's models by status: *In use*, *Unused*, and
 *Updates* (models whose library source has changed since you copied them). The *Models* table
 summarises each model's key parameters, linked studies, state (*in use*, *unused*, *update
-offered*, or *taken*), and source; the *Matrix* tab
+offered*, or *copied*), and source; the *Matrix* tab
 maps studies against models—click any empty cell to assign that model to that study.
 
-![The Library suite: the tree of sources, and the table of the project's and the shipped molecular, continuum and physics models, each with a description, the studies that use it, its state and its source](../img/workbench-library.png)
+![The Library suite: the tree of sources, and the table of the project's and the built-in molecular, continuum and physics models, each with a description, the studies that use it, its state and its source](../img/workbench-library.png)
 
 ## Managing, sharing, and tidying models
 
-- **Create, fork, and edit:** Select *This project* to create a new molecular, continuum, or
-  physics model. Select any existing model to open it in its suite, assign it to a study, clone,
-  rename, delete, or save it to your personal library. *Fork* creates a child model that inherits
-  unmodified fields from its source; *Send back* merges a fork's overrides back into its source
-  after previewing the affected studies and runs.
-- **Copy from a library:** Click *Take into the project* to copy a model and its input files from
-  *My library* or *Shipped* into the active project so the project stays self-contained. When a
+- **Create, copy, and edit:** Select *This project* to create a new molecular, continuum, or
+  physics model. Select any existing model to open it in its suite, assign it to a study,
+  duplicate, rename, delete, or save it to your personal library. *Duplicate* makes an independent
+  second model. *Make linked copy* makes a model that inherits unchanged fields from its source;
+  *Send back* merges the copy's overrides back into its source after previewing the affected
+  studies and runs.
+- **Copy from a library:** Click *Copy into the project* to copy a model and its input files from
+  *My library* or *Built-in* into the active project so the project stays self-contained. When a
   library source is updated later, *Updates* compares the value you originally copied, your current
   project value, and the library's new value—tick whichever changes you want to adopt.
 - **Tidy unused models:** Open *Unused* to see the models not referenced by any study, each ticked.

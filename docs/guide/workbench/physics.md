@@ -39,7 +39,7 @@ status; click *Add* to include it (or *Remove* if the model file lists an incomp
 - **Tracking changes:** A summary box lists all terms that differ from the base model; click *Use
   every term of …* to restore defaults (undoable with `Ctrl+Z`). Switching to a different
   registered model clears your custom term list (also undoable).
-- **Shared models & study overrides:** Edits affect every study sharing the model—click *Fork for
+- **Shared models & study overrides:** Edits affect every study sharing the model—click *Copy for
   this study* first to isolate changes. If the active study overrides `physics.terms` itself, a
   banner notes that **Equations** displays the model's terms rather than the study's.
 - **Continuation:** Composed models solve in a single step, so studies using the continuation
@@ -59,11 +59,11 @@ verifies a composed model as a whole, even when every individual term is verifie
 
 ## Electrolyte
 
-In **Electrolyte**, *Parameter set* lists both shipped parameter files and custom files stored in
+In **Electrolyte**, *Parameter set* lists both built-in parameter files and custom files stored in
 the project's `inputs/` folder:
 
-- Upload a custom file with *From this computer…*, or click *Clone* to copy the active set into the
-  project (active corrections automatically switch to the cloned set).
+- Upload a custom file with *From this computer…*, or click *Duplicate* to copy the active set into
+  the project (active corrections automatically switch to the new set).
 - Project-owned parameter files are editable in the *Text* box (including comments); leaving the
   box saves changes as an undoable step. A text that the parameter file reader refuses is not
   saved, and its message says why.

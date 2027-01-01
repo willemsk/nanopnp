@@ -113,7 +113,7 @@ def register(registrar):
       `plugins/<plugin>/<noun>/<name>.yaml`, initialised from `template` with its `name` set.
     - In the project tree, the branch is headed by `title`, uses `one` / `more` for singular/plural
       counts, and attaches a `+` button running `add` (pass `add=None` to omit `+`). Setting
-      `managed=True` adds *Clone…*, *Rename…*, and *Delete…* to each item's context menu. Clicking an
+      `managed=True` adds *Duplicate…*, *Rename…*, and *Delete…* to each item's context menu. Clicking an
       item opens it in its `suite`.
 - **Validating items:** Pass a validator callable in `model` (such as a Pydantic model's
   `model_validate`) that raises an error on invalid payloads. The workbench writes the body you pass
@@ -154,7 +154,7 @@ def register(registrar):
 Write handlers can queue long-running work instead of blocking the browser request. Call
 `context.queue(label, work, item="", tool="")` to append a job to the project's queue and return
 its entry index (`item` and `tool` specify what clicking the queue row opens). Once a worker slot
-is free under the *Solves at once* setting, the workbench runs `work(job)` in a dedicated thread:
+is free under the *Parallel solves* setting, the workbench runs `work(job)` in a dedicated thread:
 
 - Poll `job.cancelled` regularly and return promptly when it becomes `True`.
 - Report progress with `job.say(line)` (shown in the queue and log) and `job.steps(done, of)`

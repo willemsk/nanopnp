@@ -149,7 +149,7 @@ nav:
           - Plugin API and scenes: guide/plugins-api.md
       - The workbench:
           - Overview: guide/workbench.md
-          - The guided route: guide/workbench/route.md
+          - The step-by-step guide: guide/workbench/route.md
           - Library: guide/workbench/library.md
           - Molecular: guide/workbench/molecular.md
           - Meso: guide/workbench/meso.md

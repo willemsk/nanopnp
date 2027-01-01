@@ -81,7 +81,7 @@ rectification.
     Load a pore structure, adjust salt concentration and bias, and visualise predicted currents and
     fields interactively—no Python required.
 
-    [:octicons-arrow-right-24: Start the guided workbench route](guide/workbench/route.md)
+    [:octicons-arrow-right-24: Start the step-by-step workbench guide](guide/workbench/route.md)
 
 -   :material-console:{ .lg .middle } **Modellers**
 

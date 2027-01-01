@@ -304,7 +304,7 @@ Molecular and continuum model files need no change.
 4. Edit each study and physics model that the project's list of problems names.
 
 Your own library of models is a project folder too, so bring it up to date in the same way. Until you
-do, the workbench leaves it out and still offers the project's own and the shipped models.
+do, the workbench leaves it out and still offers the project's own and the built-in models.
 [The Library suite](workbench/library.md) says where the folder is.
 
 **A finished run** cannot be brought up to date, because its record must match the case that was
@@ -315,7 +315,7 @@ such a run as out of date once the project's models are edited.
 
 `electrolyte.parameters` selects the versioned YAML parameter file containing fitted electrolyte
 properties and correction coefficients. See [Correction data files](../reference/corrections.md)
-for details on shipped and custom parameter sets.
+for details on built-in and custom parameter sets.
 
 <!-- bibliography-refs:start -->
 [borukhov1997]: ../reference/bibliography.md#borukhov1997
