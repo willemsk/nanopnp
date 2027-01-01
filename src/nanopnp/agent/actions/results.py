@@ -456,7 +456,7 @@ ACTIONS: tuple[Action, ...] = (
         "save_setting",
         "change",
         "Set or remove one of the project's own settings. It is saved as given and not checked: "
-        "the workbench passes over a setting that it does not know, one that only the user sets, "
+        "nanopnp passes over a setting that it does not know, one that only the user sets, "
         "and a value that the setting does not take.",
         SaveSetting,
         ("ProjectWindow.save_setting",),

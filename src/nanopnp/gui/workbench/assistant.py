@@ -457,7 +457,7 @@ class _Hands:
                 call,
                 f"There is no action {name}."
                 if reason is None
-                else f"The assistant in the workbench does not have the action {name}. {reason}",
+                else f"The assistant in nanopnp does not have the action {name}. {reason}",
             )
         kind = ACTIONS[name].kind
         if kind == "change":

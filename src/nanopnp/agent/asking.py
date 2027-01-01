@@ -77,7 +77,7 @@ class _Question:
         if self.request is None:
             call.end(_BROKEN)
         else:
-            said = "The call was broken off. Its request waits for the user in the workbench."
+            said = "The call was broken off. Its request waits for the user in nanopnp."
             call.end(Outcome("asked", message=said), Given({}, request=self.request.id))
 
     def wait(self, call: Call, proposal: Proposal, budget: Budget | None) -> None:
@@ -312,7 +312,7 @@ def _leave(question: _Question) -> Outcome | None:
         logger.warning("The request cannot be left in %s: %s", proposal.project, error)
         question.take()
         why = (
-            "Your program did not show the user the question, and the request for the workbench "
+            "Your program did not show the user the question, and the request for nanopnp "
             f"cannot be written ({str(error).rstrip('.')})"
         )
         return call.end(
@@ -358,19 +358,16 @@ def _left(root: Path, question: _Question) -> Outcome:
         if answer.state in ENDED:
             ended = "finished" if answer.state == "finished" else "ended without a result"
             why = "" if answer.message is None else f" {answer.message}"
-            said = f"The user approved it in the workbench, where its solve has {ended}.{why}"
+            said = f"The user approved it in nanopnp, where its solve has {ended}.{why}"
         else:
-            said = (
-                "The user approved it in the workbench, which solves it. Follow it with "
-                "read_solves."
-            )
+            said = "The user approved it in nanopnp, which solves it. Follow it with read_solves."
     else:
         payload = request.document()
         why = "Your program did not show the user the question, so the request waits for them"
         if shown:
-            said = f"{why}. A workbench that is open shows it now."
+            said = f"{why}. nanopnp is open and shows it now."
         else:
-            until = f"{why} until they open the project in the workbench"
+            until = f"{why} until they open the project in nanopnp"
             said = (
                 f"{_by_command(until, proposal.command(budget))} If they use it, withdraw the "
                 "request with cancel_solve."

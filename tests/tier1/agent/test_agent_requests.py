@@ -233,7 +233,7 @@ def test_ver145_c_an_assistant_withdraws_what_waits_and_not_what_the_user_approv
         move_answer(root, approved.id, state)
         refused = _cancelled(root, approved.id)
         assert refused.status == "refused"
-        assert "workbench's queue" in (refused.message or "")
+        assert "nanopnp's queue" in (refused.message or "")
     move_answer(root, approved.id, "finished", run="runs/tube/0ae439f2320a")
     assert "finished" in (_cancelled(root, approved.id).message or "")
     kept = answered(root, approved.id)

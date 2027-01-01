@@ -49,14 +49,14 @@ OFFERED: tuple[str, ...] = (
 ``cancel_solve``, which withdraws a request that no history holds."""
 
 _COPIED = "It copies a file into the project, which Undo does not take away again."
-_LIBRARY = "The user takes models from a library and saves them to it in the workbench."
-_WRITES = "It writes files that Undo does not take away. The user exports in the workbench."
+_LIBRARY = "The user takes models from a library and saves them to it in nanopnp."
+_WRITES = "It writes files that Undo does not take away. The user exports in nanopnp."
 _WINDOW = "The user arranges the window. Undo does not bring an arrangement back."
 _PLUGIN = "The assistant works on studies, models, runs and definitions, and on no plugin's items."
-_PLOTS = "The user arranges the plots and the results in the workbench."
+_PLOTS = "The user arranges the plots and the results in nanopnp."
 
 NOT_IN_PAGE: Mapping[str, str] = {
-    "read_storage": "The user clears stored results in the workbench.",
+    "read_storage": "The user clears stored results in nanopnp.",
     "read_library": _LIBRARY,
     "read_library_differences": _LIBRARY,
     "read_script": _PLOTS,
@@ -94,8 +94,8 @@ NOT_IN_PAGE: Mapping[str, str] = {
 """Every other action, with the reason why it is not offered, for the model and for the user."""
 
 _DELETION = (
-    "It waits for the user's press in the workbench, and is refused on a no. Undo takes it back "
-    "until the workbench stops."
+    "It waits for the user's press in nanopnp, and is refused on a no. Undo takes it back "
+    "until the user quits nanopnp."
 )
 
 SUMMARIES: Mapping[str, str] = {
@@ -112,12 +112,12 @@ SUMMARIES: Mapping[str, str] = {
     "tidy_models": "Delete several models in one step, or none of them where another item of the "
     f"project uses one. {_DELETION}",
     "run_study": "Leave a request for a run of a study, of its sweep or of its mesh check. It "
-    "starts nothing: the request waits until the user presses Approve in the workbench, which "
+    "starts nothing: the request waits until the user presses Approve in nanopnp, which "
     "shows what the run builds, its time and what is left of the user's budget. A yes that you "
     "report starts nothing. End your turn once the request waits.",
     "rebuild_run": "Leave a request to solve a run again whose stored solve was removed, from the "
-    "run's own case. It starts nothing: the request waits until the user presses Approve in the "
-    "workbench, and counts as one solve. A run whose solve is still stored is refused. End your "
+    "run's own case. It starts nothing: the request waits until the user presses Approve in "
+    "nanopnp, and counts as one solve. A run whose solve is still stored is refused. End your "
     "turn once the request waits.",
 }
 """The page's own words for the actions that go another way in it than through the server."""

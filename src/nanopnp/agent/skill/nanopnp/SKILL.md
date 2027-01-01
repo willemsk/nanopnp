@@ -27,7 +27,7 @@ Use the commands below in a terminal, where you have no server.
    Tell the user what will go first.
 5. **Ask before you download.** `nanopnp project fetch` is the one command here that reaches
    another computer.
-6. **A change is saved at once.** The workbench's *Undo* does not take it back. Read the value
+6. **A change is saved at once.** nanopnp's *Undo* does not take it back. Read the value
    before you change it, and tell the user the old one and the new one.
 
 ## Read a project
@@ -120,7 +120,7 @@ again whose stored solve was removed.
 - **A solve ends when your program ends the server.** For a long one, give the user the command of
   *Run a study* above.
 - **Where your program cannot show the question,** nothing starts, and the state is `waiting`. The
-  request stays in the project until the user approves or declines it in the workbench, days later
+  request stays in the project until the user approves or declines it in nanopnp, days later
   too. Tell the user that it waits there. If the answer holds a command, give it to the user as
   well, and do not run it yourself. `read_solves` says what became of the request, and
   `cancel_solve` withdraws one that is no longer wanted.
