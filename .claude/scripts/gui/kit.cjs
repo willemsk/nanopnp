@@ -537,7 +537,7 @@ function frameSnap() {
   );
   // An open menu's name, as a row's menu opened by Shift+F10 is named by its item.
   const menu = document.querySelector('[role="menu"]')?.getAttribute("aria-label") ?? null;
-  return { ...s, dialog: name, shownTheme: shown, views: s.groups.flatMap((g) => g.views), rows, field, region, changed, notes, listed, actions, states, fields, menu };
+  return { ...s, dialog: name, waits: Boolean(dialog?.hasAttribute("data-waits")), shownTheme: shown, views: s.groups.flatMap((g) => g.views), rows, field, region, changed, notes, listed, actions, states, fields, menu };
 }
 
 // A states file's own checks, each a function `(s, b) => boolean` over `V`, the file's views.
@@ -580,8 +580,9 @@ const FRAME_CHECKS = {
   "row-menu-run": (s) => s.menu === null && s.views.includes("gallery:samples"),
   "bottom-tab": (s) => frameOf(s).bottom_folded === false && frameOf(s).bottom_tab === "gallery:field",
   // The guided route's card (WP8.17): opened, stepped back from Run to Bias, its control reached, and left by Escape.
-  "route-open": (s) => s.dialog === "Start the run",
-  "route-back": (s) => s.dialog === "Set the bias",
+  // The card takes the focus unseen, and shows once its control stands still.
+  "route-open": (s) => s.dialog === "Start the run" && !s.waits,
+  "route-back": (s) => s.dialog === "Set the bias" && !s.waits,
   "route-show": (s) => s.field === "boundary_conditions.bias_V",
   "route-leave": (s) => s.dialog === null,
 };

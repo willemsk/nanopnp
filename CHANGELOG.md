@@ -27,6 +27,479 @@ evidence is in the work package's plan under [records/plans/](records/plans), no
 The entries of changes not yet folded are notes in [`changelog.d/`](changelog.d/README.md), one per
 change; a phase's close folds them into their sections here (`SPECIFICATION.md` §8.2.67 BQ9).
 
+## [0.10.0]
+
+WP15.06: the agent interface tried on a real model, and closed (FR-56, FR-57, IF-02; VER-151 and VER-153,
+amended; RUL-15.06-1 to RUL-15.06-7). The last package of the agent interface. No equation, stored result or computed
+number changes. The [plan](records/plans/phase-15/wp15.06-the-close.md) records the work.
+
+Twelve tasks with known answers were given to Claude Sonnet 5.6, once in Claude Code over `nanopnp agent serve` and once
+in the workbench's assistant. Claude Code did all twelve. The workbench's assistant gave one wrong number in its first
+round. After the fix below it did eleven of twelve in the second, with no wrong number. No solve started without a yes.
+[The report](records/project/assistant-trial/report.md) gives each answer.
+
+- **Added**
+  - `nanopnp project list` names the newest run that matches each study as it is now, or says that there is none. An
+    assistant reads the same, so that it does not give an old current as the present one. This covers single runs and not
+    sweeps.
+- **Changed**
+  - The workbench's assistant is no longer marked *Preview*.
+  - `nanopnp project list` says *up to date with its models* where it said *up to date*, because a value set on the study
+    itself does not make a run out of date.
+  - The questions before a study or a model is deleted say that you can undo it until you quit nanopnp.
+  - The message for a value outside its bounds gives the value with its unit, and the message for an unknown choice names
+    what you can use.
+- **Fixed**
+  - The workbench's assistant could give the wrong setting of a study, because the model had miscounted a list. It now
+    names the entry that it means, and a number that it gives by its place in such a list is not linked.
+  - Numbers that the assistant writes out as words are marked in Dutch too.
+  - A press on a step's card of the guided route could be lost while the step's screen was still being drawn, because the
+    card then moved. It now shows only once its button or field stands still. Earlier versions have this fault too.
+  - A structure whose last residue names its oxygens as GROMACS does (`OC1` and `OC2`, or `O1` and `O2`) no longer stops
+    at the protonation. Where nanopnp computes the density, it still refuses these names
+    ([REV-15.06-3](records/project/review/REV-15.06-3.md)).
+
+## [0.10.0-alpha.12]
+
+WP12.02: the water keeps its mass, the averages inside the pore, and the public reference files (PHY-07, FR-61; VER-154 to
+VER-157, new; RUL-12.02-1 to RUL-12.02-7; OPN-01 and REV-7.09-1 closed). The stored check numbers move by at most 0.036 % in
+a water flow and 0.007 % in a current. The
+[plan](records/plans/phase-12/wp12.02-the-pores-averages-and-the-reference-files.md) records the work.
+
+- **Changed**
+  - The flowing water keeps its mass by default. Where a case solves the flow with a density that varies with the salt,
+    `physics.density_continuity` is on unless the case states `false`, which keeps the water's volume instead and gives the
+    earlier numbers. A stated `false` is now recorded as a departure from the validated default.
+  - Such a case is solved again when it is next asked for. A study whose model states the term off is also run again; its
+    stored solution is found and used.
+  - `nanopnp reproduce` compares a list number by number, within the tolerance. A run whose recorded case states the term
+    off, as an earlier version wrote it for each study and sweep, is still reproduced by its numbers.
+  - A solve under `willems2020` with the term on is not taken from a store that an earlier version filled, because its
+    grad-div term has changed.
+  - The continuation ladder accepts `physics.density_continuity: true`. It refused the setting before.
+  - The refusal of a supplied charge map that is finer than the mesh names `inputs.charge.deposit` as the way out.
+  - The command line and the figures' tables print a list of more than eight values as its length.
+  - In the workbench, Study's *Differences* names each number as Analysis does, *current* where it wrote `current_A`, with
+    the key in the tooltip.
+  - For extensions that register a stabilisation mode: the record `FlowState` that the mode is given has a new field,
+    `dilation`, the continuity's residual over the density. The grad-div term of `willems2020` penalises it, so that it no
+    longer pulls a flow that keeps its mass off its solution.
+
+- **Added**
+  - Four words of `outputs`, none on by default. `pore_averages` gives each ion's mean concentration inside the pore,
+    `pore_charge` the ions' charge there with its parts beside the wall and beyond it, `pore_potential` the potential
+    averaged over each cross-section with its peaks, and `water_conductance` the water flow over the bias, which is `null`
+    between reservoirs of unequal salt. The first three
+    work on any pore whose mesh names its `wall`.
+  - `inputs.charge.deposit: true` hands the charge of each grid point of a supplied map to the mesh cell that holds it, so
+    that a map finer than the mesh keeps its whole charge. It is off by default.
+  - The published ClyA-AS model's results, the measured currents and the pore's fixed charge, in
+    `data/reference/clya-as/`, each with its source, units and signs. The measured currents name who collected and who
+    analysed them. The page beside them asks a reader to cite the paper.
+
+- **Fixed**
+  - A structure no longer stops at the protonation stage where PDB2PQR turns a side chain to clear a clash with a
+    hydrogen that it added, as it does to `GLU 246` of the prepared 2WCD at pH 4.5 (PHY-16, VER-57). The side chain is
+    used where PDB2PQR put it, in a produced frame and in a supplied `inputs.pqr`, and the run warns and records each
+    turned residue. A turn that pulls the terminal oxygen of a chain's last residue out of place is refused by name, now
+    also where PDB2PQR rebuilt that side chain from Cβ, which passed unseen before.
+
+## [0.10.0-alpha.11]
+
+WP15.05: the screens of the assistant in the workbench (FR-57, QR-16; VER-153, new; RUL-15.05-1 to RUL-15.05-9). The
+fifth package of the agent interface. No equation, stored result or computed number changes. The
+[plan](records/plans/phase-15/wp15.05-the-assistants-screens.md) records the work.
+
+- **Added**
+  - An assistant in `nanopnp gui`, in a column at the right of the views. The button *Assistant* in the title bar opens it.
+    You ask about the open project, and it reads runs, compares them and edits studies and models. It is marked *Preview*
+    until it has passed a trial with a real model service. The
+    [guide's new page](docs/guide/workbench/assistant.md) says how to set it up.
+  - The section *Assistant* of the settings, with the address, the format, the model and the key of your model service, a
+    list of what is sent, and the switch for the open project. The assistant is off until you use the switch, and nothing
+    is sent before that.
+  - A card for each edit, with the value before and after and *Undo*. A deletion waits for *Delete* or *Keep*, and a solve
+    for *Approve* or *Decline*, on a card of its own too.
+  - A link on each number that comes from a stored run or a setting, and a mark on every number that the model wrote
+    itself.
+  - *Compare in Analysis*, which adds a comparison that the assistant made to the project's results.
+  - The view *Sent data*, which lists every request of a conversation with the exact text that was sent.
+  - A dot on the button *Assistant*, which says that the assistant has answered or needs your approval.
+- **Changed**
+  - A project that was saved with the assistant open, or with its width changed, cannot be opened by an earlier version
+    of `nanopnp`.
+  - The dialog and the tab for an assistant's requests, and the question that `nanopnp agent serve` shows before a solve,
+    use plainer words. They name each stage in words, such as *quantities* where they said *qoi*.
+- **Fixed**
+  - A link to one section of the settings opens it without drawing the other sections first.
+  - *Show value* puts the focus in the field also where it first has to unfold the properties.
+
+## [0.10.0-alpha.10]
+
+WP0.1127: interactive explainers in the documentation, and migration as a term with a switch (FR-23, FR-25, FR-40,
+QR-12, QR-13, QR-15; VER-130 to VER-133, new; PHY-04, PHY-22, NUM-24, NUM-26 and VER-46 amended; RUL-0.1127-1 to
+RUL-0.1127-26). The documentation gains two pages that a reader operates. The
+[plan](records/plans/standalone/wp0.1127-interactive-explainers.md) records the work.
+
+- **Added**
+  - *Explore*, a section of the documentation with two interactive pages on a ClyA pore. *Equations and current* switches
+    parts of the model off, and *Voltage and salt* moves the conditions. Each shows the current, what carries it, and the
+    maps of ions, potential and water, from solves made in advance. The numbers are an illustration and not a prediction,
+    and each page names its mesh and the version that computed it. A guide says how to add a page.
+  - The README and the documentation's front page show an animated figure of a voltage sweep through ClyA: the maps of the
+    ions, the potential and the water beside the current–voltage curve. It rests at each solved voltage and interpolates
+    between them, and stands still for a reader who asks for reduced motion.
+  - The case key `physics.migration`, true by default. False removes the drift of the ions in the electric field, for
+    teaching. It is a deviation in the manifest, the continuation ladder refuses it, and the electrostatic models take it
+    true alone. *Equations* in `nanopnp gui` has its switch.
+  - `by_term=True` for `section_currents`, on a run and in a project: the current that each term of an ion's flux
+    carries, such as diffusion or migration.
+  - A sweep's record of a refused member holds the check, its value and its place, beside the message.
+- **Changed**
+  - The README names the switches of the model that the program has, and says that the rectification takes a voltage
+    sweep.
+  - The schemas are `nanopnp/case/v0.10` and `nanopnp/physics-model/v0.10`. Files under `v0.6` and `v0.8` still read. A
+    case's own hash moves once with the identifier. No stored result does, and a state that an earlier version solved
+    still opens.
+  - The term *Nernst–Planck* holds the ion equation and its diffusion, and the drift is a term of its own, *Migration*.
+    *Migration*: a list of `physics.terms` in an earlier file is read as naming it. Where you change the `schema` line
+    yourself, add `Migration` after `Nernst–Planck`. A sweep's axis over `physics.terms` is not changed for you: add the
+    name to each of its lists.
+  - A package that declares a whole model with `ModelDeclaration` states the new switch too. *Migration*: add
+    `"migration": (True, False)` to its `switches`, or `(True,)` where the model needs the drift. A package that registers
+    a variant or a single term changes nothing.
+  - Where nothing drives an ion, as without migration between equal reservoirs, a sweep gives a note in place of the
+    rectification ratio, and the conductance, the transport number and the slope conductance are null, because the
+    currents are round-off.
+
+WP0.1151: the code base tidied before the next phases (IF-03, IF-05, FR-32, QR-13, QR-14; VER-134, new; VER-29, VER-47,
+VER-49, VER-93, VER-109, VER-112, VER-115 and VER-133 amended; RUL-0.1151-1 to RUL-0.1151-15). Files of earlier versions are
+refused and no longer converted, the repository's own tools leave the installed package, and every long module of the library
+and of the workbench's front end is split. The author then had seven open points settled (RUL-0.1151-8 to RUL-0.1151-14) and
+two faults of the map fixed. No equation, stored result or computed number changes. The [plan](records/plans/standalone/wp0.1151-tidy-codebase.md) records the work.
+
+- **Added**
+  - The refusal of a file from an earlier version names the identifier that the file declares, the present one and the lines to
+    edit, and leaves the file as it is. *Files from earlier versions*, a section of the guide, gives the steps for a case, a
+    physics model, a project, your own library and a finished run.
+  - `Staleness.unread`, the refusal of a run that this version cannot read. `Project.runs.stale` lists such a run as out of
+    date, and the other runs of its study still compare.
+  - Checks that stop a change to this repository: a warning that no filter names fails its test, unused code fails the front
+    end's build, ruff and mypy report more kinds of fault, and a source file holds at most 1,000 lines, except three
+    development tools that a list names, which may not grow. `CONTRIBUTING.md` describes them.
+  - `Project.library.updates()`, the project's models whose library source has changed, with the reason for each library or
+    model that could not be read.
+  - A field document may name a CCP4 file with the suffix `.map`, which was refused before.
+- **Changed**
+  - CCP4 and MRC density maps are read with gemmi, because the reader before it relies on a setting that a later NumPy will
+    drop. Every map keeps the values, origin and spacing that it had. *Migration*: six kinds of file that opened are now refused,
+    each with its reason: complex numbers, a map word whose fourth byte is no space, axes that are not 1, 2 and 3 once each, an
+    extended header over 4 MB, a compressed file whose name does not end in `.gz`, and a field document's data file whose
+    `format` is not what the file holds. Maps are written as before.
+  - The workbench keeps the trailing zeros of a number that a build or a run computed or recorded: a current of 48.00 pA stands
+    beside 47.99 pA, where it read 48 pA. A value that you typed is shown as before in the forms, and
+    a run's own record of one, such as its bias, keeps the zeros too. A plugin's `look.text` and `look.words` keep the zeros
+    too, unless it passes `exact=True`.
+  - The glossary's *Switch* is now *Changed setting*, with the same meaning. A plugin that names the term's id writes
+    `changed-setting` in place of `switch`.
+  - `nanopnp model updates` names each library and each model that it could not read, also under `refused` with `--json`, and
+    says that no update is offered only where it read them all.
+  - The project file's schema is `nanopnp/project/v0.10`, without the key `library.comparisons`. *Migration*: a project made
+    with 0.10.0-alpha.1 or earlier is refused. Copy its folder, set the `schema` line and delete the keys that the refusal
+    names. Your own library of models is a project folder too, so it needs the same edit. Until then the Library shows the
+    project's own and the shipped models without it.
+  - *Migration*: a case or a physics model under `v0.6` or `v0.8`, made with 0.9.0 or earlier, is refused. Set the `schema` line
+    to `v0.10`, and add `Migration` after `Nernst–Planck` where the file lists `physics.terms`. Cases and physics models made
+    with 0.10.0-alpha.1 still open.
+  - A run solved from a case of 0.9.0 or earlier is refused too, and no longer stands for its study. Open it in the version
+    that solved it, or solve its study again.
+  - Where the last project is refused, `nanopnp gui` starts with no project and gives the refusal in the log.
+  - `nanopnp model list` reads the project's models, your library and the shipped models apart. A library that is refused is
+    named, and the others are still listed. With `--json` the refusals stand under the new key `refused`.
+  - The workbench's server is the module `nanopnp.gui.workbench.server`, which was `nanopnp.gui.web.server`. *Migration*: a
+    script or a desktop wrapper that runs `python -m nanopnp.gui.web.server` runs
+    `python -m nanopnp.gui.workbench.server` instead. `nanopnp gui` is unchanged.
+  - 31 long modules, such as `nanopnp.io.case` and `nanopnp.pipeline.run`, are now packages of the same name. Every name in the
+    Python reference is still imported from where it was. The front end's seven long files are split too, with no change in
+    what the screens do.
+- **Fixed**
+  - The workbench's map no longer says that its marks were refused when a newer read of them has succeeded.
+- **Removed**
+  - The conversion of cases, physics models and projects of 0.9.0 and earlier, and of the comparison files in a project's
+    `comparisons/` folder. To keep such comparisons, open the project's results once in version 0.9.0 first, which moves them
+    into `results.yaml`.
+  - `nanopnp project adopt-runs`, and `adopt` and `strays` of `Project.runs`, which moved the runs that a parallel sweep of an
+    earlier version left in `store/runs/`. *Migration*: run the command in version 0.9.0 before you edit the project file, or
+    solve that sweep again.
+  - `nanopnp.cli.reference` and 17 modules of `nanopnp.validation`, the tools that only this repository's tests, scripts and
+    documentation use: `apbs`, `case_leaves`, `charge`, `costs`, `errors`, `examples`, `findings`, `geometry`, `ledger`, `logs`,
+    `mms`, `modularity`, `okf`, `paper`, `speedup`, `stability` and `terms`. They are now in `src/nanopnp_dev/`, which is not
+    installed. `nanopnp validate` is unchanged.
+  - `nanopnp.gui.workbench.jobs`, which is now `nanopnp.gui.web.jobs`. `nanopnp.gui.workbench.forms` and
+    `nanopnp.gui.workbench.interface` still export every name that the plugin guide documents.
+
+WP0.1173: the development records apart from the documentation (VER-79 amended; RUL-0.1173-1, RUL-0.1173-2). The program
+and its results do not change. The [plan](records/plans/standalone/wp0.1173-separate-development-records.md) records
+the work.
+
+- **Changed**
+  - The plans, code reviews, review items and design rounds that the development sessions write are in a folder of their
+    own, `records/`, and `docs/` holds only documentation. The website keeps every page and its menu, and no longer
+    carries about 54 MB of design files that no menu showed. A link from outside to one of these files at its old address
+    on `main` stops working.
+  - The design rounds' 344 screenshots are on the branch `design-rounds`, so a checkout falls from 172 MB to 76 MB. A full
+    clone stays as large as it was. GitHub's "Source code" download leaves out the whole of `records/`.
+
+WP0.1201: the workbench's screens lose the small faults that earlier reviews left (FR-31, FR-32, IF-09, QR-13, QR-16; VER-142,
+new; VER-102, VER-103, VER-106, VER-107, VER-112, VER-114, VER-116, VER-117, VER-121 and VER-125 amended; RUL-0.1201-1 to
+RUL-0.1201-3). A layer list takes one line a layer, views stand one under another in a narrow window, Analysis opens on a plot,
+and technical names explain themselves. No equation, stored result or computed number changes. The
+[plan](records/plans/standalone/wp0.1201-screen-items.md) records the work.
+
+- **Added**
+  - A layer of a structure can be hidden. It keeps its values, draws nothing and adds no colour bar.
+  - The (i) symbol beside a technical name in a form gives its meaning, with *Read more*, a link to the guide's section. The
+    glossary has 17 new entries.
+  - The table *Numbers* in Analysis: the quantities that differ between two compared runs, with both values, the difference
+    and its share of the first. It replaces the sentences in the comparison's form.
+  - *Open in Runs* in the form of a plot group that draws one run.
+  - The mark of a blocked tool says why it is blocked, in the tree, on the project map and in the tool's form.
+  - The drawer of a narrow window has a *Close* button, and leaves the title bar and the suite bar in sight.
+  - The charge map draws the pore's outline.
+  - In the plugin interface, still version 0: a table's row takes `folds`, `swatch` and `shown`, which make it one line that
+    opens in place, over its fields and then its actions; a form's field takes `term`, the glossary entry that its label
+    names; a map's lines layer takes `cased`, which draws an edge along its lines; a tree's read may hold `closed`, the note
+    shown while no view is open; the command `app:settings` takes `search`; and a layout is given `shown()`, which says
+    whether its suite is still shown.
+- **Changed**
+  - The project file holds the key `shown: false` for a layer that is hidden, and is written as before where none is.
+    *Migration*: an earlier version refuses a project that holds the key. Show the layer again before you open the project
+    there.
+  - The list of layers takes one line a layer: a switch, its colour, and what it draws. The line opens in place for the
+    other values.
+  - Below 768 px, views laid side by side stand one under another, and the wide arrangement returns with the width. *Split
+    right* is not offered there. A plugin's own layout is arranged as in a wide window and then stacked. Picking a tool there
+    folds the tree to its title.
+  - Analysis opens on a plot group, the selected one or the first, and offers the first again once every view is closed.
+  - A run and a built stage show their time in one form, such as `2026-12-22T13:40:06+01:00`, in the local time of the computer
+    that runs the workbench.
+  - *Prepare structure* has the three ways to give a structure in one section, *Structure file*, and names the file that a
+    fetch replaces.
+  - The lines on Meso's maps have an edge in the background's colour, the probe radius is dashed and the lumen radius dotted.
+    The pore is drawn larger in the views of the structure beside them.
+  - New names: *Run remaining* (was *Run all not run*), *Sweep type* (*Combine rows as*), *Builds* (*Stages it builds*),
+    *Boundary ring* (*Boundary ring, of the interior's largest*), *Save prepared* (*Save prepared structure*), *Build* (*Build
+    ensemble*, in *Prepare structure* alone) and *Chains in file* (*Chains*, the table). *Show panel*, *Hide panel*, *Hide
+    project tree* and *Hide properties* lose the word *the*.
+  - A swept list of values has the row's whole width, *Points* says *nothing new* of a point whose stages are all stored, and
+    *Solves at once* links to its setting.
+  - In the plugin interface, the state `none` with an empty `word` draws no mark, where it drew a dash. With a word it is a dash
+    that gives the word as its reason. The `tip` of a `blocked` tool gives the reason of the block.
+  - `qoi_rows` of `nanopnp.plot.data` takes `zeros=True`, which keeps the trailing zeros of a recorded number.
+- **Fixed**
+  - A run's quantities in Analysis keep their trailing zeros and a true minus sign, as its other tables do: a bias reads
+    50.00 mV, where it read 50 mV.
+  - A long choice in a form is shown whole, on as many lines as it needs, where it was cut.
+  - A narrow plot of several curves has its key under the curves, where the key left them little width.
+  - Analysis' tree scrolls under its title, and an ion's current has one name in every table.
+  - The link to the user guide in the help opens the guide, where it led to a page that does not exist.
+  - *Lay out as tiles* opens no view of Analysis in another suite that you go to before the tiles are laid out.
+  - The *+* at the head of a branch stays inside a narrow tree where the page has a wide font.
+
+WP0.1202: the trial of Dockview in Lumino's place, after which Lumino stays (RSK-20; ADR-004; RUL-p1150-22, RUL-0.1202-1 to
+RUL-0.1202-4). The program and its results do not change. The
+[plan](records/plans/standalone/wp0.1202-dockview-trial.md) records the work, and the
+[report](records/design/dock-trial/report.md) the comparison.
+
+- **Added**
+  - The workbench's measuring script checks again that the arrangement of the views comes back after a reload, and now also
+    that a saved arrangement is read and written in its own form.
+- **Fixed**
+  - The measure of Physics by keyboard alone takes Advection out again. It had switched off migration instead since that switch
+    was added before Advection.
+
+WP12.01: the water at rest (VER-138, new; NUM-02 to NUM-04, NUM-07, NUM-14, NUM-18, NUM-22; IF-07; VER-62, VER-80, VER-91;
+RUL-12.01-1 to RUL-12.01-11). The classical model now holds the water still at 0 mV between equal reservoirs. The stored check
+numbers move, most of them by less than 0.04 %. The
+[plan](records/plans/phase-12/wp12.01-the-water-at-rest.md) records the work.
+
+- **Fixed**
+  - At 0 mV the classical model (`pnp-ns`) moved the water beside a charged wall, at up to 1.9 mm/s in ClyA on the default
+    mesh. The fastest water there is now 0.0007 % of its speed at +10 mV. The solver finds the pressure less the ions'
+    osmotic part, and every result still gives the physical pressure.
+
+- **Changed**
+  - The stabilisation mode that copies the solver settings of the published model is named `willems2020`. Its old name,
+    `reference`, is refused as any unknown mode is, and the message lists the modes that exist. A case that states the
+    mode needs the new name.
+  - A case that solves the water's flow solves for the logarithms of the ions' concentrations unless it states
+    `numerics.log_variables: false`. A case that cannot, because it has the dielectric-gradient forces, or asks for
+    `analyte_force` beside a fitted permittivity, uses third-order elements for the potential and the ions, which takes
+    about twice the time and memory. A case with the stabilisation `willems2020` keeps the concentrations.
+  - Every axisymmetric equation of every model is summed one quadrature order more precisely.
+  - Every stored run is solved again when it is next asked for. The workbench's guided route takes no run of an earlier
+    version for a study's result.
+  - A sweep starts no point from another that solves for a different unknown of the ions.
+  - The file of a run's solved fields and the exported fields are written under `nanopnp/solved-fields/v0.10` and
+    `nanopnp/export/v0.10`. Each field states a new number, `osmotic_Pa_m3_mol`, which is not 0 on a pressure alone. The
+    fields of a run of an earlier version are not read: solve its study again, or open the run in the version that solved
+    it.
+  - The continuation ladder accepts `numerics.log_variables: true`, and solves for the logarithms of the concentrations
+    from its first step with ions on. It refused the key before.
+  - `numerics.log_variables`, and `phi` and `c` under `numerics.elements`, may be left unset. The manifest's solver group
+    states the element orders and `log_variables` as the run solved them.
+  - The norms of a concentration in a run's record are of the concentration also where the run solved for its logarithm.
+
+WP15.01: a project worked on from the command line (IF-01, IF-02, FR-39, FR-46, FR-56, CON-15; VER-135 to VER-137, new;
+RUL-15.01-1 to RUL-15.01-3). The first package of the agent interface. No equation, stored result or computed number
+changes. The [plan](records/plans/phase-15/wp15.01-the-project-from-the-command-line.md) records the work.
+
+- **Added**
+  - Five commands on a project folder. `nanopnp project list` names its models, studies, runs, sweeps and problems, `get`
+    reads the values of a study or a model, `set` changes or resets one and names each problem that this causes, and
+    `forecast` says what a run would build and how long it took before, and writes nothing.
+  - `nanopnp project run`, which solves a study, or with `--sweep` its sweep and with `--mesh-check` its mesh check.
+    `--time-limit` counts everything from the command's start. A run that reaches it is stopped within 15 seconds, keeps no
+    result and exits with 130; a sweep keeps the points that finished, also where it fails, and the command names their
+    dataset.
+  - The trust summary: seven lines on how far to trust a run, read from the run's own record, at the end of `nanopnp run`,
+    `nanopnp inspect <run>` and `nanopnp project run`. `nanopnp inspect <run> --section trust` prints them alone. What the
+    record lacks reads *not measured*.
+  - In Python, `Project.studies.run`, `plan_sweep`, `plan_mesh_check` and `sweep_estimate`, `Project.runs.trust` and
+    `Project.value`, `Project.problems_since`, `StudyValue.own`, and `Project.open(..., index=False)`, which writes
+    nothing to the project. `Session.sweep`, `Session.mesh_error` and `Sweep.run` take `progress` and `cancel`.
+  - `RunResult.replaced` and `Finished.replaced`, which say whether a run wrote over a run directory that was there
+    already, and `SweepPlan.study`, the study that a project's mesh check belongs to. A deleted study keeps its mesh check
+    until the clean-up of deleted studies, which removes it.
+  - Twelve public names: `case_schema`, `RunData`, `compare_runs`, `RunComparison`, `trust_summary`, `TrustSummary`,
+    `Estimate`, `Sweep`, `SolverProcess`, `RunRequest`, `SolveOutcome` and `follow_solve`.
+  - A check that no process of the library, the command line or the workbench's server reaches another computer unasked. It
+    sees what Python sends, and not what a compiled library might send by itself.
+- **Changed**
+  - `ProjectStudies.set_variable` without `unit` keeps the unit that the variable has. A new variable is dimensionless,
+    as before.
+  - The log records of a solve in a process of its own reach the program that started it, so `-v` and `--log-file` hold
+    them for `nanopnp project run`, as they do for `nanopnp run`.
+  - The JSON of `nanopnp run` has one more entry, `trust`. The JSON of `nanopnp inspect` is as it was.
+  - The modules `nanopnp.gui.solver` and `nanopnp.gui.processes` are `nanopnp.api.solver` and `nanopnp.api.processes`.
+  - The finer meshes of a mesh check no longer raise the time that the workbench estimates for a study's sweep.
+- **Fixed**
+  - A sweep on several workers could stand still after the operating system had killed a worker, until another point ended.
+  - A run cancelled in its first second ended about five seconds late.
+  - `nanopnp mesh-error` refused a case that also asks for `rectification` or `reversal_crossing`. It now leaves both out
+    of its ladder, which is at one bias.
+  - An edit of a study or a model that is refused names the item's own file, and no longer a temporary one that is
+    already deleted.
+  - A study that sets a value to nothing, over a model that gives one, showed the model's value in the workbench. It now
+    shows none, as the run takes it.
+  - A value set inside a list, a single value or an empty block of a model's or a study's file is refused in words. It
+    ended in an unexpected error. A reset of a path that names no field is refused, and no longer passed over.
+
+WP15.02: an AI assistant works on a project, through a skill or a server (FR-56, IF-02, CON-15; VER-139 to VER-141, new;
+VER-137; RUL-15.02-1 to RUL-15.02-3). The second package of the agent interface. No equation, stored result or computed
+number changes. The [plan](records/plans/phase-15/wp15.02-the-skill-and-the-server-that-reads-and-edits.md) records
+the work.
+
+- **Added**
+  - `nanopnp agent serve <project>`, a server for assistant programs over standard input and output, with the Model
+    Context Protocol. It offers 62 named actions on one project: 17 read, 39 change and 6 delete. It starts no solve and
+    downloads nothing. A deletion is final, and an action that takes a file's path reaches outside the project folder.
+  - The extra `mcp`, which the server needs. On a Mac with an Intel processor it holds `cryptography` below 49, whose
+    later releases have no wheel there.
+  - A skill that teaches an assistant nanopnp's commands. `nanopnp agent skill` lists the folders where assistant programs
+    look for one and copies it to the one that you choose, and the server offers it to a program that takes a skill from a
+    server.
+  - A record of the server's actions, `agent/actions.jsonl` in the project: one line for each call, done, refused or
+    failed, with what stood before a changed value, what a deletion took and each path outside the project.
+    `nanopnp agent record` prints it.
+  - A page of the guide on AI assistants, and the server's part of the security policy.
+  - In Python, `ProjectRuns.dataset`, which reads a sweep's dataset, `ProjectStudies.files`, `ProjectLibrary.source_files`
+    and `case_files`. `ProjectLibrary.take`, `save` and `take_update` take `around`. `nanopnp.api.project` exports the
+    types that these calls take.
+- **Changed**
+  - `nanopnp project export` copies the record of actions with the project, so whoever receives the copy can read it. It
+    leaves out a record that is a link.
+
+WP15.03: an assistant's solves, after the user's own yes and within a budget (FR-56, IF-02, FR-46, CON-15; VER-143 to
+VER-146, new; VER-137, VER-139 to VER-141; RUL-15.03-1 to RUL-15.03-5). The third package of the agent interface. No
+equation, stored result or computed number changes. The
+[plan](records/plans/phase-15/wp15.03-the-servers-solves.md) records the work.
+
+- **Added**
+  - `nanopnp agent serve` can solve. An assistant asks for a study, its sweep, its mesh check, or the rebuild of a run
+    whose stored solve was removed, and the server puts the question to the user in the assistant's program. Only the
+    user's own yes starts it, and only for the study as the question showed it. The assistant follows its solves and
+    cancels them. The server now offers 67 actions: 18 read, 41 change, 6 delete and 2 solve.
+  - `nanopnp agent budget <project> --time-limit <time> --solves <n>`, which sets the total time and the number of solves
+    that an assistant may use. Nothing starts until both are set, and what is spent is remembered. No action of the
+    server reaches the budget. A solve that is running when the time is used up is stopped.
+  - A request that waits. Where the assistant's program cannot show the question, the request stays in the project until
+    the user answers it in the workbench: in the dialog *Assistant's requests…* of the menu *File*, which a notice opens,
+    or in the new tab *Requests* of the bottom panel. The workbench works out what the run builds as the study is then,
+    and an approved run goes into its own queue. The budget can be set in both places too. The workbench says where an
+    estimate is longer than the time left, asks before it clears a budget that solves run on, and tells you which solves
+    the budget stopped, and why.
+  - A notebook of chosen runs, `ProjectResults.write_notebook`, which an assistant can also write: the runs' quantities in
+    a table, how far to trust each, a comparison of the first two and the fields of the first.
+  - In Python, `ProjectStudies.agreed_key` and the argument `agreed` of `ProjectStudies.run`, which solve a study only as
+    it was agreed to, and `ProjectRuns.rebuild_apart` and `rebuild_forecast`.
+- **Changed**
+  - The record of actions has a kind `solve` and an outcome `asked`, for a call that ended before the user's answer. What
+    the user approves or declines in the workbench has a line of its own.
+  - A notice stands above the open bottom panel. It covered the panel's lower right corner.
+  - The queue names the solves of a mesh check as such, and no longer as points of a sweep.
+
+WP15.04: the workings of an assistant inside the workbench, which no screen offers yet (FR-57, CON-15; VER-147 to
+VER-152, new; VER-137). The fourth package of the agent interface. No equation, stored result or computed number
+changes. The [plan](records/plans/phase-15/wp15.04-the-assistants-design-round-and-its-workings.md) records the work,
+and the [design round](records/design/reviews/2026-12-30-assistant.md) shows how the screens could look.
+
+- **Added**
+  - The server's side of an assistant in `nanopnp gui`. It stays off until you name a model service and switch it on for
+    a project, and a changed address asks again. It speaks OpenAI's chat format and Anthropic's message format, with
+    nothing new to install, so the service can be a model on your own computer. The screens that reach it come with the
+    next package.
+  - The key of the service is pasted, or given as `NANOPNP_ASSISTANT_KEY`. It is held in memory alone, and no program
+    that the workbench starts gets it. [`SECURITY.md`](SECURITY.md) says who can read the variable.
+  - A list of what was sent, exactly as it was sent. Structure files, long lists of numbers and the paths of folders are
+    left out. A conversation stays in your own settings folder until you delete it.
+  - 33 actions, which read runs, compare them and change studies and models. Each edit is one step that *Undo* takes back
+    exactly, a deletion waits for your yes, and a solve waits as a request under the budget of `nanopnp agent budget`.
+  - A run's number in the assistant's text is written by nanopnp and linked to its run or setting. Every other number is
+    marked.
+  - `project.models.tidy(models, check=True)` says whether the models could be deleted, and deletes nothing.
+- **Changed**
+  - `assistant` is now the name of one of the workbench's own plugins, so an extension of that name has to take another.
+
+The documentation's figures are redrawn in one house style, several of them from a run on ClyA (PDB 2WCD), and the
+errors that a review of the documentation overhaul found are corrected (QR-15, VER-45); the
+[figure style](docs/design/figures.md) records the rules.
+
+- **Added**
+  - `nanopnp.plot.style` and `nanopnp.plot.glyphs`: palettes for light and dark pages, lettering, range-frame axes,
+    direct labels and the drawn parts of a pore, for figures.
+- **Changed**
+  - The 12 documentation figures carry their labels and equations beside what they describe, and each page gives a
+    one-sentence caption under its figure.
+
+The follow-ups of the interactive pages: a press in the workbench is no longer lost when a field is saved under it, the
+documentation's figures share one axis style, and its site shows the keyboard's focus (VER-102 (aa), WB-161; RUL-p1142-1
+to RUL-p1142-3). The [figure style](docs/design/figures.md#axes) records the rules for the axes.
+
+- **Added**
+  - `nanopnp.plot.style.range_axes` takes `x_parts` and `y_parts`, the places of short ticks without labels.
+- **Changed**
+  - Every documentation figure with axes has round ticks evenly apart and a tick at both ends, and states the unit in the
+    axis's title alone. `house_style` draws an axis and its ticks in the darker grey `second`.
+  - The page *The equations at work* is called *Equations and current*, and its address stays. Headings across the
+    documentation are plain names, and COMSOL is named only where a reader needs it.
+- **Fixed**
+  - In a tool's form, a button pressed straight after a value was typed did nothing where the saved value or its refusal
+    added a line above the button. The form now changes once the button is released.
+  - In the sketch of the simulation domain, the membrane stands at its place on the pore, 3 nm lower on it than before.
+  - On the documentation site, the keyboard's focus can be seen in the header, the tabs, the footer and a phone's menu,
+    and the tabs and breadcrumbs are 24 px high.
+
 ## [0.9.0]
 
 WP8.19: the close of Phase 8 (FR-23, FR-25, FR-31, FR-32; QR-08, QR-13, QR-16; VER-45, VER-48, VER-78 and

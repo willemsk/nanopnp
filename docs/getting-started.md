@@ -16,7 +16,7 @@ compiler.
     end:
 
     ```bash
-    uv tool install "nanopnp[gui,structure] @ https://github.com/willemsk/nanopnp/releases/download/v0.9.0/nanopnp-0.9.0-py3-none-any.whl"
+    uv tool install "nanopnp[gui,structure] @ https://github.com/willemsk/nanopnp/releases/download/v0.10.0/nanopnp-0.10.0-py3-none-any.whl"
     ```
 
 === "From Git (`pip`)"
