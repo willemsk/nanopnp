@@ -5,9 +5,9 @@
  "model": "large-chat",
  "sent": 8,
  "entries": [
-  {"at": "2027-01-01T08:26:56.124455Z", "kind": "words", "text": "Compare charged-tube with tube-100mV. Then set tube-iv to 75 mV and run it."},
+  {"at": "2027-01-01T10:50:50.260641Z", "kind": "words", "text": "Compare charged-tube with tube-100mV. Then set tube-iv to 75 mV and run it."},
   {
-   "at": "2027-01-01T08:26:56.147846Z",
+   "at": "2027-01-01T10:50:50.301529Z",
    "action": "list_project",
    "answer": "a1",
    "kind": "step",
@@ -17,7 +17,7 @@
    "runs": null
   },
   {
-   "at": "2027-01-01T08:26:56.150647Z",
+   "at": "2027-01-01T10:50:50.305947Z",
    "action": "read_item",
    "answer": "a2",
    "kind": "step",
@@ -27,7 +27,7 @@
    "runs": null
   },
   {
-   "at": "2027-01-01T08:26:56.165645Z",
+   "at": "2027-01-01T10:50:50.327544Z",
    "action": "compare_runs",
    "answer": "a3",
    "kind": "step",
@@ -37,7 +37,7 @@
    "runs": ["runs/charged-tube/000000000001", "runs/tube-100mV/000000000002"]
   },
   {
-   "at": "2027-01-01T08:26:56.170837Z",
+   "at": "2027-01-01T10:50:50.335595Z",
    "kind": "spoken",
    "parts": [
     {"kind": "text", "text": "The current is ", "value": null, "unit": null, "of": null, "changed": false},
@@ -118,12 +118,12 @@
    ]
   },
   {
-   "at": "2027-01-01T08:26:56.190057Z",
+   "at": "2027-01-01T10:50:50.363147Z",
    "action": "set_value",
    "answer": "a4",
    "kind": "edit",
    "label": "Assistant: Bias of study tube-iv",
-   "step": "45aac1cc8d618c55",
+   "step": "1d4eb714406a1b03",
    "item": "study/tube-iv",
    "path": "boundary_conditions.bias_V",
    "problems": [],
@@ -133,7 +133,7 @@
    "values": [{"path": "boundary_conditions.bias_V", "label": "Bias", "before": "10 mV", "after": "75 mV"}]
   },
   {
-   "at": "2027-01-01T08:26:56.206716Z",
+   "at": "2027-01-01T10:50:50.383690Z",
    "action": "run_study",
    "answer": "a5",
    "kind": "solve",
@@ -146,8 +146,8 @@
     "said": "Approve or decline this request.",
     "request": {
      "id": "0000000000000001",
-     "at": "2027-01-01T08:26:56.205549Z",
-     "actor": "the assistant in the workbench, large-chat",
+     "at": "2027-01-01T10:50:50.382043Z",
+     "actor": "the assistant in nanopnp, large-chat",
      "study": "tube-iv",
      "what": "study",
      "run": null,
@@ -167,20 +167,20 @@
    }
   },
   {
-   "at": "2027-01-01T08:26:56.210536Z",
+   "at": "2027-01-01T10:50:50.389991Z",
    "kind": "spoken",
    "parts": [
     {"kind": "text", "text": "The bias of `study/tube-iv` is set. Its run waits for your approval.", "value": null, "unit": null, "of": null, "changed": false}
    ]
   },
-  {"at": "2027-01-01T08:26:56.227303Z", "kind": "words", "text": "Set the reservoir of tube-100mV to 0 nm and its model to npp."},
+  {"at": "2027-01-01T10:50:50.411156Z", "kind": "words", "text": "Set the reservoir of tube-100mV to 0 nm and its model to npp."},
   {
-   "at": "2027-01-01T08:26:56.248921Z",
+   "at": "2027-01-01T10:50:50.444612Z",
    "action": "set_value",
    "answer": "a6",
    "kind": "edit",
    "label": "Assistant: Reservoir radius of study tube-100mV",
-   "step": "55d087ac357f0f34",
+   "step": "4fe48bb93c6158d9",
    "item": "study/tube-100mV",
    "path": "geometry.reservoir.radius_nm",
    "problems": ["Reservoir radius is 0 nm. It must be > 0 nm."],
@@ -189,9 +189,9 @@
    "stands": "gone",
    "values": [{"path": "geometry.reservoir.radius_nm", "label": "Reservoir radius", "before": null, "after": "0 nm"}]
   },
-  {"at": "2027-01-01T08:26:56.259289Z", "action": "set_value", "answer": "a7", "kind": "refusal", "message": "Model is npp, which is not a physics model. Use epnp-ns, pb, pb-linear, pnp, pnp-ns or poisson.", "item": "study/tube-100mV", "path": "physics.model", "value": "npp", "label": "Model"},
+  {"at": "2027-01-01T10:50:50.459701Z", "action": "set_value", "answer": "a7", "kind": "refusal", "message": "Model is npp, which is not a physics model. Use epnp-ns, pb, pb-linear, pnp, pnp-ns or poisson.", "item": "study/tube-100mV", "path": "physics.model", "value": "npp", "label": "Model"},
   {
-   "at": "2027-01-01T08:26:56.262972Z",
+   "at": "2027-01-01T10:50:50.465885Z",
    "kind": "spoken",
    "parts": [
     {"kind": "text", "text": "The reservoir needs a radius above ", "value": null, "unit": null, "of": null, "changed": false},
@@ -199,9 +199,9 @@
     {"kind": "text", "text": ", and no model is named `npp`.", "value": null, "unit": null, "of": null, "changed": false}
    ]
   },
-  {"at": "2027-01-01T08:26:56.269582Z", "kind": "words", "text": "How much does the current grow from 50 mV to 100 mV?"},
+  {"at": "2027-01-01T10:50:50.477130Z", "kind": "words", "text": "How much does the current grow from 50 mV to 100 mV?"},
   {
-   "at": "2027-01-01T08:26:56.275590Z",
+   "at": "2027-01-01T10:50:50.486992Z",
    "kind": "spoken",
    "parts": [
     {"kind": "text", "text": "| Study | Bias | Current |\n|---|---:|---:|\n| `charged-tube` | ", "value": null, "unit": null, "of": null, "changed": false},
@@ -269,9 +269,9 @@
     {"kind": "text", "text": ".\n\n- Both runs use the model `pnp-ns`.\n- *Neither* is a check of the mesh.", "value": null, "unit": null, "of": null, "changed": false}
    ]
   },
-  {"at": "2027-01-01T08:26:56.292114Z", "kind": "words", "text": "Where can I read more about selectivity?"},
+  {"at": "2027-01-01T10:50:50.501199Z", "kind": "words", "text": "Where can I read more about selectivity?"},
   {
-   "at": "2027-01-01T08:26:56.296025Z",
+   "at": "2027-01-01T10:50:50.508129Z",
    "kind": "spoken",
    "parts": [
     {"kind": "text", "text": "Read the guide first.\n\nA pore\n\n<img src=\"http://example.org/pixel.png\"> <b>Selectivity</b> is the share of one ion.", "value": null, "unit": null, "of": null, "changed": false}

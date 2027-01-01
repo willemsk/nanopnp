@@ -493,7 +493,7 @@ test("test_ver126_n_delete_on_a_study_says_its_runs_and_sends_nothing_before_the
   page.changed("frame:settings");
   const name = await deleting(1, 12);
   const dialog = first("[role='alertdialog']").textContent ?? "";
-  expect(dialog).toContain(`Delete the study ${name}?`);
+  expect(dialog).toContain(`Delete the study “${name}”?`);
   expect(dialog).toContain("Deletes the study file and its sweep settings.");
   // A deletion that did not say it can be undone read as final.
   expect(dialog).toContain(

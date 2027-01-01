@@ -641,7 +641,7 @@ def test_ver145_d_a_solve_that_the_user_stopped_is_not_told_as_stopped_by_the_bu
     desk.tick()
     told = answered(desk.root, first.id)
     assert told is not None
-    assert (told.state, told.message) == ("stopped", "It was stopped in the workbench's queue.")
+    assert (told.state, told.message) == ("stopped", "It was stopped in nanopnp's queue.")
     desk.clock.now += 40_000.0
     desk.until(lambda: _budget(desk.root).hold is None)
     assert answered(desk.root, first.id) == told

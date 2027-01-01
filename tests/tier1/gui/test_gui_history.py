@@ -611,7 +611,7 @@ def test_ver111_e_a_file_changed_outside_refuses_the_undo_and_empties_the_histor
     assert history is not None
     # The emptied history names its topic, or a page's Edit menu would still offer the step.
     context = bench.context()
-    with pytest.raises(InvalidValueError, match="changed outside the workbench"):
+    with pytest.raises(InvalidValueError, match="has changed since this edit"):
         history.undo(bench.opened, context)
     assert model.read_bytes() == changed
     assert history.next_undo() is None
@@ -625,7 +625,7 @@ def test_ver111_e_a_project_key_changed_outside_refuses_the_undo(bench: Bench) -
     body = yaml.safe_load(document.read_text(encoding="utf-8"))
     body["library"]["physics"].append("third")
     document.write_text(yaml.safe_dump(body, sort_keys=False), encoding="utf-8")
-    with pytest.raises(InvalidValueError, match="changed outside the workbench"):
+    with pytest.raises(InvalidValueError, match="has changed since this edit"):
         bench.undo()
     history = bench.opened.history()
     assert history is not None

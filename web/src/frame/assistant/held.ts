@@ -257,7 +257,7 @@ const talkInSight = ({ frame, showing, assistant }: FrameState): boolean =>
   !folds(frame).assistant && showing.page === "talk" && assistant?.on === true;
 
 /** Who the page's own assistant is, before the name of its model, in a request that it leaves. */
-const OWN = "the assistant in the workbench, ";
+const OWN = "the assistant in nanopnp, ";
 
 /**
  * The requests whose cards are in sight. While a turn runs, a request of the page's own assistant counts as one from

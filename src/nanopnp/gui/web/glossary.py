@@ -414,7 +414,7 @@ GLOSSARY: tuple[Term, ...] = (
     ),
     Term(
         "Suite",
-        "One of the six parts of the workbench: Molecular, Meso, Continuum and Physics, which "
+        "One of the six parts of nanopnp: Molecular, Meso, Continuum and Physics, which "
         "build models, and Study and Analysis, which use them.",
         "WB-02, WB-29, WB-34, WB-43",
     ),

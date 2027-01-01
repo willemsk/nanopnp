@@ -161,7 +161,7 @@ class Assistant:
                     "or stop it."
                 )
             conversation = self._continued(root, service)
-            hands = _Hands(self._opened, root, f"the assistant in the workbench, {service.model}")
+            hands = _Hands(self._opened, root, f"the assistant in nanopnp, {service.model}")
             turn = Turn(
                 conversation,
                 hands,
@@ -383,7 +383,7 @@ class Assistant:
         with self._lock:
             held = tuple(self._running.values())
             for each in held:
-                self._ended(each, "The workbench was closed.")
+                self._ended(each, "nanopnp was closed.")
         until = time.monotonic() + STOP_WAIT_S
         for each in held:
             each.thread.join(max(0.0, until - time.monotonic()))

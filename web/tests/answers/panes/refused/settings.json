@@ -157,7 +157,7 @@
   "section": "runs",
   "section_title": "Runs and storage",
   "title": "Open the last project at start",
-  "description": "Unless the workbench is started with a project.",
+  "description": "Unless nanopnp is started with a project.",
   "scope": "user",
   "applies": "next start",
   "default": true,

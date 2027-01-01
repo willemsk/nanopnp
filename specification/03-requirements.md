@@ -542,10 +542,14 @@ shows SHALL be written in one of three voices, chosen by what its reader is doin
 *Plain* where the reader has to act before the work goes on, and *Explained* where the reader meets
 something that they may not know, or is about to change more than what is in front of them without
 having asked to. The skill `.claude/skills/np-voice/SKILL.md` holds how each is written and the pairs
-that the author marked. This voice replaces ASD-STE100 for these texts, the refusals and gate diagnostics built under `gui/` among
-them: a sentence holds at most 25 words and no semicolon, and the passive voice and modal verbs are
-allowed. The NOTE above keeps the rest of its requirements, the rule, value, case path and remedy and
-the ban on identifiers and Python representations, for these texts too. A text that the library
+that the author marked. The texts that the workbench shows are those built under `gui/` and `web/`,
+and those that a module outside them builds for the page without raising them, such as the names on
+the assistant's cards. This voice replaces ASD-STE100 for these texts, the refusals and gate
+diagnostics built under `gui/` among them: a sentence holds at most 25 words and no semicolon, and
+the passive voice and modal verbs are allowed. They SHALL call the program *nanopnp*, not *the
+workbench*, and a dialog's title that names a thing SHALL put the name between quotation marks. The
+NOTE above keeps the rest of its requirements, the rule, value, case path and remedy and the ban on
+identifiers and Python representations, for these texts too. A text that the library
 raises, which the command line shows as well, keeps ASD-STE100. A reader who knows no more than a user
 reads each new screen text before the author sees the screen (§8.4.5).
 

@@ -473,7 +473,7 @@ class LibrarySide:
             return None
         if source is None:
             return None
-        label = f"Send back to {source}"
+        label = f"Send back to “{source}”"
         try:
             sent = project.models.send_back(kind, name, check=True)
         except REFUSED as error:

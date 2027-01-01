@@ -20,7 +20,7 @@ Handle special prompt modes as follows:
 
 Judge the diff on three axes:
 
-1. **Standards.** Check compliance with `CLAUDE.md`'s *Do NOT* list, the rule files you read (including `.claude/rules/user-docs.md` for user-facing docs), the layering and backend guards, the test scope (§8.2.13 N1), and prose in code (§8.4.2).
+1. **Standards.** Check compliance with `CLAUDE.md`'s *Do NOT* list, the rule files you read (including `.claude/rules/user-docs.md` for user-facing docs), the layering and backend guards, the test scope (§8.2.13 N1), and prose in code (§8.4.2). Where the diff adds or changes a text that a user reads in the workbench, read `.claude/skills/np-voice/SKILL.md` and judge each such text against it, checking its claims against the code and that no glossary link is lost.
 2. **The specification.** Verify that the code implements every cited clause and every plan decision across all variants of its input, and check that any change to specified behaviour is written into its clause.
 3. **Physics and numerics.** For each changed form, flux, boundary condition, gate, or tolerance, verify the sign and unit, the measure `r dr dz` and integration order on any `1/r` form, whether a test could pass for the wrong reason, and whether a gate could return a plausible wrong answer.
 

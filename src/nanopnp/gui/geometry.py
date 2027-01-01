@@ -140,7 +140,7 @@ def lookup_table(palette: Palette = "viridis") -> np.ndarray:
         maps = _matplotlib_maps()
         if palette not in maps:
             raise UnknownNameError(
-                f"No colour map is named {palette}. The workbench's own are "
+                f"No colour map is named {palette}. nanopnp's own are "
                 f"{', '.join(_PALETTES)}. The function colour_maps() lists Matplotlib's."
             )
         sampled = maps[palette](np.linspace(0.0, 1.0, COLOUR_MAP_SIZE), bytes=True)
@@ -161,7 +161,7 @@ def _matplotlib_maps() -> Any:  # noqa: ANN401 - Matplotlib's colour-map registr
         from matplotlib import colormaps
     except ImportError as error:
         raise MissingExtraError(
-            "A colour map other than the workbench's own needs Matplotlib. Install nanopnp's "
+            "A colour map other than nanopnp's own needs Matplotlib. Install nanopnp's "
             f"gui extra. The import failed: {error}.",
             name=error.name,
         ) from None
@@ -449,8 +449,7 @@ class ProfileEditor:
                 schema=PROFILE_SCHEMA,
                 name=self.name,
                 description=(
-                    f"Edited by hand in the nanopnp workbench from {self.parent_name}, in "
-                    "the stage-1 frame"
+                    f"Edited by hand in nanopnp from {self.parent_name}, in the stage-1 frame"
                 ),
                 provenance=provenance,
                 vertices=list(self.vertices),

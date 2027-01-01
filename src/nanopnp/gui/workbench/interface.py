@@ -169,9 +169,7 @@ class Context:
         own = f"{host.plugin}.{name}"
         identifier = own if own in settings.SETTINGS else name
         if identifier not in settings.SETTINGS:
-            raise UnknownNameError(
-                f"No setting is named {name}, of {host.plugin} or of the workbench."
-            )
+            raise UnknownNameError(f"No setting is named {name}, of {host.plugin} or of nanopnp.")
         return host.opened.settings.value(identifier)
 
     def queue(
@@ -233,16 +231,16 @@ class Context:
     def _send(host: Host, channel: str, data: JsonValue) -> None:
         if host.events is None:
             raise InvalidValueError(
-                "No page listens to this workbench's events, so nothing can be sent on "
-                f"{channel}. Send it from a read or a write of the running workbench."
+                "No page listens to nanopnp's events, so nothing can be sent on "
+                f"{channel}. Send it from a read or a write while nanopnp is running."
             )
         host.events.send(host.plugin, channel, data)
 
     def _host(self, doing: str) -> Host:
         if self.host is None:
             raise InvalidValueError(
-                f"This context is not the workbench's, so it cannot {doing}. Call it from a "
-                "plugin's read or write in the workbench."
+                f"This context is not nanopnp's, so it cannot {doing}. Call it from a "
+                "plugin's read or write in nanopnp."
             )
         return self.host
 

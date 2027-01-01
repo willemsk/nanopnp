@@ -329,7 +329,7 @@ register(
         "open_last_project",
         "runs",
         "Open the last project at start",
-        "Unless the workbench is started with a project.",
+        "Unless nanopnp is started with a project.",
         ("startup", "start", "reopen", "projects"),
         "user",
         True,

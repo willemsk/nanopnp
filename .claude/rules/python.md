@@ -76,9 +76,10 @@ paths:
     `InvalidValueError` (or a class-level `rule`), via `raise RuledValueError("…", rule=…)` inside
     Pydantic validators (collected by schema refusals), via `extra={"rule": ("NUM-16",)}` on log
     records, or in a code comment on the line constructing the message. VER-88 (e) verifies this.
-  - Write messages in plain words (FR-35's NOTEs): a text built under `src/nanopnp/gui/` takes the
-    voice of `.claude/skills/np-voice/SKILL.md`, and any other follows ASD-STE100, even where the
-    workbench shows it. Never interpolate raw `{…}`, `[…]`, or `!r` representations of lists,
+  - Write messages in plain words (FR-35's NOTEs): a text built under `src/nanopnp/gui/`, and one
+    that a module listed in `.claude/rules/gui-texts.md` builds for the page without raising it,
+    takes the voice of `.claude/skills/np-voice/SKILL.md`. Any other follows ASD-STE100, even where
+    the workbench shows it. Never interpolate raw `{…}`, `[…]`, or `!r` representations of lists,
     tuples, mappings, or quoted keys. Join list items in words and express constraints as short
     formulas such as `Value > 0.` or `0 < r ≤ R.`, while still naming the rule, actual value, case
     path, and remedy.

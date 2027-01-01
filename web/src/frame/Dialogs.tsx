@@ -404,7 +404,7 @@ function CloneStudy() {
   const [name, setName] = useState(`${opening}-copy`);
   return (
     <Ask
-      title={`Duplicate the study ${opening}`}
+      title={`Duplicate the study “${opening}”`}
       action="Duplicate"
       ready={name !== "" && name !== opening}
       why={name === "" ? "Name the study." : "Enter a new name."}
@@ -438,9 +438,9 @@ function NameModel({ dialog, opening }: { dialog: Which; opening: string }) {
   const words = oneOf(kind);
   const [title, action] =
     dialog === "rename-model"
-      ? [`Rename the ${words} ${model}`, "Rename"]
+      ? [`Rename the ${words} “${model}”`, "Rename"]
       : dialog === "clone-model"
-        ? [`Duplicate the ${words} ${model}`, "Duplicate"]
+        ? [`Duplicate the ${words} “${model}”`, "Duplicate"]
         : [`New ${words}`, "Create"];
   return (
     <Ask
@@ -522,7 +522,7 @@ function ImportCase() {
     ?.replace(/\.ya?ml$/, "");
   return (
     <Ask
-      title={into ? `Import a case into ${into}` : "New project from a case"}
+      title={into ? `Import a case into “${into}”` : "New project from a case"}
       action={into ? "Import" : "Create project"}
       ready={/\.ya?ml$/.test(path) && (into !== null || folder !== "")}
       why={/\.ya?ml$/.test(path) ? "Choose the folder to create the project in." : "Choose a case file."}
@@ -548,7 +548,7 @@ function Export() {
   const [withStore, setWithStore] = useState(false);
   return (
     <Ask
-      title={`Export ${project?.name ?? "the project"}`}
+      title={project ? `Export “${project.name}”` : "Export the project"}
       action="Export"
       ready={path !== ""}
       why="Choose the folder to export to."
@@ -576,10 +576,10 @@ function Quit() {
   return (
     <Dialog className="np-Dialog" role="alertdialog" aria-labelledby="np-quit-title">
       <Heading slot="title" id="np-quit-title" className="np-DialogTitle">
-        Quit the workbench?
+        Quit nanopnp?
       </Heading>
       <p>
-        Stops the workbench's server. This page then stops working.
+        Stops nanopnp's server. This page then stops working.
         {running.length > 0 && ` These running entries stop before they finish: ${running.map(plainEntry).join("; ")}.`}{" "}
         To keep the server and its runs going, close this tab instead, and open the same address again later.
       </p>

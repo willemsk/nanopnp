@@ -323,7 +323,7 @@ def register(
         if found is not None and found.package != "nanopnp":
             raise InvalidValueError(
                 f"The workbench plugin {name} of {found.package} {found.version} takes a name "
-                "the workbench keeps for itself."
+                "nanopnp keeps for itself."
             )
     if WORKBENCH_PLUGINS.find(NAME) is not None:
         WORKBENCH_PLUGINS.remove(NAME)
