@@ -281,13 +281,16 @@ function checkPage() {
   // its shadow is elevation, not a ring.
   for (const element of document.body.querySelectorAll(edged + ", a[href], [tabindex]:not([tabindex='-1'])")) {
     if (!visible(element) || element.disabled) continue;
+    // A shadow that the control has without the focus, as under a pointer left on it, is no ring.
+    element.blur();
+    const resting = getComputedStyle(element).boxShadow;
     element.focus({ preventScroll: true });
     if (document.activeElement !== element) continue;
     const style = getComputedStyle(element);
     const back = surface(element);
     let ring = null;
     if (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) ring = parse(style.outlineColor);
-    else if (style.boxShadow !== "none") ring = parse(style.boxShadow);
+    else if (style.boxShadow !== "none" && style.boxShadow !== resting) ring = parse(style.boxShadow);
     if (ring && ring.a > 0) nontextFinding(element, "focus ring", over(ring, back), back);
     element.blur();
   }
