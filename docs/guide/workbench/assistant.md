@@ -16,14 +16,14 @@ To let a program such as Claude Code or Codex work on a project instead, see
 
 ## Setup
 
-You need the service's address, the name of a model, and usually a key. The model must support tool
-calls, which most services list as *tool use* or *function calling*.
+You need the service's address, the name of a model, and usually an API key. The model must support
+tool calls, which most services list as *tool use* or *function calling*.
 
 1. Open a project and click *Assistant* in the title bar, or press `Ctrl+Alt+A`.
 2. Click *Set up in Settings…*. This opens the section *Assistant* of **Settings**.
-3. Enter the address and the model's name, and choose the API format. The full address that requests go
-   to appears under the box.
-4. Paste the key, if the service needs one.
+3. Enter the address and the model's name, and choose the API format. The full address that requests
+   go to appears under the box.
+4. Paste the API key, if the service needs one.
 5. Read what is sent, and click *Switch on for this project*.
 
 | Service | Address | API format |
@@ -52,10 +52,10 @@ under your account can read the variable while the workbench runs.
 ### A model on your own computer
 
 If the model itself runs on your own computer, nothing that the assistant sends leaves it. The model
-needs a context window of at least 32,000 tokens: in our tests with Claude Sonnet 5.6, a single question
-about a small project took up to 28,000, and a longer conversation takes more. Many programs start
-with a much shorter context and drop the beginning of a longer conversation without a warning, which
-removes the instructions first. Set the length in the program that runs the model:
+needs a context window of at least 32,000 tokens: in our tests with Claude Sonnet 5.6, a single
+question about a small project took up to 28,000, and a longer conversation takes more. Many programs
+start with a much shorter context and drop the beginning of a longer conversation without a warning,
+which removes the instructions first. Set the length in the program that runs the model:
 
 | Program | Context length |
 |---|---|
@@ -128,7 +128,7 @@ project includes.
 
 Each request contains:
 
-- your messages, and the assistant's instructions and list of actions;
+- your messages, the assistant's instructions, and its list of actions;
 - anything the assistant read from the project: names, settings, results, and file names;
 - the full conversation so far.
 
