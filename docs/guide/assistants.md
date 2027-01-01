@@ -18,7 +18,7 @@ build. With your approval, it can also run studies. `nanopnp` offers two ways to
     backup before you let an assistant change them.
 
 This page is about assistants that run in a program of their own. The workbench also has
-[an assistant built in](workbench/assistant.md), which uses a model service that you choose.
+[an assistant built in](workbench/assistant.md), which uses an AI service that you choose.
 
 ## The skill
 

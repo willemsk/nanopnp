@@ -345,7 +345,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2026-12-31T22:22:18+00:00"],
+       "lines": ["2027-01-01T08:39:18+00:00"],
        "fields": [],
        "pressed": null,
        "actions": [],
@@ -531,7 +531,7 @@
       {
        "id": "42",
        "label": "registration, worst turned",
-       "lines": ["0 m"],
+       "lines": ["0 nm"],
        "fields": [],
        "pressed": null,
        "actions": [],
