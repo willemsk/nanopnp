@@ -224,11 +224,33 @@ def test_ver126_i_a_bias_set_with_nothing_built_skips_no_step(clean: Route, ring
             "Some element sizes differ from those of the reference model.",
         ),
         (
+            {"numerics.mesh.wall_h_nm": 0.05},
+            "The element sizes are already set to those of the reference model",
+        ),
+        (
+            {"numerics.mesh.wall_for_concentration_M": 0.5},
+            "The element sizes are already set to those of the reference model",
+        ),
+        (
+            {"numerics.mesh.wall_for_concentration_M": 3.0},
+            "Some element sizes differ from those of the reference model.",
+        ),
+        (
             {"numerics.mesh.size_scale": 2.0, "numerics.mesh.sizes.protein_nm": 1.0},
             "The size scale is 2, and some element sizes differ from those of the reference model.",
         ),
     ],
-    ids=["defaults", "coarser", "finer", "global", "wall", "both"],
+    ids=[
+        "defaults",
+        "coarser",
+        "finer",
+        "global",
+        "wall",
+        "wall-as-default",
+        "salt-as-default",
+        "salt",
+        "both",
+    ],
 )
 def test_ver126_i_a_mesh_with_changed_sizes_is_said_to_have_the_reference_models(
     clean: Route, ring: Path, values: dict[str, float], said: str
@@ -237,7 +259,7 @@ def test_ver126_i_a_mesh_with_changed_sizes_is_said_to_have_the_reference_models
     clean.project.models.set_values("continuum", name, values)
     lines = " ".join(_of(clean, name, "mesh")["lines"])
     assert said in lines
-    assert ("already set" in lines) == (not values)
+    assert ("already set" in lines) == ("already set" in said)
 
 
 def test_ver126_i_a_study_with_no_structure_file_is_not_said_to_have_one(

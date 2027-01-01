@@ -212,7 +212,7 @@ def net_changes(
 
 
 def _clash(residue: str, kind: str, kinds: set[str]) -> str | None:
-    # Why the build refuses an edit beside those listed before it, as the case's check words it.
+    # Why the build refuses an edit beside those listed before it, as the case's check does.
     if kind in kinds:
         return (
             f"{residue} already has a {kind} edit. A residue can have only one, so remove that "
