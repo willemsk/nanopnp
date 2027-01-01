@@ -13,6 +13,7 @@ from nanopnp.validation.attribution import LADDER
 from nanopnp_dev.comparison.sets import Model, Run, Settings
 from nanopnp_dev.reference_files import CHARGE_FILE, check_case
 from nanopnp_dev.reference_index import FOLDER
+from nanopnp_dev.rest import CLASSICAL
 
 __all__ = ["CLYA_AS", "REFERENCE_WALL_NM", "Pore", "case"]
 
@@ -52,7 +53,7 @@ _NO_STERIC: Mapping[str, FieldValue] = {f"{_CORRECTIONS}.steric.model": "none"}
 _MODELS: Mapping[Model, Mapping[str, FieldValue]] = {
     "full": {},
     "classical": {
-        "physics.model": "pnp-ns",
+        "physics.model": CLASSICAL,
         **{
             f"{_CORRECTIONS}.{name}.model": "none" for name in (*_FITTED, "permittivity", "density")
         },
