@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from functools import cached_property
@@ -36,7 +37,7 @@ from nanopnp.gui.web.study import (
 )
 from nanopnp.io.case_paths import value_at
 from nanopnp.io.models import MODEL_KINDS
-from nanopnp.mesh.sizing import SIZES, case_sizes
+from nanopnp.mesh.sizing import SIZES, WALL_CEILING_NM, case_sizes, resolve_wall_size
 from nanopnp.structure.orient import placement
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
@@ -514,15 +515,15 @@ class _Steps:
 
     # What the mesh's sizes are against the reference model's, whose sizes are the defaults.
     def sizes_said(self, model: ContinuumModel | None) -> str:
-        case = self.model.case() if model is None else model.case()
-        if case is None:
+        resolved = (self.model if model is None else model)._resolved()
+        if resolved is None:
             return ""
-        mesh = case.numerics.mesh
-        scale = mesh.size_scale
-        changed = (
-            case_sizes(case) != SIZES
-            or mesh.wall_h_nm != "auto"
-            or mesh.wall_for_concentration_M is not None
+        case = resolved.document
+        scale = case.numerics.mesh.size_scale
+        # A wall size that is typed, or sized at another concentration, can equal the default.
+        wall = resolve_wall_size(case, permittivity_0=resolved.electrolyte.permittivity_0)
+        changed = case_sizes(case) != SIZES or not math.isclose(
+            wall.wall_h_nm, WALL_CEILING_NM * scale
         )
         if scale == 1.0 and not changed:
             return (
