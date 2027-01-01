@@ -422,15 +422,19 @@ function ViewForm({
   );
 }
 
+const MODELS = ["molecular", "continuum", "physics"];
+
 /** What the pane says where none of a suite's forms is shown, by what there is to select. */
-function emptied(project: FrameState["project"], treed: boolean, suiteTitle: string): string {
-  if (project === null) return "No project is open. Create or open one to set its values.";
-  if (["molecular", "continuum", "physics"].every((kind) => !project.items[kind]?.length)) {
+function emptied(project: FrameState["project"], suite: string, treed: boolean, suiteTitle: string): string {
+  if (project?.name == null) return "No project is open. Create or open one to set its values.";
+  // A suite's own tree has entries in a project with no models too, as the Library's built-in ones.
+  if (treed) return `No entry is selected. Select an entry in the ${suiteTitle} tree to see its values.`;
+  // A plugin's suite may edit another kind of item, which needs no model.
+  const kind = suitebox.kindOf(suite) ?? "study";
+  if ([...MODELS, "study"].includes(kind) && MODELS.every((each) => !project.items[each]?.length)) {
     return "The project has no models yet. Create one to set its values.";
   }
-  return treed
-    ? `No entry is selected. Select an entry in the ${suiteTitle} tree to see its values.`
-    : `No item is selected. Select an item in the project tree to set its ${suiteTitle} values.`;
+  return `No item is selected. Select an item in the project tree to set its ${suiteTitle} values.`;
 }
 
 export function Properties({ head = true, hidden = false }: { head?: boolean; hidden?: boolean }) {
@@ -518,7 +522,7 @@ export function Properties({ head = true, hidden = false }: { head?: boolean; hi
             <ToolSection key={tool.id} tool={tool} titled={tools.length > 1} />
           ))}
           {tools.length < every.length && !(treed && treebox.emptyOf(suite).length > 0) && (
-            <p className="np-Empty">{emptied(project, treed, suiteTitle)}</p>
+            <p className="np-Empty">{emptied(project, suite, treed, suiteTitle)}</p>
           )}
         </>
       );
