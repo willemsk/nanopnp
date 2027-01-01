@@ -57,6 +57,8 @@ const message = reasonOf;
 
 class ViewWidget extends Widget {
   handle: ViewHandle | null = null;
+  /** Whether the view is still to open, or to say that it could not. */
+  opening = true;
   readonly content = document.createElement("div");
   private readonly refusal = document.createElement("p");
   private mounted = false;
@@ -111,12 +113,14 @@ class ViewWidget extends Widget {
       .then((handle) => {
         if (this.isDisposed) return handle.dispose();
         this.handle = handle;
+        this.opening = false;
         this.resize();
         budget();
         // A view active before it was mounted gave no form then: whoever shows the active view's reads it now.
         workspace.changed(this.context.id);
       })
       .catch((error: unknown) => {
+        this.opening = false;
         console.error(`${this.context.id}: the view failed to open`, error);
         this.refuse(`This view failed to open: ${message(error)}`);
       });
@@ -690,6 +694,9 @@ export const workspace = {
     const measures = views.get(id)?.handle?.measures;
     return measures && Object.hasOwn(measures, name) ? measures[name]() : undefined;
   },
+
+  /** Whether the active view is still to open, so that its form is still to come. */
+  opening: (): boolean => views.get(active ?? "")?.opening ?? false,
 
   /** The active view's form for the properties pane; null where it gives none or throws. */
   properties(): Form | null {

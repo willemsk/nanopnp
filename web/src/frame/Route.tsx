@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "react-aria-components";
 import { commands } from "../platform/commands";
 import { server } from "../platform/server";
+import { workspace } from "../platform/workspace";
 import { leaveRoute, STARTS_A_STUDY } from "./commands";
 import { folds, type RouteTarget, type RouteView, setFrame, store, useFrame } from "./store";
 
@@ -30,6 +31,11 @@ const EDGE_PX = 8;
 const LOOK_MS = 10_000;
 /** How long a step's card waits unseen for its control, so that it takes no press at a place it is about to leave. */
 const PLACE_MS = 1_000;
+/**
+ * At how many looks in a row, one a frame, the control of an unseen card stands at one place before the card shows. What
+ * was answered last is drawn a few frames later however slow the computer: a time would pass within one slow frame.
+ */
+const STEADY_LOOKS = 8;
 /** What a user does that ends the look for the control, and the keys that scroll. */
 const MOVES_ON = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
 const SCROLLS = new Set(["PageDown", "PageUp", "Home", "End", "ArrowDown", "ArrowUp"]);
@@ -42,6 +48,8 @@ interface Box {
 }
 
 const PANE = "[data-region='properties']";
+/** The pane's foot, which the active view's form pushes down as it comes. */
+const FOOT = ".np-Footer";
 const DRAWER = ".np-DrawerOverlay";
 const BOTTOM = "[data-region='bottom']";
 
@@ -177,8 +185,10 @@ function Layer() {
   // Until when the control is brought into sight, and whether it then takes the focus, as *Show it* asks.
   const seeking = useRef(0);
   const focusing = useRef(false);
-  // Until when the card of a new target waits for its control.
+  // Until when the card of a new target waits for its control, and then for the requests under way.
   const placing = useRef(0);
+  // Where the control stood at the last look, and at how many looks before it.
+  const stood = useRef({ at: "", looks: 0 });
   // Whether the drawer that holds the control was closed at the last look.
   const closed = useRef(false);
   // The step whose card takes the focus once it is drawn.
@@ -238,16 +248,22 @@ function Layer() {
     const seeks = performance.now() < seeking.current;
     const spot = JSON.stringify(now);
     const found = parts(now);
-    let next: Drawn = { ...NOWHERE, spot, waits: seeks && performance.now() < placing.current, over };
+    // Shown once, the card is not hidden again where its control goes for a moment, as when a form is read again.
+    const unseen = seeks && own.dataset.waits !== undefined;
+    let next: Drawn = { ...NOWHERE, spot, waits: unseen && performance.now() < placing.current, over };
     for (const elements of found) {
       const [first] = elements.filter(shows);
       const lit = boxOf(elements);
       if (first === undefined || lit === null) continue;
       const at = inSight(first, lit) ? placed(lit, own.offsetWidth, own.offsetHeight) : null;
       if (at === null) continue;
-      next = { spot, waits: false, lit, card: at, drawer: false, over };
-      // Placed once, the card is not hidden again where its control goes for a moment, as when a form is read again.
-      placing.current = 0;
+      const place = JSON.stringify(lit);
+      const moves = place !== stood.current.at || (first.closest(FOOT) !== null && workspace.opening());
+      if (moves) placing.current = performance.now() + PLACE_MS;
+      const still = !moves && (server.pending() === 0 || performance.now() >= placing.current);
+      stood.current = { at: place, looks: still ? stood.current.looks + 1 : 0 };
+      const waits = unseen && stood.current.looks < STEADY_LOOKS;
+      next = { spot, waits, lit, card: at, drawer: false, over };
       if (seeks && focusing.current) {
         focusing.current = false;
         const control = first.matches("button, input")
@@ -256,10 +272,11 @@ function Layer() {
         if (control === null) (first as HTMLElement).tabIndex = -1;
         ((control ?? first) as HTMLElement).focus({ preventScroll: true });
       }
-      if (server.pending() === 0) seeking.current = 0;
+      if (!waits && server.pending() === 0) seeking.current = 0;
       break;
     }
     if (next.lit === null) {
+      stood.current = { at: "", looks: 0 };
       const drawer = [...document.querySelectorAll("[data-drawer]")].find(shows);
       const [whole] = found.filter((elements) => elements.length > 0).at(-1) ?? [];
       const hidden = now.panel === null && drawer !== undefined && !over;
@@ -271,7 +288,6 @@ function Layer() {
         }
         const at = lit && placed(lit, own.offsetWidth, own.offsetHeight);
         next = { spot, waits: false, lit, card: at, drawer: true, over };
-        placing.current = 0;
         closed.current = true;
       } else if (seeks && whole !== undefined) bring(whole);
     }
@@ -291,6 +307,8 @@ function Layer() {
           // Not found in its time: a control found later was not asked for.
           seeking.current = 0;
           focusing.current = false;
+          // A card that still waits shows now.
+          again();
         }
       });
     };
