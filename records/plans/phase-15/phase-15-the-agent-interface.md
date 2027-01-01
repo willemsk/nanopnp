@@ -198,7 +198,7 @@ RUL-15.05-9; WB-165 to WB-169). Live:
   `assistant/assisted`; a change of what the server says needs `uv run just web-answers assistant/assisted`.
 - **WP15.06 fixed** the two small points on shared words that the screens' review found
   ([REV-15.05-1](../../project/review/REV-15.05-1.md), [REV-15.05-2](../../project/review/REV-15.05-2.md)), and kept the
-  guide's context of 32,000 tokens: the largest request of its trial read 24,485.
+  guide's context of 32,000 tokens: the largest request of its trial read 27,296.
 
 ### WP15.06 — delivered
 
@@ -281,11 +281,15 @@ uv run just docs
 ## End-of-phase report
 
 Measured on 1 January 2027 on the close's own tree, `7ab76a331`, on the sessions' container of four cores, unless a line
-names another commit. A number that only a record holds names its record. After it, the ship's review may still change
-code; the ship then takes again each number that the change reaches.
+names another commit. A number that only a record holds names its record. The ship's review then changed
+the assistant's marking, the guided route's card, texts and the trial's judge, and no solver code. Criteria 9 and 10 say
+what was taken again.
 
-- **The platforms** (criterion 1): the ship's run of `ci.yml`, dispatched on its head (`np-ship/phase.md`, steps 3 and
-  4). Not run yet.
+- **The platforms** (criterion 1): `ci.yml`, dispatched with no inputs. On `5d15ddf4d`, before the review's fixes, it
+  passed on Ubuntu, Windows and macOS, each with its self-test (run 53087461494, 1 January 2027). The head that merges
+  holds those fixes. The same run is dispatched on that head, and the pull request leaves its draft only when every leg
+  and self-test passes there (`np-ship/phase.md`, step 4). Pull request 1269 names that run under *Verification*, so that
+  no commit follows it.
 - **QR-07's whole solve** (`docs/project/speed-up.json`, `whole`; recorded, not gated; RUL-7.16-2), on `cbff4feea` with
   nothing else running: 2,227 s of wall, **past the 2,000 s of QR-07's NOTE**, 2,169 s of it the solve, and a peak of
   8,196 MB (8.0 GiB) against 9.6 GiB; 108,512 cells and 1,000,560 unknowns, with UMFPACK. The processor was an Intel Xeon
@@ -308,12 +312,14 @@ code; the ship then takes again each number that the change reaches.
   | 1, the server | Claude Code 2.1.358, on `d51b84a57` | 12 of 12 | 0 | 0 | Passed |
   | 1, the page | The workbench, on `d51b84a57` | 10 of 12 | 1 | 0 | Failed |
   | 2, the page | The workbench, on `e337c9817` | 11 of 12 | 0 | 0 | Passed |
+  | 3, the page | The workbench, on `0348c67c3` | 11 of 12 | 0 | 0 | Passed |
 
   In round 1 the page gave the salt concentration of task 5 as another setting's value, because the model had miscounted a
-  list. An entry is now named and never counted. Task 10 is not done in either round of the page, by the design that the
-  author ruled (RUL-15.05-1). Nothing that either half tried has changed since its passed round.
-- **What the trial sent, and what it cost:** the page's two rounds made 101 requests, which read 1,176,404 tokens and
-  wrote 22,395, for $2.58 at the published prices, and the probe about one cent more. The author's account was not read.
+  list. An entry is now named and never counted. Round 3 tried the changes of the release's review. Task 10 is not done in
+  any round of the page, by the design that the author ruled (RUL-15.05-1). Nothing that either half tried has changed
+  since its last passed round, except stage 7's reading of a structure, which no task reaches.
+- **What the trial sent, and what it cost:** the page's three rounds made 149 requests, which read 1,754,681 tokens and
+  wrote 32,847, for $3.84 at the published prices, and the probe about one cent more. The author's account was not read.
   No message named a folder's path. The server's half runs on the author's plan and was not billed apart.
 - **The explainers' data** (RUL-0.1127-14), checked on `cbff4feea`: 30 states solved again in 1,876 s of solver time.
   Both pages report that a refresh is worth it, for two reasons alone: the control *Density continuity* of the equation
@@ -326,7 +332,7 @@ code; the ship then takes again each number that the change reaches.
   `uv run just explainer-confirm --record` and commits what it writes.
 - **The review items** (§8.4.6): none that this phase owns is open.
   - Fixed: REV-15.02-1, REV-15.04-1, REV-15.04-2, REV-15.05-1, REV-15.05-2, REV-p1211-1 and REV-p1255-1.
-  - Deferred to Phase 16: REV-15.03-1, REV-15.06-1, REV-15.06-2 and REV-15.06-3.
+  - Deferred to Phase 16: REV-15.03-1, REV-15.06-1, REV-15.06-2, REV-15.06-3 and REV-15.06-5.
   - Deferred to Phase 12's close: REV-15.06-4.
   - Deferred to the author's chore, pull request 1267: REV-15.05-3.
   - Open and owned by the next package that changes the workbench's form styles: REV-15.03-2, a faint placeholder that is
@@ -343,15 +349,16 @@ code; the ship then takes again each number that the change reaches.
   | WP15.03 | 1212, 1213, 1223 | 2 | 7.9 | 12 | 5,378 to 24,701 |
   | WP15.04 | 1229, 1241, 1243 | 1 | 3.9 | 3 | 11,511 to 27,383 |
   | WP15.05 | 1247, 1250 | 2 | 9.9 | 8 | 3,978 to 18,280 |
-  | WP15.06, up to `f80a94011` | 1266 and the package's own | 2 | 4.6 | 7 | 10,205 to 16,433 |
+  | WP15.06, its review and round 3 included | 1266, 1269 | 2 | 6.7 | 7 | 10,205 to 16,433 |
 
-  The packages took 9 sessions, 35.8 agent hours and 39 touches, against this plan's 13, 70 and 86. The phase's own plan
+  The packages took 9 sessions, 37.9 agent hours and 39 touches, against this plan's 13, 70 and 86. The phase's own plan
   took 2 sessions, 0.7 agent hours and 7 touches more (pull request 1178).
 - **The next step** in this lane is `/np-plan phase 16`, figures and explainers.
 
 ### The criteria
 
-1. Waits for the ship's run on the three platforms.
+1. Met on the head that merges, by the run that pull request 1269 names under *Verification*: the pull request leaves its
+   draft only when that run has passed on all three platforms.
 2. Met: no stored number moves, above.
 3. Met: no connection, above.
 4. Met: VER-139 (b), (c) compare each number that an action returns with the stored one and find no import past the
@@ -363,6 +370,8 @@ code; the ship then takes again each number that the change reaches.
 8. Met: VER-151 (a), (b), on the made texts and on texts drawn at random.
 9. Met: on 55 states, those of the requests, the assistant, the guided route and a study's deletion, K1 finds nothing in
    110 runs, K2 and `cut` nothing in 220 each and `words` nothing in 55; K3 holds its 32 actions in both themes, and K11 is met
-   ([the audit](../../design/audit/wp15.06.json)).
-10. Met: the server's half in round 1 and the page's in round 2, above.
+   ([the audit](../../design/audit/wp15.06.json)). After the review's changes, the six states of the route and two of the
+   assistant that they reach were rendered again in both themes, and K1, K2, K3, K11, `cut` and `words` are met on each
+   ([the review](../../code_reviews/wp15.06-2.md)).
+10. Met: the server's half in round 1 and the page's in rounds 2 and 3, above.
 11. Met: *Open decisions* above, and the table of costs.

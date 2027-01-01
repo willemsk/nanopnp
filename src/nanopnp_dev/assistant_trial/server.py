@@ -262,6 +262,10 @@ def on_server(
 
         try:
             held = _talk(task, claude, root, gathered, more=more)
+        except Exception as error:
+            # What the task has started counts, whatever broke the script.
+            broken = f"The script failed: {type(error).__name__}: {error}"
+            held = gathered().model_copy(update={"broken": broken})
         finally:
             claude.end()
     return held

@@ -14,7 +14,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any, Final
 
-from playwright.sync_api import Browser, Error, Locator, Page, sync_playwright
+from playwright.sync_api import Browser, Locator, Page, sync_playwright
 from pydantic import SecretStr
 
 from nanopnp.agent.chat.conversation import conversations_folder
@@ -138,8 +138,10 @@ def on_page(
             page.goto(at)
             _set_up(page, address)
             talk.held(page, before)
-        except (Error, TrialError) as error:
-            broken = f"The script or the browser failed: {str(error).splitlines()[0]}"
+        except Exception as error:
+            # What the task has cost and started counts, whatever broke the script.
+            said = next(iter(str(error).splitlines()), "")
+            broken = f"The script or the browser failed: {type(error).__name__}: {said}"
         finally:
             context.close()
     held = talk.gathered(before)

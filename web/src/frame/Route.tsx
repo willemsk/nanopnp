@@ -36,6 +36,11 @@ const PLACE_MS = 1_000;
  * was answered last is drawn a few frames later however slow the computer: a time would pass within one slow frame.
  */
 const STEADY_LOOKS = 8;
+/**
+ * How long a card waits at most once its control was found. It has the focus meanwhile, so that a user who types would
+ * act on a card that they do not see; a view that takes longer to open moves the card after all.
+ */
+const UNSEEN_MS = 4_000;
 /** What a user does that ends the look for the control, and the keys that scroll. */
 const MOVES_ON = ["wheel", "touchmove", "pointerdown", "keydown"] as const;
 const SCROLLS = new Set(["PageDown", "PageUp", "Home", "End", "ArrowDown", "ArrowUp"]);
@@ -189,6 +194,8 @@ function Layer() {
   const placing = useRef(0);
   // Where the control stood at the last look, and at how many looks before it.
   const stood = useRef({ at: "", looks: 0 });
+  // When the card of a new target shows wherever its control stands; 0 until that control was found.
+  const due = useRef(0);
   // Whether the drawer that holds the control was closed at the last look.
   const closed = useRef(false);
   // The step whose card takes the focus once it is drawn.
@@ -262,7 +269,8 @@ function Layer() {
       if (moves) placing.current = performance.now() + PLACE_MS;
       const still = !moves && (server.pending() === 0 || performance.now() >= placing.current);
       stood.current = { at: place, looks: still ? stood.current.looks + 1 : 0 };
-      const waits = unseen && stood.current.looks < STEADY_LOOKS;
+      if (due.current === 0) due.current = performance.now() + UNSEEN_MS;
+      const waits = unseen && stood.current.looks < STEADY_LOOKS && performance.now() < due.current;
       next = { spot, waits, lit, card: at, drawer: false, over };
       if (seeks && focusing.current) {
         focusing.current = false;
@@ -366,6 +374,7 @@ function Layer() {
   useEffect(() => {
     if (spot === "") return;
     placing.current = performance.now() + PLACE_MS;
+    due.current = 0;
     seek();
   }, [spot, seek]);
   // biome-ignore lint/correctness/useExhaustiveDependencies: a pane folded or sized moves the control

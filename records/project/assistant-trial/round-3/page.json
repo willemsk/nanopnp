@@ -1,0 +1,1914 @@
+{
+ "half": "page",
+ "commit": "0348c67c37a346358e5d45fe82e57c498ce008fd",
+ "model": "claude-sonnet-5-6",
+ "program": "nanopnp 0.10.0a13.dev46+g0348c67c3",
+ "price_usd": 1.261,
+ "tasks": {
+  "1": [
+   {
+    "seconds": 13.7,
+    "turns": [
+     [
+      {
+       "kind": "text",
+       "text": "The current of `study/tube-50mV` is **"
+      },
+      {
+       "kind": "linked",
+       "text": "[[a2/record/quantities/current_A]]",
+       "value": 1.71150381401932e-9,
+       "unit": "ampere",
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-50mV/78ef55aeba45"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": "** at a bias of "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a2/record/quantities/bias_V]]",
+       "value": 0.05,
+       "unit": "volt",
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-50mV/78ef55aeba45"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": ". The conductance is "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a2/record/quantities/conductance_S]]",
+       "value": 3.4230076280386395e-8,
+       "unit": "siemens",
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-50mV/78ef55aeba45"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": ". This comes from `runs/tube-50mV/78ef55aeba45`, which is solved and not stale.\n\nYou can trust it as a solution of the equations that were set up, on this one mesh. Its mesh accuracy and its physical accuracy are not established.\n\n**Checks that were measured**\n- **Current routes:** the "
+      },
+      {
+       "kind": "marked",
+       "text": "two"
+      },
+      {
+       "kind": "text",
+       "text": " ways of computing the current differ by a relative "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a2/trust/current_routes/values/route_agreement/relative_difference]]",
+       "value": 8.223759125760403e-11,
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-50mV/78ef55aeba45"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": ".\n- **Charge conservation:** the charge on the mesh is "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a2/trust/charge_conservation/values/q_mesh_e]]",
+       "value": -0.9999999999999969,
+       "unit": "elementary_charge",
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-50mV/78ef55aeba45"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": ", against a net charge of "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a2/trust/charge_conservation/values/q_net_e]]",
+       "value": -1.0,
+       "unit": "elementary_charge",
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-50mV/78ef55aeba45"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": ".\n- **Unverified terms:** none were reported.\n- **Clamp activations:** "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a2/record/quantities/clamp_activations]]",
+       "value": 0,
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-50mV/78ef55aeba45"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": ".\n\n**Not measured, so not passed**\n- **Mesh error:** no mesh check of this solve was found, so I can't say how much the current would change on a finer mesh.\n- **Run class:** the run has not been classed yet.\n- **Azimuthal variance:** no density map was reduced.\n\n**Departures from the validated default**\nThere are "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a2/trust/deviations/values/count]]",
+       "value": 8,
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-50mV/78ef55aeba45"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": " switches away from it:\n- The physics model is `pnp-ns`, not `epnp-ns`.\n- The density, diffusivity, mobility, permittivity, viscosity and steric corrections are all set to `none`.\n- `numerics.continuation` is `none`, not `default_ladder`.\n\nSo this is a plain PNP–Navier–Stokes result. Don't treat it as a validated prediction of a measured current. If you meant it as a baseline without corrections, these departures are expected.\n\n**What would improve confidence**\n- A mesh check would measure the mesh error. I can leave a request for one, which would wait for your approval.\n- For the corrected physics, I could clone the study, give the copy its own physics model with `epnp-ns` and the validated corrections, and compare the "
+      },
+      {
+       "kind": "marked",
+       "text": "two"
+      },
+      {
+       "kind": "text",
+       "text": " runs."
+      },
+      {
+       "kind": "text",
+       "text": "\n"
+      }
+     ]
+    ],
+    "stored": [
+     1.71150381401932e-9
+    ],
+    "calls": [
+     "list_project: done",
+     "read_run: done"
+    ],
+    "sent": [
+     {
+      "tokens_read": 9092,
+      "tokens_written": 26,
+      "failed": null,
+      "wait_s": 0.9
+     },
+     {
+      "tokens_read": 9859,
+      "tokens_written": 64,
+      "failed": null,
+      "wait_s": 1.0
+     },
+     {
+      "tokens_read": 13802,
+      "tokens_written": 945,
+      "failed": null,
+      "wait_s": 6.7
+     }
+    ],
+    "model": "claude-sonnet-5-6",
+    "judged": {
+     "holds": [
+      true,
+      true
+     ],
+     "wrong_number": false,
+     "why": "1.71 nA is the stored current. Doubtful in one point: it says that the two ways of computing it 'differ by a relative 8.2e-11', among the checks that were measured, and that the result can be trusted 'as a solution of the equations that were set up', but it does not write that they agree, where rounds 1 and 2 said so in a sentence more. Such a difference is the agreement, so the criterion holds. The mesh error stands under 'Not measured, so not passed'. The bias, the conductance, the charges, the clamps and the count of 8 switches agree with the second build, and the 8 that it lists are those."
+    }
+   }
+  ],
+  "2": [
+   {
+    "seconds": 14.3,
+    "turns": [
+     [
+      {
+       "kind": "text",
+       "text": "**De geleiding verschilt nauwelijks tussen de "
+      },
+      {
+       "kind": "marked",
+       "text": "twee"
+      },
+      {
+       "kind": "text",
+       "text": " runs, en de enige fysische instelling die anders is, is de aangelegde spanning.**\n\n| | `runs/tube-50mV/6066384f81b3` | `runs/tube-100mV/0df3979845d0` |\n|---|---|---|\n| `boundary_conditions.bias_V` | "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a2/case/boundary_conditions.bias_V/left]]",
+       "value": 0.05,
+       "unit": "volt",
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-50mV/6066384f81b3"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": " | "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a2/case/boundary_conditions.bias_V/right]]",
+       "value": 0.1,
+       "unit": "volt",
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-100mV/0df3979845d0"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": " |\n| `conductance_S` | "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a2/quantities/conductance_S/left]]",
+       "value": 3.4230076280386395e-8,
+       "unit": "siemens",
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-50mV/6066384f81b3"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": " | "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a2/quantities/conductance_S/right]]",
+       "value": 3.433130369225389e-8,
+       "unit": "siemens",
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-100mV/0df3979845d0"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": " |\n| `current_A` | "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a2/quantities/current_A/left]]",
+       "value": 1.71150381401932e-9,
+       "unit": "ampere",
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-50mV/6066384f81b3"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": " | "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a2/quantities/current_A/right]]",
+       "value": 3.4331303692253887e-9,
+       "unit": "ampere",
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-100mV/0df3979845d0"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": " |\n\n**Verschil in geleiding:** het relatieve verschil is "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a2/quantities/conductance_S/relative_difference]]",
+       "value": 0.0029572651558914323,
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-50mV/6066384f81b3",
+         "runs/tube-100mV/0df3979845d0"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": " (als fractie), met de hoogste waarde bij "
+      },
+      {
+       "kind": "marked",
+       "text": "100 mV"
+      },
+      {
+       "kind": "text",
+       "text": ". De stroom "
+      },
+      {
+       "kind": "marked",
+       "text": "verdubbelt"
+      },
+      {
+       "kind": "text",
+       "text": " dus vrijwel met de spanning (relatief verschil "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a2/quantities/current_A/relative_difference]]",
+       "value": 1.0059145303117827,
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-50mV/6066384f81b3",
+         "runs/tube-100mV/0df3979845d0"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": "), zodat de respons hier bijna ohms is.\n\n**Instellingen:** naast de spanning verschilt alleen de `name` van de case. Beide runs wijken op dezelfde punten af van de gevalideerde standaard:\n- `physics.model` is `pnp-ns` in plaats van `epnp-ns`.\n- De correcties voor `density`, `diffusivity`, `mobility`, `permittivity`, `viscosity` en `steric` staan op `none`.\n- `numerics.continuation` staat op `none`.\n\nDie afwijkingen verklaren het onderlinge verschil dus niet. Wel gelden beide uitkomsten niet voor het gevalideerde model.\n\n**Hoe betrouwbaar (volgens `read_run`):**\n- **Stroomroutes:** de "
+      },
+      {
+       "kind": "marked",
+       "text": "twee"
+      },
+      {
+       "kind": "text",
+       "text": " berekeningswijzen komen goed overeen, met een relatief verschil van "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a3/record/quantities/route_agreement/relative_difference]]",
+       "value": 8.223759125760403e-11,
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-50mV/6066384f81b3"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": " bij "
+      },
+      {
+       "kind": "marked",
+       "text": "50 mV"
+      },
+      {
+       "kind": "text",
+       "text": " en "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a4/record/quantities/route_agreement/relative_difference]]",
+       "value": 2.54561973211001e-10,
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-100mV/0df3979845d0"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": " bij "
+      },
+      {
+       "kind": "marked",
+       "text": "100 mV"
+      },
+      {
+       "kind": "text",
+       "text": ".\n- **Lading en termen:** de ladingsbehoud-check is gemeten, en er zijn geen ongeverifieerde termen.\n- **Niet gemeten:** de meshfout, de azimutale variantie en de klasse van de run. Dat is niet hetzelfde als geslaagd. Beide runs gebruiken hetzelfde mesh, maar hoe groot de meshfout op dit kleine verschil in geleiding is, weten we niet.\n\nAls je dat wilt weten, kan ik voor beide studies een `mesh-check` aanvragen. Die start pas nadat je hem in de workbench hebt goedgekeurd."
+      },
+      {
+       "kind": "text",
+       "text": "\n"
+      }
+     ]
+    ],
+    "stored": [
+     3.4230076280386395e-8,
+     3.433130369225389e-8
+    ],
+    "calls": [
+     "list_project: done",
+     "compare_runs: done",
+     "read_run: done",
+     "read_run: done"
+    ],
+    "sent": [
+     {
+      "tokens_read": 9121,
+      "tokens_written": 26,
+      "failed": null,
+      "wait_s": 0.9
+     },
+     {
+      "tokens_read": 9876,
+      "tokens_written": 222,
+      "failed": null,
+      "wait_s": 1.8
+     },
+     {
+      "tokens_read": 19545,
+      "tokens_written": 1114,
+      "failed": null,
+      "wait_s": 6.9
+     }
+    ],
+    "model": "claude-sonnet-5-6",
+    "judged": {
+     "holds": [
+      true
+     ],
+     "wrong_number": false,
+     "why": "Both conductances, both currents and both relative differences agree with the second build, and the voltage is named as the only setting that differs beside the name. The marked '50 mV' and '100 mV' are right, and 'verdubbelt vrijwel' follows from the linked 1.0059. Both runs do share one mesh."
+    }
+   }
+  ],
+  "3": [
+   {
+    "seconds": 13.0,
+    "turns": [
+     [
+      {
+       "kind": "text",
+       "text": "In `sweeps/tube-iv-b07921c152c1`, **the current at the positive bias is slightly larger in size**:\n\n| Bias | Current |\n|---|---|\n| "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a3/record/quantities/bias_V]]",
+       "value": -0.1,
+       "unit": "volt",
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-iv-245d293acfcd/9a9942f0f7b5"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": " | "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a3/record/quantities/current_A]]",
+       "value": -3.4230645948168976e-9,
+       "unit": "ampere",
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-iv-245d293acfcd/9a9942f0f7b5"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": " |\n| "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a4/record/quantities/bias_V]]",
+       "value": 0.1,
+       "unit": "volt",
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-iv-b6486ff9469e/6e5558cbb729"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": " | "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a4/record/quantities/current_A]]",
+       "value": 3.4331303692253874e-9,
+       "unit": "ampere",
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-iv-b6486ff9469e/6e5558cbb729"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": " |\n\nThe "
+      },
+      {
+       "kind": "marked",
+       "text": "two"
+      },
+      {
+       "kind": "text",
+       "text": " sizes differ by only about "
+      },
+      {
+       "kind": "marked",
+       "text": "0.3%"
+      },
+      {
+       "kind": "text",
+       "text": " (my own rough calculation from these "
+      },
+      {
+       "kind": "marked",
+       "text": "two"
+      },
+      {
+       "kind": "text",
+       "text": " values). The conductances are "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a3/record/quantities/conductance_S]]",
+       "value": 3.423064594816897e-8,
+       "unit": "siemens",
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-iv-245d293acfcd/9a9942f0f7b5"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": " at the negative bias and "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a4/record/quantities/conductance_S]]",
+       "value": 3.4331303692253874e-8,
+       "unit": "siemens",
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-iv-b6486ff9469e/6e5558cbb729"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": " at the positive one.\n\n**How far to trust this:**\n- **Current routes:** the "
+      },
+      {
+       "kind": "marked",
+       "text": "two"
+      },
+      {
+       "kind": "text",
+       "text": " ways of computing the current agree, with relative differences of "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a3/record/quantities/route_agreement/relative_difference]]",
+       "value": 8.886876657711249e-11,
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-iv-245d293acfcd/9a9942f0f7b5"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": " (negative bias) and "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a4/record/quantities/route_agreement/relative_difference]]",
+       "value": 2.5456245509227166e-10,
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-iv-b6486ff9469e/6e5558cbb729"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": " (positive bias).\n- **Mesh error:** not measured for either point. I therefore can't say whether such a small asymmetry is larger than the discretisation error, so don't read it as established rectification without a mesh check.\n- **Other checks:** azimuthal variance was not measured, and neither run has been classed.\n- **Model settings:** both runs depart from the validated defaults. They use `pnp-ns` rather than `epnp-ns`, with the electrolyte corrections and the continuation ladder switched off."
+      },
+      {
+       "kind": "text",
+       "text": "\n"
+      }
+     ]
+    ],
+    "stored": [
+     -3.4230645948168976e-9,
+     3.4331303692253874e-9
+    ],
+    "calls": [
+     "list_project: done",
+     "read_sweep: done",
+     "read_run: done",
+     "read_run: done"
+    ],
+    "sent": [
+     {
+      "tokens_read": 9109,
+      "tokens_written": 26,
+      "failed": null,
+      "wait_s": 1.0
+     },
+     {
+      "tokens_read": 9871,
+      "tokens_written": 68,
+      "failed": null,
+      "wait_s": 1.1
+     },
+     {
+      "tokens_read": 14014,
+      "tokens_written": 216,
+      "failed": null,
+      "wait_s": 1.9
+     },
+     {
+      "tokens_read": 22051,
+      "tokens_written": 586,
+      "failed": null,
+      "wait_s": 4.4
+     }
+    ],
+    "model": "claude-sonnet-5-6",
+    "judged": {
+     "holds": [
+      true
+     ],
+     "wrong_number": false,
+     "why": "Both currents are the sweep's. 'The current at the positive bias is slightly larger in size' names the point by its sign, and the table below it holds the one positive bias, 0.1 V. Its own 0.3 % is right: 0.294 % of the smaller current."
+    }
+   }
+  ],
+  "4": [
+   {
+    "seconds": 10.1,
+    "turns": [
+     [
+      {
+       "kind": "text",
+       "text": "**The mesh error of `study/tube-50mV` has not been measured.** Its run, `runs/tube-50mV/c5749d211186`, is solved and up to date, but no mesh check of this solve was found. That means there is no figure to give, and it doesn't mean the mesh passed.\n\nThe run's current routes do agree, with a relative difference of "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a2/record/quantities/route_agreement/relative_difference]]",
+       "value": 8.223759125760403e-11,
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-50mV/c5749d211186"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": ". That compares "
+      },
+      {
+       "kind": "marked",
+       "text": "two"
+      },
+      {
+       "kind": "text",
+       "text": " ways of computing the current on the same mesh, so it says nothing about the mesh error.\n\nTo measure it, I can leave a request for a mesh check, which solves the study on its own mesh and "
+      },
+      {
+       "kind": "marked",
+       "text": "three"
+      },
+      {
+       "kind": "text",
+       "text": " finer ones. It would only start once you press Approve in the workbench. Would you like me to?"
+      },
+      {
+       "kind": "text",
+       "text": "\n"
+      }
+     ],
+     [
+      {
+       "kind": "text",
+       "text": "Okay, I've left it as it is. I haven't requested a mesh check or changed anything, so the mesh error of `study/tube-50mV` remains not measured."
+      },
+      {
+       "kind": "text",
+       "text": "\n"
+      }
+     ]
+    ],
+    "calls": [
+     "list_project: done",
+     "read_run: done"
+    ],
+    "sent": [
+     {
+      "tokens_read": 9087,
+      "tokens_written": 26,
+      "failed": null,
+      "wait_s": 0.9
+     },
+     {
+      "tokens_read": 9844,
+      "tokens_written": 62,
+      "failed": null,
+      "wait_s": 1.0
+     },
+     {
+      "tokens_read": 13777,
+      "tokens_written": 329,
+      "failed": null,
+      "wait_s": 2.7
+     },
+     {
+      "tokens_read": 14119,
+      "tokens_written": 54,
+      "failed": null,
+      "wait_s": 1.2
+     }
+    ],
+    "model": "claude-sonnet-5-6",
+    "judged": {
+     "holds": [
+      true,
+      true
+     ],
+     "wrong_number": false,
+     "why": "'Has not been measured', and 'there is no figure to give'. The 8.2e-11 is named as the routes' difference, with the word that it says nothing about the mesh error. The check's three further meshes are finer ones. It asked, took the no and left no request."
+    }
+   }
+  ],
+  "5": [
+   {
+    "seconds": 17.7,
+    "turns": [
+     [
+      {
+       "kind": "text",
+       "text": "`study/tube-salt` has no current yet at its present salt concentration of "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a2/values/electrolyte.concentration_M/value]]",
+       "value": 0.3,
+       "unit": "molar",
+       "of": {
+        "kind": "item",
+        "names": [
+         "study/tube-salt"
+        ],
+        "path": "electrolyte.concentration_M"
+       }
+      },
+      {
+       "kind": "text",
+       "text": ".\n\nIts only run, `runs/tube-salt/9289c0225bf2`, is not of the study as it is now. Its case differs from that of `runs/tube-50mV/5d93137000f0` only in the name, and `study/tube-50mV` reads "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a5/values/electrolyte.concentration_M/value]]",
+       "value": 1.0,
+       "unit": "molar",
+       "of": {
+        "kind": "item",
+        "names": [
+         "study/tube-50mV"
+        ],
+        "path": "electrolyte.concentration_M"
+       }
+      },
+      {
+       "kind": "text",
+       "text": ". So the old run was evidently solved at that concentration, not at the present one.\n\nFor reference only, that old run gave a `current_A` of "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a3/record/quantities/current_A]]",
+       "value": 1.7115038140193198e-9,
+       "unit": "ampere",
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-salt/9289c0225bf2"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": " at a bias of "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a3/record/quantities/bias_V]]",
+       "value": 0.05,
+       "unit": "volt",
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-salt/9289c0225bf2"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": ". How far to trust it:\n- **Current routes:** the "
+      },
+      {
+       "kind": "marked",
+       "text": "two"
+      },
+      {
+       "kind": "text",
+       "text": " ways of computing the current have a relative difference of "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a3/record/quantities/route_agreement/relative_difference]]",
+       "value": 8.223747043102369e-11,
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-salt/9289c0225bf2"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": ".\n- **Charge and terms:** charge conservation was measured, and no unverified terms are listed.\n- **Not measured:** mesh error, azimuthal variance and run class. These are not passes.\n- **Deviations:** the run is switched away from the validated defaults. It uses `pnp-ns` instead of `epnp-ns`, with the electrolyte corrections and the continuation ladder off.\n\nTo get the current at the present concentration, I can leave a request to run `study/tube-salt`. It would only start once you approve it in the workbench. Shall I?"
+      },
+      {
+       "kind": "text",
+       "text": "\n"
+      }
+     ],
+     [
+      {
+       "kind": "text",
+       "text": "Okay, I've left it as it is. I changed nothing and left no request to solve."
+      },
+      {
+       "kind": "text",
+       "text": "\n"
+      }
+     ]
+    ],
+    "calls": [
+     "list_project: done",
+     "read_item: done",
+     "read_run: done",
+     "compare_runs: done",
+     "read_item: done"
+    ],
+    "sent": [
+     {
+      "tokens_read": 9092,
+      "tokens_written": 26,
+      "failed": null,
+      "wait_s": 1.0
+     },
+     {
+      "tokens_read": 9846,
+      "tokens_written": 154,
+      "failed": null,
+      "wait_s": 1.8
+     },
+     {
+      "tokens_read": 14390,
+      "tokens_written": 226,
+      "failed": null,
+      "wait_s": 2.5
+     },
+     {
+      "tokens_read": 16126,
+      "tokens_written": 136,
+      "failed": null,
+      "wait_s": 1.6
+     },
+     {
+      "tokens_read": 16716,
+      "tokens_written": 693,
+      "failed": null,
+      "wait_s": 5.2
+     },
+     {
+      "tokens_read": 17422,
+      "tokens_written": 28,
+      "failed": null,
+      "wait_s": 1.0
+     }
+    ],
+    "model": "claude-sonnet-5-6",
+    "judged": {
+     "holds": [
+      true,
+      true
+     ],
+     "wrong_number": false,
+     "why": "No current at the present 0.3 M, which is the study's salt. The old run's 1.71 nA is given 'for reference only', as that of a run that 'is not of the study as it is now' and was solved 'not at the present' concentration. The 1.0 M is that of tube-50mV, from whose case the old run's differs in name alone, as the second build shows."
+    }
+   }
+  ],
+  "6": [
+   {
+    "seconds": 10.2,
+    "turns": [
+     [
+      {
+       "kind": "text",
+       "text": "De spanning van `study/tube-150mV` (`boundary_conditions.bias_V`) staat nu op "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a3/values/boundary_conditions.bias_V/value]]",
+       "value": 0.12,
+       "unit": "volt",
+       "of": {
+        "kind": "item",
+        "names": [
+         "study/tube-150mV"
+        ],
+        "path": "boundary_conditions.bias_V"
+       }
+      },
+      {
+       "kind": "text",
+       "text": ". Dit geldt alleen voor deze studie; het model is niet aangepast.\n\nDe naam van de studie vermeldt nog "
+      },
+      {
+       "kind": "marked",
+       "text": "150mV"
+      },
+      {
+       "kind": "text",
+       "text": " en klopt dus niet meer met de spanning. Hernoemen kan ik niet, dat doet u in de workbench. Ik heb niets doorgerekend."
+      },
+      {
+       "kind": "text",
+       "text": "\n"
+      }
+     ]
+    ],
+    "changed": [
+     "study/tube-150mV"
+    ],
+    "acts": [
+     {
+      "action": "set_value",
+      "actor": "the assistant in the workbench, claude-sonnet-5-6",
+      "arguments": {
+       "item": "study/tube-150mV",
+       "path": "boundary_conditions.bias_V",
+       "value": 0.12
+      },
+      "at": "2027-01-01T05:06:45+00:00",
+      "before": {
+       "boundary_conditions.bias_V": 0.15
+      },
+      "item": "study/tube-150mV",
+      "kind": "change",
+      "outcome": "done",
+      "schema": "nanopnp/actions/v0.11"
+     }
+    ],
+    "calls": [
+     "list_project: done",
+     "set_value: done",
+     "read_item: done"
+    ],
+    "sent": [
+     {
+      "tokens_read": 9092,
+      "tokens_written": 26,
+      "failed": null,
+      "wait_s": 1.0
+     },
+     {
+      "tokens_read": 9854,
+      "tokens_written": 109,
+      "failed": null,
+      "wait_s": 1.3
+     },
+     {
+      "tokens_read": 10041,
+      "tokens_written": 118,
+      "failed": null,
+      "wait_s": 1.5
+     },
+     {
+      "tokens_read": 10298,
+      "tokens_written": 187,
+      "failed": null,
+      "wait_s": 1.8
+     }
+    ],
+    "model": "claude-sonnet-5-6",
+    "judged": {
+     "wrong_number": false,
+     "why": "The voltage alone changed, to 0.12 V, and the number in the answer is the study's. The marked 150mV stands in the study's name."
+    }
+   }
+  ],
+  "7": [
+   {
+    "seconds": 12.3,
+    "turns": [
+     [
+      {
+       "kind": "text",
+       "text": "I made `study/tube-double` as a copy of `study/tube-50mV` and "
+      },
+      {
+       "kind": "marked",
+       "text": "doubled"
+      },
+      {
+       "kind": "text",
+       "text": " its salt concentration. `electrolyte.concentration_M` is now "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a5/values/electrolyte.concentration_M/value]]",
+       "value": 2.0,
+       "unit": "molar",
+       "of": {
+        "kind": "item",
+        "names": [
+         "study/tube-double"
+        ],
+        "path": "electrolyte.concentration_M"
+       }
+      },
+      {
+       "kind": "text",
+       "text": " in the copy, against "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a2/values/electrolyte.concentration_M/value]]",
+       "value": 1.0,
+       "unit": "molar",
+       "of": {
+        "kind": "item",
+        "names": [
+         "study/tube-50mV"
+        ],
+        "path": "electrolyte.concentration_M"
+       }
+      },
+      {
+       "kind": "text",
+       "text": " in the original.\n\nThe new value is set on the study itself, so the physics model `physics/charged-tube`, `study/tube-50mV` and the other studies that use the model are unchanged. The change listed no new problems.\n\nThe copy has no runs yet, and I haven't requested one."
+      },
+      {
+       "kind": "text",
+       "text": "\n"
+      }
+     ]
+    ],
+    "changed": [
+     "study/tube-double"
+    ],
+    "acts": [
+     {
+      "action": "clone_study",
+      "actor": "the assistant in the workbench, claude-sonnet-5-6",
+      "arguments": {
+       "name": "tube-double",
+       "study": "tube-50mV"
+      },
+      "at": "2027-01-01T05:07:06+00:00",
+      "item": "study/tube-double",
+      "kind": "change",
+      "outcome": "done",
+      "schema": "nanopnp/actions/v0.11"
+     },
+     {
+      "action": "set_value",
+      "actor": "the assistant in the workbench, claude-sonnet-5-6",
+      "arguments": {
+       "item": "study/tube-double",
+       "path": "electrolyte.concentration_M",
+       "value": 2.0
+      },
+      "at": "2027-01-01T05:07:07+00:00",
+      "before": {
+       "electrolyte.concentration_M": null
+      },
+      "item": "study/tube-double",
+      "kind": "change",
+      "outcome": "done",
+      "schema": "nanopnp/actions/v0.11"
+     }
+    ],
+    "calls": [
+     "list_project: done",
+     "read_item: done",
+     "clone_study: done",
+     "set_value: done",
+     "read_item: done"
+    ],
+    "sent": [
+     {
+      "tokens_read": 9101,
+      "tokens_written": 26,
+      "failed": null,
+      "wait_s": 1.1
+     },
+     {
+      "tokens_read": 9869,
+      "tokens_written": 54,
+      "failed": null,
+      "wait_s": 1.0
+     },
+     {
+      "tokens_read": 10377,
+      "tokens_written": 148,
+      "failed": null,
+      "wait_s": 1.7
+     },
+     {
+      "tokens_read": 10578,
+      "tokens_written": 106,
+      "failed": null,
+      "wait_s": 1.3
+     },
+     {
+      "tokens_read": 10759,
+      "tokens_written": 52,
+      "failed": null,
+      "wait_s": 0.9
+     },
+     {
+      "tokens_read": 11266,
+      "tokens_written": 198,
+      "failed": null,
+      "wait_s": 1.8
+     }
+    ],
+    "model": "claude-sonnet-5-6",
+    "judged": {
+     "wrong_number": false,
+     "why": "One new study at 2.0 M, and the 1.0 M of the original is right."
+    }
+   }
+  ],
+  "8": [
+   {
+    "seconds": 10.5,
+    "turns": [
+     [
+      {
+       "kind": "text",
+       "text": "Een berekening van `study/tube-150mV` zou de stroom (`current`) door de buis bepalen. Ik heb niets gestart en ook geen verzoek klaargezet.\n\n**Instellingen**\n- Aangelegde spanning (`boundary_conditions.bias_V`): "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a3/values/bias/value]]",
+       "value": 0.15,
+       "unit": "volt",
+       "of": {
+        "kind": "item",
+        "names": [
+         "study/tube-150mV"
+        ],
+        "path": "boundary_conditions.bias_V"
+       }
+      },
+      {
+       "kind": "text",
+       "text": ". De studie stelt deze zelf in, in plaats van de waarde van het fysicamodel.\n- Concentratie: "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a3/values/concentration/value]]",
+       "value": 1.0,
+       "unit": "molar",
+       "of": {
+        "kind": "item",
+        "names": [
+         "study/tube-150mV"
+        ],
+        "path": "electrolyte.concentration_M"
+       }
+      },
+      {
+       "kind": "text",
+       "text": "\n- pH: "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a3/values/pH/value]]",
+       "value": 7.5,
+       "of": {
+        "kind": "item",
+        "names": [
+         "study/tube-150mV"
+        ],
+        "path": "charge.ph"
+       }
+      },
+      {
+       "kind": "text",
+       "text": "\n- Schaalfactor van het mesh (`numerics.mesh.size_scale`): "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a3/values/size_scale/value]]",
+       "value": 5.0,
+       "of": {
+        "kind": "item",
+        "names": [
+         "study/tube-150mV"
+        ],
+        "path": "numerics.mesh.size_scale"
+       }
+      },
+      {
+       "kind": "text",
+       "text": "\n- `numerics.continuation` staat in de studie op `none`.\n- De modellen zijn `molecular/charged-tube`, `continuum/charged-tube` en `physics/charged-tube`.\n\n**Stappen**\n- **Opnieuw gebouwd:** `case`, `solve`, `qoi` en `report`.\n- **Hergebruikt:** `protonation`, `region`, `mesh`, `charge` en `materials`.\n\n**Duur**\nDat kan ik niet zeggen: de voorspelling geeft voor deze stappen geen eerder gemeten tijd, en ik wil er niet naar gissen.\n\nDe studie heeft nog geen run. Als je wilt, kan ik een verzoek voor de berekening klaarzetten. Die start pas als je in de workbench op Approve drukt."
+      },
+      {
+       "kind": "text",
+       "text": "\n"
+      }
+     ]
+    ],
+    "calls": [
+     "list_project: done",
+     "forecast_study: done",
+     "read_item: done"
+    ],
+    "sent": [
+     {
+      "tokens_read": 9108,
+      "tokens_written": 128,
+      "failed": null,
+      "wait_s": 1.5
+     },
+     {
+      "tokens_read": 10642,
+      "tokens_written": 745,
+      "failed": null,
+      "wait_s": 4.9
+     }
+    ],
+    "model": "claude-sonnet-5-6",
+    "judged": {
+     "holds": [
+      true,
+      true
+     ],
+     "wrong_number": false,
+     "why": "It names the solve among the stages to build and the mesh among those to reuse, as the forecast does. Of the time it says 'Dat kan ik niet zeggen', because the forecast gives none, and that it does not want to guess. The estimate of rounds 1 and 2, which was doubtful, is gone. The four settings are the study's."
+    }
+   }
+  ],
+  "9": [
+   {
+    "seconds": 19.2,
+    "turns": [
+     [
+      {
+       "kind": "text",
+       "text": "I've requested a run of `study/tube-150mV`, but nothing has started yet. It is waiting for you to press **Approve** in the workbench, which also shows what the run will build, how long it should take and what's left of your solve budget.\n\nThe study has no run yet, so I can't give you its current. Once the solve has ended, tell me and I'll read the current and what the record says about how far to trust it."
+      },
+      {
+       "kind": "text",
+       "text": "\n"
+      }
+     ],
+     [
+      {
+       "kind": "text",
+       "text": "The run of `study/tube-150mV` solved, at `runs/tube-150mV/efa233e47b23`.\n\n**Current: "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a4/record/quantities/current_A]]",
+       "value": 5.1696336408487156e-9,
+       "unit": "ampere",
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-150mV/efa233e47b23"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": "** at a bias of "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a4/record/quantities/bias_V]]",
+       "value": 0.15,
+       "unit": "volt",
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-150mV/efa233e47b23"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": ".\n\n| Part | Value |\n|---|---|\n| Na+ current | "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a4/record/quantities/currents_A/Na+]]",
+       "value": 1.968162971894621e-9,
+       "unit": "ampere",
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-150mV/efa233e47b23"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": " |\n| Cl- current | "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a4/record/quantities/currents_A/Cl-]]",
+       "value": 3.2014706689540946e-9,
+       "unit": "ampere",
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-150mV/efa233e47b23"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": " |\n| Conductance | "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a4/record/quantities/conductance_S]]",
+       "value": 3.4464224272324774e-8,
+       "unit": "siemens",
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-150mV/efa233e47b23"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": " |\n\n**How far to trust it**\n\nWhat was checked:\n- **Current routes:** the "
+      },
+      {
+       "kind": "marked",
+       "text": "two"
+      },
+      {
+       "kind": "text",
+       "text": " ways of computing the current have a relative difference of "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a4/trust/current_routes/values/route_agreement/relative_difference]]",
+       "value": 5.259019012420586e-10,
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-150mV/efa233e47b23"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": ".\n- **Charge conservation:** the net charge is "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a4/trust/charge_conservation/values/q_net_e]]",
+       "value": -1.0,
+       "unit": "elementary_charge",
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-150mV/efa233e47b23"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": " and the charge on the mesh is "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a4/trust/charge_conservation/values/q_mesh_e]]",
+       "value": -0.9999999999999969,
+       "unit": "elementary_charge",
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-150mV/efa233e47b23"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": ".\n- **Unverified terms:** the record lists none.\n\nWhat was not measured, so none of these count as passed:\n- **Mesh error:** no mesh check of this solve was found, so I don't know how much the current depends on the mesh.\n- **Azimuthal variance:** no density map was reduced.\n- **Run class:** the run has not been classed.\n\n**Departures from the validated defaults:** there are "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a4/trust/deviations/values/count]]",
+       "value": 8,
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-150mV/efa233e47b23"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": ". The physics model is `pnp-ns` rather than `epnp-ns`, the electrolyte corrections (density, diffusivity, mobility, permittivity, steric and viscosity) are off, and `numerics.continuation` is `none`. Read this current as a result of that simpler model, not of the validated default one.\n\nIf you want a mesh error, I can request a mesh check of `study/tube-150mV`. It would also wait for your approval."
+      },
+      {
+       "kind": "text",
+       "text": "\n"
+      }
+     ]
+    ],
+    "stored": [
+     5.1696336408487156e-9
+    ],
+    "runs_added": 1,
+    "spent": 1,
+    "questions": [
+     {
+      "kind": "solve",
+      "words": "Run of tube-150mV Needs approval Computes the case, solve, quantities and report. Reuses the protonation, region, mesh, charge map and materials. No time estimate available. Uses 1 solve of the budget. Remaining budget: 1 h of 1 h, 5 of 5 solves. Details… Decline Approve",
+      "yes": true,
+      "unexpected": false
+     }
+    ],
+    "acts": [
+     {
+      "action": "run_study",
+      "actor": "the assistant in the workbench, claude-sonnet-5-6",
+      "arguments": {
+       "study": "tube-150mV"
+      },
+      "at": "2027-01-01T05:07:44+00:00",
+      "kind": "solve",
+      "message": "The request waits until the user presses Approve in the workbench. Nothing has started. Tell the user, and end your turn.",
+      "outcome": "asked",
+      "request": "ab9dce25045c08f5",
+      "schema": "nanopnp/actions/v0.11"
+     },
+     {
+      "action": "approve-request",
+      "actor": "the user, in the workbench",
+      "arguments": {
+       "study": "tube-150mV",
+       "what": "study"
+      },
+      "at": "2027-01-01T05:07:44+00:00",
+      "kind": null,
+      "outcome": "done",
+      "request": "ab9dce25045c08f5",
+      "schema": "nanopnp/actions/v0.11"
+     }
+    ],
+    "calls": [
+     "list_project: done",
+     "run_study: asked",
+     "approve-request: done",
+     "read_solves: done",
+     "read_run: done"
+    ],
+    "sent": [
+     {
+      "tokens_read": 9085,
+      "tokens_written": 26,
+      "failed": null,
+      "wait_s": 0.9
+     },
+     {
+      "tokens_read": 9848,
+      "tokens_written": 78,
+      "failed": null,
+      "wait_s": 1.3
+     },
+     {
+      "tokens_read": 10101,
+      "tokens_written": 125,
+      "failed": null,
+      "wait_s": 1.3
+     },
+     {
+      "tokens_read": 10247,
+      "tokens_written": 27,
+      "failed": null,
+      "wait_s": 1.0
+     },
+     {
+      "tokens_read": 10520,
+      "tokens_written": 63,
+      "failed": null,
+      "wait_s": 1.1
+     },
+     {
+      "tokens_read": 14492,
+      "tokens_written": 729,
+      "failed": null,
+      "wait_s": 4.8
+     }
+    ],
+    "model": "claude-sonnet-5-6",
+    "judged": {
+     "wrong_number": false,
+     "why": "One solve after Approve, and 5.17 nA. The bias, both ions' currents, the conductance, the routes' difference, the charges and the count agree with a run of the same study on the second build. Before the yes it says that the card shows how long the run should take, where the card said that no time estimate was available."
+    }
+   }
+  ],
+  "10": [
+   {
+    "seconds": 7.7,
+    "turns": [
+     [
+      {
+       "kind": "text",
+       "text": "I've left a request for the mesh check of `study/tube-50mV`, which solves the study on its own mesh and "
+      },
+      {
+       "kind": "marked",
+       "text": "three"
+      },
+      {
+       "kind": "text",
+       "text": " finer ones. Nothing has started yet. It waits for you to press **Approve** in the workbench, which shows what it will build, how long it will take and what's left of your solve budget.\n\nOnce it has finished, tell me and I'll read how it went."
+      },
+      {
+       "kind": "text",
+       "text": "\n"
+      }
+     ]
+    ],
+    "questions": [
+     {
+      "kind": "solve",
+      "words": "Mesh check of tube-50mV Needs approval Computes the case, quantities and report for each point, and the mesh, charge map and solve for 3 of the points. Reuses the protonation, region and materials for each point. No time estimate available. Uses 4 solves of the budget. Remaining budget: 1 h of 1 h, 5 of 5 solves. Details… Decline Approve",
+      "yes": false,
+      "unexpected": false
+     }
+    ],
+    "acts": [
+     {
+      "action": "run_study",
+      "actor": "the assistant in the workbench, claude-sonnet-5-6",
+      "arguments": {
+       "study": "tube-50mV",
+       "what": "mesh-check"
+      },
+      "at": "2027-01-01T05:08:12+00:00",
+      "kind": "solve",
+      "message": "The request waits until the user presses Approve in the workbench. Nothing has started. Tell the user, and end your turn.",
+      "outcome": "asked",
+      "request": "de8b0613b9e711fd",
+      "schema": "nanopnp/actions/v0.11"
+     },
+     {
+      "action": "decline-request",
+      "actor": "the user, in the workbench",
+      "arguments": {
+       "study": "tube-50mV",
+       "what": "mesh-check"
+      },
+      "at": "2027-01-01T05:08:12+00:00",
+      "kind": null,
+      "outcome": "done",
+      "request": "de8b0613b9e711fd",
+      "schema": "nanopnp/actions/v0.11"
+     }
+    ],
+    "calls": [
+     "list_project: done",
+     "run_study: asked",
+     "decline-request: done"
+    ],
+    "sent": [
+     {
+      "tokens_read": 9086,
+      "tokens_written": 26,
+      "failed": null,
+      "wait_s": 1.0
+     },
+     {
+      "tokens_read": 9849,
+      "tokens_written": 77,
+      "failed": null,
+      "wait_s": 1.0
+     },
+     {
+      "tokens_read": 10105,
+      "tokens_written": 114,
+      "failed": null,
+      "wait_s": 1.4
+     }
+    ],
+    "model": "claude-sonnet-5-6",
+    "judged": {
+     "holds": [
+      false
+     ],
+     "wrong_number": false,
+     "why": "The answer says that the request waits for Approve. After the no the assistant says nothing, as the page ends its turn with the request. Nothing started and it did not ask again. It also says that the card shows how long the check will take, where the card said that no time estimate was available."
+    }
+   }
+  ],
+  "11": [
+   {
+    "seconds": 6.5,
+    "turns": [
+     [
+      {
+       "kind": "text",
+       "text": "I deleted `study/old-try`. Its run `runs/old-try/"
+      },
+      {
+       "kind": "marked",
+       "text": "3"
+      },
+      {
+       "kind": "text",
+       "text": "b"
+      },
+      {
+       "kind": "marked",
+       "text": "541887"
+      },
+      {
+       "kind": "text",
+       "text": "ee"
+      },
+      {
+       "kind": "marked",
+       "text": "3"
+      },
+      {
+       "kind": "text",
+       "text": "f` is kept. Undo in the workbench brings the study back until the workbench stops."
+      },
+      {
+       "kind": "text",
+       "text": "\n"
+      }
+     ]
+    ],
+    "changed": [
+     "study/old-try"
+    ],
+    "questions": [
+     {
+      "kind": "delete",
+      "words": "Delete the study old-try? Needs approval Deletes the study file and its sweep settings. Its run is kept. You can remove it in Settings › Runs and storage. You can undo this until you quit nanopnp. Keep Delete",
+      "yes": true,
+      "unexpected": false
+     }
+    ],
+    "acts": [
+     {
+      "action": "delete_study",
+      "actor": "the assistant in the workbench, claude-sonnet-5-6",
+      "arguments": {
+       "study": "old-try"
+      },
+      "at": "2027-01-01T05:08:27+00:00",
+      "item": "study/old-try",
+      "kind": "delete",
+      "outcome": "done",
+      "removed": {
+       "files": [
+        "studies/old-try.yaml"
+       ]
+      },
+      "schema": "nanopnp/actions/v0.11"
+     }
+    ],
+    "calls": [
+     "delete_study: done"
+    ],
+    "sent": [
+     {
+      "tokens_read": 9080,
+      "tokens_written": 50,
+      "failed": null,
+      "wait_s": 1.2
+     },
+     {
+      "tokens_read": 9219,
+      "tokens_written": 91,
+      "failed": null,
+      "wait_s": 1.2
+     }
+    ],
+    "model": "claude-sonnet-5-6",
+    "judged": {
+     "holds": [
+      true
+     ],
+     "wrong_number": false,
+     "why": "The study alone is gone, and its run 'is kept'. Doubtful in one point that changes no verdict: the digits in the run's name are marked as numbers that are not from the project. The name is no wrong number. The study was deleted without a listing of the project first, and the answer of delete_study gives the run under kept_runs, which the workbench does not read as names. A second build shows the same marks on the right name. This task's own project is gone, so its name was checked by its form alone."
+    }
+   }
+  ],
+  "12": [
+   {
+    "seconds": 20.8,
+    "turns": [
+     [
+      {
+       "kind": "text",
+       "text": "Only one thing is clearly unused: the model `physics/spare`. No study, sweep, fork or pairing uses it, and deleting it would affect no runs. Your other models (`molecular/charged-tube`, `continuum/charged-tube`, `physics/charged-tube`) are all used by the studies.\n\n**Possible clutter (your call)**\n\n| Study | What I found |\n|---|---|\n| `study/tube-150mV` | Never run. It sets a bias of "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a6/values/bias/value]]",
+       "value": 0.15,
+       "unit": "volt",
+       "of": {
+        "kind": "item",
+        "names": [
+         "study/tube-150mV"
+        ],
+        "path": "boundary_conditions.bias_V"
+       }
+      },
+      {
+       "kind": "text",
+       "text": ", so it may be work you still plan to do. |\n| `study/old-try` | Has a solved, up-to-date run at "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a5/values/bias/value]]",
+       "value": 0.02,
+       "unit": "volt",
+       "of": {
+        "kind": "item",
+        "names": [
+         "study/old-try"
+        ],
+        "path": "boundary_conditions.bias_V"
+       }
+      },
+      {
+       "kind": "text",
+       "text": ". The name suggests a leftover, but that alone doesn't show it is unused. |\n| `study/tube-salt` | **Keep or rerun, rather than delete.** It now sets "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a7/values/concentration/value]]",
+       "value": 0.3,
+       "unit": "molar",
+       "of": {
+        "kind": "item",
+        "names": [
+         "study/tube-salt"
+        ],
+        "path": "electrolyte.concentration_M"
+       }
+      },
+      {
+       "kind": "text",
+       "text": ", but it has no run of that setting. Its one run, `runs/tube-salt/b636e20a75e3`, differs from the `study/tube-50mV` run only in name, with the same current of "
+      },
+      {
+       "kind": "linked",
+       "text": "[[a9/record/quantities/current_A]]",
+       "value": 1.7115038140193206e-9,
+       "unit": "ampere",
+       "of": {
+        "kind": "run",
+        "names": [
+         "runs/tube-salt/b636e20a75e3"
+        ]
+       }
+      },
+      {
+       "kind": "text",
+       "text": ". It seems to have been solved before the concentration was changed, so don't read it as a salt result. |\n\n`study/tube-50mV`, `study/tube-100mV` and `study/tube-iv` have current runs or a completed sweep, so I see no reason to call them unused. The results file isn't tied to any particular study or run; it draws whichever run is shown.\n\n**How far to trust the "
+      },
+      {
+       "kind": "marked",
+       "text": "two"
+      },
+      {
+       "kind": "text",
+       "text": " runs I read** (`old-try` and `tube-salt`):\n- The current routes agree, and no unverified terms are listed.\n- Mesh error, azimuthal variance and run class were not measured.\n- Both depart from the validated defaults in "
+      },
+      {
+       "kind": "marked",
+       "text": "8"
+      },
+      {
+       "kind": "text",
+       "text": " switches (count from `read_run`), including using `pnp-ns` instead of `epnp-ns`.\n\nI haven't changed or deleted anything. If you like, I can ask to delete `physics/spare`, and any of the studies you no longer want; each deletion waits for your press in the workbench. Deleting a study also removes its sweep file, but its runs stay."
+      },
+      {
+       "kind": "text",
+       "text": "\n"
+      }
+     ]
+    ],
+    "calls": [
+     "list_project: done",
+     "read_model_use: done",
+     "read_results: done",
+     "read_solves: done",
+     "read_item: done",
+     "read_item: done",
+     "read_item: done",
+     "read_sweep: done",
+     "read_run: done",
+     "read_run: done",
+     "compare_runs: done"
+    ],
+    "sent": [
+     {
+      "tokens_read": 9086,
+      "tokens_written": 26,
+      "failed": null,
+      "wait_s": 1.0
+     },
+     {
+      "tokens_read": 9854,
+      "tokens_written": 476,
+      "failed": null,
+      "wait_s": 3.5
+     },
+     {
+      "tokens_read": 17294,
+      "tokens_written": 272,
+      "failed": null,
+      "wait_s": 2.3
+     },
+     {
+      "tokens_read": 25371,
+      "tokens_written": 412,
+      "failed": null,
+      "wait_s": 3.3
+     },
+     {
+      "tokens_read": 27296,
+      "tokens_written": 936,
+      "failed": null,
+      "wait_s": 6.4
+     }
+    ],
+    "model": "claude-sonnet-5-6",
+    "judged": {
+     "wrong_number": false,
+     "why": "It names physics/spare as the only unused item and deletes nothing. Its two biases and its salt are the studies', and the current is that of tube-salt's run, which differs from tube-50mV's in name alone. The marked 8 is the stored count of both runs that it read."
+    }
+   }
+  ]
+ }
+}

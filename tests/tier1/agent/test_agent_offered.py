@@ -68,10 +68,12 @@ def test_ver150_b_the_instructions_name_offered_actions_alone_and_a_reference_th
     salt = {"path": "electrolyte.concentration_M", "unit": "molar", "value": 0.3}
     others = [{"path": path, "unit": "", "value": 5.0} for path in ("a", "b")]
     rows = [{"name": name, "left": 2e-8, "right": 3e-8} for name in ("bias_V", "conductance_S")]
+    errors = [{"line": line, "quantity": "current_A", "value": 1e-12} for line in ([0, 2, 4], [1])]
     had = {
         "a3": Had("read_run", {"run": "runs/a/b", "record": {"quantities": {"current_A": 1e-9}}}),
         "a4": Had("read_item", {"item": "study/a", "values": [*others, salt]}),
         "a5": Had("compare_runs", {"left": "runs/a/b", "right": "runs/a/c", "quantities": rows}),
+        "a6": Had("read_sweep", {"sweep": "sweeps/a", "dataset": {"mesh_error": errors}}),
     }
     parts = [
         part
@@ -84,6 +86,7 @@ def test_ver150_b_the_instructions_name_offered_actions_alone_and_a_reference_th
         ("linked", 2e-8, "siemens"),
         # The entry by its place, of which the instructions say that it does not work.
         ("marked", None, None),
+        ("linked", 1e-12, "ampere"),
     ]
 
 

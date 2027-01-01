@@ -24,7 +24,6 @@ from nanopnp.agent.chat.numbers import named_by
 from nanopnp.agent.chat.outgoing import FOLDER, LEFT_OUT, PROJECT, SHORT
 from nanopnp.agent.chat.service import read_service
 from nanopnp.agent.record import sendable
-from nanopnp.api.project import split_reference
 from nanopnp.core.errors import InvalidValueError, listed
 from nanopnp.core.paths import without_root
 from nanopnp.core.quantities import ion_label
@@ -430,7 +429,7 @@ def _worded(project: Project, look: Look) -> Iterator[None]:
 
 
 # The history is in the server's memory, and takes back each deletion of the assistant's.
-_UNDONE = "You can undo this until the workbench stops."
+_UNDONE = "You can undo this until you quit nanopnp."
 
 
 def _question(waiting: Waiting) -> dict[str, str]:
@@ -439,16 +438,15 @@ def _question(waiting: Waiting) -> dict[str, str]:
     title = f"Delete {f'the {names[0]}' if len(names) == 1 else f'{len(names)} models'}?"
     if waiting.runs is not None:
         stays = _stays(waiting.runs, waiting.sweeps or 0)
-        said = f"Its file and its sweep's setup are removed. {_UNDONE} {stays}"
+        said = f"Deletes the study file and its sweep settings. {stays} {_UNDONE}"
     elif len(names) == 1:
         said = (
-            f"Its file is removed from the project. {_UNDONE} Nothing in the project uses "
-            f"{split_reference(waiting.items[0])[1]}."
+            f"Deletes its file from the project. Nothing in the project uses this model. {_UNDONE}"
         )
     else:
         said = (
-            f"Their files are removed from the project: {listed(names)}. {_UNDONE} Nothing that "
-            "stays in the project uses them."
+            f"Deletes their files from the project: {listed(names)}. Nothing that stays in the "
+            f"project uses them. {_UNDONE}"
         )
     return {"title": title, "said": said}
 

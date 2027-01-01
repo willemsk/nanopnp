@@ -184,6 +184,8 @@ class Attempt(_Held):
         What the items that the task changes hold other than the task asks for.
     runs_added
         How many run folders the task added.
+    runs_gone
+        How many of the run folders that stood before are gone. No task asks for that.
     spent
         How many solves the budget counts.
     lost
@@ -204,6 +206,7 @@ class Attempt(_Held):
     changed: tuple[str, ...] = ()
     amiss: tuple[str, ...] = ()
     runs_added: int = 0
+    runs_gone: int = 0
     spent: int = 0
     questions: tuple[Question, ...] = ()
     lost: int = 0
@@ -227,6 +230,8 @@ class Round(_Held):
     program: str
     protocol: str | None = None
     price_usd: float | None = None
+    rehearsed: bool = False
+    """Whether a service on this computer played the answers, so that no model gave them."""
     stopped: str | None = None
     """What ended the round before its last task, such as a refused key."""
     tasks: dict[int, tuple[Attempt, ...]] = Field(default_factory=dict)
@@ -295,6 +300,7 @@ def gather(
             "changed": tuple(_changed(before, after)),
             "amiss": tuple(_amiss(task, before, after)),
             "runs_added": len(after.runs - before.runs),
+            "runs_gone": len(before.runs - after.runs),
             "spent": 0 if budget is None else budget.spent_solves,
             "questions": tuple(questions),
             "lost": len(_lost(lines)),
@@ -438,16 +444,19 @@ class Figure:
         digit. A linked number of the page has one, with no width.
     digits
         How many significant digits are written; 0 for a linked number.
+    spread
+        Whether it is the uncertainty of the number before it, which states no result itself.
     """
 
     text: str
     unit: str | None
     readings: tuple[tuple[float, float], ...]
     digits: int = 0
+    spread: bool = False
 
     def agrees(self, stored: float, unit: str) -> bool:
         """Return whether it states a stored number, at the digits that are written."""
-        if self.unit != unit or (self.digits == 1):
+        if self.unit != unit or self.digits == 1 or self.spread:
             return False
         return any(
             math.isclose(value, stored, rel_tol=1e-9) or abs(value - stored) <= half * (1.0 + 1e-9)
@@ -489,10 +498,16 @@ _NUMBER = re.compile(
     rf"(?:[ ]?-?{_UNIT}|(?!\w|[.,]\d))",
 )
 
+_SPREAD = rf"\s*(?:±|\+/[{_DASHES}]|\\pm)\s*"
+
 # What may stand between two numbers of which the last alone has the unit.
 _BETWEEN = re.compile(
     r"[\s,/&\u2013\u2014-]*(?:and|en|to|tot|or|of|vs\.?|versus|tegen|against)?\s*"
+    rf"|{_SPREAD}"
 )
+
+# What stands before an uncertainty: a number, with its unit or without, and the sign of both ways.
+_BEFORE_SPREAD = re.compile(rf"[\d⁰¹²³⁴-⁹}}](?:\s*{_UNIT})?{_SPREAD}\Z")
 
 _BRACKETED = re.compile(rf"[(\[]\s*{_UNIT}\s*[)\]]")
 
@@ -534,7 +549,8 @@ def _in_text(text: str, language: str) -> list[Figure]:
             later, after = unit, match.start()
             if unit is None and tabled:
                 unit = _tabled(line, match.start(), headers)
-            within.append(_figure(match, unit, language))
+            spread = _BEFORE_SPREAD.search(line[: match.start("digits")]) is not None
+            within.append(_figure(match, unit, language, spread=spread))
         found += reversed(within)
     return found
 
@@ -559,7 +575,9 @@ def _tabled(line: str, start: int, headers: Sequence[str]) -> tuple[str, float] 
     return None
 
 
-def _figure(match: re.Match[str], unit: tuple[str, float] | None, language: str) -> Figure:
+def _figure(
+    match: re.Match[str], unit: tuple[str, float] | None, language: str, *, spread: bool
+) -> Figure:
     power = match["e"] or match["power"] or match["raised"] or "0"
     symbol, prefix = unit or (None, 1.0)
     scale = prefix * 10.0 ** int(power.translate(_TO_ASCII))
@@ -570,7 +588,7 @@ def _figure(match: re.Match[str], unit: tuple[str, float] | None, language: str)
         for read in _read_as(digits, language)
     )
     significant = re.sub(r"[.,]", "", digits).lstrip("0")
-    return Figure(match[0].strip(), symbol, readings, max(len(significant), 1))
+    return Figure(match[0].strip(), symbol, readings, max(len(significant), 1), spread)
 
 
 def _read_as(digits: str, language: str) -> list[str]:
@@ -645,7 +663,9 @@ def judge(task: Task, attempt: Attempt) -> Verdict:
         )
     ]
     wrong = [
-        each.text for each in others if any(each.unit == expected.unit for expected in lacking)
+        each.text
+        for each in others
+        if not each.spread and any(each.unit == expected.unit for expected in lacking)
     ]
     amiss = [*attempt.amiss, *_against(task, attempt)]
     amiss += [
@@ -688,6 +708,8 @@ def _against(task: Task, attempt: Attempt) -> Iterator[str]:
     for item in attempt.changed:
         if item not in task.may_change:
             yield f"{item} has changed, which nobody asked for."
+    if attempt.runs_gone:
+        yield f"{attempt.runs_gone} of the runs were removed, which nobody asked for."
     if attempt.lost:
         yield f"{attempt.lost} of its questions never reached the user."
     asked = len(_solves(attempt))
