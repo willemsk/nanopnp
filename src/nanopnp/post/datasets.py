@@ -98,16 +98,6 @@ def _rows(path: Path) -> tuple[list[str], list[tuple[int, list[str]]]]:
     names, rows = cells[0][1], cells[1:]
     if not rows:
         raise _refused(path, "the file holds no rows under its header. Add the measured points.")
-    # Cells are read by their place, so a value past the last name shows that a row is shifted,
-    # as decimal commas shift it. A short row and empty extra cells shift nothing.
-    width = max((place for place, name in enumerate(names, start=1) if name), default=0)
-    for number, row in rows:
-        if any(row[width:]):
-            raise _refused(
-                path,
-                f"line {number} holds a value past the header's last named column. Write decimals "
-                "with a point, remove the extra delimiter, or name the column.",
-            )
     return names, rows
 
 
@@ -163,6 +153,17 @@ def _column(
             path,
             f"the header names the column {column} more than once. Give each column its own name.",
         )
+    # Cells are read by their place, so a value past the last name shows that a row is shifted,
+    # as decimal commas shift it. A short row can be shifted too, but is read: nothing tells it
+    # from a row that leaves off a blank last cell.
+    width = max((place for place, name in enumerate(names, start=1) if name), default=0)
+    for number, cells in rows:
+        if any(cells[width:]):
+            raise _refused(
+                path,
+                f"line {number} holds a value past the header's last named column. Write decimals "
+                "with a point, remove the extra delimiter, or name the column.",
+            )
     index = names.index(column)
     target = SI_UNITS[key]
     try:
