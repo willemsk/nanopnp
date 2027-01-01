@@ -28,15 +28,18 @@ not. At 0 mV between equal reservoirs the computed current is zero by symmetry, 
 reported and not judged. A miss is reported with its size, takes its condition out of the range and gates no release. The
 model is not tuned to lessen one.
 
-NOTE (VAL-07, VAL-08, how the validated range is drawn; FR-49; RUL-12.03-2; from WP12.03; registered on 1 January 2027,
+NOTE (VAL-07, VAL-08, how the validated range is drawn; FR-49; RUL-12.03-2, RUL-12.03-6; from WP12.03; registered on 1 January 2027,
 before any of its runs): a salt and a bias lie inside the range where every judged current around them passes. Those are
 the nearest judged bias on each side, or the one at the bias itself, taken at the nearest measured salt on each side, or
 at the measured salt itself. A miss therefore takes out its own surroundings alone, and nothing lies inside beyond the
 lowest or the highest salt or bias that was judged. A current whose solve was refused, whether or not a review item holds
 it, has not passed: it is never passed over for the next one, and takes out its surroundings as a miss does. The same rule on the points that VAL-16 and VAL-17 judge gives the
 range of the solves that match the published simulation, which FR-49's *extrapolated* reads; there a point passes where
-each quantity judged at it does, and a rectification that misses takes out both of its points. Both are data, in one
-file with each point's verdict and difference.
+each quantity judged at it does, and a rectification that misses takes out both of its points. At a point that WP7.17
+compared, the current, the conductance, the transport number, the water flow and the rectification are shown and not
+judged; one that lies beyond its tolerance counts as a miss in this range all the same, even where nothing else is judged
+at its point, and gives no verdict anywhere else (RUL-12.03-6; ruled on 1 January 2027, after the runs). Both are data, in
+one file with each point's verdict and difference.
 
 NOTE (a second pore; §8.2.53 BC19; RUL-P12.1-4, RUL-P12.1-11; from WP12.05): PlyAB is solved in the validated configuration on the
 author's structures of its E2 and R variants and set beside their measured currents in NaCl, at 1 M for both and at 0.3 M
