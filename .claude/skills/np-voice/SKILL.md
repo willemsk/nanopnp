@@ -74,7 +74,8 @@ Most texts are Short.
   description may say what a setting does (*Checks every 5 seconds.*).
 - Do not join two sentences with a colon or a dash.
 - Name the thing where *it* would send the reader looking.
-- Call the program *nanopnp*, not *the workbench*.
+- Call the program *nanopnp*, not *the workbench*. A *workbench plugin* keeps its name, which is that
+  of a kind of extension.
 - In a dialog's title, put the name of a thing between quotation marks: *Delete the physics model
   “spare”?* A button whose label becomes that title does the same.
 - Say only what the code does, and check each claim against the code. A switch that only stops
