@@ -97,7 +97,10 @@ class ValidatedRange(_Strict):
     measured
         The verdict of each measured current.
     published
-        The verdict of each point that was compared with the published simulation.
+        The verdict of each point that was compared with the published simulation. A point that
+        was compared before the tolerances were made passes or misses on its in-pore averages
+        alone: its current, transport number and water flow are not judged, and may lie outside
+        their tolerances.
     """
 
     schema_id: Literal["nanopnp/validated-range/v0.11"] = Field(alias="schema")

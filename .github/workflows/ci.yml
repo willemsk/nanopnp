@@ -167,6 +167,10 @@ jobs:
           REF: ${{ github.ref }}
         run: |
           set=""
+          if [[ -n $COMPARISON && $COMPARISON != none && ($FULL == true || $EARLY == true) ]]; then
+            echo "::error::a comparison runs alone: dispatch it without full and without early"
+            exit 1
+          fi
           if [[ -n $COMPARISON && $COMPARISON != none ]]; then mode="comparison" set="$COMPARISON"
           elif [[ $FULL == true ]]; then mode="full"
           elif [[ $EVENT == pull_request && $DRAFT == true ]]; then mode="draft"

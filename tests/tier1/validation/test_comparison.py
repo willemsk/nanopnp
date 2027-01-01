@@ -230,6 +230,22 @@ def test_ver158_a_row_is_filed_under_the_bias_and_mesh_that_it_was_solved_at(
     assert read and all(directory.startswith("0 ") for directory in read)
 
 
+def test_ver158_a_solve_that_cannot_be_read_back_loses_no_other_solve(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def lowest(directory: str, store: Store) -> list[float]:
+        raise OSError("No space left on device")
+
+    monkeypatch.setattr(solve_module, "Session", _Session)
+    monkeypatch.setattr(solve_module, "_lowest", lowest)
+    path = solve_module.solve("marks-reference-low", tmp_path)
+    shard = Shard.model_validate(json.loads(path.read_text(encoding="utf-8")))
+    points = {point.key: point for point in (row.point() for row in shard.rows)}
+    assert set(points) == set(expected("marks")["marks-reference-low"])
+    for key, point in points.items():
+        assert point.outcome == ("solved" if key.bias_V else "failed")
+
+
 # --- the marks, on two results written by hand -------------------------------------------------
 
 SALTS_M = (0.005, 0.05, 0.5, 3.0, 5.0)
@@ -934,6 +950,24 @@ def test_ver158_a_lost_row_file_or_error_fails_the_set_and_a_listed_item_holds_n
     assert _judged(_write(tmp_path, "nightly", points, changed={key: failed})) == 1
     (tmp_path / "nightly.json").unlink()
     assert _judged(tmp_path) == 1
+
+
+def test_ver158_a_gates_refusal_of_a_value_that_is_not_finite_is_judged_as_any_other(
+    tmp_path: Path, tables: Tables, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A shard's file holds null for such a value.
+    points = _as_published("nightly", tables)
+    write_marks(MARKS, tmp_path / "marks.yaml")
+    key = _full(1.0, 0.15)
+    gate = {"gate": "packing", "quantity": "Phi", "value": None, "r_nm": None, "z_nm": None}
+    lost = {"status": "failed", "exit_class": 4, "error": "PackingError", "refusal": gate}
+    _write(tmp_path, "nightly", points, changed={key: lost})
+    assert _judged(tmp_path) == 1
+    found = json.loads((tmp_path / "comparison.json").read_text(encoding="utf-8"))
+    reasons = [point["reason"] for point in found["points"] if point["outcome"] == "refused"]
+    assert reasons == ["packing: Phi = not finite"]
+    monkeypatch.setattr(judge_module, "HELD", {key: ITEM})
+    assert _judged(tmp_path) == 0
 
 
 def test_ver158_nothing_is_judged_before_the_marks_are_committed(

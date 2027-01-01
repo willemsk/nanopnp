@@ -67,7 +67,12 @@ while read -r sha title; do
     fi
 done <<< "$runs"
 
+# A dispatch takes a branch or a tag, and neither HEAD nor a commit.
+name="${ref#refs/tags/}"
+if [[ $name == HEAD ]] || ! git show-ref --quiet "$name"; then
+    name="$(git symbolic-ref --quiet --short HEAD || echo "<branch>")"
+fi
 echo "No run of the set $set passed on the code, the data and the rules of $ref ($tried passed on" \
     "others). Dispatch it on $ref, and start this again once it has passed:" \
-    "gh workflow run ci.yml --ref ${ref#refs/tags/} -f comparison=$set" >&2
+    "gh workflow run ci.yml --ref $name -f comparison=$set" >&2
 exit 1
