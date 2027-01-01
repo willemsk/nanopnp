@@ -117,6 +117,8 @@ export interface SettingView {
   keywords: string[];
   /** The unit at the right of a number's box; null where it has none. */
   unit: string | null;
+  /** A warning, or what an empty box stands for, kept in sight; null where it has none. */
+  hint: string | null;
   /** Why the page cannot change it now, as a value the environment gives; null where it can. */
   held: string | null;
 }
@@ -209,6 +211,8 @@ export interface Asking {
   cancel?: () => void;
   /** Whether it is asked whatever the setting `confirm` says, as before a model is deleted. */
   always?: boolean;
+  /** Whether the confirming button is drawn as dangerous, as before every stored result is deleted. */
+  danger?: boolean;
 }
 
 /** What the `file` dialog chooses for a form's file field: its label, its suffixes, its folder and what takes the path. */

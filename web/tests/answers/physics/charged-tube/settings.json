@@ -14,7 +14,8 @@
   "terms": [],
   "keywords": ["colour", "color", "dark", "light", "palette"],
   "unit": null,
-  "held": null
+  "held": null,
+  "hint": null
  },
  {
   "id": "density",
@@ -31,7 +32,8 @@
   "terms": [],
   "keywords": ["density", "compact", "rows", "size"],
   "unit": null,
-  "held": null
+  "held": null,
+  "hint": null
  },
  {
   "id": "spacing",
@@ -48,7 +50,8 @@
   "terms": [],
   "keywords": ["spacing", "tight", "padding", "gaps"],
   "unit": null,
-  "held": null
+  "held": null,
+  "hint": null
  },
  {
   "id": "charge_colours",
@@ -65,7 +68,8 @@
   "terms": [],
   "keywords": ["colour map", "red", "blue", "positive", "negative", "electrostatics"],
   "unit": null,
-  "held": null
+  "held": null,
+  "hint": null
  },
  {
   "id": "viewer_background",
@@ -82,7 +86,8 @@
   "terms": [],
   "keywords": ["viewer", "canvas", "black", "white"],
   "unit": null,
-  "held": null
+  "held": null,
+  "hint": null
  },
  {
   "id": "reduced_motion",
@@ -99,7 +104,8 @@
   "terms": [],
   "keywords": ["animation", "motion", "accessibility"],
   "unit": null,
-  "held": null
+  "held": null,
+  "hint": null
  },
  {
   "id": "keys",
@@ -116,7 +122,8 @@
   "terms": [],
   "keywords": ["shortcuts", "keybindings", "chords", "hotkeys"],
   "unit": null,
-  "held": null
+  "held": null,
+  "hint": null
  },
  {
   "id": "confirm",
@@ -133,7 +140,8 @@
   "terms": [],
   "keywords": ["guard", "confirm", "reset", "quit"],
   "unit": null,
-  "held": null
+  "held": null,
+  "hint": null
  },
  {
   "id": "recent_projects",
@@ -150,7 +158,8 @@
   "terms": ["project"],
   "keywords": ["recent", "history", "projects"],
   "unit": null,
-  "held": null
+  "held": null,
+  "hint": null
  },
  {
   "id": "open_last_project",
@@ -167,14 +176,15 @@
   "terms": [],
   "keywords": ["startup", "start", "reopen", "projects"],
   "unit": null,
-  "held": null
+  "held": null,
+  "hint": null
  },
  {
   "id": "library_folder",
   "section": "runs",
   "section_title": "Runs and storage",
   "title": "Your library's folder",
-  "description": "Contains the models you share between projects. Blank: the folder beside these settings.",
+  "description": "Contains the models you share between projects.",
   "scope": "user",
   "applies": "at once",
   "default": "",
@@ -184,14 +194,15 @@
   "terms": [],
   "keywords": ["library", "models", "folder", "share", "path"],
   "unit": null,
-  "held": "Set by the environment variable NANOPNP_LIBRARY."
+  "held": "Set by the environment variable NANOPNP_LIBRARY.",
+  "hint": "Blank: the folder beside these settings."
  },
  {
   "id": "store_cap_gb",
   "section": "runs",
   "section_title": "Runs and storage",
   "title": "Storage limit",
-  "description": "Deletes the oldest unused results first. Blank: no limit.",
+  "description": "Deletes the oldest unused results first.",
   "scope": "both",
   "applies": "next run",
   "default": null,
@@ -201,14 +212,15 @@
   "terms": [],
   "keywords": ["store", "disk", "cache", "storage", "limit", "clean", "gb"],
   "unit": "GB",
-  "held": null
+  "held": null,
+  "hint": "Blank: no limit."
  },
  {
   "id": "watch_store_folders",
   "section": "runs",
   "section_title": "Runs and storage",
   "title": "Watch storage folder",
-  "description": "Checks every 5 seconds. Slow on network drives.",
+  "description": "Checks every 5 seconds.",
   "scope": "both",
   "applies": "at once",
   "default": false,
@@ -218,7 +230,8 @@
   "terms": [],
   "keywords": ["store", "watch", "follow", "deleted", "removed", "clean", "disk"],
   "unit": null,
-  "held": null
+  "held": null,
+  "hint": "Slow on network drives."
  },
  {
   "id": "solves_at_once",
@@ -235,14 +248,15 @@
   "terms": ["queue"],
   "keywords": ["parallel", "concurrent", "queue", "processes", "workers", "builds"],
   "unit": null,
-  "held": null
+  "held": null,
+  "hint": null
  },
  {
   "id": "threads_per_solve",
   "section": "compute",
   "section_title": "Compute",
   "title": "Threads per solve",
-  "description": "More threads can change the last digits of a result.",
+  "description": "",
   "scope": "user",
   "applies": "next run",
   "default": 1,
@@ -252,7 +266,8 @@
   "terms": [],
   "keywords": ["threads", "cores", "cpu", "blas", "parallel", "performance"],
   "unit": null,
-  "held": null
+  "held": null,
+  "hint": "More threads can change the last digits of a result."
  },
  {
   "id": "significant_figures",
@@ -269,7 +284,8 @@
   "terms": [],
   "keywords": ["digits", "precision", "figures", "numbers"],
   "unit": null,
-  "held": null
+  "held": null,
+  "hint": null
  },
  {
   "id": "number_style",
@@ -286,7 +302,8 @@
   "terms": [],
   "keywords": ["prefixes", "powers", "scientific", "units", "numbers"],
   "unit": null,
-  "held": null
+  "held": null,
+  "hint": null
  },
  {
   "id": "units",
@@ -303,7 +320,8 @@
   "terms": [],
   "keywords": ["units", "natural", "si", "molar", "coulomb", "concentration", "charge", "numbers"],
   "unit": null,
-  "held": null
+  "held": null,
+  "hint": null
  },
  {
   "id": "fetch_structures",
@@ -320,6 +338,7 @@
   "terms": [],
   "keywords": ["network", "internet", "download", "fetch", "pdb", "rcsb", "opm", "databank", "structure"],
   "unit": null,
-  "held": null
+  "held": null,
+  "hint": null
  }
 ]

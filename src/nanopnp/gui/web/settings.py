@@ -76,6 +76,8 @@ class Setting:
         The ids of the glossary's terms the description uses, which the workbench marks.
     unit
         The unit of a number, written at the right of its box.
+    hint
+        A warning, or what an empty box stands for, kept in sight under the description.
     """
 
     id: str
@@ -90,6 +92,7 @@ class Setting:
     applies: Applies = "at once"
     terms: tuple[str, ...] = ()
     unit: str | None = None
+    hint: str | None = None
 
     def validate(self, value: object) -> JsonValue:
         """Return ``value`` checked against the setting; ValidationError where it is not one."""
@@ -103,7 +106,7 @@ class Setting:
 
     def words(self) -> str:
         """Return the text a search reads: title, description and keywords, in lower case."""
-        return " ".join((self.title, self.description, *self.keywords)).lower()
+        return " ".join((self.title, self.description, self.hint or "", *self.keywords)).lower()
 
 
 SETTINGS: dict[str, Setting] = {}
@@ -354,11 +357,12 @@ register(
         LIBRARY_SETTING,
         "runs",
         "Your library's folder",
-        "Contains the models you share between projects. Blank: the folder beside these settings.",
+        "Contains the models you share between projects.",
         ("library", "models", "folder", "share", "path"),
         "user",
         "",
         TypeAdapter(Annotated[str, Field(max_length=4096), AfterValidator(_folder)]),
+        hint="Blank: the folder beside these settings.",
     )
 )
 register(
@@ -366,13 +370,14 @@ register(
         "store_cap_gb",
         "runs",
         "Storage limit",
-        "Deletes the oldest unused results first. Blank: no limit.",
+        "Deletes the oldest unused results first.",
         ("store", "disk", "cache", "storage", "limit", "clean", "gb"),
         "both",
         None,
         TypeAdapter(Annotated[float, Field(ge=0.5, le=10_000)] | None),
         unit="GB",
         applies="next run",
+        hint="Blank: no limit.",
     )
 )
 register(
@@ -380,11 +385,12 @@ register(
         "watch_store_folders",
         "runs",
         "Watch storage folder",
-        "Checks every 5 seconds. Slow on network drives.",
+        "Checks every 5 seconds.",
         ("store", "watch", "follow", "deleted", "removed", "clean", "disk"),
         "both",
         False,
         _BOOL,
+        hint="Slow on network drives.",
     )
 )
 _COUNT: TypeAdapter[Any] = TypeAdapter(Annotated[int, Field(ge=1, le=64)])
@@ -408,12 +414,13 @@ register(
         "threads_per_solve",
         "compute",
         "Threads per solve",
-        "More threads can change the last digits of a result.",
+        "",
         ("threads", "cores", "cpu", "blas", "parallel", "performance"),
         "user",
         1,
         _COUNT,
         applies="next run",
+        hint="More threads can change the last digits of a result.",
     )
 )
 register(

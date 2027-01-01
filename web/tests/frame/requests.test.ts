@@ -137,7 +137,7 @@ test("test_ver145_f_a_notice_closed_stays_closed_until_another_request_comes", a
 test("test_ver145_f_each_request_says_who_asked_when_and_what_it_builds", async () => {
   asked(SWEEP).at = new Date(Date.now() - 9 * DAY_MS - 1000).toISOString();
   Object.assign(asked(SWEEP), { time: "12 min" });
-  Object.assign(asked(RUN), { time: null });
+  Object.assign(asked(RUN), { time: null, actor: "the assistant in nanopnp, large-chat" });
   await opened();
   const said = (id: string): string => first(at(id)).textContent ?? "";
   expect(all(`${DIALOG} [data-request] h3`).map((each) => each.textContent)).toEqual([
@@ -146,10 +146,13 @@ test("test_ver145_f_each_request_says_who_asked_when_and_what_it_builds", async 
     "Run of tube-100mV",
   ]);
   for (const id of [SWEEP, AGAIN, RUN]) {
-    expect(said(id)).toContain(`Requested by ${asked(id).actor}`);
+    // The page's own assistant is named with its AI model, any other program as it calls itself.
+    const by = id === RUN ? "the assistant (AI model large-chat)" : asked(id).actor;
+    expect(said(id)).toContain(`Requested by ${by}`);
     expect(said(id)).toContain(asked(id).forecast);
   }
-  expect(said(SWEEP)).toContain("9 days ago, on ");
+  expect(said(SWEEP)).toContain("9 days ago");
+  expect(first(`${at(SWEEP)} time`).title).not.toBe("");
   expect(said(SWEEP)).toContain("Estimated time: 12 min, based on earlier runs. Uses 12 solves of the budget.");
   expect(said(AGAIN)).toContain((asked(AGAIN).run as string).split("/")[2]);
   expect(said(RUN)).toContain("No time estimate available. Uses 1 solve of the budget.");

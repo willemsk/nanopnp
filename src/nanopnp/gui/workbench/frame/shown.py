@@ -273,6 +273,7 @@ class _FrameShown:
                 terms=list(each.terms),
                 keywords=list(each.keywords),
                 unit=each.unit,
+                hint=each.hint,
                 held=_setting_held(each.id),
             ).model_dump(mode="json")
             for each in settings.SETTINGS.values()

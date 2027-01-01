@@ -80,7 +80,7 @@ NAMES: Mapping[str, Name] = {
     ),
     "save_variant": Name("Save variant", "Saved the variant {}", "Saved a variant"),
     "send_back_model": Name(
-        "Send values back",
+        "Move changes",
         "Moved the values of {} into its source",
         "Moved a linked copy's values into its source",
     ),

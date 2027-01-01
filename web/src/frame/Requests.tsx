@@ -7,7 +7,7 @@ import { Button, Dialog, Heading, Input, Label, TextField } from "react-aria-com
 import { commands } from "../platform/commands";
 import { notices } from "../platform/notices";
 import { reasonOf } from "../platform/words";
-import { type BudgetView, type RequestView, titleOf } from "./asked";
+import { type BudgetView, type RequestView, requester, titleOf } from "./asked";
 import { Info } from "./Info";
 import { PendingButton } from "./PendingButton";
 import { type Said, Stale, store, useFrame } from "./store";
@@ -222,7 +222,10 @@ function Waiting({ request, opened, answered }: { request: RequestView; opened: 
         {titleOf(request)}
       </h3>
       <p className="np-Muted">
-        Requested by {request.actor}, <time dateTime={request.at}>{`${ago(at)}, on ${dated(at)}`}</time>
+        Requested by {requester(request.actor)},{" "}
+        <time dateTime={request.at} title={dated(at)}>
+          {ago(at)}
+        </time>
       </p>
       {request.run !== null && <p>The stored solve of the run {request.run.split("/").pop()} was deleted.</p>}
       {request.points !== null && (

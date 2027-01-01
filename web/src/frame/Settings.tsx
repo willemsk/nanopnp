@@ -53,7 +53,8 @@ function asField(setting: SettingView, scope: Scope): Field {
     choices: setting.choices ? Object.entries(setting.choices).map(([value, label]) => ({ value, label })) : undefined,
     changed: setting.source === "default" ? undefined : "value",
     help: setting.description,
-    hint: setting.source === "project" ? "Set by the project." : undefined,
+    hint:
+      [setting.hint, setting.source === "project" ? "Set by the project." : ""].filter(Boolean).join(" ") || undefined,
     terms: setting.terms,
     unit: setting.unit ?? undefined,
     held: setting.held ?? undefined,
@@ -262,7 +263,10 @@ function refuseClean(text: string | null): void {
 const counted = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`;
 
 /** Each clean-up's question, with the write it sends. */
-const CLEANS: Record<Clean, { title: string; text: (usage: StoreView) => string; write: string; values: object }> = {
+const CLEANS: Record<
+  Clean,
+  { title: string; text: (usage: StoreView) => string; write: string; values: object; danger?: true }
+> = {
   unused: {
     title: "Delete unused results?",
     text: (usage) => `Deletes unused results. Frees about ${usage.unused}.`,
@@ -277,12 +281,14 @@ const CLEANS: Record<Clean, { title: string; text: (usage: StoreView) => string;
         : `Deletes ${usage.deleted_runs === 0 ? "what is left" : counted(usage.deleted_runs, "run", "runs")} of ${counted(usage.deleted, "deleted study", "deleted studies")} and frees about ${usage.deleted_size}. This cannot be undone.`,
     write: "clear-deleted",
     values: {},
+    danger: true,
   },
   every: {
     title: "Delete every stored result?",
     text: (usage) => `Deletes every stored result and frees about ${usage.total}. They are solved again when needed.`,
     write: "store-clean",
     values: { everything: true },
+    danger: true,
   },
 };
 
@@ -322,7 +328,7 @@ function StoreBlock() {
     };
   }, []);
   const ask = (which: Clean, now: StoreView): void => {
-    const { title, text, write, values } = CLEANS[which];
+    const { title, text, write, values, danger } = CLEANS[which];
     asked = which;
     refuseClean(null);
     store.set({
@@ -332,6 +338,7 @@ function StoreBlock() {
         text: text(now),
         action: "Delete",
         always: true,
+        danger,
         run: () => {
           store.set({ dialog: "settings" });
           return store.write(write, { ...values }).then(
@@ -516,7 +523,10 @@ export function Settings() {
       each.id !== "keys" &&
       (!modifiedOnly || each.source !== "default") &&
       words.every((word) =>
-        [each.title, each.description, each.id, ...(each.keywords ?? [])].join(" ").toLowerCase().includes(word),
+        [each.title, each.description, each.hint ?? "", each.id, ...(each.keywords ?? [])]
+          .join(" ")
+          .toLowerCase()
+          .includes(word),
       ),
   );
   const keysSetting = settings.find((each) => each.id === "keys");

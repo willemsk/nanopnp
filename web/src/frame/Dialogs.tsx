@@ -649,7 +649,7 @@ function Confirm() {
         <Button className="np-Button" onPress={close} autoFocus>
           Cancel
         </Button>
-        <Button className="np-Button np-Primary" onPress={confirm}>
+        <Button className={asking.danger ? "np-Button np-Danger" : "np-Button np-Primary"} onPress={confirm}>
           {asking.action}
         </Button>
       </div>
