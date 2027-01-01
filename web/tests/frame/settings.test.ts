@@ -20,7 +20,7 @@ async function clean(name: string): Promise<number> {
   await button(name);
   await eventually(() => all("[role='alertdialog']").length).toBeGreaterThan(0);
   const asked = all("[role='alertdialog']").length;
-  await button("Remove", "[role='alertdialog']");
+  await button("Delete", "[role='alertdialog']");
   return asked;
 }
 
@@ -39,9 +39,9 @@ test("test_ver102_y_the_stores_clean_ups_ask_with_the_confirmations_off_and_writ
   await page.execute("app:settings");
   await eventually(usage).toContain(`Total: ${held.total} (${held.entries} results).`);
   await userEvent.keyboard("{Escape}");
-  expect(await clean("Remove the unused results…")).toBe(1);
+  expect(await clean("Delete unused results…")).toBe(1);
   await eventually(() => page.state().dialog).toBe("settings");
-  expect(await clean("Remove every result…")).toBe(1);
+  expect(await clean("Delete every result…")).toBe(1);
   await eventually(usage).toContain("Total: 0 B (0 results).");
   await page.quiet();
   expect(page.writes.map((each) => [each.name, each.values.everything])).toEqual([
@@ -61,12 +61,12 @@ test("test_ver126_n_the_runs_of_deleted_studies_are_removed_once_asked_with_the_
     queueMicrotask(() => page.changed("frame:store"));
     return null;
   };
-  const named = "Remove the runs of deleted studies…";
+  const named = "Delete the runs of deleted studies…";
   const dialog = (): string => all("[role='alertdialog']")[0]?.textContent ?? "";
   await page.execute("app:settings");
   await button("Runs and storage");
   await button(named);
-  await eventually(dialog).toContain("Removes 12 runs of 2 deleted studies and frees about 3.4 MB.");
+  await eventually(dialog).toContain("Deletes 12 runs of 2 deleted studies and frees about 3.4 MB.");
   expect(dialog()).toContain("This cannot be undone.");
   await button("Cancel", "[role='alertdialog']");
   // The settings open again, the focus on the button that asked.
@@ -74,8 +74,8 @@ test("test_ver126_n_the_runs_of_deleted_studies_are_removed_once_asked_with_the_
   expect(page.writes.filter((each) => each.name.startsWith("frame/"))).toEqual([]);
 
   await button(named);
-  await eventually(dialog).toContain("Removes 12 runs");
-  await button("Remove", "[role='alertdialog']");
+  await eventually(dialog).toContain("Deletes 12 runs");
+  await button("Delete", "[role='alertdialog']");
   await eventually(() => page.writes.map((each) => [each.name, each.values])).toEqual([
     ["frame/clear-deleted", { root: "/project" }],
   ]);

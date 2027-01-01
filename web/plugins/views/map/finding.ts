@@ -89,8 +89,8 @@ export const describe = (on: MapState, mark: Chosen): string => {
   if (mark.kind === "pick") {
     const title = pickable(on).find((each) => each.id === mark.id)?.title ?? mark.id;
     return isPicked(on, mark.id)
-      ? `${title}, picked. Enter unpicks it, Escape exits.`
-      : `${title}. Enter picks it, Escape exits.`;
+      ? `${title}, selected. Enter clears it, Escape exits.`
+      : `${title}. Enter selects it, Escape exits.`;
   }
   if (mark.kind === "cut") {
     const cut = on.marks?.cuts.find((each) => each.id === mark.id);

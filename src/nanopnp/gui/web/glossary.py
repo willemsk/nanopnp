@@ -98,10 +98,16 @@ GLOSSARY: tuple[Term, ...] = (
     Term(
         "Continuation",
         "The full problem can be too difficult to solve in one step. Continuation starts from an "
-        "easier problem and approaches the full one in steps, called rungs. Each rung starts from "
+        "easier problem and approaches the full one in continuation steps. Each step starts from "
         "the solution of the previous one.",
         "WB-23",
         "guide/running/#continuation-ladder",
+    ),
+    Term(
+        "Continuation step",
+        "One step of the continuation, from an easier problem to the one you asked for. The "
+        'progress of a run is shown as "continuation step x of N".',
+        "WB-23",
     ),
     Term(
         "Continuum model",
@@ -176,11 +182,6 @@ GLOSSARY: tuple[Term, ...] = (
         "radii of the inscribed and circumscribed circles. It is 1 for an equilateral triangle "
         "and near 0 for a flat one, so higher is better.",
         "WB-41",
-    ),
-    Term(
-        "Gate",
-        "A check that the result of a stage must pass before it is used, such as the check of the "
-        "mesh's quality.",
     ),
     Term(
         "Grid spacing",
@@ -320,6 +321,12 @@ GLOSSARY: tuple[Term, ...] = (
         "S11",
     ),
     Term(
+        "Quality check",
+        "A check that the mesh must pass before it is used. SICN and gamma measure the shape of "
+        "its triangles, and each must be above a minimum.",
+        "NUM-14",
+    ),
+    Term(
         "Queue",
         "The list of builds and runs that are waiting, running or finished. It is always on "
         "screen.",
@@ -338,13 +345,6 @@ GLOSSARY: tuple[Term, ...] = (
         "The complete case file of one run, with every value from the study and its models. It is "
         "saved with the run's manifest.",
         "FR-25",
-    ),
-    Term("Route", "A guided path through the suites, step by step.", "WB-08"),
-    Term(
-        "Rung",
-        "One step of the continuation, from an easier problem to the one you asked for. The "
-        'progress of a run is shown as "rung x of N".',
-        "WB-23",
     ),
     Term(
         "Sample",
@@ -388,6 +388,11 @@ GLOSSARY: tuple[Term, ...] = (
         "has none.",
         "§6.4",
         "guide/stabilisation/",
+    ),
+    Term(
+        "Step-by-step guide",
+        "Takes you through each step of a calculation, from a structure to a conductance.",
+        "WB-08",
     ),
     Term(
         "Steric flux",

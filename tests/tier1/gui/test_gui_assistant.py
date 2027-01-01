@@ -1096,8 +1096,8 @@ def test_ver153_k_the_question_before_a_studys_deletion_counts_the_runs_that_sta
     where = "in Settings \N{SINGLE RIGHT-POINTING ANGLE QUOTATION MARK} Runs and storage."
     said = {
         0: "It has no runs.",
-        1: f"Its run is kept. You can remove it {where}",
-        2: f"Its 2 runs are kept. You can remove them {where}",
+        1: f"Its run is kept. You can delete it {where}",
+        2: f"Its 2 runs are kept. You can delete them {where}",
     }
     for many, words in said.items():
         if many > 0:

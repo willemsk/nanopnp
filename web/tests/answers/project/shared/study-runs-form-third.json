@@ -1,7 +1,7 @@
 {
  "sections": [
   {
-   "title": "Picked run",
+   "title": "Selected run",
    "notes": [
     {
      "id": "picked",
@@ -29,10 +29,10 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "A second run or sweep point to compare with the picked one.",
+     "help": "A second run or sweep point to compare with the selected one.",
      "terms": null,
      "hint": null,
-     "held": "The picked run has no record.",
+     "held": "The selected run has no record.",
      "aside": null,
      "step": null,
      "digits": null,
@@ -56,7 +56,7 @@
      "symbol": null,
      "primary": false,
      "beside": false,
-     "held": "The picked run has no record.",
+     "held": "The selected run has no record.",
      "field": null,
      "confirm": null,
      "command": "study:show-differences",

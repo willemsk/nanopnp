@@ -144,7 +144,7 @@ def _recorded_artefact(
     if artefact is None and needed is not None:
         raise MissingFileError(
             f"The artefact {entry.schema_} {entry.hash[:12]} is not in the store at "
-            f"{' or '.join(roots)}. The run's record refers to {needed} that was removed."
+            f"{' or '.join(roots)}. The run's record refers to {needed} that was deleted."
         )
     return artefact
 

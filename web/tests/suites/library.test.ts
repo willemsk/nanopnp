@@ -14,7 +14,7 @@ const NODES = {
   "library/sources:all": "All models",
   "library/sources:project": "This project",
   "library/sources:user": "My library",
-  "library/sources:presets": "Shipped",
+  "library/sources:presets": "Built-in",
   "library/use:in-use": "In use",
   "library/use:unused": "Unused",
   "library/use:updates": "Updates",

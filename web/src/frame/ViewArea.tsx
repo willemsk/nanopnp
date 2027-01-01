@@ -51,7 +51,7 @@ function StartPage() {
             )}
             {action("app:open-project", "Open project…", "A project folder on this computer.")}
           </ul>
-          <h2 className="np-SubHead">Guided route</h2>
+          <h2 className="np-SubHead">Step-by-step guide</h2>
           <ul className="np-StartList">
             {action(
               "app:route",

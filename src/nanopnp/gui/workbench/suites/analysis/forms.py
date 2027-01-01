@@ -96,7 +96,7 @@ TERMS = {
 SCALES = {"linear": "Linear", "log": "Log", "symlog": "Symmetric log"}
 """The colour scales a map takes, by the value its group holds."""
 
-KEPT_UNTIL = "The runs stay until you remove them in Settings \u203a Runs and storage."
+KEPT_UNTIL = "The runs stay until you delete them in Settings \u203a Runs and storage."
 """What a deleted study's node says of its runs."""
 
 
@@ -306,7 +306,7 @@ class _AnalysisForms:
                 FormNote(
                     id="removed",
                     tone="warning",
-                    title="Solve removed",
+                    title="Solve deleted",
                     lines=["The run's fields are not available until it is solved again."],
                     actions=[Action(id="again", label="Solve again")],
                 )

@@ -45,7 +45,7 @@ const VIEWS: Record<Tool, [string, string, string][]> = {
     ["views:table", "manifest", "Manifest"],
     ["views:table", "differences", "Differences"],
     ["views:table", "runs", "Runs"],
-    ["views:table", "rungs", "Rungs"],
+    ["views:table", "rungs", "Continuation steps"],
   ],
 };
 /** What each tool's form holds once it is drawn. */
@@ -1066,14 +1066,14 @@ test("test_a_run_reads_whole_at_1440_by_900_its_rungs_numbered_over_the_plot_and
       ] as const,
   );
   expect(bottom - top).toBeGreaterThanOrEqual(200);
-  // The numbers' row says what they number, at its left end.
-  const [head, ...others] = labels.filter((each) => each.text === "Rung");
+  // Words over the numbers' row say what they number, from the panel's left edge.
+  const [head, ...others] = labels.filter((each) => each.text === "Continuation step");
   expect(others).toEqual([]);
-  expect(head.box.right).toBeLessThanOrEqual(left);
-  const numbers = labels.filter((each) => each.text !== "Rung");
+  expect(head.box.left).toBeGreaterThanOrEqual(left - 1);
+  const numbers = labels.filter((each) => each.text !== "Continuation step");
   expect(numbers.length).toBeGreaterThan(5);
   expect(numbers.every((each) => /^\d+$/.test(each.text))).toBe(true);
-  expect(head.box.right).toBeLessThan(numbers[0].box.left);
+  expect(head.box.bottom).toBeLessThanOrEqual(numbers[0].box.top + 1);
   for (const [at, { box }] of numbers.entries()) {
     expect(box.bottom).toBeLessThanOrEqual(top + 1);
     expect(box.left).toBeGreaterThanOrEqual(left - 8);
@@ -1645,8 +1645,8 @@ test("test_ver121_k_a_pick_is_said_by_name_and_state_and_a_solve_leaves_the_stat
   page.changed("study:study", "frame:queue");
   await eventually(() => saidQueue.some((each) => each.includes("Queue running"))).toBe(true);
   for (const rung of [4, 5, 6]) {
-    entry.progress = `stage 7 of 9 (solve), rung ${rung} of 19`;
-    noteOf("runs", "progress").lines = [`${rung} rungs, ${3 * rung} Newton steps: solving`];
+    entry.progress = `stage 7 of 9 (solve), continuation step ${rung} of 19`;
+    noteOf("runs", "progress").lines = [`${rung} continuation steps, ${3 * rung} Newton steps: solving`];
     page.changed("study:run", "frame:queue");
     await eventually(progress).toContain(`${3 * rung} Newton steps`);
   }
@@ -1655,7 +1655,7 @@ test("test_ver121_k_a_pick_is_said_by_name_and_state_and_a_solve_leaves_the_stat
   page.changed("study:study", "frame:queue");
   await eventually(() => saidQueue.at(-1)?.includes("Queue running")).toBe(false);
   await page.quiet();
-  expect(saidPane.filter((each) => each.includes("Newton") || each.includes("rung"))).toEqual([]);
+  expect(saidPane.filter((each) => each.includes("Newton") || each.includes("continuation"))).toEqual([]);
   expect(saidQueue.at(-1)).toContain("done");
   // The queue's words changed twice at most: it ran, and it had ended.
   expect(saidQueue.filter((each) => each.includes("Queue running")).length).toBeLessThanOrEqual(2);

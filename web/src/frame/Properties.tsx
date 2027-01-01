@@ -356,7 +356,7 @@ function ItemTool({ tool, item, view }: { tool: Tool; item: string; view: ReactN
 
 /**
  * Over any tool's form of a model several studies use: which they are, the count of finished runs an edit leaves out
- * of date, and *Fork for this study*, which gives the study unfolded a fork of its own, shown at the same tool
+ * of date, and *Copy for this study*, which gives the study unfolded a fork of its own, shown at the same tool
  * (WB-136, WB-139). The studies of the forks that follow the model count, since an edit reaches them; one that names
  * a fork alone is offered none.
  */
@@ -370,7 +370,7 @@ function SharedNote({ item, tool }: { item: string; tool: Tool }) {
   const forked = mark.studies.some((each) => !naming(each));
   const offered = study !== null && naming(study);
   const [all, them] = mark.studies.length === 2 ? ["both", "both"] : ["all", "all of them"];
-  const uses = forked ? "use this model or a fork of it" : `${all} use this model`;
+  const uses = forked ? "use this model or a linked copy of it" : `${all} use this model`;
   const said = [
     `${inWords(mark.studies)} ${uses}, so an edit here changes ${them}.`,
     mark.runs === 0
@@ -378,7 +378,7 @@ function SharedNote({ item, tool }: { item: string; tool: Tool }) {
       : mark.runs === 1
         ? "Their 1 finished run would then no longer match the model."
         : `Their ${mark.runs} finished runs, including sweep points, would then no longer match the model.`,
-    offered ? "To change this study alone, fork the model first." : "",
+    offered ? "To change this study alone, copy the model first." : "",
   ];
   const note: Note = {
     id: "shared",
@@ -389,7 +389,7 @@ function SharedNote({ item, tool }: { item: string; tool: Tool }) {
       ? [
           {
             id: "fork-for-study",
-            label: "Fork for this study",
+            label: "Copy for this study",
             run: async () => {
               const made = await store.write<{ select: string }>("fork-for-study", { study, kind });
               showTool(made.select, tool.id);

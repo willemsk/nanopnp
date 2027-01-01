@@ -455,12 +455,12 @@ def _stays(runs: int, sweeps: int) -> str:
     where = "in Settings \N{SINGLE RIGHT-POINTING ANGLE QUOTATION MARK} Runs and storage."
     if runs == 0 and sweeps > 0:
         # A sweep whose points were all refused has a record and no run.
-        return f"It has no runs. The record of its sweep is kept. You can remove it {where}"
+        return f"It has no runs. The record of its sweep is kept. You can delete it {where}"
     if runs == 0:
         return "It has no runs."
     if runs == 1:
-        return f"Its run is kept. You can remove it {where}"
-    return f"Its {runs} runs are kept. You can remove them {where}"
+        return f"Its run is kept. You can delete it {where}"
+    return f"Its {runs} runs are kept. You can delete them {where}"
 
 
 def _text(name: str, value: object) -> str:

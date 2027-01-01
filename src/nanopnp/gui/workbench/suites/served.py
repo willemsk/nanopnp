@@ -377,9 +377,9 @@ class Fork:
         line = (
             f"Own values: {listed(labels, 'and')}. All other values come from the source."
             if labels
-            else "The fork has no values of its own yet. A value set here changes this model only."
+            else "The copy has no values of its own yet. A value set here changes this model only."
         )
-        return FormNote(id="fork", tone="info", title=f"Fork of {self.source}", lines=[line])
+        return FormNote(id="fork", tone="info", title=f"Linked copy of {self.source}", lines=[line])
 
     def field(self, field: FormField) -> FormField:
         """Return a field that says what its reset gives: the source's value, not the default."""

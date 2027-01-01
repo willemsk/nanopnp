@@ -443,15 +443,15 @@ def test_ver119_j_an_edit_of_a_source_that_would_leave_a_fork_unreadable_writes_
     models.set_exposed("physics", "ranged", bias, True, span=(0.0, 0.1))
     before = _bytes(project)
     # The list the fork reads, against its own 0.5 M; and its own list, against the source's bias.
-    with pytest.raises(CaseValidationError, match="The fork tube-half"):
+    with pytest.raises(CaseValidationError, match="The linked copy tube-half"):
         models.set_exposed("physics", "charged-tube", salt, True, span=(0.9, 2.0))
-    with pytest.raises(CaseValidationError, match="The fork ranged"):
+    with pytest.raises(CaseValidationError, match="The linked copy ranged"):
         models.set_value("physics", "charged-tube", bias, 0.2)
     models.set_value("physics", "tube-half", bias, 0.2)
     before[project.path("physics", "tube-half")] = _bytes(project)[
         project.path("physics", "tube-half")
     ]
     for check in (True, False):
-        with pytest.raises(CaseValidationError, match="The fork ranged"):
+        with pytest.raises(CaseValidationError, match="The linked copy ranged"):
             models.send_back("physics", "tube-half", check=check)
     assert _bytes(project) == before

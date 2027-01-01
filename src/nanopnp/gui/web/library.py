@@ -54,7 +54,7 @@ __all__ = [
 SOURCES: Mapping[ModelSource, str] = {
     "project": "This project",
     "user": "My library",
-    "presets": "Shipped",
+    "presets": "Built-in",
 }
 """Each source of models as the Library and the chooser call it, in their order."""
 
@@ -100,7 +100,7 @@ def what_it_is(project: Project | None, kind: ModelKind, path: Path, look: Look)
     if found.variant_of is not None and found.variant_of.linked:
         count = _own_values(path)
         return (
-            f"fork of {Path(found.variant_of.model).stem}, {count} "
+            f"linked copy of {Path(found.variant_of.model).stem}, {count} "
             f"{'value' if count == 1 else 'values'} changed"
         )
     if kind == "physics":
@@ -379,7 +379,7 @@ class ListedModel:
     def state(self) -> str:
         """The model's state in words; empty where it has none to say."""
         if self.model.source != "project":
-            return "taken" if self.taken else ""
+            return "copied" if self.taken else ""
         if self.model.newer:
             return "update offered"
         return "" if self.used is None else "in use" if self.used else "unused"
@@ -393,7 +393,7 @@ class ListedModel:
 
     @property
     def source(self) -> str:
-        """Where the model is kept, and for a taken one where it came from, with the version."""
+        """Where the model is kept, and for a copied one where it came from, with the version."""
         words = {"project": "this project", "user": "my library", "presets": "nanopnp"}
         model = self.model
         if model.source != "project":

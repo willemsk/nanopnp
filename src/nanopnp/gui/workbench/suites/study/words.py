@@ -116,7 +116,7 @@ PICK_TOPICS = (TOPIC, "frame:queue", "frame:settings")
 """The topics on which *Manifest* and *Differences* read again: another run picked, or one ended."""
 
 RUN_TOPICS = (TOPIC, "frame:queue", RUN_TOPIC)
-"""The topics on which *Convergence* and *Rungs* read again: a followed run's steps too."""
+"""The topics on which *Convergence* and *Continuation steps* read again, as a run is followed."""
 
 POLL_S = 0.5
 """How often a run of the study that has not ended is looked at, in seconds."""
@@ -170,7 +170,7 @@ COLUMN_ROWS = 5
 """The most outputs that stand in one column."""
 
 NO_RUN = "No run yet. Run study starts one."
-PICK_POINT = "A sweep is picked. Open its row in Runs and pick a point."
+PICK_POINT = "A sweep is selected. Open its row in Runs and select a point."
 NONE_FAILED = "No points failed."
 NONE_LEFT = "No points left to run."
 NO_MANIFEST = "The run has no manifest."

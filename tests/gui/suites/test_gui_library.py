@@ -25,7 +25,7 @@ NODES = {
     "library/sources:all": "All models",
     "library/sources:project": "This project",
     "library/sources:user": "My library",
-    "library/sources:presets": "Shipped",
+    "library/sources:presets": "Built-in",
     "library/use:in-use": "In use",
     "library/use:unused": "Unused",
     "library/use:updates": "Updates",
@@ -103,8 +103,8 @@ def test_ver120_l_a_model_is_made_cloned_renamed_and_deleted_there(shown: Shown)
     shown.library()
     shown.node("library/sources:project")
     shown.pick("project/physics/fresh")
-    shown.act("Clone…")
-    name("second-fresh", "Clone")
+    shown.act("Duplicate…")
+    name("second-fresh", "Duplicate")
     expect(page.locator(f"{PANE} h3", has_text=re.compile("^second-fresh$"))).to_be_visible()
     shown.act("Rename…")
     name("renamed", "Rename")

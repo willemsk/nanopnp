@@ -187,7 +187,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       const location = lib.StructureElement.Loci.getFirstLocation(loci);
       const name = nameOf(location);
       names.set(keyOf(location), name);
-      line.set(scene?.writes?.pick ? `${name}. Click to pick it.` : name);
+      line.set(scene?.writes?.pick ? `${name}. Click to select it.` : name);
     });
     // A residue clicked is written with the scene's context and its key; the server's scene then picks it.
     // Each click is counted once handled: at once where it picks nothing, else once the server has answered. Mol*'s
@@ -278,15 +278,15 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
 
   // What is picked, in words: a residue by its name, else by its key.
   const saidPicked = (keys: string[]): string => {
-    if (keys.length === 0) return "Nothing picked.";
+    if (keys.length === 0) return "Nothing selected.";
     const [first] = keys;
-    if (keys.length === 1) return `${names.get(first) ?? `Residue ${first}`} picked.`;
+    if (keys.length === 1) return `${names.get(first) ?? `Residue ${first}`} selected.`;
     const residue = first.split(":")[1];
     if (keys.every((key) => key.split(":")[1] === residue)) {
       const name = names.get(first)?.split(",")[0] ?? `Residue ${residue}`;
-      return `${name} picked in ${keys.length} chains.`;
+      return `${name} selected in ${keys.length} chains.`;
     }
-    return `${keys.length} residues picked.`;
+    return `${keys.length} residues selected.`;
   };
 
   // Select the residues of `keys`, each `<chain>:<number><insertion code>`; none clears the selection.
@@ -813,7 +813,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
       pressed: viewer?.plugin.canvas3d?.props.camera.mode === "orthographic",
       run: toggleOrthographic,
     },
-    { id: "focus", icon: "focus", label: "Focus picked", disabled: picked.length === 0, run: focusPicked },
+    { id: "focus", icon: "focus", label: "Focus selected", disabled: picked.length === 0, run: focusPicked },
     {
       id: "link",
       icon: "link",

@@ -588,7 +588,7 @@ class _Form:
             notes.append(FormNote(id="progress", tone="info", lines=moving, quiet=True))
         fields, diff = self._diff(row)
         return [
-            FormSection(title="Picked run", notes=notes, fields=fields, actions=[*actions, diff])
+            FormSection(title="Selected run", notes=notes, fields=fields, actions=[*actions, diff])
         ]
 
     # The second run of *Differences*, and what brings that view forward.
@@ -598,7 +598,7 @@ class _Form:
         chosen = side.other(model, names)
         held: str | None = None
         if row is None or row.key not in names:
-            held = "The picked run has no record."
+            held = "The selected run has no record."
         elif len(names) == 1:
             held = NO_SECOND
         box = FormField(
@@ -613,7 +613,7 @@ class _Form:
             ],
             search=True,
             resets=chosen is not None,
-            help="A second run or sweep point to compare with the picked one.",
+            help="A second run or sweep point to compare with the selected one.",
             held=held,
         )
         action = Action(
@@ -638,7 +638,7 @@ class _Form:
         lines.append(f"Folder: {SWEEPS_FOLDER}/{sweep.folder}.")
         title = sweep.named(axis_paths(self.model))
         return FormSection(
-            title="Picked sweep",
+            title="Selected sweep",
             notes=[
                 FormNote(id="picked", tone="info", title=title, lines=[]),
                 FormNote(id="progress", tone="info", lines=lines, quiet=True),

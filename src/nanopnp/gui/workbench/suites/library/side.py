@@ -445,11 +445,11 @@ class LibrarySide:
                 command="app:show-item",
                 args=named,
             ),
-            Action(id="clone", label="Clone…", command="library:clone", args=named),
+            Action(id="clone", label="Duplicate…", command="library:clone", args=named),
             Action(id="rename", label="Rename…", command="library:rename", args=named),
         ]
         back = self._back(context, project, kind, name)
-        actions.append(Action(id="fork", label="Fork") if back is None else back)
+        actions.append(Action(id="fork", label="Make linked copy") if back is None else back)
         actions.append(
             Action(
                 # The write says whether the question was asked: a library that came to hold the
@@ -480,7 +480,7 @@ class LibrarySide:
             return Action(id="send-back", label=label, held=str(error))
         if not sent.values:
             return Action(
-                id="send-back", label=label, held=f"The fork does not differ from {source}."
+                id="send-back", label=label, held=f"The copy does not differ from {source}."
             )
         look = context.look
         values = [
@@ -504,7 +504,7 @@ class LibrarySide:
         return [
             Action(
                 id="take",
-                label="Take into the project",
+                label="Copy into the project",
                 primary=True,
                 held=OWN_LIBRARY if library else None,
             )
@@ -525,7 +525,7 @@ class LibrarySide:
             now, then, offered = words_apart(look, path, here, taken, there)
             lines = [f"here {now}", f"at the source {offered}"]
             if here != taken:
-                lines.insert(1, f"when taken {then}")
+                lines.insert(1, f"when copied {then}")
             rows.append(
                 TableRow(
                     id=f"{item}|{path}",
@@ -588,7 +588,7 @@ class LibrarySide:
             ]
         if picked is not None:
             return []
-        return [_said("pick", "Pick a model in the table to see what it is and what uses it.")]
+        return [_said("pick", "Select a model in the table to see what it is and what uses it.")]
 
     # -- Writes ----------------------------------------------------------------------------
 
@@ -645,7 +645,7 @@ class LibrarySide:
         if shown.picked is not None:
             picked = listing(project, context.look).find(shown.picked)
         if picked is None:
-            raise InvalidValueError("Pick a model in the table first.")
+            raise InvalidValueError("Select a model in the table first.")
         model = picked.model
         if name == "use":
             if shown.study is None:
@@ -677,10 +677,11 @@ class LibrarySide:
         return None
 
     def _fork(self, context: Context, project: Project, kind: ModelKind, name: str) -> object:
-        made = free_name(project, kind, f"{name}-fork")
+        made = free_name(project, kind, f"{name}-copy")
         with refused(project, context.look), making(self.opened, project):
             project.models.fork(kind, name, made)
-        return self._made(context, project, kind, made, f"forked {kind}/{name} as {made}")
+        line = f"copied {kind}/{name} as {made}"
+        return self._made(context, project, kind, made, line)
 
     def _send_back(self, context: Context, project: Project, kind: ModelKind, name: str) -> object:
         with refused(project, context.look):
@@ -716,7 +717,7 @@ class LibrarySide:
             raise InvalidValueError("The project already has this model.")
         with refused(project, context.look), making(self.opened, project):
             made = project.library.take(model.source, model.kind, model.name)
-        line = f"took {model.kind}/{made} from {_FROM[model.source]}"
+        line = f"copied {model.kind}/{made} from {_FROM[model.source]}"
         return self._made(context, project, model.kind, made, line)
 
     def _made(

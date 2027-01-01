@@ -221,7 +221,7 @@ def test_ver126_d_a_listed_name_is_taken_by_no_other_study(copy: Made, tmp_path:
         with pytest.raises(
             ProjectError,
             match=r"^The runs of the deleted study gone are still kept\. Restore the study from "
-            r"the Edit menu, remove its runs in Settings, or choose another name\.$",
+            r"the Edit menu, delete its runs in Settings, or choose another name\.$",
         ):
             take()
     assert {p for p in project.root.rglob("*") if "/store/" not in p.as_posix()} == before

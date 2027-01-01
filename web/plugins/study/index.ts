@@ -39,7 +39,7 @@ const VIEWS: Record<string, Opened[]> = {
     { kind: "views:table", read: "manifest", title: "Manifest", beside: "tab" },
     { kind: "views:table", read: "differences", title: "Differences", beside: "tab" },
     { kind: "views:table", read: "runs", title: "Runs", beside: "right", share: 0.525 },
-    { kind: "views:table", read: "rungs", title: "Rungs", beside: "down", share: 0.42 },
+    { kind: "views:table", read: "rungs", title: "Continuation steps", beside: "down", share: 0.42 },
   ],
 };
 

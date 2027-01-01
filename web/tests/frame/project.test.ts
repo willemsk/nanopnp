@@ -119,11 +119,11 @@ test("test_ver126_n_a_fork_and_a_clone_of_a_model_open_the_tool_its_own_row_open
   page.answers["write/frame/clone-model"] = made("cloned");
   await unfold(page, TUBE);
   await press(() => found(`${TREE} [data-item='${tube}'] .np-RowLabel`), "click", "right");
-  await pressed(() => named("[role='menuitem']", "Fork for this study"));
+  await pressed(() => named("[role='menuitem']", "Copy for this study"));
   await stands(page, "molecular", "molecular/forked", "molecular:view");
   await page.execute("app:clone-model", { item: tube });
   await userEvent.fill(await found<HTMLInputElement>("[role='dialog'] input"), "cloned");
-  await button("Clone", "[role='dialog']");
+  await button("Duplicate", "[role='dialog']");
   await eventually(() => page.state().selection).toBe("molecular/cloned");
   await found(formOf("molecular:view"));
   expect(all(formOf("molecular:prepare"))).toHaveLength(0);
@@ -460,7 +460,7 @@ test("test_ver120_m_the_note_over_a_shared_model_names_its_studies_and_a_fork_en
   await unfold(page, TUBE);
   await page.execute("app:show-tool", { item, tool });
   const action = `${NOTE} [data-action='fork-for-study']`;
-  await eventually(() => first(action).textContent).toMatch(/^Fork for this study/);
+  await eventually(() => first(action).textContent).toMatch(/^Copy for this study/);
   await pressed(action);
   const fork = `physics/${TUBE}-${TUBE}`;
   await stands(page, "physics", fork, tool);
@@ -497,7 +497,7 @@ test("test_ver126_n_delete_on_a_study_says_its_runs_and_sends_nothing_before_the
   expect(dialog).toContain("Deletes the study file and its sweep settings.");
   // A deletion that did not say it can be undone read as final.
   expect(dialog).toContain(
-    "Its 12 runs are kept. You can remove them in Settings › Runs and storage. You can undo this until you quit nanopnp.",
+    "Its 12 runs are kept. You can delete them in Settings › Runs and storage. You can undo this until you quit nanopnp.",
   );
   const asked = { root: "/project", study: name, check: true };
   expect(sent()).toEqual([asked]);
@@ -507,7 +507,7 @@ test("test_ver126_n_delete_on_a_study_says_its_runs_and_sends_nothing_before_the
   expect(sent()).toEqual([asked]);
 
   await deleting(1, 1);
-  expect(first("[role='alertdialog']").textContent).toContain("Its run is kept. You can remove it in Settings");
+  expect(first("[role='alertdialog']").textContent).toContain("Its run is kept. You can delete it in Settings");
   await button("Delete", "[role='alertdialog']");
   await eventually(sent).toEqual([asked, asked, { root: "/project", study: name }]);
   expect(page.errors).toEqual([]);
@@ -558,7 +558,7 @@ test("test_ver126_n_delete_on_a_study_whose_sweep_left_no_run_says_that_its_reco
   // It read as a study that leaves nothing, though its name stays taken until the clean-up.
   await deleting(1, 0, 1);
   const said = first("[role='alertdialog']").textContent;
-  expect(said).toContain("It has no runs. The record of its sweep is kept. You can remove it in Settings");
+  expect(said).toContain("It has no runs. The record of its sweep is kept. You can delete it in Settings");
   await button("Cancel", "[role='alertdialog']");
 });
 

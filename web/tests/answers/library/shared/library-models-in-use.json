@@ -7,7 +7,7 @@
   ["charged-tube", "own profile, profile.yaml, mesh size × 5", "charged-tube, third", "in use", "this project"],
   ["cylinder-2nm", "own pore, cylinder, 2 nm, mesh 4 nm", "second", "in use", "this project, from nanopnp, version 1"],
   ["charged-tube", "PNP-NS, NaCl, 1 M", "3 studies", "in use", "this project"],
-  ["nacl-fork", "fork of charged-tube, 1 value changed", "third", "in use", "this project"]
+  ["nacl-fork", "linked copy of charged-tube, 1 value changed", "third", "in use", "this project"]
  ],
  "notes": [],
  "topics": ["library:shown", "frame:project", "frame:settings", "study:study"],

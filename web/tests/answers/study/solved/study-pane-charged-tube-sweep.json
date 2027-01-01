@@ -158,13 +158,13 @@
      "id": "plan",
      "tone": "info",
      "title": null,
-     "lines": ["Waves: 2, over 2 points.", "Stages to build: case ×2, quantities ×2, report ×2.", "Solves at once: 1.", "Under 1 min at 1 solve at once, from 2 earlier solves of this study."],
+     "lines": ["Waves: 2, over 2 points.", "Stages to build: case ×2, quantities ×2, report ×2.", "Parallel solves: 1.", "Under 1 min at 1 parallel solve, from 2 earlier solves of this study."],
      "list": null,
      "terms": ["wave"],
      "actions": [
       {
        "id": "to-at-once",
-       "label": "Go to Solves at once",
+       "label": "Go to Parallel solves",
        "icon": null,
        "symbol": null,
        "primary": false,
@@ -173,7 +173,7 @@
        "field": null,
        "confirm": null,
        "command": "app:settings",
-       "args": {"search": "Solves at once"}
+       "args": {"search": "Parallel solves"}
       }
      ],
      "detail": null,

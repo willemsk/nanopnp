@@ -691,7 +691,7 @@ def test_fr32_a_save_is_refused_for_a_fork_the_librarys_index_lacks(
     source.with_name("half.yaml").write_text(yaml.safe_dump(fork), "utf-8")
     before = _bytes(shelf)
     project.models.set_value("physics", TUBE, SALT, 0.5)
-    with pytest.raises(CaseValidationError, match="The fork half of physics model"):
+    with pytest.raises(CaseValidationError, match="The linked copy half of physics model"):
         project.library.save("physics", TUBE, replace=True)
     assert _bytes(shelf) == before
 

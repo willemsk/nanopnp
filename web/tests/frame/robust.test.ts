@@ -125,7 +125,7 @@ test("test_ver102_r_a_models_clone_and_rename_show_in_the_tree_and_the_study_fol
   await page.execute("app:clone-model", { item: "physics/charged-tube" });
   await eventually(async () => (await nameBox()).value).toBe("charged-tube-copy");
   await userEvent.fill(await nameBox(), "cloned");
-  await button("Clone", DIALOG);
+  await button("Duplicate", DIALOG);
   await eventually(() => page.state().selection).toBe("physics/cloned");
   await found("[data-item='physics/cloned']");
   expect(all("[data-item='physics/cloned']")).toHaveLength(1);

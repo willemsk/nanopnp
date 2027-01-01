@@ -81,7 +81,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
 TO_AT_ONCE = Action(
     id="to-at-once",
-    label="Go to Solves at once",
+    label="Go to Parallel solves",
     command="app:settings",
     args={"search": SETTINGS["solves_at_once"].title},
 )
@@ -448,9 +448,9 @@ class _SweepForm:
                 if count
             )
             lines.append(f"Stages to build: {builds or 'none'}.")
-        lines.append(f"Solves at once: {self.side.at_once()}.")
+        lines.append(f"Parallel solves: {self.side.at_once()}.")
         taken = self.side.estimated(self.model, found)
         if taken is not None:
-            lines.append(estimate_words(taken, at="solves at once", of="this study"))
+            lines.append(estimate_words(taken, at="parallel solves", of="this study"))
         said = () if found.plan is None else found.plan.warnings
         return [*lines, *(plain(line, self.context.look) for line in said), *warned]

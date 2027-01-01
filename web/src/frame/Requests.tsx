@@ -224,7 +224,7 @@ function Waiting({ request, opened, answered }: { request: RequestView; opened: 
       <p className="np-Muted">
         Requested by {request.actor}, <time dateTime={request.at}>{`${ago(at)}, on ${dated(at)}`}</time>
       </p>
-      {request.run !== null && <p>The stored solve of the run {request.run.split("/").pop()} was removed.</p>}
+      {request.run !== null && <p>The stored solve of the run {request.run.split("/").pop()} was deleted.</p>}
       {request.points !== null && (
         <p>
           {request.forecast} {timeOf(request)} {usesOf(request.points)}

@@ -1273,13 +1273,13 @@ def test_ver123_k_plan_holds_the_librarys_estimate_at_the_settings_count(
     times = bench.project.runs.stage_times(bench.name)
     sentence = words(
         estimate(found.plan, found.forecast, times, workers=2),
-        at="solves at once",
+        at="parallel solves",
         of="this study",
     )
-    assert "at 2 solves at once, from " in sentence
+    assert "at 2 parallel solves, from " in sentence
     said = _plan_said(bench)
     assert sentence in said
-    assert [line for line in said if line.startswith("Solves at once: 2")]
+    assert [line for line in said if line.startswith("Parallel solves: 2")]
 
 
 def test_ver123_k_plan_says_there_is_no_estimate_before_the_studys_first_run(bench: Bench) -> None:

@@ -48,7 +48,7 @@
     {
      "id": "fork",
      "tone": "info",
-     "title": "Fork of charged-tube",
+     "title": "Linked copy of charged-tube",
      "lines": ["Own values: Concentration. All other values come from the source."],
      "list": null,
      "terms": null,

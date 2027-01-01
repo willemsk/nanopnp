@@ -442,7 +442,7 @@ export function Control({
           isDisabled={held}
           // A choice with no value never says the library's "Select an item": a held one asks for none and says
           // *None*, another asks for a choice.
-          placeholder={held ? "None" : "Choose one"}
+          placeholder={held ? "None" : "Select…"}
           disabledKeys={(field.choices ?? []).filter((choice) => choice.held).map((choice) => choice.value)}
           aria-label={field.label}
           aria-describedby={described}
@@ -557,7 +557,7 @@ function SearchControl({
         id={inputId}
         className="np-Input"
         title={text || undefined}
-        placeholder={held ? "None" : "Type to find one"}
+        placeholder={held ? "None" : "Search…"}
       />
       <Button className="np-Button np-ComboButton" aria-label={`Show every ${field.label.toLowerCase()}`}>
         <span aria-hidden="true">▾</span>

@@ -1,6 +1,6 @@
 {
- "title": "Rungs",
- "columns": ["#", "Rung", "Steps", "Closed on", "Last update", "Least damping", "Forced"],
+ "title": "Continuation steps",
+ "columns": ["#", "Continuation step", "Steps", "Closed on", "Last update", "Least damping", "Forced"],
  "rows": [],
  "notes": ["No run yet. Run study starts one."],
  "topics": ["study:study", "frame:queue", "study:run"],

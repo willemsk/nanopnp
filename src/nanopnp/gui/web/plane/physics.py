@@ -321,7 +321,7 @@ def physics_plane(
         raise InvalidValueError(f"The (r, z) view draws no Physics tool {tool}.")
     if pick and pick not in BOUNDARY_VOCABULARY and not pick.startswith(SOLID_PICK):
         raise InvalidValueError(
-            f"The pick {pick} is not a solid or one of {', '.join(BOUNDARY_VOCABULARY)}."
+            f"The selection {pick} is not a solid or one of {', '.join(BOUNDARY_VOCABULARY)}."
         )
     blank = (0.0, 10.0, -10.0, 10.0)
     axes, empty = ("r (nm)", "z (nm)"), _extent([], blank)

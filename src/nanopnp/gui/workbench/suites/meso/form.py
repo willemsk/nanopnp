@@ -628,14 +628,14 @@ class _MesoForm(_Form):
         if charges is None:
             return FormSection(title="Residue")
         picked = (
-            f"Residue {held.residue}. Pick another on the map, the molecule or Residues."
+            f"Residue {held.residue}. Select another on the map, the molecule or Residues."
             if held.residue
-            else "Pick a residue on the map, the molecule or Residues."
+            else "Select a residue on the map, the molecule or Residues."
         )
         linked = (
             "The map, the molecule and Residues are linked."
             if held.linked
-            else "Not linked. A click on the map or the molecule picks nothing."
+            else "Not linked. A click on the map or the molecule selects nothing."
         )
         actions = [
             Action(
@@ -643,7 +643,7 @@ class _MesoForm(_Form):
             )
         ]
         if held.residue:
-            actions.append(Action(id="unpick", label="Clear pick"))
+            actions.append(Action(id="unpick", label="Clear selection"))
         if held.charge_point is not None:
             actions.append(Action(id="clear-probe", label="Clear probe"))
         return FormSection(

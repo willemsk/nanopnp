@@ -502,7 +502,7 @@ def _model_item(project: Project, item: str) -> tuple[ModelKind, str]:
     kind, name = split_reference(item)
     if kind not in MODEL_KINDS:
         raise InvalidValueError(
-            f"{item} is not a model. Only a model is cloned, renamed or deleted."
+            f"{item} is not a model. Only a model is duplicated, renamed or deleted."
         )
     if name not in project.items(kind):
         raise UnknownNameError(f"The project has no {kind} model {name}.")

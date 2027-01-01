@@ -66,7 +66,7 @@ interface MapScene {
   next?: NextAction | null;
 }
 
-const HINT = "Point at a model to see what a change to it affects. Press a cell to open it.";
+const HINT = "Hover over a model to see what a change to it affects. Click a cell to open it.";
 const NONE = "This project has no studies yet.";
 
 /** Each state's glyph, as the project tree draws it. */
@@ -236,10 +236,10 @@ export function mountMap(element: HTMLElement, context: ViewContext, workbench: 
     if (cell.fork) {
       const mark = made("span", "np-study-mark");
       mark.setAttribute("aria-hidden", "true");
-      mark.title = "Fork of another model";
+      mark.title = "Linked copy of another model";
       mark.append(icon("fork"));
       top.append(mark);
-      words.push("a fork");
+      words.push("a linked copy");
     }
     if (cell.link !== null) {
       const mark = made("span", "np-study-mark");
@@ -325,7 +325,7 @@ export function mountMap(element: HTMLElement, context: ViewContext, workbench: 
     name.append(" ", current);
     const clone = button("np-study-icononly", () => workbench.commands.execute("app:clone-study", { study }));
     clone.dataset.action = "clone-study";
-    clone.title = "Clone study…";
+    clone.title = "Duplicate study…";
     clone.setAttribute("aria-label", `Clone ${study}…`);
     clone.append(icon("clone"));
     drawn.append(name, clone);

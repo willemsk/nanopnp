@@ -105,7 +105,7 @@ export function mountChooser(element: HTMLElement, context: ViewContext, workben
   const compare = async (): Promise<void> => {
     const chosen = candidate();
     if (chosen === undefined || scene === null) {
-      say("Pick a model to see what it would change.");
+      say("Select a model to see what it would change.");
       return;
     }
     const current = scene.current;
@@ -123,7 +123,7 @@ export function mountChooser(element: HTMLElement, context: ViewContext, workben
       else {
         const table = made("table", "np-library-values");
         const head = made("tr", "");
-        for (const words of ["Value", "In use", "Picked"]) {
+        for (const words of ["Value", "In use", "Selected"]) {
           const cell = made("th", "", words);
           cell.scope = "col";
           head.append(cell);

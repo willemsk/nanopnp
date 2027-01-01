@@ -181,7 +181,7 @@ def quality_chart(model: ContinuumModel) -> Chart:
         series.append(
             Series(
                 f"bars-{measure}",
-                f"{title}, a bar to pick",
+                f"{title}, click a bar",
                 tuple(float(0.5 * (low + high)) for low, high in pairwise(edges)),
                 counts,
                 SERIES[k],
@@ -191,9 +191,9 @@ def quality_chart(model: ContinuumModel) -> Chart:
         )
         notes.append(
             f"{title}: {histogram.at_or_under_floor} of {len(quality)} elements at or under "
-            f"the floor."
+            f"the minimum."
         )
-    floor = Rule("floor", QUALITY_FLOOR, f"Quality floor, {QUALITY_FLOOR:g}")
+    floor = Rule("floor", QUALITY_FLOOR, f"Minimum quality, {QUALITY_FLOOR:g}")
     panel = Panel(x_axis, Axis("Elements", range=(0.0, highest * 1.05), exact=True))
     return Chart(
         (panel,),

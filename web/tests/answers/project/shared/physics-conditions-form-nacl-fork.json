@@ -48,7 +48,7 @@
     {
      "id": "fork",
      "tone": "info",
-     "title": "Fork of charged-tube",
+     "title": "Linked copy of charged-tube",
      "lines": ["Own values: Concentration. All other values come from the source."],
      "list": null,
      "terms": null,
@@ -229,7 +229,7 @@
        "fields": [],
        "pressed": false,
        "actions": [
-        {"id": "pick:cis", "label": "Pick cis boundary, grounded", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "pick:cis", "label": "Select cis boundary, grounded", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
@@ -240,7 +240,7 @@
        "fields": [],
        "pressed": false,
        "actions": [
-        {"id": "pick:trans", "label": "Pick trans boundary", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "pick:trans", "label": "Select trans boundary", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
@@ -251,7 +251,7 @@
        "fields": [],
        "pressed": false,
        "actions": [
-        {"id": "pick:membrane", "label": "Pick membrane faces", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "pick:membrane", "label": "Select membrane faces", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
@@ -262,7 +262,7 @@
        "fields": [],
        "pressed": false,
        "actions": [
-        {"id": "pick:wall", "label": "Pick pore wall", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "pick:wall", "label": "Select pore wall", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       },
@@ -273,7 +273,7 @@
        "fields": [],
        "pressed": false,
        "actions": [
-        {"id": "pick:axis", "label": "Pick axis", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
+        {"id": "pick:axis", "label": "Select axis", "icon": null, "symbol": null, "primary": false, "beside": false, "held": null, "field": null, "confirm": null, "command": null, "args": null}
        ],
        "group": null
       }

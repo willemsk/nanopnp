@@ -277,7 +277,7 @@ def words(estimate: Estimate, *, at: str, of: str) -> str:
 def _counted(count: int, plural: str) -> str:
     if count != 1:
         return f"{count} {plural}"
-    # The noun is the first word of "solves at once" and the last of "earlier solves".
+    # The noun is the first word that ends in s, as in "parallel solves" and "earlier solves".
     noun = next(word for word in plural.split() if word.endswith("s"))
     return f"1 {plural.replace(noun, noun.removesuffix('s'), 1)}"
 

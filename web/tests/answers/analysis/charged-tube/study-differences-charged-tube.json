@@ -2,7 +2,7 @@
  "title": "Differences",
  "columns": ["Value", "One run", "The other"],
  "rows": [],
- "notes": ["Pick a run that has a record in Runs."],
+ "notes": ["Select a run that has a record in Runs."],
  "topics": ["study:study", "frame:queue", "frame:settings"],
  "keys": null,
  "picked": [],

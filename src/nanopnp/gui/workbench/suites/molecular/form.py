@@ -637,7 +637,7 @@ class _Form:
                     id=key,
                     label=line,
                     pressed=key in picked,
-                    actions=[Action(id=f"pick:{key}", label="Pick residue")],
+                    actions=[Action(id=f"pick:{key}", label="Select residue")],
                 )
                 for line, key in unapplied
             ],
@@ -687,7 +687,7 @@ class _Form:
             FormNote(
                 id="picked",
                 tone="info",
-                title="Picked residue",
+                title="Selected residue",
                 lines=[named.get(picked[0], picked[0])],
                 actions=[
                     Action(

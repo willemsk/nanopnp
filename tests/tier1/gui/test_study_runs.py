@@ -61,7 +61,7 @@ def test_ver44_the_unfolded_run_names_each_silence_and_what_closed_each_rung() -
     rows = rung_rows(model)
     assert [row["rung"] for row in rows] == ["Poisson", "bias 0.01 V", "bias 0.05 V", "bias 0.1 V"]
     silent, entry, forced, update = rows
-    assert silent["note"] == "no Newton steps, because the rung's model does not report them"
+    assert silent["note"] == "no Newton steps, because the model solved there does not report them"
     assert (silent["steps"], silent["closed_on"], silent["damping"]) == ("—", "—", "—")
     assert entry["note"].startswith("converged on entry")
     assert (entry["steps"], entry["closed_on"], entry["forced"]) == ("0", "—", "0")
@@ -251,10 +251,10 @@ def test_ver44_a_recorded_run_replays_the_convergence_its_solve_reported(tmp_pat
     silent = [band for band in older.bands if not band.steps]
     assert silent, "the charged tube's ladder has a rung with no step"
     for band in silent:
-        assert band.note() == "no step recorded, and the record does not say why"
+        assert band.note() == "no Newton step recorded, and the record does not say why"
     assert [band.tolerance for band in older.bands] == [band.tolerance for band in live.bands]
     notes = {layer["label"]: layer["note"] for layer in _bands(older)}
-    assert {notes[band.name] for band in silent} == {"no step recorded"}
+    assert {notes[band.name] for band in silent} == {"no Newton step recorded"}
 
 
 def test_ver44_the_convergence_plot_ticks_its_steps_by_a_round_stride_and_its_decades_evenly() -> (

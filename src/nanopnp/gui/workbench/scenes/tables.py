@@ -115,10 +115,10 @@ def plot(  # noqa: PLR0913 - each part of the scene is a keyword of its own
     points = {each.id: len(each.x) for each in chart.series}
     for series, keys in (picks or {}).items():
         if series not in points:
-            raise InvalidValueError(f"The plot picks along {series}, which is no series of it.")
+            raise InvalidValueError(f"The plot selects along {series}, which is no series of it.")
         if len(keys) != points[series]:
             raise InvalidValueError(
-                f"The series {series} holds {points[series]} points and {len(keys)} keys to pick."
+                f"The series {series} holds {points[series]} points and {len(keys)} keys to select."
             )
     scene = _checked(
         PlotScene,

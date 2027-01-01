@@ -164,7 +164,7 @@ class _StudyRead:
         return any(axis.csv is not None for axis in axes(model)) if held is None else held
 
     def at_once(self) -> int:
-        """Return how many solves the workbench runs at once, its setting *Solves at once*."""
+        """Return how many solves the workbench runs at once, its setting *Parallel solves*."""
         return int(str(self.opened.settings.value("solves_at_once")))
 
     def planned(self, model: StudyModel, *, whole: bool = False) -> Planned:

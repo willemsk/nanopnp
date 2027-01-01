@@ -360,9 +360,10 @@ def test_ver120_e_the_table_says_what_each_model_is_from_its_own_values(bench: B
     assert {key: _plain(rows["project", *key][1]) for key in LINES} == {
         key: line for key, (_, line) in LINES.items()
     }
-    assert rows["project", "physics", "nacl-fork"][1] == f"fork of {TUBE}, 1 value changed"
+    assert rows["project", "physics", "nacl-fork"][1] == f"linked copy of {TUBE}, 1 value changed"
     held.project.models.fork("physics", TUBE, "warm", {SALT: 0.2, "boundary_conditions.bias_V": 0})
-    assert held.rows()["project", "physics", "warm"][1] == f"fork of {TUBE}, 2 values changed"
+    warm = held.rows()["project", "physics", "warm"]
+    assert warm[1] == f"linked copy of {TUBE}, 2 values changed"
 
 
 def test_ver120_e_a_continuum_model_with_nothing_to_build_on_has_no_outline(tmp_path: Path) -> None:
@@ -408,7 +409,7 @@ def test_ver120_e_the_table_holds_every_model_and_each_count_is_its_rows(bench: 
         "this project, from my library, version 1",
     ]
     assert rows["project", "physics", "spare"][2:4] == ["", "unused"]
-    assert rows["presets", "continuum", "cylinder-2nm"][2:] == ["", "taken", "nanopnp, version 1"]
+    assert rows["presets", "continuum", "cylinder-2nm"][2:] == ["", "copied", "nanopnp, version 1"]
     assert rows["presets", "physics", "pnp-nacl"][3] == ""
 
 
@@ -561,7 +562,7 @@ def test_ver120_f_each_write_of_a_model_or_a_study_is_undone_and_redone_whole(
         bench.written(write)
 
     act(f"project/physics/{TUBE}", "fork")
-    assert f"{TUBE}-fork" in project.items("physics")
+    assert f"{TUBE}-copy" in project.items("physics")
     bench.written(lambda c: bench.frame.fork_for_study(c, "second", "physics", root=root))
     assert project.models.studies_of("physics", f"{TUBE}-second") == ("second",)
 
@@ -642,10 +643,10 @@ def test_ver126_h_a_model_taken_or_forked_shows_nothing_of_an_earlier_one(bench:
     before = named.fill(root, "physics", "pnp-nacl")
     act("presets/physics/pnp-nacl", "take")
     assert named.held(root, "physics", "pnp-nacl") == before
-    named.fill(root, "physics", f"{TUBE}-fork")
+    named.fill(root, "physics", f"{TUBE}-copy")
     act(f"project/physics/{TUBE}", "fork")
-    assert f"{TUBE}-fork" in bench.project.items("physics")
-    assert named.held(root, "physics", f"{TUBE}-fork") == set()
+    assert f"{TUBE}-copy" in bench.project.items("physics")
+    assert named.held(root, "physics", f"{TUBE}-copy") == set()
 
 
 def test_ver126_p_a_library_a_save_makes_keeps_nothing_held_of_an_earlier_one(

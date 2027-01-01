@@ -161,7 +161,7 @@ class RunModel:
             return ""
         line = f"stage {self.stage.index + 1} of {self.stage.total} ({self.stage.name})"
         if self.rung is not None:
-            line += f", rung {self.rung.index + 1} of {self.rung.total}"
+            line += f", continuation step {self.rung.index + 1} of {self.rung.total}"
         return line
 
     @property

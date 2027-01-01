@@ -159,7 +159,7 @@ def plane(  # noqa: PLR0913 - each a view's look, keyword alone
     if tool not in (*MESO_TOOLS, "region", "mesh"):
         raise InvalidValueError(f"The (r, z) view of a continuum model draws no tool {tool}.")
     if pick and pick not in (DOMAINS if tool == "region" else PARTS):
-        raise InvalidValueError(f"The pick {pick} is no domain or part of the tool {tool}.")
+        raise InvalidValueError(f"The selection {pick} is no domain or part of the tool {tool}.")
     blank = (0.0, 10.0, -10.0, 10.0)
     frame: Frame = "structure" if tool in MESO_TOOLS else "model"
     if model is None:
