@@ -79,5 +79,7 @@ WP15.06's trial (*What repeats a half* in that package's plan), so it goes with 
 The guide's *Deletion* row now says *until you quit nanopnp*. The same words in `src/nanopnp/agent/chat/offered.py` are
 unchanged, because the model reads them and they are not a text of the workbench.
 
-Two general points are put to the author: whether the screens say *the workbench* or *nanopnp*, and whether the titles
-of the questions put a name between quotation marks.
+*The two general points.* They were left to the author: whether the screens say *the workbench* or *nanopnp*, and
+whether the titles of the questions put a name between quotation marks. Pull request 1267 merged before either was
+asked. The author has since ruled both (RUL-p1281-1, *nanopnp*; RUL-p1281-2, quotation marks), and the chore of pull
+request 1281 applies them.
