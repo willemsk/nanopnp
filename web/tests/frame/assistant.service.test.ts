@@ -178,7 +178,6 @@ test("test_ver153_c_the_page_before_the_switch_says_what_goes_where_what_stays_a
     "Conversations are stored until you delete them.",
     "Deletions and solves need your approval.",
     "The service may bill you for each request.",
-    "Not yet tested on our twelve trial tasks. Check its answers.",
   ])
     expect(setupSaid()).toContain(words);
   expect(shownAddress()).toBe(ADDRESS);
@@ -385,23 +384,6 @@ test("test_ver153_e_a_press_anywhere_on_a_conversations_card_opens_it_but_for_it
   await eventually(pageShown).toBe("kept");
 });
 
-test("test_ver153_h_each_page_of_the_column_calls_the_assistant_a_preview", async () => {
-  await opened(page);
-  const preview = (): string[] => within(".np-AssistantHead .np-Preview").map((each) => each.textContent ?? "");
-  expect([pageShown(), preview()]).toEqual(["talk", ["Preview"]]);
-  await inColumn("Conversations");
-  await eventually(() => [pageShown(), preview()]).toEqual(["conversations", ["Preview"]]);
-  await pressed(() => found(`${COLUMN} [data-conversation='${OLDER}'] .np-KeptName`));
-  await eventually(() => [pageShown(), preview()]).toEqual(["kept", ["Preview"]]);
-  await inColumn("Back to the conversations");
-  await inColumn("Back to the conversation");
-  await eventually(pageShown).toBe("talk");
-  stated(page, { on: false });
-  await eventually(() => [pageShown(), preview()]).toEqual(["off", ["Preview"]]);
-  await settingUp(page);
-  expect(all(".np-SettingsSection .np-Preview").map((each) => each.textContent)).toEqual(["Preview"]);
-});
-
 test.each([
   ["not set", OFF, "Not set up", "Set up in Settings…"],
   ["set", { on: false }, "Off for this project", "Switch on in Settings…"],
@@ -420,7 +402,7 @@ test.each([
     await found(SETUP);
     // The settings show this section alone, with the focus on its first control.
     await eventually(() => document.activeElement?.closest(SETUP) !== null).toBe(true);
-    expect(all(".np-SettingsSection h3").map((each) => each.textContent)).toEqual(["AssistantPreview"]);
+    expect(all(".np-SettingsSection h3").map((each) => each.textContent)).toEqual(["Assistant"]);
     await page.quiet();
     expect(sent(page)).toEqual([]);
   },
@@ -437,11 +419,11 @@ test("test_ver153_c_the_gear_and_the_search_of_the_settings_find_the_section", a
   store.set({ dialog: null, opening: "" });
   await eventually(() => all(SETUP)).toEqual([]);
   await page.execute("app:settings");
-  await eventually(heads).toContain("AssistantPreview");
+  await eventually(heads).toContain("Assistant");
   expect(heads().length).toBeGreaterThan(3);
   store.set({ dialog: null });
   await page.execute("app:settings", { search: "model format" });
-  await eventually(heads).toEqual(["AssistantPreview"]);
+  await eventually(heads).toEqual(["Assistant"]);
 });
 
 test("test_ver153_b_a_key_that_was_typed_and_not_sent_goes_as_the_settings_close", async () => {

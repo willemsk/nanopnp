@@ -1,8 +1,8 @@
 # Phase 15 (The agent interface): an assistant works on a project, and each solve and each number can be checked
 
 **Status: in progress. Delivered: WP15.01, WP15.02, WP15.03, WP15.04, WP15.05. Six packages, WP15.01 to WP15.06, planned on
-29 December 2026 by Opus 5.6 at `xhigh` effort, the author's choice for this session (RUL-P15.1-1 to RUL-P15.1-12). Release: v0.11, or the next minor version if
-Phase 12 closes later (§2.7).**
+29 December 2026 by Opus 5.6 at `xhigh` effort, the author's choice for this session (RUL-P15.1-1 to RUL-P15.1-12). Release: v0.10, because
+it closes before Phase 12 (§2.7).**
 
 ## In brief
 

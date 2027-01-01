@@ -1,7 +1,6 @@
 // The assistant's column at the right of the views (FR-57; WB-103): its head, one of its pages and its foot. It is drawn
-// while a project is open and the column is not folded. Every page calls the assistant a preview until it has passed its
-// trial (RUL-15.05-3). While the assistant is off a page that leads to its settings takes the talk's place, so that no box
-// for words stands where nothing may be sent.
+// while a project is open and the column is not folded. While the assistant is off a page that leads to its settings takes
+// the talk's place, so that no box for words stands where nothing may be sent.
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "react-aria-components";
@@ -32,7 +31,6 @@ function Head({ page, model }: { page: Showing["page"] | "off"; model: string | 
     <div className="np-PaneHeadRow np-AssistantHead">
       <Icon name="assistant" size={14} />
       <h2 className="np-PaneHead">Assistant</h2>
-      <span className="np-Preview">Preview</span>
       <span className="np-AssistantModel" title={model ?? undefined}>
         {model ?? "Off"}
       </span>

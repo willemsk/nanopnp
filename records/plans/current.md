@@ -8,8 +8,8 @@ Each open stream keeps its own page (§8.4.4).
 
 - Phases 1 to 8 **closed**, `v0.2.0` to `v0.9.0` ([Phase 8's report](phase-8/phase-8-the-workbench-rebuilt.md#end-of-phase-report)).
 - **Re-planned 28 December 2026** ([rulings](../../specification/history/pr1150-v1-0-after-the-new-electrolyte.md)).
-- **Phase 12,** validation of the published model, `v0.10`: [its page](phase-12/current.md).
-- **Phase 15,** the agent interface, `v0.11`: [its page](phase-15/current.md).
+- **Phase 12,** validation of the published model, `v0.11`: [its page](phase-12/current.md).
+- **Phase 15,** the agent interface, `v0.10`: [its page](phase-15/current.md).
 - The four spikes before Phase 13 are done ([their outcomes](sessions/phases-6-to-11.md#the-order-from-phase-9-rul-p1150-2-to-rul-p1150-8); RUL-p1150-14).
 
 ## Not to be re-decided
@@ -38,7 +38,7 @@ Each open stream keeps its own page (§8.4.4).
   RUL-p1150-21). **Reverse design and the companion packages are an unnumbered backlog after it** (RUL-p1150-10).
 - **Reactions are general, fixed sites among their species; the regulated charge is a switch off the default**
   (RUL-p1150-11, RUL-p1150-12). **The paper gets one recorded comparison and schedules nothing** (RUL-p1150-15).
-- **The paper's simulation gates v0.10; the measured currents set the validated range** (RUL-P12.1-7). **JOSS at v1.0**
+- **The paper's simulation gates v0.11; the measured currents set the validated range** (RUL-P12.1-7). **JOSS at v1.0**
   (RUL-P12.1-5).
 - **N1 says what the project ships and validates** (RUL-P7.1-4; RUL-p1150-11).
 - **The channel axis's two limits stay** (BE1); **six guard numbers on Linux alone** (BI1, BI2).

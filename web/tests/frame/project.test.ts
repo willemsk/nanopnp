@@ -494,10 +494,10 @@ test("test_ver126_n_delete_on_a_study_says_its_runs_and_sends_nothing_before_the
   const name = await deleting(1, 12);
   const dialog = first("[role='alertdialog']").textContent ?? "";
   expect(dialog).toContain(`Delete the study ${name}?`);
-  expect(dialog).toContain("Its file and its sweep's setup are removed.");
+  expect(dialog).toContain("Deletes the study file and its sweep settings.");
   // A deletion that did not say it can be undone read as final.
   expect(dialog).toContain(
-    "Its 12 runs stay until you remove them in Settings › Runs and storage. You can undo this until the workbench stops.",
+    "Its 12 runs are kept. You can remove them in Settings › Runs and storage. You can undo this until you quit nanopnp.",
   );
   const asked = { root: "/project", study: name, check: true };
   expect(sent()).toEqual([asked]);
@@ -507,7 +507,7 @@ test("test_ver126_n_delete_on_a_study_says_its_runs_and_sends_nothing_before_the
   expect(sent()).toEqual([asked]);
 
   await deleting(1, 1);
-  expect(first("[role='alertdialog']").textContent).toContain("Its run stays until you remove it in Settings");
+  expect(first("[role='alertdialog']").textContent).toContain("Its run is kept. You can remove it in Settings");
   await button("Delete", "[role='alertdialog']");
   await eventually(sent).toEqual([asked, asked, { root: "/project", study: name }]);
   expect(page.errors).toEqual([]);
@@ -558,7 +558,7 @@ test("test_ver126_n_delete_on_a_study_whose_sweep_left_no_run_says_that_its_reco
   // It read as a study that leaves nothing, though its name stays taken until the clean-up.
   await deleting(1, 0, 1);
   const said = first("[role='alertdialog']").textContent;
-  expect(said).toContain("It has no runs. Its sweep's record stays until you remove it in Settings");
+  expect(said).toContain("It has no runs. The record of its sweep is kept. You can remove it in Settings");
   await button("Cancel", "[role='alertdialog']");
 });
 

@@ -108,13 +108,16 @@ const inSentence = (label: string): string =>
 /** A call that was refused or failed, with what it would have read, or the value that it would have set. */
 export function RefusalLine({ entry: { action, label, item, value, message } }: { entry: Of<"refusal"> }) {
   const what = label !== null && item !== null ? `the ${inSentence(label)} of ${itemWords(item)}` : null;
+  const repeat = `${label} is ${value}`;
+  // "Model is npp" after "Could not set the model to npp" read as though the value was set after all.
+  const goesOn = what !== null && [", ", ". "].some((end) => message.startsWith(`${repeat}${end}`));
   return (
     <Line icon="close" tone="err">
       {what !== null &&
         (value !== null
-          ? `Could not set ${what} to ${value}. `
+          ? `Could not set ${what} to ${value}${goesOn ? "" : ". "}`
           : `Could not ${action.startsWith("read_") ? "read" : "change"} ${what}. `)}
-      {message}
+      {goesOn ? message.slice(repeat.length) : message}
     </Line>
   );
 }

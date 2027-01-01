@@ -208,7 +208,6 @@ test("test_ver153_h_at_1440_the_column_opens_at_316_px_and_two_views_still_fit_b
   await seen().toEqual(["rail", "properties", "views", "assistant"]);
   expect(width("assistant")).toBe(316);
   expect(width("views")).toBeGreaterThanOrEqual(640);
-  expect(first(".np-Preview", region("assistant")).textContent).toBe("Preview");
   expect(first(ASSISTANT_BUTTON).getAttribute("aria-expanded")).toBe("true");
   // The focus goes in with it, and back to the button.
   await eventually(() => region("assistant")?.contains(document.activeElement)).toBe(true);

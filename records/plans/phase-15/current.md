@@ -1,13 +1,13 @@
 # Phase 15: where the stream stands
 
-**Status: the close, WP15.06, is being built, items 1 to 13 of 18, 1 January 2027. Both halves of the trial have passed, and the word Preview goes next.**
+**Status: the close, WP15.06, is being built, items 1 to 14 and 16 of 18, 1 January 2027. The trial has passed, the word Preview is gone, and a reader of the changed screens is next.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 15's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
 **What changes.** The last package tried the assistant on a real model: twelve tasks with known answers, once in Claude's
-own program and once in the workbench. Both have passed, so the word Preview goes and version 0.10.0 is released. An assistant
+own program and once in the workbench. Both have passed, so the word Preview has gone and version 0.10.0 will be released. An assistant
 will also be told when a study has changed since its last run.
 
 **Cost.** About 2 sessions, 9 to 11 agent hours and 2 or 3 times you act. The two rounds in the workbench
@@ -23,7 +23,7 @@ key once you are told that no round is left? *Recommendation:* yes, because noth
 ## Position
 
 - **Phase 15** ([the plan](phase-15-the-agent-interface.md);
-  [RUL-P15.1-1 to RUL-P15.1-12](../../../specification/history/phase-15.1-the-agent-interface-planned.md)), `v0.11`.
+  [RUL-P15.1-1 to RUL-P15.1-12](../../../specification/history/phase-15.1-the-agent-interface-planned.md)), `v0.10`.
 - **Merged:** [WP15.01](wp15.01-the-project-from-the-command-line.md) (VER-135 to VER-137), as #1195 and #1196, tagged
   `v0.10.0-alpha.4`. [WP15.02](wp15.02-the-skill-and-the-server-that-reads-and-edits.md) (VER-139 to VER-141), as the
   stack #1204 and #1207, tagged `v0.10.0-alpha.5`. [WP15.03](wp15.03-the-servers-solves.md)
@@ -42,6 +42,6 @@ key once you are told that no round is left? *Recommendation:* yes, because noth
   [REV-15.05-3](../../project/review/REV-15.05-3.md) in its chore.
 - **The trial:** [the report](../../project/assistant-trial/report.md). The server's half passed with 12 of 12 in round 1,
   the page's with 11 of 12 in round 2.
-- **Next:** item 14 of the plan, the end of *Preview*, with `/np-implement wp 15.06`.
+- **Next:** item 15 of the plan, what `gui-reader` says of the changed texts, with `/np-implement wp 15.06`.
 - **From another stream:** nothing is waited for. The class of a run (FR-49) is Phase 12's.
 - **Waiting on the author:** nothing now. Once no round of the trial is left, the key revoked and its variable deleted.

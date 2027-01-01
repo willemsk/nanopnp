@@ -30,9 +30,9 @@ See [Willems et al. (2020)][willems2020] in the project bibliography:
 
 ## The software
 
-The validated `v0.10` release will be archived with a DOI, and a JOSS paper is planned for `v1.0`. Until `v0.10`,
-please cite the GitHub repository along with the version tag or commit hash recorded in your run's
-provenance manifest.
+The validated `v0.11` release will be archived with a DOI, and a JOSS paper is planned for `v1.0`.
+Until `v0.11`, please cite the GitHub repository along with the version tag or commit hash recorded
+in your run's provenance manifest.
 
 ## Literature cited in the documentation
 

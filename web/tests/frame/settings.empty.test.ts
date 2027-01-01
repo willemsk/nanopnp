@@ -33,7 +33,7 @@ test("test_ver102_q_the_settings_end_on_a_page_of_320_by_256_px_each_control_und
 test("test_ver153_c_the_assistant_is_set_up_for_an_open_project_alone", async () => {
   await page.execute("app:settings", { search: "Assistant service" });
   await eventually(() => all(".np-SettingsSection").map((each) => each.textContent)).toEqual([
-    "AssistantPreviewOpen a project to set up its assistant.",
+    "AssistantOpen a project to set up its assistant.",
   ]);
 });
 
