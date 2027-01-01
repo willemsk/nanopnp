@@ -148,6 +148,11 @@ def _column(
             f"{path.name} holds no column {column}. Its columns are {', '.join(names)}.",
             rule=_RULE,
         )
+    if names.count(column) > 1:
+        raise _refused(
+            path,
+            f"the header names the column {column} more than once. Give each column its own name.",
+        )
     index = names.index(column)
     target = SI_UNITS[key]
     try:
@@ -187,8 +192,9 @@ def read_dataset(
     UnknownNameError
         The file holds no column of a name given, naming the columns it holds.
     InvalidValueError
-        A cell holds no finite number, a unit is not one of its key's dimension, or an error bar
-        is not above zero; each names the column.
+        The header names a column to read more than once, a cell holds no finite number, a unit
+        is not one of its key's dimension, or an error bar is not above zero; each names the
+        column.
     """
     held = Path(path)
     names, rows = _rows(held)

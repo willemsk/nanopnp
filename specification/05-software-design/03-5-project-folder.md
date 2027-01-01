@@ -359,8 +359,8 @@ both values, the difference and its share of the first's size, none where that i
 `api.results.manifest_differences` lists each path under the manifest's groups (§5.3.3) at which two runs' manifests
 differ, with each run's value, None where one lacks it (VER-121). `add_dataset(path, x=, y=, error=, id=, label=)` reads a measured file where it lies
 (`post.datasets.read_dataset`: the header the first row that is neither blank nor a `#` comment, the cells split by
-a comma, a semicolon or a tab, each column converted to SI and refused, naming the column, where a cell holds no
-finite number, its unit is of another dimension or an error bar is not above zero, and naming the line, where a quote
+a comma, a semicolon or a tab, each column converted to SI and refused, naming the column, where the header names it
+more than once, where a cell holds no finite number, its unit is of another dimension or an error bar is not above zero, and naming the line, where a quote
 opened in a cell does not close there, since that cell would take the points after it), then copies it into `inputs/`
 and adds its entry, removing a copy it made where the entry is refused, so a refused file leaves nothing and a
 corrected one of its name is taken; `dataset(entry)` reads it. `residuals(group)` gives, for each dataset of a
