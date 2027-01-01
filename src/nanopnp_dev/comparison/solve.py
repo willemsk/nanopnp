@@ -113,7 +113,7 @@ def _filed(run: Run, bias_V: float, mesh: int, row: Mapping[str, object], store:
         return _row(run, bias_V, mesh, row, store)
     except Exception as error:
         key = run.key(bias_V, mesh)
-        logger.exception("The %s could not be read back.", key.words())
+        logger.exception("The %s was not read back.", key.words())
         return _failed(key, error)
 
 
