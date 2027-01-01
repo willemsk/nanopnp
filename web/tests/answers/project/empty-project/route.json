@@ -5,7 +5,7 @@
   {
    "id": "structure",
    "title": "Load a structure",
-   "lines": ["A calculation starts from the atomic structure of a pore. Drop a structure file, choose one, fetch one by its PDB ID, or use the example pore.", "This creates a study with its three models: molecular, continuum and physics."],
+   "lines": ["Drop a structure file, choose one, fetch one by its PDB ID, or use the example pore.", "A calculation starts from the atomic structure of a pore. Your choice creates a study with its three models: molecular, continuum and physics."],
    "target": {"item": "", "tool": "", "field": null, "action": null, "panel": "first-study", "run": null},
    "done": false,
    "held": "The project has no study yet.",

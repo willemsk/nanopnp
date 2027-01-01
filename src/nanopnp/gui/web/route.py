@@ -168,14 +168,14 @@ def _unstarted(project: Project) -> RouteView:
         id="structure",
         title=STEPS["structure"],
         lines=[
-            "A calculation starts from the atomic structure of a pore. Drop a structure file, "
-            "choose one, fetch one by its PDB ID, or use the example pore.",
-            "This creates a study with its three models: molecular, continuum and physics.",
+            "Drop a structure file, choose one, fetch one by its PDB ID, or use the example pore.",
+            "A calculation starts from the atomic structure of a pore. Your choice creates a study "
+            "with its three models: molecular, continuum and physics.",
         ]
         if empty
         else [
-            "The project has models but no study yet. Create a study that uses one model of "
-            "each kind."
+            "Create a study that uses one model of each kind. The project has models but no study "
+            "yet."
         ],
         target=RouteTarget(panel="first-study" if empty else "new-study"),
         done=False,
