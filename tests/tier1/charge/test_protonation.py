@@ -310,6 +310,44 @@ def test_ver57_a_hse_named_histidine_is_titrated_as_his(
     assert found.q_net_e() == pytest.approx(reference.q_net_e(), abs=1e-9)
 
 
+@pytest.mark.parametrize("names", [("OC1", "OC2"), ("O1", "O2")])
+def test_ver57_a_gromacs_named_c_terminus_keeps_its_oxygens_where_they_are(
+    tmp_path: Path, fragment_2wcd: Fragment, names: tuple[str, str]
+) -> None:
+    # The deposited chain has no OXT, so PDB2PQR's own pair gives the fragment both oxygens.
+    table, _ = _run(tmp_path / "built", fragment_2wcd(*HISTIDINE))
+    (frame,) = pqr_frames(table)
+    keep = np.array([not is_hydrogen(name) for name in frame.name.tolist()])
+    name = frame.name[keep]
+    assert {"OT1", "OT2"} <= set(name.tolist())
+    positions_A = frame.positions_A[keep].copy()
+    # Off the place PDB2PQR would give it, by more than the registration allows.
+    positions_A[name == "OT2"] += [0.02, 0.0, 0.0]
+
+    def ensemble(first: str, second: str) -> AlignedEnsemble:
+        renamed = np.where(name == "OT1", first, np.where(name == "OT2", second, name))
+        return AlignedEnsemble(
+            positions_nm=(positions_A[None] / 10.0).astype(np.float32),
+            element=np.array([label[0] for label in name.tolist()]),
+            name=renamed,
+            resname=frame.resname[keep],
+            resid=frame.resid[keep],
+            icode=frame.icode[keep],
+            chain=frame.chain[keep],
+            header={"frames": {"indices": [0]}},
+        )
+
+    found, _ = _run(tmp_path / "gromacs", ensemble(*names))
+    reference, _ = _run(tmp_path / "pdb", ensemble("O", "OXT"))
+    np.testing.assert_array_equal(found.positions_nm, reference.positions_nm)
+    np.testing.assert_array_equal(found.charge_e, reference.charge_e)
+    (kept,) = pqr_frames(found)
+    for label in ("OT1", "OT2"):
+        np.testing.assert_allclose(
+            kept.positions_A[kept.name == label], positions_A[name == label], atol=2e-3
+        )
+
+
 # -- the gates, each naming its frame ---------------------------------------
 
 

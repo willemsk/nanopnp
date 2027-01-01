@@ -129,6 +129,10 @@ frame).
   that tautomer and is not titrated by PROPKA. `HSE` with its hydrogens present makes PDB2PQR give
   up with a `RuntimeError`. `HIS` is titrated. A driver must therefore strip hydrogens and rename
   protonation variants to their parent before calling PDB2PQR.
+- **GROMACS's terminal oxygens are dropped.** PDB2PQR knows the two oxygens of a chain's last residue as `O` and
+  `OXT`, or as `OT1` and `OT2`. It drops the names that GROMACS writes, `OC1` and `OC2` or `O1` and `O2`, and builds the
+  pair anew, on `HIS 292` of 2WCD 1.24 Å from the nearest given atom (3.8.0, 1 January 2027). A driver must write them
+  as `O` and `OXT` **[tested: tests/tier1/charge/test_protonation.py::test_ver57_a_gromacs_named_c_terminus_keeps_its_oxygens_where_they_are]**.
 - **Output naming.** `--ffout=CHARMM` writes terminal-patch atoms under the residue name `TER`
   (`N TER A 8`, `OT1 TER A 292`) in 3.7.1, and under `NTER` and `CTER` in 3.8.0 **[tested: tests/tier1/structure/test_pqr.py::test_ver57_pdb2pqr_38_terminal_patches_name_no_residue]**, 3 November 2026. It renames `ILE CD1` to `CD` and the C-terminal `O` and `OXT` to
   `OT1` and `OT2`, and it writes histidines as `HIS` whatever their tautomer. PDB2PQR 2.1.1 had kept

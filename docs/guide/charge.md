@@ -64,7 +64,8 @@ PDB2PQR runs independently on each aligned frame at `charge.ph` using `charge.fo
 PROPKA predicting titratable residue protonation states. Existing hydrogens and water molecules are
 stripped first, and protonation-specific residue names (such as `HSE` or `GLH`) are normalised to
 their parent names so the assigned states reflect PROPKA at the requested pH rather than labels
-left in the input file. Chain identifiers are preserved.
+left in the input file. The two oxygens of a chain's last residue may carry the names that GROMACS
+writes (`OC1` and `OC2`, or `O1` and `O2`). Chain identifiers are preserved.
 
 Setting `titration: none` skips PROPKA and assigns standard force-field protonation states to every
 residue. Three force fields are supported—`CHARMM` ([Best et al. (2012)][best2012]), `PEOEPB`, and
