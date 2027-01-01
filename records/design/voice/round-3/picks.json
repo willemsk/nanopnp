@@ -1,0 +1,276 @@
+{
+  "title": "The workbench's new texts",
+  "lede": "The workbench's texts are rewritten in your voice. Mark Keep where the words are fine, and Change with the wording you want. The first four cards are whole screens. The others ask about one name each.",
+  "round": 3,
+  "label": "Round 3, on the screens",
+  "unjudged": {
+    "patterns": [
+      "workbench-*",
+      "frame-*"
+    ],
+    "why": "These screens carry the same voice. A design reviewer and three fresh readers went through them."
+  },
+  "picks": [
+    {
+      "id": "settings",
+      "kind": "feel",
+      "shot": "workbench-settings-light",
+      "title": "Settings",
+      "question": "Do the words on this screen read well?",
+      "hint": "Readers could not tell Density from Spacing, and did not understand editing guards.",
+      "record": "REV-15.05-3; RUL-p1264-1.",
+      "verdicts": [
+        "keep",
+        "change"
+      ]
+    },
+    {
+      "id": "charge-map",
+      "kind": "feel",
+      "shot": "frame-charge-light",
+      "title": "The charge map and its checks",
+      "question": "Do the words on this screen read well?",
+      "hint": "Look at the left column. Its check names and values are rewritten.",
+      "record": "REV-15.05-3; RUL-p1264-1.",
+      "verdicts": [
+        "keep",
+        "change"
+      ]
+    },
+    {
+      "id": "assistant",
+      "kind": "feel",
+      "shot": "workbench-assistant-edits-light",
+      "title": "The assistant at work",
+      "question": "Do the words on this screen read well?",
+      "hint": "Judge the program's cards and notes. The questions and answers are sample data.",
+      "record": "REV-15.05-3; RUL-p1264-1.",
+      "verdicts": [
+        "keep",
+        "change"
+      ]
+    },
+    {
+      "id": "sweep",
+      "kind": "feel",
+      "shot": "frame-sweep-light",
+      "title": "A sweep and its plan",
+      "question": "Do the words on this screen read well?",
+      "hint": "Readers suggested Parallel solves for Solves at once. The line Nothing is left to solve comes from the solver.",
+      "record": "REV-15.05-3; RUL-p1264-1.",
+      "verdicts": [
+        "keep",
+        "change"
+      ]
+    },
+    {
+      "id": "route",
+      "kind": "detail",
+      "shot": "workbench-route-structure-light",
+      "region": [
+        176,
+        78,
+        340,
+        246
+      ],
+      "title": "The step-by-step guide",
+      "question": "Keep the name route for this guide?",
+      "hint": "Readers expected guide, and Exit guide for Leave the route.",
+      "record": "REV-15.05-3; RUL-p1264-1. Screen review, fresh readers.",
+      "verdicts": [
+        "keep",
+        "change"
+      ]
+    },
+    {
+      "id": "suite",
+      "kind": "detail",
+      "shot": "workbench-reset-layout-light",
+      "region": [
+        461,
+        73,
+        518,
+        202
+      ],
+      "title": "The parts of the window",
+      "question": "Keep the name suite for the parts that the left bar switches between?",
+      "hint": "Readers expected section.",
+      "record": "REV-15.05-3; RUL-p1264-1. Screen review, fresh readers.",
+      "verdicts": [
+        "keep",
+        "change"
+      ]
+    },
+    {
+      "id": "exposed",
+      "kind": "detail",
+      "shot": "frame-exposed-light",
+      "region": [
+        244,
+        40,
+        728,
+        390
+      ],
+      "title": "Values a study may change",
+      "question": "Keep Expose and Exposed values?",
+      "hint": "Readers asked exposed to what. One suggestion is Study parameters.",
+      "record": "REV-15.05-3; RUL-p1264-1. Screen review, fresh readers.",
+      "verdicts": [
+        "keep",
+        "change"
+      ]
+    },
+    {
+      "id": "fork",
+      "kind": "detail",
+      "shot": "workbench-shared-model-light",
+      "region": [
+        244,
+        40,
+        230,
+        620
+      ],
+      "title": "A copy of a shared model",
+      "question": "Keep fork and Clone?",
+      "hint": "Readers expected copy and duplicate. Say too if the note is too long.",
+      "record": "REV-15.05-3; RUL-p1264-1. Screen review, fresh readers.",
+      "verdicts": [
+        "keep",
+        "change"
+      ]
+    },
+    {
+      "id": "shipped",
+      "kind": "detail",
+      "shot": "frame-models-light",
+      "region": [
+        52,
+        40,
+        1290,
+        545
+      ],
+      "title": "Models that come with nanopnp",
+      "question": "Keep the names Shipped and taken?",
+      "hint": "Readers expected Built-in and copied.",
+      "record": "REV-15.05-3; RUL-p1264-1. Screen review, fresh readers.",
+      "verdicts": [
+        "keep",
+        "change"
+      ]
+    },
+    {
+      "id": "quality",
+      "kind": "detail",
+      "shot": "frame-mesh-light",
+      "region": [
+        244,
+        455,
+        1196,
+        400
+      ],
+      "title": "The mesh quality check",
+      "question": "Keep quality gate, quality floor and a bar to pick?",
+      "hint": "Readers expected quality check, minimum quality and click a bar.",
+      "record": "REV-15.05-3; RUL-p1264-1. Screen review, fresh readers.",
+      "verdicts": [
+        "keep",
+        "change"
+      ]
+    },
+    {
+      "id": "rung",
+      "kind": "detail",
+      "shot": "frame-running-light",
+      "region": [
+        244,
+        40,
+        690,
+        822
+      ],
+      "title": "One step of a solve",
+      "question": "Keep the word rung?",
+      "hint": "Readers did not know it. Continuation step was suggested.",
+      "record": "REV-15.05-3; RUL-p1264-1. Screen review, fresh readers.",
+      "verdicts": [
+        "keep",
+        "change"
+      ]
+    },
+    {
+      "id": "picked",
+      "kind": "detail",
+      "shot": "frame-edit-staged-light",
+      "region": [
+        244,
+        782,
+        712,
+        82
+      ],
+      "title": "A chosen residue",
+      "question": "Keep picked for something you have chosen?",
+      "hint": "Readers expected selected. The same goes for Press a cell and Point at a model.",
+      "record": "REV-15.05-3; RUL-p1264-1. Screen review, fresh readers.",
+      "verdicts": [
+        "keep",
+        "change"
+      ]
+    },
+    {
+      "id": "case",
+      "kind": "detail",
+      "shot": "workbench-new-from-case-light",
+      "region": [
+        461,
+        73,
+        518,
+        518
+      ],
+      "title": "A file that describes one run",
+      "question": "Keep the names case and case file?",
+      "hint": "Readers did not know the word case.",
+      "record": "REV-15.05-3; RUL-p1264-1. Screen review, fresh readers.",
+      "verdicts": [
+        "keep",
+        "change"
+      ]
+    },
+    {
+      "id": "protonation",
+      "kind": "detail",
+      "shot": "frame-protonation-light",
+      "region": [
+        244,
+        420,
+        230,
+        365
+      ],
+      "title": "Charges that differ from PROPKA",
+      "question": "Keep Unapplied states and this wording of its rows?",
+      "hint": "Readers suggested Differences from PROPKA.",
+      "record": "REV-15.05-3; RUL-p1264-1. Screen review, fresh readers.",
+      "verdicts": [
+        "keep",
+        "change"
+      ]
+    },
+    {
+      "id": "store",
+      "kind": "detail",
+      "shot": "workbench-store-ask-light",
+      "region": [
+        461,
+        73,
+        518,
+        149
+      ],
+      "title": "Removing every stored result",
+      "question": "Keep Remove for the title and the button?",
+      "hint": "The dialog for unused results says Deletes in its text, under the same button.",
+      "record": "REV-p1264-2; RUL-15.05-7.",
+      "verdicts": [
+        "keep",
+        "change"
+      ]
+    }
+  ]
+}
