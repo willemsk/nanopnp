@@ -171,7 +171,7 @@ test("test_ver153_c_the_page_before_the_switch_says_what_goes_where_what_stays_a
   await settingUp(page);
   for (const words of [
     `Sent to ${HOST}`,
-    "Your messages, and the assistant's instructions and list of actions",
+    "Your messages, the assistant's instructions and its list of actions",
     "names, settings, results and file names",
     "The full conversation so far, with every request",
     "Never sent: structure files, full field data, and names of folders outside the project.",

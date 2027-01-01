@@ -104,7 +104,7 @@ export function OffPage({ state: { service, before = null } }: { state: Assistan
         {service === null ? "Not set up" : moved ? "The address changed" : "Off for this project"}
       </p>
       {service === null && (
-        <p>The assistant can read your runs and edit your studies. It uses a model service that you choose.</p>
+        <p>The assistant can read your runs and edit your studies. It uses an AI service that you choose.</p>
       )}
       <p>
         {moved

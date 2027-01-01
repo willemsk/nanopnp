@@ -670,6 +670,9 @@ def test_a_catalogue_unit_that_is_written_by_its_name_reads_as_words() -> None:
         # Under 1 fm no prefix fits a length: a and z are a charge's alone.
         (2.42e-6, "nanometer", "prefixes", f"2.42{_GAP}fm"),
         (8.11e-7, "nanometer", "prefixes", f"8.11{_TIMES}10⁻¹⁶{_GAP}m"),
+        # A length of zero read *0 m* beside a limit in nm.
+        (0.0, "nanometer", "prefixes", f"0{_GAP}nm"),
+        (0.0, "volt", "prefixes", f"0{_GAP}V"),
         (-2.2e-9, "nanometer", "prefixes", f"\N{MINUS SIGN}2.20{_TIMES}10⁻¹⁸{_GAP}m"),
         # A name such as *newton* or *meter ** 3 / second* is the units library's, not a reader's.
         (412.7, "second", "prefixes", f"413{_GAP}s"),

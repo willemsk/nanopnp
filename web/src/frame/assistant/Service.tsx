@@ -120,8 +120,8 @@ function Boxes({
           onSelectionChange={(key) => key !== null && change({ format: String(key) })}
         >
           <div className="np-LabelLine">
-            <Label className="np-Label">Format</Label>
-            <Info name="Format" id={`${id}-format`}>
+            <Label className="np-Label">API format</Label>
+            <Info name="API format" id={`${id}-format`}>
               The format of the requests. Most services, and programs that run a model on your own computer, use the
               OpenAI format.
             </Info>
@@ -156,7 +156,7 @@ function Boxes({
           />
         </TextField>
       </div>
-      <p className="np-Hint">The model needs a context of at least 32,000 tokens.</p>
+      <p className="np-Hint">The model needs a context window of at least 32,000 tokens.</p>
     </div>
   );
 }
@@ -175,8 +175,8 @@ function keyWords({ key, address }: AssistantState, moves: boolean): [string, st
       "From NANOPNP_ASSISTANT_KEY",
       `This key is sent to ${hostOf(address)}. Paste another key to use that instead.`,
     ];
-  if (key === "pasted") return ["Pasted", "Forgotten when the workbench stops. Paste another key to replace it."];
-  return ["", "Optional. Never saved to disk, and forgotten when the workbench stops."];
+  if (key === "pasted") return ["Pasted", "Forgotten when you quit nanopnp. Paste another key to replace it."];
+  return ["", "Optional. Never saved to disk. Forgotten when you quit nanopnp."];
 }
 
 /** The key's box: in no form that a browser offers to save, and read by no state of the page. */
@@ -196,7 +196,7 @@ function KeyBox({
   return (
     <div className="np-ServiceRow">
       <label className="np-Label" htmlFor={id}>
-        Key
+        API key
       </label>
       <input
         className="np-Input"
@@ -230,7 +230,7 @@ const Sent = ({ host }: { host: string }) => (
     <section className="np-ServiceGroup">
       <h4>{host === "" ? "Sent to the service" : `Sent to ${host}`}</h4>
       <ul>
-        <li>Your messages, and the assistant's instructions and list of actions</li>
+        <li>Your messages, the assistant's instructions and its list of actions</li>
         <li>Anything it reads from this project: names, settings, results and file names</li>
         <li>The full conversation so far, with every request</li>
       </ul>
@@ -380,7 +380,7 @@ function ServiceSetup({ state }: { state: AssistantState }) {
         close();
       }}
     >
-      <p className="np-Muted">For this project only. Stored in your own settings folder, not in the project.</p>
+      <p className="np-Muted">Applies to this project only. Saved in your settings folder, not in the project.</p>
       {!open && on && (
         <p className="np-ServiceState" data-on="">
           <Icon name="copied" size={16} />
@@ -394,7 +394,7 @@ function ServiceSetup({ state }: { state: AssistantState }) {
         </p>
       )}
       {first && !changing && (
-        <p>The assistant can read your runs and edit your studies. It uses a model service that you choose.</p>
+        <p>The assistant can read your runs and edit your studies. It uses an AI service that you choose.</p>
       )}
       {open && (
         <Boxes
@@ -432,16 +432,16 @@ function ServiceSetup({ state }: { state: AssistantState }) {
           <dd data-address="">
             <Address text={address ?? ""} />
           </dd>
-          <dt>Format</dt>
+          <dt>API format</dt>
           <dd>{nameOf(service.format)}</dd>
           <dt>Model</dt>
           <dd>{service.model}</dd>
           {on && (
             <>
-              <dt>Key</dt>
+              <dt>API key</dt>
               <dd>
                 {state.key === "pasted"
-                  ? "Pasted. Forgotten when the workbench stops."
+                  ? "Pasted. Forgotten when you quit nanopnp."
                   : state.key === "variable"
                     ? "From NANOPNP_ASSISTANT_KEY."
                     : "No key is sent."}
