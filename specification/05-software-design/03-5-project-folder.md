@@ -361,7 +361,8 @@ differ, with each run's value, None where one lacks it (VER-121). `add_dataset(p
 (`post.datasets.read_dataset`: the header the first row that is neither blank nor a `#` comment, the cells split by
 a comma, a semicolon or a tab, each column converted to SI and refused, naming the column, where the header names it
 more than once, where a cell holds no finite number, its unit is of another dimension or an error bar is not above zero, and naming the line, where a quote
-opened in a cell does not close there, since that cell would take the points after it), then copies it into `inputs/`
+opened in a cell does not close there, since that cell would take the points after it, or where a row holds a value past
+the header's last named column, since its cells are shifted, while a short row and empty extra cells read), then copies it into `inputs/`
 and adds its entry, removing a copy it made where the entry is refused, so a refused file leaves nothing and a
 corrected one of its name is taken; `dataset(entry)` reads it. `residuals(group)` gives, for each dataset of a
 global group whose `y` the group draws and each line of its sweeps over the dataset's `x`, the line's `ok`
