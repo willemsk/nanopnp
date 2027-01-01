@@ -86,16 +86,22 @@ _FILES = threading.Lock()
 """Held for one reading or one replacing of a conversation's file, and for nothing else: Windows
 refuses to replace a file that another thread reads."""
 
-_NAME = re.compile(r"[^\W\d][\w.-]*(?:/[\w.-]+)*")
+_NAME = re.compile(r"[^\W\d][\w.+-]*(?:/[\w.+-]+)*")
 """A name that a text may hold within backticks: it opens with a letter and has no space."""
 
 _NAMED_BY = frozenset(
-    {"directory", "first", "item", "name", "parent", "path", "run", "second", "study", "sweep"}
+    {
+        *("directory", "first", "id", "item", "name", "parent", "path", "quantity", "run"),
+        *("second", "study", "sweep"),
+    }
 )
 """The keys of an answer whose text is a name; every other text of an answer is words."""
 
 _LISTS_NAMES = frozenset(
-    {"also", "continuum", "models", "molecular", "physics", "runs", "studies", "study", "sweeps"}
+    {
+        *("also", "continuum", "models", "molecular", "physics", "quantities", "runs"),
+        *("studies", "study", "sweeps"),
+    }
 )
 """The keys whose list holds names; under a kind of item they are the items' own names."""
 

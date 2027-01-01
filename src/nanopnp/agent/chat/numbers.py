@@ -121,6 +121,46 @@ def _index(key: str, length: int) -> bool:
     return re.fullmatch(r"0|[1-9][0-9]{0,8}", key) is not None and int(key) < length
 
 
+_ENTRY_NAMES = ("path", "name", "quantity", "id", "point_id", "stage")
+"""The keys by which an entry of a list names itself."""
+
+
+def _by_name(entries: Sequence[object]) -> dict[str, set[int]]:
+    # The places of a list's entries by each name that tells them all apart.
+    found: dict[str, set[int]] = {}
+    for key in _ENTRY_NAMES:
+        names = [name for each in entries if isinstance(name := _below(each, (key,)), str)]
+        if len(set(names)) == len(entries):
+            for place, name in enumerate(names):
+                found.setdefault(name, set()).add(place)
+    return found
+
+
+def _placed(document: object, keys: Sequence[str], *, counted: bool = False) -> list[str] | None:
+    """Return the way to a value with each entry of a list by its place, None where it has none.
+
+    A list whose entries have names takes a name alone, because a model that counts them wrongly
+    would give another number as the one that it means. A list of one entry takes its place too.
+
+    Parameters
+    ----------
+    counted
+        Whether a place is taken in any list, as an earlier conversation holds it.
+    """
+    found: list[str] = []
+    for written in keys:
+        key = written
+        if isinstance(document, (list, tuple)) and (names := _by_name(document)):
+            places = names.get(key, set())
+            if len(places) == 1:
+                key = str(next(iter(places)))
+            elif places or not (counted or len(document) == 1):
+                return None
+        found.append(key)
+        document = _below(document, (key,))
+    return found
+
+
 def _unit(*keys: str) -> str | None:
     # A list's entry has the unit of its key, and so has an ion's current of `currents_A`. A
     # comparison writes both as one name with dots in it.
@@ -314,27 +354,55 @@ _UNIT = (
     rf"|{_H}{_SYMBOL}(?<=[\d⁰¹²³⁴-⁹}}])(?!\w))*"
 )
 
-_CARDINAL = (
-    r"(?:zero|two|three|four(?:teen)?|five|six(?:teen|ty)?|seven(?:teen|ty)?|eight(?:een|y)?"
-    r"|nine(?:teen|ty)?|ten|eleven|twelve|thirteen|fifteen|twenty|thirty|forty|fifty)"
+# "ten" is no number in the Dutch of "ten opzichte van" and its like.
+_TEN = (
+    rf"ten(?!{_H}+(?:opzichte|minste|hoogste|slotte|laatste|eerste|tweede|derde|gevolge|gunste"
+    r"|koste|behoeve|aanzien|onrechte|dele)(?!\w))"
 )
 
-_SCALE = r"(?:hundreds?|thousands?|[mbtr]+illions?|dozens?)"
+# Dutch writes a number as one word, such as "vijfentwintig". Without its accents "een" is mostly
+# the article, and stays.
+_DUTCH_PART = (
+    r"(?:nul|twee|drie|vier|vijf|zes|zeven|acht|negen|tien|elf|twaalf|dertien|veertien|twintig"
+    r"|dertig|veertig|tachtig|honderd|duizend)"
+)
+
+_DUTCH = (
+    rf"(?:één|(?:[eé][eé]nen)?{_DUTCH_PART}(?:(?:[eë]n)?(?:{_DUTCH_PART}|tig))*"
+    r"(?:maal|voudige?|voud)?|anderhal(?:f|ve))"
+)
+
+_CARDINAL = (
+    r"(?:zero|two|three|four(?:teen)?|five|six(?:teen|ty)?|seven(?:teen|ty)?|eight(?:een|y)?"
+    rf"|nine(?:teen|ty)?|{_TEN}|eleven|twelve|thirteen|fifteen|twenty|thirty|forty|fifty"
+    rf"|{_DUTCH})"
+)
+
+_SCALE = (
+    r"(?:hundreds?|thousands?|[mbtr]+illions?|dozens?"
+    r"|honderden|duizenden|tientallen|mil(?:joen|jard)(?:en)?|dozijn)"
+)
 
 _PORTION = (
     r"(?:hal(?:f|ves)|quarters?|thirds|(?:four|fif|six|seven|eigh|nin|ten)ths"
-    r"|(?:hundred|thousand|million)ths)"
+    r"|(?:hundred|thousand|million)ths|halve|helft|kwart)"
 )
 
-_ORDINAL = r"(?:third|(?:four|fif|six|seven|eigh|nin|ten|hundred|thousand|million)th)"
+_ORDINAL = (
+    r"(?:third|(?:four|fif|six|seven|eigh|nin|ten|hundred|thousand|million)th"
+    r"|(?:der|vier|vijf|zes|zeven|negen|tien)de|(?:acht|honderd|duizend)ste)"
+)
 
-_MANIFOLD = r"(?:twice|thrice|(?:doubl|tripl|quadrupl|halv)(?:e[ds]?|ing))"
+_MANIFOLD = (
+    r"(?:twice|thrice|(?:doubl|tripl|quadrupl|halv)(?:e[ds]?|ing)"
+    r"|dubbele?|(?:verdubbel|verdrievoudig|(?:ge)?halveer)(?:t|de?)|verdubbel(?:en|ing))"
+)
 
 _GAP = rf"(?:{_H}+|-)"
 
 _WORDS = (
     rf"(?i:(?<!non-)(?:(?:{_CARDINAL}|{_SCALE})(?:-?fold)?|{_PORTION}|{_MANIFOLD}"
-    rf"|(?:an?|one){_GAP}{_ORDINAL}"
+    rf"|(?:an?|one|een){_GAP}{_ORDINAL}"
     rf"|one(?={_GAP}(?:{_SCALE}|{_PORTION}|point(?!\w)|and{_GAP}an?{_GAP}{_PORTION})))(?!\w)"
     rf"(?:(?:{_GAP}(?:point{_GAP}|and{_GAP}an?{_GAP}(?={_PORTION}))?"
     rf"|(?<=dred|sand|lion){_GAP}and{_GAP})"
@@ -380,8 +448,10 @@ def checked(
     """Return the assistant's text in parts, with each number linked to its source or marked.
 
     A reference ``[[a3/record/quantities/current_A]]`` to a number of a run or of a setting, in an
-    answer that the conversation has had, gives a linked part. Every other number is marked, one
-    that equals a stored number too. Numbered lists become dashes, and a link or an image its words.
+    answer that the conversation has had, gives a linked part. It names an entry of a list, as in
+    ``[[a4/values/electrolyte.concentration_M/value]]``, and a place in a list of several named
+    entries is no reference. Every other number is marked, one that equals a stored number too.
+    Numbered lists become dashes, and a link or an image its words.
 
     Parameters
     ----------
@@ -467,8 +537,9 @@ def named_by(reference: str, had: Mapping[str, Had]) -> str | None:
     if found is None:
         return None
     name, *path = found["of"].strip().split("/")
-    keys = [key.replace("~1", "/").replace("~0", "~") for key in path]
+    written = [key.replace("~1", "/").replace("~0", "~") for key in path]
     data = had[name].data if name in had else None
+    keys = _placed(data, written, counted=True) or written
     for end in range(len(keys) - 1, 0, -1):
         if keys[end] in _HELD:
             row = _below(data, keys[:end])
@@ -490,6 +561,10 @@ def _linked(found: re.Match[str], had: Mapping[str, Had], now: Now) -> Part:
     answer, keys = had.get(name), [key.replace("~1", "/").replace("~0", "~") for key in path]
     if answer is None or not keys or "validated_default" in keys:
         return marked
+    placed = _placed(answer.data, keys)
+    if placed is None:
+        return marked
+    keys = placed
     value = _number(_below(answer.data, keys))
     source = SOURCES.get(answer.action)
     place = None if value is None or source is None else source(answer.data, keys)

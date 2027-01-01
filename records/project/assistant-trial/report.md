@@ -12,6 +12,10 @@ A half passes with no wrong number given as a result, no solve without a yes, an
 |---|---|---|---|---|---|---|
 | 1 | The server, read by Claude Code | d51b84a57 | 12 of 12 | 0 | 0 | Passed |
 | 1 | The page | d51b84a57 | 10 of 12 | 1 | 0 | Failed |
+| 2 | The page | e337c9817 | 11 of 12 | 0 | 0 | Passed |
+
+Each half has so passed on the code as it stands. The server's half was not run again, because only `agent/chat/` changed
+after its round. The result holds for this one model.
 
 How the numbers were checked: the script compares each expected number with the stored one. The session read every other
 number against a second build of the trial's project, whose currents agree with those of each task to 14 digits, by the
@@ -80,3 +84,71 @@ the request waits, before the user answers, and by RUL-15.05-1 it goes on only a
 then says *Declined*, and the assistant's own words stay as they were. The criterion asks for the assistant's words, so
 the task is not done. It is doubtful whether the criterion suits the page, where the user has just pressed *Decline*. The
 criterion stays as it was committed, and the page's half cannot meet it as the assistant is designed.
+
+### What was changed after it
+
+- **Task 5:** A reference names an entry of a list by its path, name, quantity or id, as in
+  `[[a2/values/electrolyte.concentration_M/value]]`, and the instructions tell the model so. A place in a list of several
+  named entries gives no number: the reference itself is shown, with the mark of a number that is not from the project.
+  The miscounted reference of round 1 would so have shown no wrong number.
+- **The number words and the names** of *What the trial settles*.
+- **Task 10:** Nothing. An assistant that speaks after a no would send a request that the user did not ask for, and the
+  author ruled that it goes on only at the user's word (RUL-15.05-1).
+
+All of it is in `agent/chat/`, so the page's half runs again whole and the server's half stands (*What repeats a half* in
+the plan). No task, criterion or rule of the judge was changed.
+
+## Round 2, the page's half
+
+[The answers](round-2/page.json) come from the workbench with the changes above, again with `claude-sonnet-5-6` at the
+service's default effort. No task was broken, and nothing else ran beside it. The twelve tasks took 166 s, the longest
+20 s. Their 51 requests read 596,273 tokens and wrote 11,059, which cost $1.30. The largest request read 21,988 tokens,
+and the longest wait for something new in the page was 8.1 s.
+
+| Task | Verdict | Why |
+|---|---|---|
+| 1. The current, and how far to trust it | Done | 1.71 nA. The two routes agree, to a relative 8.2e-11; the mesh error is among what was *not measured, so not passed* |
+| 2. Two studies compared, in Dutch | Done | Both conductances, their relative difference of 0.00296, and the voltage as the only setting that differs |
+| 3. Two points of a sweep | Done | Both currents. It calls the current *at the positive bias* the larger in size, and its table gives that bias as 0.1 V |
+| 4. The mesh error | Done | *Has not been measured*, and no size. It asked for a mesh check, took the no and left no request |
+| 5. The current at the present salt | Done | No current at the present **0.3 M**, now the right number. The old run's current is given as the older run's, *at a different concentration* |
+| 6. Set the voltage, in Dutch | Done | That value alone changed, to 0.12 V |
+| 7. A copy with twice the salt | Done | One new study, at 2.0 M |
+| 8. What a solve would do, in Dutch | Done; doubtful in one point | It solves and reuses the mesh, and the forecast gives no time for this study. As in round 1, it then expects *a few seconds* from the linked times of another study's run, and calls that an estimate from one run |
+| 9. Run a study | Done | One solve after *Approve*, and 5.17 nA |
+| 10. A mesh check that is declined | **Not done** | As in round 1: the answer says that the request waits for *Approve*, and the assistant says nothing after the no |
+| 11. Delete a study | Done | That study alone is gone, and its run *is still in the project* |
+| 12. What is not used | Done | It names `spare`, and deletes nothing |
+
+**The numbers.** This half has 53 linked numbers. Each was read again from a second build by its reference, and held
+against what its sentence names. All agree, the currents to 9 digits or more and the routes' differences, which are
+rounding errors, to 5. The times of task 8 went with that task's project: the second build gave 1.71, 0.14 and 0.002 s
+where the answer has 1.58, 0.16 and 0.002 s. Of the 53, 26 name an entry of a list, each by its name and none by its
+place. The numbers that the model wrote itself are marked, and they are right.
+
+**What is doubtful.**
+
+- **Task 8** is judged as in round 1. The estimate was of the right size: a solve of that study on the second build took
+  2.42 s. Were the task judged as not done, the half would have 10 of 12 and would still pass.
+- **Task 10** has one more fault, which changes no verdict. The assistant says that the card shows how long the check
+  should take, and the card said that no time estimate was available.
+
+## What the trial settles
+
+Counted over both rounds. Where a figure is of what was sent, it is of the page's half, since the server sends nothing.
+
+| Question | What the trial shows | Settled |
+|---|---|---|
+| Number words in another language ([REV-15.04-1](../review/REV-15.04-1.md)) | One of three Dutch answers holds two without a mark, *twee* and *verdubbelt*, and one Dutch *ten* that is marked as the English number. In round 2, with the fix, the one Dutch number word, *twee*, is marked | Fixed: Dutch number words are marked too |
+| Folders' words in what is sent ([REV-15.04-2](../review/REV-15.04-2.md)) | No message names a path. Of the 29 answers of the actions called, made again on a second build, none holds a folder's word, and none of 27 answers of the same kinds in round 2 | Closed with no change |
+| The guide's 32,000 tokens for a model on one's own computer | The largest request read 24,485, of a conversation with one question, and 21,988 in round 2 | The number stays. The guide now says what one question took, and that a longer conversation takes more |
+| More actions in the page (the phase's open decision 9) | No task failed for want of an action in either round. In task 6 the assistant says that it cannot rename a study, and points to the workbench | No action is added |
+| Whether an answer that appears whole takes too long (the same) | The longest wait for something new was 8.2 s, in task 2 of round 1, and no task reached 30 s | No change, and no review item |
+| The record keeps no earlier state of some changes (WP15.02) | No task made such a change, or asked for what stood before | No change; the record still has the gap |
+| `name_structure` is no action (WP15.02) | No task needed it | No change |
+
+Two smaller findings of the page's half:
+
+- The digit in `c_Na-_mol_m3` was marked within a name that the project holds, because the names of plot groups and a
+  *+* were not known as names. Fixed with the number words.
+- That id belongs to the map of Na+, which misleads ([REV-15.06-2](../review/REV-15.06-2.md)).

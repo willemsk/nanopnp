@@ -3,7 +3,7 @@ id: REV-15.04-1
 title: "A number spelled out in another language than English carries no mark in the assistant's text"
 area: interface
 severity: low
-status: open
+status: fixed
 ruling: 'none; decided by the session under the author''s delegation of 30 December 2026'
 ---
 
@@ -22,3 +22,8 @@ every number in digits, which a model can ignore.
 there are none, keep the instruction and close this item. If there are some, add the number words of the languages that
 were asked in, and no list of all languages, since *six* and *dix* are easy to find and *un* or *een* is mostly an
 article. It would change if a user reports one earlier.
+
+**Fixed** on 1 January 2027, in WP15.06. One of the page's three Dutch answers (task 2 of round 1) has *twee
+manieren* and *verdubbelt* without a mark, and its *ten opzichte van* was marked as the English *ten*. The
+Dutch number words are added, *ten* stays a word in such Dutch phrases, and *een* is marked only with its accents or
+before an ordinal, as in *een derde*. FR-57's NOTE, VER-151 (a) and the guide say so. Other languages stay a known gap.

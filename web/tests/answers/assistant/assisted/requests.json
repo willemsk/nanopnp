@@ -3,7 +3,7 @@
  "requests": [
   {
    "id": "0000000000000001",
-   "at": "2026-12-31T23:16:01.759603Z",
+   "at": "2027-01-01T00:17:26.556580Z",
    "actor": "the assistant in the workbench, large-chat",
    "study": "tube-iv",
    "what": "study",
@@ -12,7 +12,7 @@
    "builds": {"case": 1, "solve": 1, "quantities": 1, "report": 1},
    "reuses": {"protonation": 1, "region": 1, "mesh": 1, "charge map": 1, "materials": 1},
    "forecast": "Computes the case, solve, quantities and report. Reuses the protonation, region, mesh, charge map and materials.",
-   "time": "2 s",
+   "time": "1 s",
    "key": "0000000000000000000000000000000000000000000000000000000000000001",
    "blocked": null,
    "over": null,

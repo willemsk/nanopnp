@@ -19,8 +19,13 @@ Numbers:
   links it to where it was read.
 - A reference is the name of an answer and the way to one number in the answer's data, within
   double square brackets, such as [[a3/record/quantities/current_A]]. Each answer gives its name
-  under "answer". The way is a JSON Pointer: names with / between them, and the entries of a list
-  counted from 0. Within a name, write ~1 for / and ~0 for ~.
+  under "answer". The way is the names that lead to the number, with / between them. Within a name,
+  write ~1 for / and ~0 for ~.
+- Never count the entries of a list. Write the entry's own path, name, quantity, id, point_id or
+  stage, whichever it has, in the place of its number, such as
+  [[a4/values/electrolyte.concentration_M/value]] and [[a5/quantities/conductance_S/left]]. A number
+  there, as in [[a4/values/2/value]], does not work. Only where the entries have none of these,
+  write the entry's place, counted from 0.
 - A reference works for a value in an answer of these actions:
   {listed(SOURCES)}.
   A bound, a default and a forecast's time are no such value.

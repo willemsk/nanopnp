@@ -1029,7 +1029,7 @@ def test_ver151_c_a_linked_number_is_read_with_its_units_symbol_and_not_its_name
                 ("read_run", {"run": run.relative_to(desk.root).as_posix()}),
             )
         ),
-        Play("[[a2/variables/gap/value]] [[a3/record/stages/0/seconds]]"),
+        Play("[[a2/variables/gap/value]] [[a3/record/stages/case/seconds]]"),
     )
     parts = [part for part in desk.entries()[-1]["parts"] if part["kind"] == "linked"]
     assert [part["unit"] for part in parts] == ["angstrom", "second"]
