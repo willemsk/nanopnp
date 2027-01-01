@@ -172,6 +172,9 @@ BOARDS_SHOTS: list[tuple[str, str, list[str | dict[str, Any]], tuple[str, ...]]]
     for state in SPEC["states"]
     if not state["id"].startswith("layout-") and "viewport" not in state
 ]
+# The boards whose steps change the project or the settings of their server, which each of their
+# shots therefore needs afresh.
+CHANGING = frozenset(state["id"] for state in SPEC["states"] if state.get("changes"))
 KIT = HERE / "kit.cjs"
 
 HOME_PROJECTS = ("pore-a", "pore-b")
@@ -332,9 +335,17 @@ def build_project(name: str, cache: Path) -> None:
 
 
 def start(
-    name: str, out: Path, site: Path, servers: dict[str, Any] | None = None
+    name: str,
+    out: Path,
+    site: Path,
+    servers: dict[str, Any] | None = None,
+    seat: str | None = None,
 ) -> tuple[subprocess.Popen[str], str]:
-    """Start the server ``name`` of the rebuilt workbench with the boards; return it, its URL."""
+    """Start the server ``name`` of the rebuilt workbench with the boards; return it, its URL.
+
+    ``seat`` names the folders of a server started again for one shot.
+    """
+    seat = seat or name
     listed = SPEC["servers"] if servers is None else servers
     state, recent = listed[name].get("state"), listed[name]["recent"]
     project, terms = listed[name].get("project"), listed[name].get("terms", False)
@@ -342,7 +353,7 @@ def start(
     opened = (
         ["--state", state]
         if project is None
-        else ["--project", str(project_folder(project, out, name, variant))]
+        else ["--project", str(project_folder(project, out, seat, variant))]
     )
     extra: dict[str, str] = {}
     if listed[name].get("fixture"):
@@ -350,7 +361,7 @@ def start(
         if not (folder / "run" / "fields.npz").is_file():
             raise SystemExit(f"no fixture run at {folder}: run .claude/scripts/gui/fixture.sh")
         extra[FIXTURE_VARIABLE] = str(folder)
-    config = out / "config" / name
+    config = out / "config" / seat
     if config.exists():
         shutil.rmtree(config)
     config.mkdir(parents=True)
@@ -361,7 +372,7 @@ def start(
     paths = [str(site), *filter(None, [os.environ.get("PYTHONPATH")])]
     if terms:
         # A folder of its own, so that no other server of the run offers the package's terms.
-        paths.insert(0, str(kept_script("composer_terms").install(out / "terms" / name)))
+        paths.insert(0, str(kept_script("composer_terms").install(out / "terms" / seat)))
     environment = {
         **os.environ,
         "HOME": str(home),
@@ -442,10 +453,25 @@ def layout_entries(address: str) -> list[dict[str, Any]]:
     ]
 
 
+def seated(board: str, server_name: str, size: str, scheme: str) -> str:
+    """Return the name of the server that serves one shot of ``board``."""
+    return f"{server_name}.{board}{size}-{scheme}" if board in CHANGING else server_name
+
+
+def board_seats() -> dict[str, str]:
+    """Return each server that the boards' shots need, with the state it is started from."""
+    return {
+        seated(name, server_name, size, scheme): server_name
+        for size in SIZES
+        for name, server_name, _, schemes in BOARDS_SHOTS
+        for scheme in schemes
+    }
+
+
 def board_entries(addresses: dict[str, str]) -> list[dict[str, Any]]:
     """Return the secondary screens' shots."""
     return [
-        entry(name, addresses[server_name], "a", scheme, click, size)
+        entry(name, addresses[seated(name, server_name, size, scheme)], "a", scheme, click, size)
         for size in SIZES
         for name, server_name, click, schemes in BOARDS_SHOTS
         for scheme in schemes
@@ -801,15 +827,17 @@ def main(argv: list[str]) -> int:
     site = out / "site"
     install_boards(site)
     make_home(out)
-    states = ["charged-tube"] + (
-        [name for name in SERVERS if name != "charged-tube"] if "boards" in groups else []
-    )
+    seats = {"charged-tube": "charged-tube"}
+    if "boards" in groups:
+        seats |= {name: name for name in SERVERS} | board_seats()
     servers: list[subprocess.Popen[str]] = []
     try:
-        with ThreadPoolExecutor(len(states)) as pool:
-            started = list(pool.map(lambda state: start(state, out, site), states))
+        with ThreadPoolExecutor(len(seats)) as pool:
+            started = list(
+                pool.map(lambda seat: start(seats[seat], out, site, seat=seat), list(seats))
+            )
         servers = [process for process, _ in started]
-        addresses = {state: address for state, (_, address) in zip(states, started, strict=True)}
+        addresses = {seat: address for seat, (_, address) in zip(seats, started, strict=True)}
         manifest: list[dict[str, Any]] = []
         if "layouts" in groups:
             manifest += layout_entries(addresses["charged-tube"])
