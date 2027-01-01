@@ -26,7 +26,8 @@ The ``boards`` plugin (``boards/index.js``) is installed as a fixture distributi
 ``<out>/site`` with two pictures cropped from the trial's map renders, beside the gallery
 (``gallery/gallery.py``), whose commands open the shared views, and put on the servers'
 ``PYTHONPATH``: it lists Analysis's two tools and opens two stand-in views, each a picture with a
-form. One server runs per state, each with a configuration folder of its own, all at once;
+form. One server runs per state, and one per shot of a board marked ``changes`` in
+``frame.states.json``, each with a configuration folder of its own, all at once. Then
 ``manifest.json`` is written and `shoot.cjs` run over it, and the servers are stopped by closing
 their standard input.
 
@@ -160,7 +161,6 @@ def expand(steps: list[Any]) -> list[str | dict[str, Any]]:
 
 
 OPEN_SPLIT = expand(["@open-split"])
-SERVERS: tuple[str, ...] = tuple(SPEC["servers"])
 # A state naming its `theme` chooses that theme in its steps, so it is shot in that scheme alone.
 BOARDS_SHOTS: list[tuple[str, str, list[str | dict[str, Any]], tuple[str, ...]]] = [
     (
@@ -829,7 +829,7 @@ def main(argv: list[str]) -> int:
     make_home(out)
     seats = {"charged-tube": "charged-tube"}
     if "boards" in groups:
-        seats |= {name: name for name in SERVERS} | board_seats()
+        seats |= board_seats()
     servers: list[subprocess.Popen[str]] = []
     try:
         with ThreadPoolExecutor(len(seats)) as pool:

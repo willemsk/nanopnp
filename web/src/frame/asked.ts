@@ -59,7 +59,6 @@ const KINDS: Record<RequestView["what"], string> = {
   rebuild: "Repeated run",
 };
 
-/** What a request asks for, as its title says it: `Sweep of tube-iv`. */
 /** Who the page's own assistant is, before the name of its model, as a request records it. */
 const PAGES_OWN = /^the assistant in (?:nanopnp|the workbench), /;
 
@@ -67,6 +66,7 @@ const PAGES_OWN = /^the assistant in (?:nanopnp|the workbench), /;
 export const requester = (actor: string): string =>
   PAGES_OWN.test(actor) ? `the assistant (AI model ${actor.replace(PAGES_OWN, "")})` : actor;
 
+/** What a request asks for, as its title says it: `Sweep of tube-iv`. */
 export const titleOf = ({ what, study }: Pick<RequestView, "what" | "study">): string => `${KINDS[what]} of ${study}`;
 
 /** The user's words that let the assistant go on once a solve has ended: `The sweep of tube-iv has ended. Go on.` */
