@@ -21,6 +21,8 @@ If `$ARGUMENTS` is neither empty nor of the form `wp <n>` (such as `54` or `5.01
 
 **The task list** is the app's, through `TaskCreate`, `TaskUpdate`, and `TaskList` (loaded with `ToolSearch` when deferred). At the start, after each compaction, and in a fresh session, call `TaskList` and match it to the plan's ticks, which alone state what is complete: delete stale tasks, and keep one task per work item, checkpoints included, with the subject `Item <k>: <what it delivers>`. Then start at the first unticked item. A `/np-carry` helper only sets its own items' tasks (`helper.md`; RUL-p808-1).
 
+**The stretch's model.** The plan's `Builders` row names the model for each stretch (*Models by scope* in the core). Where the next item turns out to need Opus and this session runs on Sonnet, stop before it: change the `Builders` row so that the rest of the stretch is on Opus, commit that with what is done, and say so. Never change a stretch from Opus to Sonnet. A `/np-carry` helper writes the stop in its note's **Next** and hands back `DONE` with `land: yes`, and the main session starts the next builder on Opus; otherwise, ask the author to switch models.
+
 **Items that leave this session.** An item marked `main` stays here.
 
 - **A sub-agent item** (§8.2.16 R6, R11): Start a new agent of the type and model its **Executor** names, with the item's text and done-criterion, its *Implementation details*, the clauses it cites, and *How the work lands* below. It edits, runs the item's checks, commits, and replies with only the commit and the checks. Run the checks again yourself, without reading its files into this session, and tick the item in a commit of your own. If they fail, revert the commit and retry once with a new worker before going to the next model.
@@ -49,7 +51,7 @@ If `$ARGUMENTS` is neither empty nor of the form `wp <n>` (such as `54` or `5.01
 A checkpoint is a work item (§8.2.16 R11). Where it closes a part of a stack, also follow *`/np-implement`* in `.claude/workflow/stack.md`. Under `/np-carry`, commit its tick with the hand-off note and hand back `DONE` with `land: yes` (§8.2.56 BF11). Otherwise:
 
 1. Tick it, commit, and land.
-2. Print a prompt in a `text` block with `/compact`, the package, the next item's number, any values later items need that the plan and `git log` do not hold, the next step's model, and "resume with `/np-implement wp <n>`".
+2. Print a prompt in a `text` block with `/compact`, the package, the next item's number, any values later items need that the plan and `git log` do not hold, the next stretch's model from the plan's `Builders` row, and "resume with `/np-implement wp <n>`".
 3. End the turn, so that the author can compact and resume.
 
 ## Finishing
@@ -68,5 +70,5 @@ Land the branch, and open or reuse the PR as `.claude/workflow/pr.md` says; it i
 
 Report the PR link, the identifiers discharged, and the tag the repository assigns on merge, counted in merge order from the last version tag, so a package merged earlier takes it (or that it gets none; §8.4.1), and say that the package is ready for `/np-ship`. Start no review and watch no CI. Then pause (§8.2.33 AI4):
 
-1. Print a prompt in a `text` block with `/compact`, the package, the PR, its head, every decision this session took that the plan does not hold, any values the review needs that the plan and `git log` do not hold, the ship's model (Opus 5.6 at high effort; RUL-p927-6), and "resume with `/np-ship wp <n>`".
+1. Print a prompt in a `text` block with `/compact`, the package, the PR, its head, every decision this session took that the plan does not hold, any values the review needs that the plan and `git log` do not hold, the ship's model (Sonnet 5.6 at high effort), and "resume with `/np-ship wp <n>`".
 2. End the turn: `/np-ship` never chains automatically (RUL-p821-5). The author resumes here, switching models first if this session runs on another, or starts `/np-ship` in a fresh session.

@@ -1,6 +1,6 @@
 # The workflow core
 
-`/np-plan`, `/np-implement`, `/np-ship`, and `/np-carry` read this file after their own `SKILL.md` (§8.4.4); `/np-chore` reads *Gate and push* and *Waiting on a pull request* alone. `WP<n>` is written as `WP54` in Phase 4 and as `WP5.01` from Phase 5 onwards.
+`/np-plan`, `/np-implement`, `/np-ship`, and `/np-carry` read this file after their own `SKILL.md` (§8.4.4); `/np-chore` reads *Models by scope*, *`/code-review` runs*, *Gate and push*, and *Waiting on a pull request* alone. `WP<n>` is written as `WP54` in Phase 4 and as `WP5.01` from Phase 5 onwards.
 
 Read the plan the level works on first. `/np-plan` starts from `records/plans/current.md` and the stream's position page, `records/plans/phase-<p>/current.md`; `/np-implement` and `/np-ship` open the position page only to update it.
 
@@ -67,17 +67,60 @@ The commit of step 4 is not the plan's draft: `docs: WP0.<pr> plan draft` is sti
 
 ## Models and executors
 
-The model follows the role (§8.4.5). The agents' own files in `.claude/agents/` set theirs; the author chooses each session's, so every pause's prompt names the next step's model.
+The model follows the role (§8.4.5). The agents' own files in `.claude/agents/` set their defaults; the author chooses each session's, so every pause's prompt names the next step's model.
 
 | Role | Model and effort |
 |---|---|
-| `/np-plan`, every level, and its review | Fable 5.2 at high or Opus 5.6 at `xhigh`, as the author picks when asked first (RUL-p927-1); the plan's status line gives the reason (RUL-p927-2) |
+| `/np-plan` at `project`, `phase`, and `amend`, and every plan's review | Fable 5.2 at high or Opus 5.6 at `xhigh`, as the author picks when asked first |
+| `/np-plan wp`, and `np-planner` until its draft is committed | As *Models by scope* below recommends and the author picks |
 | `/np-carry`'s plan helper after the draft | Sonnet 5.6, Opus 5.6, or Fable 5.2 at high, as the author picks (RUL-p683-1) |
-| Building and reviewing (`np-builder`, `np-reviewer`) | Opus 5.6 at high; no option builds a whole package on Sonnet (RUL-p927-4) |
-| `/np-carry`'s main session, a standalone `/np-ship` | Opus 5.6 at high, because each runs the `/code-review` hunt, whose agents take the session's model (RUL-p927-6) |
+| `np-builder` building a stretch or a lane, and a standalone `/np-implement` | As the plan's `Builders` row says (*Models by scope*) |
+| A fresh `np-builder` fixing a failed land, a red CI or a finding, or joining lanes, and `np-reviewer` | Opus 5.6 at high |
+| `/np-carry`'s main session, a standalone `/np-ship` | Sonnet 5.6 at high |
 | `np-shipper` | Sonnet 5.6 at medium (§8.2.56 BF1, BF9) |
+| Every `/code-review` run | A sub-agent on Opus 5.6 at high (*`/code-review` runs* below) |
+| `/np-chore` | By scope: the *Builds* column of *Models by scope* |
 
 Delegate codebase surveys as *Surveys* below says. Keep every physics and numerics decision in this session.
+
+## Models by scope
+
+A plan and a build take their model from what the work touches (§8.4.5; RUL-p1284-5).
+
+| What the work touches | Plans | Builds |
+|---|---|---|
+| Physics, numerics, a solver or a tolerance, or their requirements and tests | Fable 5.2 at high | Opus 5.6 at high |
+| A public interface, schema or file format that others will build on, the first package in its area, or three or more open decisions | Opus 5.6 at `xhigh` | Opus 5.6 at high for a parser, a file format, a wide rewrite or specification text; otherwise Sonnet 5.6 at high |
+| Everything else: screens, wording, documentation, and wiring over designs already built | Opus 5.6 at high | Sonnet 5.6 at high |
+
+- **Plans:** The table gives the recommendation, and the author picks (`np-carry/planner.md`, *At the plan's start*). Use the highest row that applies.
+- **Builds:** Judge each stretch of a build, from one checkpoint to the next, by what that stretch touches. The plan's `Builders` row names each stretch's model, and the author approves it by merging the plan. A stretch that no such row names, as in an older plan or for an item added later, is built on Opus 5.6 at high.
+- **The middle row's Opus cases,** a parser, a file format, a wide rewrite, or specification text, count only where the package or chore meets that row's description. In any other work Sonnet builds them, unless the first row applies.
+- **Specification text** means new or rewritten requirement clauses. The clause that a stretch amends for its own behaviour does not count, but a clause on physics, numerics, or a tolerance falls under the first row either way.
+- **A lane** takes Opus where any of its items needs it.
+- **A chore** follows the *Builds* column, for the whole change.
+
+## `/code-review` runs
+
+Every `/code-review` run of the workflow, a ship's or a chore's hunt and a plan's review, happens in a sub-agent on Opus 5.6 at high effort, whatever model the session runs on (RUL-p1284-1). The session starts it, with the args that its level's file gives:
+
+```text
+Agent(description="/code-review hunt", subagent_type="general-purpose", model="opus", effort="high",
+      run_in_background=false, prompt=<the prompt below>)
+
+Call the Skill tool once, with the skill "code-review" and exactly the args below. Edit, commit and
+write nothing. If the skill runs apart from you, do not review the diff yourself. If it instead loads
+its instructions into your context, follow them yourself. Reply with every finding of that review,
+unchanged, or `none` if its list is empty. If the skill fails or gives no list of findings, say so and
+quote what it returned.
+args: <args>
+```
+
+- **Only a main session starts it,** never a helper or any other agent. The skill runs one layer below the agent that calls it, and `.claude/settings.json` allows two (§8.2.61 BK1).
+- **Keep the description starting with `/code-review`,** because `usage.py` counts the run as review by it.
+- **A launch notice is no reply.** The cloud host may run the agent in the background anyway: end the turn, wait for the reply, and until it arrives leave the checkout as it is, because the review reads it.
+- **A reply with neither findings nor `none` is a failed run,** never `none`. Start it once more, and if it fails again, stop and report that.
+- **The level word in the args sets the review's own effort,** so never drop it.
 
 ## Surveys
 

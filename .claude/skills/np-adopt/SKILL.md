@@ -72,7 +72,7 @@ When `take` is passed, a chore's pull request adopts the work while preserving t
    - No §3 comment names the current head; review it first.
    - `protected paths` is not `success`, or any protected path is modified, because protected paths execute in the checkout and enter `main` only via the author's own commit.
 
-   If any changed path is under `src/` or `tests/`, or is a path that starts the hunt in `/np-chore` step 6, the take-over must run on Opus 5.6 at high effort just like a chore (§8.2.57 BG6; RUL-p927-8); if running on Sonnet, state this and stop so the author can switch models.
+   The take-over runs on the model and effort that a chore of the same change would (*Models by scope* in `.claude/workflow/core.md`; §8.2.57 BG6), which is at least Sonnet 5.6 at high. If this session's model or effort is lower, state this and stop so the author can switch.
 
    **The owner's word** is a comment on the pull request, read through `gh api --paginate "repos/{owner}/{repo}/issues/<pr>/comments"`, that meets all of these:
    - its first line is `/np-adopt take`;
