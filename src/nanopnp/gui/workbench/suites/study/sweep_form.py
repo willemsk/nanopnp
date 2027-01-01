@@ -252,12 +252,12 @@ class _SweepForm:
                 FormNote(
                     id="script",
                     tone="ok",
-                    title="Script written",
+                    title=f"{named.capitalize()} written",
                     lines=[
                         f"In {folder}: {listed_words(path.name for path in files)}.",
                         f"Check the {named}, then run “bash {files[0].name}” in that folder. "
-                        f"{held} this computer's paths. To run {them} on another computer, write "
-                        f"{them} there.",
+                        f"{held} this computer's paths. To run {them} on another computer, press "
+                        "Write cluster script there.",
                     ],
                 )
             )
