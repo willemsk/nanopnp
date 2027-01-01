@@ -1,6 +1,6 @@
 # A planner's model, the lanes and the delivery
 
-`/np-carry` reads this file before starting each `np-planner`, and handles a planner's `ASK` as described under *A planner's `ASK`*. Where another session started this one, every `AskUserQuestion` call below is a message instead (*Where the question goes* in `.claude/workflow/author.md`).
+`/np-carry` reads this file before starting each `np-planner`, and handles a planner's `ASK` as described under *A planner's `ASK`*.
 
 ## At the plan's start
 
@@ -32,4 +32,4 @@ When the fresh-context review of a plan (`SKILL.md` §4, `DONE`, **plan**; RUL-p
 
 ## A planner's `ASK`
 
-For an `np-planner`'s `ASK` (RUL-p808-2), record the current timestamp (`date +%s`), start its land in the background, and then ask the author. A session that asks in a message waits for the land's `exit` line first (*Where the question goes* in `.claude/workflow/author.md`). Once the answers arrive, if they came and the land pushed less than 3,000 s after the hand-back, while the planner's one-hour prompt cache is warm (RUL-p1058-3), resume that planner via `SendMessage` to its agent id—starting the message with `SKILL.md` §3's base line using the landed head as its base, followed by the answers and the land's line—and ask for no model. Otherwise, start a fresh planner as `SKILL.md` §3 specifies. The reset loses nothing because the land holds its commits, and putting its worktree on the landed head ensures that its next commits are taken cleanly and pass the check against a rebased land.
+For an `np-planner`'s `ASK` (RUL-p808-2), record the current timestamp (`date +%s`), start its land in the background, and then ask the author. Once the answers arrive, if they came and the land pushed less than 3,000 s after the hand-back, while the planner's one-hour prompt cache is warm (RUL-p1058-3), resume that planner via `SendMessage` to its agent id—starting the message with `SKILL.md` §3's base line using the landed head as its base, followed by the answers and the land's line—and ask for no model. Otherwise, start a fresh planner as `SKILL.md` §3 specifies. The reset loses nothing because the land holds its commits, and putting its worktree on the landed head ensures that its next commits are taken cleanly and pass the check against a rebased land.

@@ -200,14 +200,15 @@ beside its parent. Probed with three children of one Opus 5.5 session, none of w
   a message, and no event reached the parent in the 10 minutes 45 s up to its check-in; the two that
   sent one with `send_message` woke it within seconds. A child reports back by message, or its parent
   reads it with `get_session`.
-- **A child's question to the author is answered without the author.** A child in auto mode, started
-  to carry WP7.08, put the planning model to the author with `AskUserQuestion`; 26 s later it held
-  the answer "Fable 5.2 at high (Recommended)", the first option, which the author had not given.
-  It started its planner on that answer. So an answer to that tool in a child session is not the
-  author's. The workflow's child sessions therefore ask in a message of their own chat and wait
-  (`.claude/workflow/author.md`, *Where the question goes*). Neither `interrupt_session` nor the child's idle state stopped
-  the planner it had started as an async agent; archiving the session did, at $9.00 of usage.
-  [verified][^carry]
+- **A child's question was once answered without the author.** A child in auto mode, started to carry
+  WP7.08, put the planning model to the author with `AskUserQuestion`; 26 s later it held the answer
+  "Fable 5.2 at high (Recommended)", the first option, which the author had not given. It started its
+  planner on that answer. Neither `interrupt_session` nor the child's idle state stopped the planner it
+  had started as an async agent; archiving the session did, at $9.00 of usage. [verified][^carry]
+- **The documentation says that a question waits** until it is answered, unless a user or an
+  administrator sets `askUserQuestionTimeout`. It does not explain the observation above, which has not
+  been tried again. The workflow's child sessions ask with the tool like any other (RUL-p1284-4).
+  [verified][^asktimeout]
 - **A session's GitHub comment names the `claude` app; the author's own does not.** A cloud session
   posts through the Claude GitHub App under the author's account, so its comment's `user.login` is the
   owner's and `author_association` is `OWNER`, but GitHub sets `performed_via_github_app.slug` to
@@ -221,6 +222,9 @@ beside its parent. Probed with three children of one Opus 5.5 session, none of w
     the claude.ai cloud host: two runs on `973ad8d~1...973ad8d`, at `high` and `medium`, each agent's and
     fork's `.meta.json` and transcript read for `spawnDepth`, `message.model` and `effort`, and the fork's
     first prompt for its instructions.
+[^asktimeout]: Claude Code documentation, *Tools reference*, *Question auto-continue timeout*, read on
+    1 January 2027: <https://code.claude.com/docs/en/tools-reference.md>. "Questions stay open until you answer
+    them."
 [^child]: Three child sessions of 3 December 2026 on the claude.ai cloud host, Claude Code 2.1.335, at
     commit `812c4a8`: one on Opus 5.5 at high effort that listed its tools, started `physics-reviewer`,
     ran `code-review` at low effort on `HEAD~1..HEAD`, read its transcript and answered a follow-up by
