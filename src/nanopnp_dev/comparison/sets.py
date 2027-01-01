@@ -169,7 +169,18 @@ SETS: Mapping[str, tuple[str, ...]] = {
 KNOWN: frozenset[Point] = frozenset(point(salt, bias) for salt in SALTS_M for bias in BIASES_V)
 """The points compared with the paper before the marks were set, which decide nothing."""
 
-HELD: Mapping[Key, str] = {}
+
+def _held(item: str, model: Model, biases_V: tuple[float, ...], *salts_M: float) -> dict[Key, str]:
+    runs = (Run(model, "default", salt, biases_V) for salt in salts_M)
+    return {key: item for run in runs for key in run.solves()}
+
+
+HELD: Mapping[Key, str] = {
+    **_held("REV-12.03-2", "full", _volts(-100, 0, 100, 200), 4.0),
+    **_held("REV-12.03-2", "full", _ENDS, 5.0),
+    **_held("REV-12.03-3", "classical", _volts(-50, 50, 100, 150, 200), 0.5),
+    **_held("REV-12.03-3", "classical", _both(50, 100, 150, 200), 1.0, 3.0, 5.0),
+}
 """Each refused solve that a review item holds, with the item's name."""
 
 

@@ -1,5 +1,5 @@
-# The misses of the comparison with the paper that a ruling of the author accepts, as the full set
-# gave them on the commit bdfd042. A difference is ours less the paper's: relative to the paper's
+# The misses of the comparison with the paper that a ruling of the author accepts, at the sizes of
+# its record, docs/project/clya-as-comparison.json. A difference is ours less the paper's: relative to the paper's
 # value, or in V for a potential and absolute for a transport number. Add a miss only on a ruling.
 schema: nanopnp/comparison-accepted/v0.11
 rulings:
@@ -96,7 +96,7 @@ rulings:
   - {model: full, concentration_M: 0.1, bias_V: -0.1, quantity: transport_number, difference: -0.0007698}
   - {model: full, concentration_M: 0.1, bias_V: 0.1, quantity: transport_number, difference: -0.001647}
   - {model: full, concentration_M: 0.1, bias_V: 0.2, quantity: transport_number, difference: -0.00184}
-  - {model: full, concentration_M: 0.125, bias_V: -0.1, quantity: transport_number, difference: -0.0008709}
+  - {model: full, concentration_M: 0.125, bias_V: -0.1, quantity: transport_number, difference: -0.000871}
   - {model: full, concentration_M: 0.125, bias_V: 0.1, quantity: transport_number, difference: -0.00162}
   - {model: full, concentration_M: 0.125, bias_V: 0.2, quantity: transport_number, difference: -0.001776}
   - {model: full, concentration_M: 0.15, bias_V: -0.175, quantity: transport_number, difference: -0.0007528}
@@ -131,7 +131,7 @@ rulings:
   - {model: full, concentration_M: 0.2, bias_V: 0.1, quantity: transport_number, difference: -0.001417}
   - {model: full, concentration_M: 0.2, bias_V: 0.2, quantity: transport_number, difference: -0.001562}
   - {model: full, concentration_M: 0.25, bias_V: -0.2, quantity: transport_number, difference: -0.0008871}
-  - {model: full, concentration_M: 0.25, bias_V: -0.1, quantity: transport_number, difference: -0.0009476}
+  - {model: full, concentration_M: 0.25, bias_V: -0.1, quantity: transport_number, difference: -0.0009477}
   - {model: full, concentration_M: 0.25, bias_V: 0.1, quantity: transport_number, difference: -0.001275}
   - {model: full, concentration_M: 0.25, bias_V: 0.2, quantity: transport_number, difference: -0.001434}
   - {model: full, concentration_M: 0.3, bias_V: -0.2, quantity: transport_number, difference: -0.0009194}

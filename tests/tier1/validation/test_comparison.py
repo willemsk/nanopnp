@@ -861,27 +861,6 @@ def test_ver158_a_measured_current_that_misses_stays_a_miss_whatever_is_accepted
     assert _found(compared, "measured", key)["current_A"].verdict == "miss"
 
 
-def test_ver158_the_committed_list_holds_only_misses_of_the_registered_marks(
-    tables: Tables,
-) -> None:
-    marks = read_marks(marks_module.marks_file(CLYA_AS))
-    solves = {key for keys in expected("full").values() for key in keys if key.trans_M is None}
-    for ruling in read_accepted().rulings:
-        assert ruling.cause and ruling.ruling.startswith("RUL-")
-        for miss in ruling.misses:
-            key = Key(miss.model, "default", miss.concentration_M, miss.bias_V)
-            assert key in solves
-            flows = tables.flows["full"]
-            if miss.quantity == RECTIFICATION:
-                reference = flows[key.at]["current_A"]
-            else:
-                reference = {**flows.get(key.at, {}), **tables.averages.get(key.at, {})}[
-                    miss.quantity
-                ]
-            allowed = marks.marks[MARK_OF[miss.quantity]].allowed(reference)
-            assert abs(miss.difference) > allowed, miss
-
-
 def test_ver158_a_refused_ablation_is_shown_and_fails_nothing(
     published: dict[Key, Point], tables: Tables
 ) -> None:
@@ -995,6 +974,47 @@ def test_ver158_the_committed_marks_are_what_their_own_points_give() -> None:
     # Every shard was solved on one commit, and no mark passes the fixed one.
     assert set(marks.commits) == set(SETS["marks"]) and len(set(marks.commits.values())) == 1
     assert all(mark.mark <= RULES[name].ceiling for name, mark in marks.marks.items())
+
+
+def test_ver158_val16_val17_the_committed_record_passes_and_a_moved_current_fails(
+    tables: Tables,
+) -> None:
+    marks, record = read_marks(marks_module.marks_file(CLYA_AS)), read_record(record_file(CLYA_AS))
+    assert set(record.points()) == {key for keys in expected("full").values() for key in keys}
+    assert rejudged(record, marks, tables) == []
+    points = record.points()
+
+    def compared(points: Mapping[Key, Point]) -> Comparison:
+        verdicts = judge("full", points, marks, tables)
+        return Comparison(
+            set="full",
+            commit=record.commit,
+            points=tuple(points.values()),
+            verdicts=tuple(verdicts),
+        )
+
+    whole = compared(points)
+    assert whole.failures() == []
+    assert validated_range(whole, CLYA_AS) == load_range(CLYA_AS.name)
+    # The list holds the record's own misses at their own sizes, and no other.
+    found = {
+        ((one.model, *one.at, one.quantity), float(f"{one.difference:.4g}"), one.item)
+        for one in whole.verdicts
+        if one.verdict == "accepted"
+    }
+    listed = {
+        (miss.place, miss.difference, ruling.ruling)
+        for ruling in read_accepted().rulings
+        for miss in ruling.misses
+    }
+    assert found == listed
+    assert set(record.accepted) == {ruling for _, _, ruling in listed}
+
+    nightly = expected("nightly")["nightly"]
+    key = next(key for key in nightly if key.bias_V > 0.0)
+    current = points[key].values["current_A"] * (1.0 + 2.0 * marks.marks["current_A"].mark)
+    failures = compared(_moved(points, key, "current_A", current)).failures()
+    assert any("current_A" in words for words in failures)
 
 
 @pytest.fixture
