@@ -154,6 +154,33 @@ def test_ver114_g_a_repeated_name_that_is_not_read_refuses_no_file(tmp_path: Pat
     np.testing.assert_array_equal(found.y, [2.0])
 
 
+@pytest.mark.parametrize(
+    "text",
+    ["V,I\n0.1,2\n0,1,2,5\n", "V,I,,\n0.1,2,,\n0,1,2,5\n"],
+    ids=["past-the-header", "under-an-unnamed-column"],
+)
+def test_ver114_g_a_row_of_decimal_commas_is_not_read_from_shifted_cells(
+    tmp_path: Path, text: str
+) -> None:
+    # 0.1 and 2.5 written with commas were read with no message as V = 0 and I = 1.
+    with pytest.raises(InvalidValueError, match="line 3 holds a value past"):
+        read_dataset(
+            _written(tmp_path, text),
+            Column(column="V", key="bias_V", unit="V"),
+            Column(column="I", key="current_A", unit="A"),
+        )
+
+
+def test_ver114_g_a_short_row_and_empty_extra_cells_drop_no_file(tmp_path: Path) -> None:
+    # A blank note left off a row's end, or a spreadsheet's trailing delimiters, shift no value.
+    found = read_dataset(
+        _written(tmp_path, "V,I,note\n0.1,2\n0.2,3,x,,\n"),
+        Column(column="V", key="bias_V", unit="V"),
+        Column(column="I", key="current_A", unit="A"),
+    )
+    np.testing.assert_array_equal(found.y, [2.0, 3.0])
+
+
 def test_ver114_g_a_unit_of_another_dimension_is_refused_naming_the_column(
     tmp_path: Path,
 ) -> None:

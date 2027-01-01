@@ -98,6 +98,16 @@ def _rows(path: Path) -> tuple[list[str], list[tuple[int, list[str]]]]:
     names, rows = cells[0][1], cells[1:]
     if not rows:
         raise _refused(path, "the file holds no rows under its header. Add the measured points.")
+    # Cells are read by their place, so a value past the last name shows that a row is shifted,
+    # as decimal commas shift it. A short row and empty extra cells shift nothing.
+    width = max((place for place, name in enumerate(names, start=1) if name), default=0)
+    for number, row in rows:
+        if any(row[width:]):
+            raise _refused(
+                path,
+                f"line {number} holds a value past the header's last named column. Write decimals "
+                "with a point, remove the extra delimiter, or name the column.",
+            )
     return names, rows
 
 
@@ -194,7 +204,7 @@ def read_dataset(
     InvalidValueError
         The header names a column to read more than once, a cell holds no finite number, a unit
         is not one of its key's dimension, or an error bar is not above zero; each names the
-        column.
+        column. A row holds a value past the header's last named column, naming its line.
     """
     held = Path(path)
     names, rows = _rows(held)
