@@ -39,6 +39,9 @@ STRUCTURES_DIR: Path = DATA_DIR / "structures"
 PRESETS_DIR: Path = DATA_DIR / "library"
 
 
+VALIDATION_DIR: Path = DATA_DIR / "validation"
+
+
 def available_corrections() -> tuple[str, ...]:
     """Return the names of every installed correction parameter file, sorted."""
     try:
