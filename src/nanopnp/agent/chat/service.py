@@ -126,7 +126,7 @@ class Service(Own):
     @classmethod
     def _plain(cls, value: str) -> str:
         if address_of(value) != value:
-            raise ValueError("The address is not as the workbench writes it.")
+            raise ValueError("The address is not as nanopnp writes it.")
         return value
 
     @field_validator("model")

@@ -1,6 +1,6 @@
 ---
 name: np-voice
-description: The voice of the texts a user reads in the nanopnp workbench - labels, settings, choices, statuses, notices, dialogs, errors, explanations and the guided route. Read it before writing or changing any such text, and when reviewing one.
+description: The voice of the texts a user reads in the nanopnp workbench - labels, settings, choices, statuses, notices, dialogs, errors, explanations and the step-by-step guide. Read it before writing or changing any such text, and when reviewing one.
 ---
 
 # The workbench's voice
@@ -11,9 +11,12 @@ pairs at the end of this file in two rounds on 31 December 2026 (`REV-15.05-3`).
 the screens, marked words to replace (1 January 2027). When a rule and a pair seem to disagree,
 follow the pair.
 
-This voice holds for each text built in `src/nanopnp/gui/` or `web/`. A text that the library raises
-keeps ASD-STE100, even where the workbench shows it, because the command line shows it too (FR-35's
-NOTE on the workbench's voice).
+This voice holds for each text built in `src/nanopnp/gui/` or `web/`. It also holds for each text
+that a module outside them builds for the page without raising it, such as the names on the
+assistant's cards (`src/nanopnp/agent/chat/named.py`). `.claude/rules/gui-texts.md` lists those
+modules, so add a new one there. A text that the library raises keeps ASD-STE100, even where the
+workbench shows it. So does a text that the command line shows too (FR-35's NOTE on the workbench's
+voice).
 
 ## Choose the voice
 
@@ -71,11 +74,25 @@ Most texts are Short.
   description may say what a setting does (*Checks every 5 seconds.*).
 - Do not join two sentences with a colon or a dash.
 - Name the thing where *it* would send the reader looking.
+- Call the program *nanopnp*, not *the workbench*.
+- In a dialog's title, put the name of a thing between quotation marks: *Delete the physics model
+  “spare”?* A button whose label becomes that title does the same.
+- Say only what the code does, and check each claim against the code. A switch that only stops
+  downloads does not stop *any connection to an address outside this computer*, so its text is *When
+  off, no structure is downloaded.* The guide's mesh step once said that the element sizes are the
+  reference model's where some differed.
+- Keep the word that carries a glossary link. A term is linked only where its word stands in a
+  field's help, meaning or note line (`Marked` in `web/src/frame/Term.tsx`), so a reworded line can
+  lose its link without any test failing.
 - The word rules of `docs/design/workbench.md` also hold, as does its rule that no text shows an
   identifier.
 
 | Write | Not |
 |---|---|
+| nanopnp | the workbench (the program) |
+| until you quit nanopnp | until the workbench stops |
+| AI service, AI model (the assistant's). *Model* alone means a molecular, a continuum or a physics model | model service |
+| API key, API format, context window | Key, Format, context (of the assistant's service) |
 | uses, has, contains, is in | holds, reads (of data the program uses), lies, stands |
 | average | mean side |
 | limit, storage limit | cap |

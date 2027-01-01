@@ -79,7 +79,7 @@ test("test_ver153_e_an_undo_that_is_refused_says_why_on_its_card", async () => {
 
 const WAITING = {
   id: "d".repeat(16),
-  title: "Delete the study tube-100mV?",
+  title: "Delete the study “tube-100mV”?",
   said: "Deletes the study file and its sweep settings. Its 2 runs are kept.",
 };
 

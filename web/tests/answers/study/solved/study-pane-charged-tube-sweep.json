@@ -205,7 +205,7 @@
      "changed": null,
      "refusal": null,
      "tone": null,
-     "help": "Runs every point of the sweep outside the workbench, wave by wave. Runs lists the points.",
+     "help": "Runs every point of the sweep from the command line, wave by wave. Runs lists the points.",
      "terms": null,
      "hint": null,
      "held": null,

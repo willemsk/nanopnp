@@ -159,7 +159,7 @@ def require_built(static: Path = STATIC) -> None:
     """Refuse a workbench whose front end is not built, naming the command that builds it."""
     if not built(static):
         raise MissingFileError(
-            f"The workbench's front end is not built: {static / 'index.html'} is missing. Build "
+            f"nanopnp's front end is not built: {static / 'index.html'} is missing. Build "
             "it with `uv run just web`, which needs Node 22.12 or later. A release's wheel "
             "carries it built."
         )
@@ -186,7 +186,7 @@ def register_own(static: Path = STATIC, opened: Opened | None = None) -> None:
         elif found is not None:
             raise InvalidValueError(
                 f"The workbench plugin {each.name} of {found.package} {found.version} takes the "
-                "name of one of the workbench's own."
+                "name of one of nanopnp's own."
             )
         described = json.loads(manifest.read_text(encoding="utf-8"))
         served = None if side is None or opened is None else side(opened)
@@ -194,7 +194,7 @@ def register_own(static: Path = STATIC, opened: Opened | None = None) -> None:
         for kind in kinds:
             if kind.kind not in ITEM_KINDS:
                 raise InvalidValueError(
-                    f"The workbench's own plugin {each.name} declares the kind {kind.kind}, "
+                    f"nanopnp's own plugin {each.name} declares the kind {kind.kind}, "
                     f"which is none of the library's: {', '.join(ITEM_KINDS)}."
                 )
         WORKBENCH_PLUGINS.register(

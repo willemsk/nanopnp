@@ -435,7 +435,7 @@ _UNDONE = "You can undo this until you quit nanopnp."
 def _question(waiting: Waiting) -> dict[str, str]:
     # What the page asks before a deletion, in the words of its own (the page's commands.ts).
     names = [item_words(each) for each in waiting.items]
-    title = f"Delete {f'the {names[0]}' if len(names) == 1 else f'{len(names)} models'}?"
+    title = f"Delete {_titled(waiting.items[0]) if len(names) == 1 else f'{len(names)} models'}?"
     if waiting.runs is not None:
         stays = _stays(waiting.runs, waiting.sweeps or 0)
         said = f"Deletes the study file and its sweep settings. {stays} {_UNDONE}"
@@ -449,6 +449,12 @@ def _question(waiting: Waiting) -> dict[str, str]:
             f"project uses them. {_UNDONE}"
         )
     return {"title": title, "said": said}
+
+
+def _titled(item: str) -> str:
+    # A title puts the name of what it names between quotation marks.
+    name = item.partition("/")[2]
+    return f"the {item_words(item).removesuffix(name)}“{name}”"
 
 
 def _stays(runs: int, sweeps: int) -> str:

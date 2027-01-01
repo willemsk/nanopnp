@@ -285,7 +285,7 @@ export const server = {
         if (event.lengthComputable && event.total > 0) sending.progress?.(event.loaded / event.total);
       };
       request.onabort = aborted;
-      request.onerror = () => reject(new Error("The upload did not reach the workbench's server."));
+      request.onerror = () => reject(new Error("The upload did not reach nanopnp's server."));
       request.onload = () => {
         // The answer is read as `fetch`'s is, a refusal thrown as `Refused`.
         const response = new Response(request.responseText, {

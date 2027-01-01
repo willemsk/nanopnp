@@ -634,14 +634,14 @@ class History:
             if now != _wanted(pair, not back):
                 self._emptied(context)
                 raise InvalidValueError(
-                    f"{path.relative_to(self.root).as_posix()} was changed outside the workbench "
+                    f"{path.relative_to(self.root).as_posix()} has changed "
                     f"since this edit, so it cannot be {verb}. The history is cleared."
                 )
         for key, key_pair in step.keys.items():
             if key not in WINDOW_KEYS and keys.get(key, _ABSENT) != _wanted(key_pair, not back):
                 self._emptied(context)
                 raise InvalidValueError(
-                    f"The project file's {key} was changed outside the workbench since this edit, "
+                    f"The project file's {key} has changed since this edit, "
                     f"so it cannot be {verb}. The history is cleared."
                 )
 

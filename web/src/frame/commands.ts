@@ -555,7 +555,7 @@ const UNDONE = "You can undo this until you quit nanopnp.";
 export function deleteModel(item: string): Promise<void> {
   const [kind, name] = [item.slice(0, item.indexOf("/")), item.slice(item.indexOf("/") + 1)];
   return deleting("delete-model", { item }, item, () => ({
-    title: `Delete the ${oneOf(kind)} ${name}?`,
+    title: `Delete the ${oneOf(kind)} “${name}”?`,
     text: `Deletes its file from the project. Nothing in the project uses this model. ${UNDONE}`,
   }));
 }
@@ -566,7 +566,7 @@ export function deleteModel(item: string): Promise<void> {
  */
 function deleteStudy(study: string): Promise<void> {
   return deleting<{ runs: number; sweeps: number }>("delete-study", { study }, `study/${study}`, (kept) => ({
-    title: `Delete the study ${study}?`,
+    title: `Delete the study “${study}”?`,
     text: `Deletes the study file and its sweep settings. ${keptWords(kept)} ${UNDONE}`,
   }));
 }

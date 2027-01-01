@@ -266,7 +266,7 @@ class _SweepForm:
                     kind="choice",
                     value=self.held.scheduler,
                     choices=[Choice(value=key, label=title) for key, title in SCHEDULERS.items()],
-                    help="Runs every point of the sweep outside the workbench, wave by wave. Runs "
+                    help="Runs every point of the sweep from the command line, wave by wave. Runs "
                     "lists the points.",
                 )
             ],

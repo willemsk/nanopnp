@@ -72,7 +72,7 @@ logger = logging.getLogger(__name__)
 REQUESTS_TOPIC = "frame:requests"
 """The topic that a change of the requests, or of the budget, names."""
 
-ACTOR = "the user, in the workbench"
+ACTOR = "the user, in nanopnp"
 """Who the record of actions names for what the user pressed here."""
 
 WAIT_S = 1.0
@@ -98,7 +98,7 @@ _STANDS: Mapping[AnswerState, str] = {
 }
 
 _USED_UP = "The solve was stopped because the time budget ran out."
-_CLOSED = "The workbench was closed before the solve finished."
+_CLOSED = "nanopnp was closed before the solve finished."
 _GONE = "This request is closed. It was answered in another window, or the assistant withdrew it."
 
 
@@ -869,7 +869,7 @@ def _state(each: _Approved, *, closed: bool = False) -> tuple[AnswerState, str |
         started = any(word != "waiting" for word in words)
         return ("running" if started else "queued"), None
     if "stopped" in words:
-        return "stopped", each.stopped or "It was stopped in the workbench's queue."
+        return "stopped", each.stopped or "It was stopped in nanopnp's queue."
     failed = [entry for entry, word in zip(entries, words, strict=True) if word != "done"]
     if not failed:
         return "finished", None

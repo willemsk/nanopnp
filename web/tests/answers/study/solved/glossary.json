@@ -56,7 +56,7 @@
  {"id": "steric-flux", "name": "Steric flux", "meaning": "Ions have a size, so there is a limit to how closely they can be packed. The steric flux is the part of each ion's flux that keeps them within that limit.", "page": "guide/workbench/physics/#electrolyte"},
  {"id": "store", "name": "Store", "meaning": "The storage folder, where the project keeps its stored results so that they can be used again."},
  {"id": "study", "name": "Study", "meaning": "A study combines one molecular, one continuum and one physics model, with its own overrides and sweep. You set it up and run it in the Study suite."},
- {"id": "suite", "name": "Suite", "meaning": "One of the six parts of the workbench: Molecular, Meso, Continuum and Physics, which build models, and Study and Analysis, which use them."},
+ {"id": "suite", "name": "Suite", "meaning": "One of the six parts of nanopnp: Molecular, Meso, Continuum and Physics, which build models, and Study and Analysis, which use them."},
  {"id": "sweep", "name": "Sweep", "meaning": "A study that is run for lists of values. Each point sets one or more values of the study and is a separate run in the queue."},
  {"id": "titration", "name": "Titration", "meaning": "Some groups of a protein gain or lose a proton depending on the pH. Titration gives each of them the charge state that follows from its pKa at the pH of the case. It is done when the molecular model is built.", "page": "guide/charge/#protonation"},
  {"id": "tool", "name": "Tool", "meaning": "One task in a suite, with its settings docked beside its live view."},

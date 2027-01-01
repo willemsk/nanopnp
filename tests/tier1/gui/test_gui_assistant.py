@@ -473,7 +473,7 @@ def test_ver150_d_an_edit_of_the_users_between_two_of_the_assistants_keeps_its_o
     assert desk.project.value("study", TUBE, BIAS) == 0.2
     lines = read(desk.root)
     assert [line["action"] for line in lines] == ["set_value", "set_value"]
-    assert {line["actor"] for line in lines} == {"the assistant in the workbench, small"}
+    assert {line["actor"] for line in lines} == {"the assistant in nanopnp, small"}
 
 
 def test_ver147_a_nothing_is_sent_for_a_project_that_is_not_switched_on(
@@ -706,7 +706,7 @@ def test_ver152_a_solve_that_the_assistant_asks_for_waits_and_starts_nothing(
     assert ("budget for your solves does not cover it" in first["message"]) == (budget != "ample")
     [request] = read_requests(root)
     assert (request.what, request.study) == (what, TUBE)
-    assert request.actor == "the assistant in the workbench, small"
+    assert request.actor == "the assistant in nanopnp, small"
     assert [each["state"] for each in solves["data"]["requests"]] == ["waiting"]
     desk.opened.tick(4)
     assert desk.opened.bench.queue.entries == []
@@ -1106,7 +1106,7 @@ def test_ver153_k_the_question_before_a_studys_deletion_counts_the_runs_that_sta
         kept = desk.project.studies.delete(TUBE, check=True)
         assert (len(kept.runs), kept.sweeps) == (many, ())
         asked = _asked_about(desk, "delete_study", {"study": TUBE})
-        assert asked["title"] == f"Delete the study {TUBE}?"
+        assert asked["title"] == f"Delete the study “{TUBE}”?"
         assert asked["said"] == (
             f"Deletes the study file and its sweep settings. {words} You can undo this until you "
             "quit nanopnp."
@@ -1118,7 +1118,7 @@ def test_ver153_k_the_question_before_a_models_deletion_names_each_and_no_run(de
     for kind, name in (("continuum", "one"), ("physics", "two"), ("physics", "three")):
         models.new(kind, name)
     one = {
-        "title": "Delete the continuum model one?",
+        "title": "Delete the continuum model “one”?",
         "said": "Deletes its file from the project. Nothing in the project uses this model. "
         "You can undo this until you quit nanopnp.",
     }

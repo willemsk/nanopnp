@@ -195,7 +195,7 @@ def test_ver126_g_a_study_deleted_from_its_menu_leaves_the_tree_and_undo_brings_
     row.locator(".np-StudyName").click(button="right")
     page.get_by_role("menuitem", name="Delete…").click()
     dialog = page.get_by_role("alertdialog")
-    expect(dialog).to_contain_text(f"Delete the study {TUBE}?")
+    expect(dialog).to_contain_text(f"Delete the study “{TUBE}”?")
     expect(dialog).to_contain_text(re.compile(r"Its (\d+ runs are|run is) kept\. You can delete"))
     dialog.get_by_role("button", name="Delete").click()
     expect(row).to_have_count(0, timeout=WAIT_MS)
