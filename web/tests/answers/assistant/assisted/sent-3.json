@@ -5,13 +5,13 @@
  "model": "large-chat",
  "words": "Compare charged-tube with tube-100mV. Then set tube-iv to 75 mV and run it.",
  "requests": [
-  {"at": "2026-12-31T23:16:01.610321Z", "messages": 1, "bytes": 25418, "key": false, "tokens_read": 100, "tokens_written": 10, "failed": null},
-  {"at": "2026-12-31T23:16:01.661433Z", "messages": 4, "bytes": 27330, "key": false, "tokens_read": 100, "tokens_written": 10, "failed": null},
-  {"at": "2026-12-31T23:16:01.692521Z", "messages": 6, "bytes": 31664, "key": false, "tokens_read": 100, "tokens_written": 10, "failed": null},
-  {"at": "2026-12-31T23:16:01.764462Z", "messages": 9, "bytes": 33023, "key": false, "tokens_read": 100, "tokens_written": 10, "failed": null},
-  {"at": "2026-12-31T23:16:01.783262Z", "messages": 11, "bytes": 33223, "key": false, "tokens_read": 100, "tokens_written": 10, "failed": null},
-  {"at": "2026-12-31T23:16:01.843449Z", "messages": 14, "bytes": 34403, "key": false, "tokens_read": 100, "tokens_written": 10, "failed": null},
-  {"at": "2026-12-31T23:16:01.869867Z", "messages": 16, "bytes": 34595, "key": false, "tokens_read": 100, "tokens_written": 10, "failed": null},
-  {"at": "2026-12-31T23:16:01.894547Z", "messages": 18, "bytes": 35073, "key": false, "tokens_read": 100, "tokens_written": 10, "failed": null}
+  {"at": "2027-01-01T00:17:26.408433Z", "messages": 1, "bytes": 25794, "key": false, "tokens_read": 100, "tokens_written": 10, "failed": null},
+  {"at": "2027-01-01T00:17:26.458132Z", "messages": 4, "bytes": 27706, "key": false, "tokens_read": 100, "tokens_written": 10, "failed": null},
+  {"at": "2027-01-01T00:17:26.489393Z", "messages": 6, "bytes": 32038, "key": false, "tokens_read": 100, "tokens_written": 10, "failed": null},
+  {"at": "2027-01-01T00:17:26.561406Z", "messages": 9, "bytes": 33447, "key": false, "tokens_read": 100, "tokens_written": 10, "failed": null},
+  {"at": "2027-01-01T00:17:26.581695Z", "messages": 11, "bytes": 33647, "key": false, "tokens_read": 100, "tokens_written": 10, "failed": null},
+  {"at": "2027-01-01T00:17:26.643168Z", "messages": 14, "bytes": 34827, "key": false, "tokens_read": 100, "tokens_written": 10, "failed": null},
+  {"at": "2027-01-01T00:17:26.669167Z", "messages": 16, "bytes": 35019, "key": false, "tokens_read": 100, "tokens_written": 10, "failed": null},
+  {"at": "2027-01-01T00:17:26.693990Z", "messages": 18, "bytes": 35523, "key": false, "tokens_read": 100, "tokens_written": 10, "failed": null}
  ]
 }

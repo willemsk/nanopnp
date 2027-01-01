@@ -1,24 +1,23 @@
 # Phase 15: where the stream stands
 
-**Status: the close, WP15.06, is being built, items 1 to 7 of 18, 31 December 2026. The trial's probe is next.**
+**Status: the close, WP15.06, is being built, items 1 to 13 of 18, 1 January 2027. Both halves of the trial have passed, and the word Preview goes next.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 15's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 
 ## In brief
 
-**What changes.** The last package tries the assistant on a real model: twelve tasks with known answers, once in Claude's
-own program and once in the workbench. When both pass, the word Preview goes and version 0.10.0 is released. An assistant
+**What changes.** The last package tried the assistant on a real model: twelve tasks with known answers, once in Claude's
+own program and once in the workbench. Both have passed, so the word Preview goes and version 0.10.0 is released. An assistant
 will also be told when a study has changed since its last run.
 
-**Cost.** About 2 sessions, 9 to 11 agent hours and 2 or 3 times you act. A round in the workbench costs an estimated 4 to 8
-dollars of your promotional credit.
+**Cost.** About 2 sessions, 9 to 11 agent hours and 2 or 3 times you act. The two rounds in the workbench
+cost $2.58 of your promotional credit.
 
-**What could go wrong.** Every session in the project's cloud environment can read the key until you delete it. The
-credit may not cover the service, which one small request shows first. After two failed rounds the decision is yours, and
-the release waits.
+**What could go wrong.** Every session in the project's cloud environment can read the key until you delete it. A later
+change to what was tried makes a half run again. The result holds for the one model tried.
 
-**Your call.** You handed the package to the sessions, which merge on your word. Do the tasks and their answers suit you?
-*Recommendation:* read their table before the first round, because it decides what counts as right. Will you revoke the
+**Your call.** You handed the package to the sessions, which merge on your word. Does the judgement of
+the twelve tasks suit you? *Recommendation:* read tasks 8 and 10 in the report, because they are the doubtful ones. Will you revoke the
 key once you are told that no round is left? *Recommendation:* yes, because nothing needs it afterwards.
 
 ## Position
@@ -37,10 +36,12 @@ key once you are told that no round is left? *Recommendation:* yes, because noth
 - **The close:** [WP15.06's plan](wp15.06-the-close.md)
   ([RUL-15.06-1 to RUL-15.06-7](../../../specification/history/wp15.06-the-close.md)).
 - **Open items:** the plan's D9 says what becomes of each: [REV-15.04-1](../../project/review/REV-15.04-1.md) and
-  [REV-15.04-2](../../project/review/REV-15.04-2.md) here, settled by the trial,
-  [REV-15.03-1](../../project/review/REV-15.03-1.md) and
-  [REV-15.06-1](../../project/review/REV-15.06-1.md) in Phase 16, and
+  [REV-15.04-2](../../project/review/REV-15.04-2.md) here, both settled by the trial,
+  [REV-15.03-1](../../project/review/REV-15.03-1.md), [REV-15.06-1](../../project/review/REV-15.06-1.md) and
+  [REV-15.06-2](../../project/review/REV-15.06-2.md) in Phase 16, and
   [REV-15.05-3](../../project/review/REV-15.05-3.md) in its chore.
-- **Next:** item 8 of the plan, the probe, with `/np-implement wp 15.06`.
+- **The trial:** [the report](../../project/assistant-trial/report.md). The server's half passed with 12 of 12 in round 1,
+  the page's with 11 of 12 in round 2.
+- **Next:** item 14 of the plan, the end of *Preview*, with `/np-implement wp 15.06`.
 - **From another stream:** nothing is waited for. The class of a run (FR-49) is Phase 12's.
 - **Waiting on the author:** nothing now. Once no round of the trial is left, the key revoked and its variable deleted.

@@ -65,12 +65,26 @@ def test_ver150_b_a_form_takes_what_the_action_takes_less_the_titles() -> None:
 def test_ver150_b_the_instructions_name_offered_actions_alone_and_a_reference_that_works() -> None:
     assert _named(INSTRUCTIONS) <= set(OFFERED)
     assert set(SOURCES) <= _named(INSTRUCTIONS)
-    (reference,) = re.findall(r"\[\[[^\]]+\]\]", INSTRUCTIONS)
+    salt = {"path": "electrolyte.concentration_M", "unit": "molar", "value": 0.3}
+    others = [{"path": path, "unit": "", "value": 5.0} for path in ("a", "b")]
+    rows = [{"name": name, "left": 2e-8, "right": 3e-8} for name in ("bias_V", "conductance_S")]
     had = {
-        "a3": Had("read_run", {"run": "runs/a/b", "record": {"quantities": {"current_A": 1e-9}}})
+        "a3": Had("read_run", {"run": "runs/a/b", "record": {"quantities": {"current_A": 1e-9}}}),
+        "a4": Had("read_item", {"item": "study/a", "values": [*others, salt]}),
+        "a5": Had("compare_runs", {"left": "runs/a/b", "right": "runs/a/c", "quantities": rows}),
     }
-    (part,) = checked(reference, had, (), lambda *_: None)
-    assert (part.kind, part.value, part.unit) == ("linked", 1e-9, "ampere")
+    parts = [
+        part
+        for reference in re.findall(r"\[\[[^\]]+\]\]", INSTRUCTIONS)
+        for part in checked(reference, had, (), lambda *_: None)
+    ]
+    assert [(part.kind, part.value, part.unit) for part in parts] == [
+        ("linked", 1e-9, "ampere"),
+        ("linked", 0.3, "molar"),
+        ("linked", 2e-8, "siemens"),
+        # The entry by its place, of which the instructions say that it does not work.
+        ("marked", None, None),
+    ]
 
 
 def test_ver153_k_each_offered_action_has_its_plain_name_and_its_words_and_no_other_has() -> None:

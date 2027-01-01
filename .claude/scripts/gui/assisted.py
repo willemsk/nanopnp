@@ -284,8 +284,7 @@ def _sides(results: list[dict[str, Any]], quantity: str) -> tuple[str, str]:
     # The references to a quantity of both runs that were compared last.
     compared = _named(results, "quantities")
     assert compared is not None
-    names = [each["name"] for each in compared["data"]["quantities"]]
-    row = f"{compared['answer']}/quantities/{names.index(quantity)}"
+    row = f"{compared['answer']}/quantities/{quantity}"
     return f"[[{row}/left]]", f"[[{row}/right]]"
 
 

@@ -459,9 +459,12 @@ or from the project's settings, is written by the workbench as the library gives
 other number in the assistant's text SHALL carry a mark that says it is not from the project. A solve that the assistant asks for takes the
 user's yes in the page and the budget of FR-56, and then runs in the workbench's own queue. From WP15.04 the model gives
 a stored number by a reference to the answer that held it, and a number that the model writes itself is marked also where
-it equals a stored one. A setting's number that is no longer the project's when the text is written carries a label that
+it equals a stored one. In a list of several entries that have names, such as the values of a study, a reference gives
+the entry's name. Its place there is no reference and is marked, because a model that counts wrongly would have another
+stored number written as the one that it means. A setting's number that is no longer the project's when the text is written carries a label that
 says so. The marking finds each digit, superscript and fraction of any script and a number written out in
-English; one written out in another language is a known gap. Each edit SHALL be one step of the workbench's history. The
+English or Dutch, but for the Dutch *een* without its accents, which is mostly the article. One written out in another
+language is a known gap. Each edit SHALL be one step of the workbench's history. The
 assistant SHALL be offered no action whose changes that history does not take back byte for byte, and a deletion waits
 for the user's press. A solve that it asks for waits as a request in the project (the NOTE on the user's yes and the
 budget). Such a request is no edit: the history holds neither it nor its withdrawal, and until the user has answered it,

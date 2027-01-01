@@ -488,3 +488,19 @@ def test_ver151_a_number_is_linked_to_an_answer_of_a_conversation_that_was_kept(
     assert linked.changed
     assert between.kind == "text"
     assert (marked.kind, marked.text) == ("marked", "3 V")
+
+
+def test_ver151_b_a_plot_groups_id_and_an_ions_quantity_are_names_that_no_digit_is_marked_in(
+    desk: Desk,
+) -> None:
+    results = {
+        "plot_groups": [{"id": "c_Na-_mol_m3", "quantity": "c_Na+_mol_m3"}],
+        "quantities": ["x2_A"],
+    }
+    text = "`c_Na-_mol_m3` draws `c_Na+_mol_m3`, and `x2_A` is listed."
+    desk.stand_in.play(Play(calls=(("read_results", {}),)), Play(text))
+    conversation = desk.begin()
+    desk.ask(conversation, hands=Played({"read_results": Outcome("done", {"results": results})}))
+    spoken = conversation.shown[-1]
+    assert isinstance(spoken, Spoken)
+    assert [(part.kind, part.text) for part in spoken.parts] == [("text", text)]

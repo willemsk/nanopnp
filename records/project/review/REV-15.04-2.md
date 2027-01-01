@@ -3,7 +3,7 @@ id: REV-15.04-2
 title: "In plain prose, the last words of a folder's name can still be sent to the model service"
 area: interface
 severity: low
-status: open
+status: fixed
 ruling: 'none; decided by the session under the author''s delegation of 30 December 2026'
 ---
 
@@ -26,3 +26,9 @@ Reading on instead would take the user's own words out of a request such as *use
 *Recommendation.* Keep the behaviour, and read at WP15.06 what the twelve tasks sent. If a folder's words stand there, or
 a user names such folders often, have the workbench ask before it sends a message with an unquoted path that no list
 holds. It would change earlier if the trial's project lies beside folders with people's names.
+
+**Settled** on 1 January 2027, in WP15.06, with no change, as the recommendation has it. None of the trial's messages to
+the page names a path, so no folder's words could stand in one. Each conversation went with its task's project, so the
+answers of the actions that the tasks called were made again on a second build: of the 29 answers, which held 171 words
+of the project's own folders, none was left in what is sent. Nobody has reported naming such a folder. FR-57's NOTE keeps
+the gap as a known one.

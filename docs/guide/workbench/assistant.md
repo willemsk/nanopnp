@@ -52,8 +52,8 @@ under your account can read the variable while the workbench runs.
 ### A model on your own computer
 
 If the model itself runs on your own computer, nothing that the assistant sends leaves it. The model
-needs a context of at least 32,000 tokens, because the assistant's instructions and the list of its
-actions already take several thousand. Many programs start with a much shorter context and drop the beginning of a longer
+needs a context of at least 32,000 tokens: in our tests with Claude Sonnet 5.6, a single question about
+a small project took up to 25,000, and a longer conversation takes more. Many programs start with a much shorter context and drop the beginning of a longer
 conversation without a warning, which removes the instructions first. Set the length in the program
 that runs the model:
 
@@ -103,8 +103,8 @@ The assistant's text shows two kinds of numbers:
 - **A marked number** has a dashed line and a question mark. The model wrote it, so it can be wrong,
   even when it repeats a result. Check it before you use it.
 
-Numbers written out as words are marked in English only. In any other language, compare them with the
-run yourself.
+Numbers written out as words are marked in English and Dutch only. In any other language, compare
+them with the run yourself.
 
 ### Edits, deletions, and solves
 

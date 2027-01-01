@@ -102,6 +102,11 @@ def _drawn(parts: tuple[Part, ...]) -> str:
         "⟦Twice⟧ as high, ⟦doubled⟧, ⟦tenfold⟧, a ⟦dozen⟧, ⟦two and a half⟧, ⟦two⟧ and ⟦three⟧",
         "⟦one volt⟧, ⟦one million⟧, ⟦zero⟧ and ⟦one point five nm⟧, ⟦two thirds⟧",
         "One run often weighs none, someone in the network, a tension, a manifold, the third.",
+        # Dutch ones, and no "een" that is an article.
+        "De ⟦twee⟧ routes, ⟦vijfentwintig⟧ punten, ⟦tweeëndertig⟧, ⟦één⟧ run, ⟦drie nanosiemens⟧",
+        "De stroom ⟦verdubbelt⟧, ⟦anderhalf⟧ keer, ⟦een derde⟧, de ⟦helft⟧, ⟦tweehonderd⟧",
+        "Een run is een oplossing, ten opzichte van de eerste, ten minste achteraf, de tweede.",
+        "⟦Zestig⟧ van de ⟦tien⟧. Of the ⟦ten⟧ runs, ⟦ten nanometres⟧.",
         # A table, and code.
         "| bias | current |\n|---|---|\n| ⟦50 mV⟧ | ⟦\u22121.2 nA⟧ |",
         "```\nbias_V = ⟦0.05⟧\n⟦1⟧. x\n```",
@@ -151,7 +156,22 @@ def test_ver151_a_a_list_gets_dashes_and_a_link_its_words(text: str, drawn: str)
 PIECES = (
     *("\u22120.05 V", "-50 mV", "1.2e-9 A", "1.2 × 10⁻⁹", "1.2 \\times 10^{-9}", "5–10 nm", "12 %"),
     *("100mV", "20 °C", "0,05", "1 000 000", "1/2", "½", "٣٫٥", "५", "nm²", "Ⅳ", "①", "𝟓", "10^3"),
-    *("two", "one volt", "twice", "1. ", "\n2. ", "\n- ", "\n\n3) ", "| 7 | 8 |", "`x = 9`", "```"),
+    *(
+        "two",
+        "one volt",
+        "twice",
+        "twee",
+        "één",
+        "verdubbelt",
+        "ten opzichte",
+        "1. ",
+        "\n2. ",
+        "\n- ",
+        "\n\n3) ",
+        "| 7 | 8 |",
+        "`x = 9`",
+        "```",
+    ),
     *(
         "`study/100mV`",
         "`run2`",
@@ -243,8 +263,7 @@ def test_ver151_c_a_linked_number_is_the_stored_one_and_names_its_run_or_item(
     quantity = library.quantities[0]
     of_first, of_both = (Source(kind="run", names=each) for each in ((first,), (first, second)))
     study, rows = Source(kind="item", names=(STUDY,), path=BIAS), had["a4"].data["values"]  # type: ignore[index]
-    bias = next(at for at, value in enumerate(rows) if value["path"] == BIAS)
-    ph = next(at for at, value in enumerate(rows) if value["path"] == "charge.ph")
+    assert len(rows) > 1 and {BIAS, "charge.ph"} < {value["path"] for value in rows}
     norms = "field_norms"
     expected: dict[str, tuple[object, str | None, Source]] = {
         "a1/record/quantities/bias_V": (record["quantities"]["bias_V"], "volt", of_first),
@@ -254,20 +273,24 @@ def test_ver151_c_a_linked_number_is_the_stored_one_and_names_its_run_or_item(
         "a2/quantities/0/right": (quantity.second, "volt", Source(kind="run", names=(second,))),
         "a2/quantities/0/relative_difference": (quantity.share, None, of_both),
         "a2/case/0/left": (library.case[0][1], "volt", of_first),
-        "a3/dataset/rows/1/quantities/bias_V": (
+        f"a3/dataset/rows/{row['id']}/quantities/bias_V": (
             row["quantities"]["bias_V"],
             "volt",
             Source(kind="run", names=(point,)),
         ),
-        f"a3/points/1/assignments/{BIAS}": (0.02, "volt", Source(kind="run", names=(point,))),
+        f"a3/points/{row['id']}/assignments/{BIAS}": (
+            0.02,
+            "volt",
+            Source(kind="run", names=(point,)),
+        ),
         "a3/dataset/seconds": (
             dataset["seconds"],
             "second",
             Source(kind="sweep", names=(solved.sweep,)),
         ),
-        f"a4/values/{bias}/value": (0.03, "volt", study),
-        f"a4/values/{bias}/model": (0.05, "volt", study),
-        f"a4/values/{ph}/value": (
+        f"a4/values/{BIAS}/value": (0.03, "volt", study),
+        f"a4/values/{BIAS}/model": (0.05, "volt", study),
+        "a4/values/charge.ph/value": (
             7.5,
             None,
             Source(kind="item", names=(STUDY,), path="charge.ph"),
@@ -277,7 +300,7 @@ def test_ver151_c_a_linked_number_is_the_stored_one_and_names_its_run_or_item(
             "nanometer",
             Source(kind="item", names=(STUDY,), path="variables.width"),
         ),
-        "a5/changes/0/value": (
+        "a5/changes/geometry.reservoir.radius_nm/value": (
             30.0,
             "nanometer",
             Source(kind="item", names=(f"continuum/{TUBE}",), path="geometry.reservoir.radius_nm"),
@@ -287,7 +310,7 @@ def test_ver151_c_a_linked_number_is_the_stored_one_and_names_its_run_or_item(
             "nanometer",
             Source(kind="results", names=(RESULTS,), path="cuts/axis/at_nm"),
         ),
-        "a7/changes/3/value/protein": (
+        "a7/changes/physics.solid_permittivities/value/protein": (
             20.0,
             None,
             Source(kind="item", names=(f"physics/{TUBE}",), path="physics.solid_permittivities"),
@@ -346,6 +369,44 @@ def test_ver151_c_a_number_whose_unit_stands_elsewhere_is_not_linked_without_it(
         assert (part.kind, part.unit) == ("linked", unit), reference
 
 
+def test_ver151_c_an_entry_that_is_counted_wrongly_gives_no_number_of_another_one() -> None:
+    # As the trial's model did: the mesh's 5.0 was written as the salt concentration.
+    values = [
+        {"path": "charge.ph", "name": "pH", "unit": "dimensionless", "value": 7.5},
+        {"path": "numerics.mesh.size_scale", "name": "size_scale", "unit": "", "value": 5.0},
+        {"path": "electrolyte.concentration_M", "name": "salt", "unit": "molar", "value": 0.3},
+    ]
+    estimates = [
+        {"quantity": "current_A", "value": 1.0, "order": 2.0, "elements": [90, 180]},
+        {"quantity": "conductance_S", "value": 3.0, "order": 1.5, "elements": [90, 180]},
+    ]
+    stages = [{"stage": "mesh", "seconds": 0.8}, {"stage": "solve", "seconds": 1.7}]
+    had = {
+        "a1": Had("read_item", {"item": "study/tube", "values": values}),
+        "a2": Had("read_run", {"run": RUN, "record": {"stages": stages}, "trust": estimates}),
+        "a3": Had("read_item", {"item": "study/tube", "values": [values[2], values[2]]}),
+        "a4": Had("read_item", {"item": "study/tube", "values": values[2:]}),
+    }
+    for reference, held in {
+        "a1/values/electrolyte.concentration_M/value": (0.3, "molar"),
+        "a1/values/salt/value": (0.3, "molar"),
+        "a4/values/0/value": (0.3, "molar"),
+        "a2/record/stages/solve/seconds": (1.7, "second"),
+        "a2/trust/conductance_S/value": (3.0, "siemens"),
+        # The name of the entry gives its unit to none of the entry's other numbers.
+        "a2/trust/conductance_S/order": (1.5, None),
+        "a2/trust/conductance_S/elements/1": (180, None),
+        "a1/values/1/value": None,
+        "a1/values/2/value": None,
+        "a1/values/gone/value": None,
+        "a2/record/stages/1/seconds": None,
+        "a3/values/electrolyte.concentration_M/value": None,
+    }.items():
+        (part,) = checked(f"[[{reference}]]", had, (), lambda item, path, field: 0.3)
+        assert part.kind == ("marked" if held is None else "linked"), reference
+        assert held is None or (part.value, part.unit) == held, reference
+
+
 def test_ver151_c_a_bound_a_default_a_word_and_a_typed_stored_number_are_marked(
     solved: Solved,
 ) -> None:
@@ -359,17 +420,18 @@ def test_ver151_c_a_bound_a_default_a_word_and_a_typed_stored_number_are_marked(
         "a6": _had(root, "read_model_use", given["read_model_use"]),
     }
     for reference in (
-        "a1/values/0/high",
-        "a1/values/3/own",
-        "a1/values/3/unit",
+        "a1/values/charge.ph/high",
+        f"a1/values/{BIAS}/own",
+        f"a1/values/{BIAS}/unit",
+        "a1/values/3/value",
         "a1/values/03/value",
         "a1/values/-1/value",
-        "a2/changes/0/default",
+        "a2/changes/geometry.reservoir.radius_nm/default",
         "a3/high",
         "a4/estimate/runs",
         "a4/points",
         "a4/timed/seconds",
-        "a5/deviations/left/7/validated_default",
+        "a5/deviations/left/physics.model/validated_default",
         "a5/quantities/0/name",
         "a6/layers/0/opacity",
     ):
@@ -413,7 +475,10 @@ def test_ver153_d_a_linked_number_is_named_by_its_row_or_by_the_way_to_it() -> N
             "compare_runs",
             {
                 "quantities": [{"name": "currents_A.Cl-", "left": 1.0, "right": 2.0}],
-                "case": [{"path": "boundary_conditions.bias_V", "left": 0.05, "right": 0.1}],
+                "case": [
+                    {"path": "boundary_conditions.bias_V", "left": 0.05, "right": 0.1},
+                    {"path": "charge.ph", "left": 7.5, "right": 7.0},
+                ],
             },
         ),
         "a2": Had(
@@ -424,6 +489,9 @@ def test_ver153_d_a_linked_number_is_named_by_its_row_or_by_the_way_to_it() -> N
     named = {
         "[[a1/quantities/0/left]]": "currents_A.Cl-",
         "`[[a1/case/0/right]]`": "boundary_conditions.bias_V",
+        # By its name, and by its place as an earlier conversation holds it.
+        "[[a1/case/charge.ph/left]]": "charge.ph",
+        "[[a1/case/1/left]]": "charge.ph",
         "[[a2/record/quantities/current_A]]": "current_A",
         "[[a2/record/quantities/currents_A/Na+]]": "currents_A.Na+",
         "[[a9/gone/current_A]]": "current_A",
