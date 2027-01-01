@@ -19,8 +19,8 @@ maps studies against models—click any empty cell to assign that model to that 
   physics model. Select any existing model to open it in its suite, assign it to a study,
   duplicate, rename, delete, or save it to your personal library. *Duplicate* makes an independent
   second model. *Make linked copy* makes a model that inherits unchanged fields from its source;
-  *Send back* merges the copy's overrides back into its source after previewing the affected
-  studies and runs.
+  *Move changes to …* merges the copy's overrides back into its source after previewing the
+  affected studies and runs.
 - **Copy from a library:** Click *Copy into the project* to copy a model and its input files from
   *My library* or *Built-in* into the active project so the project stays self-contained. When a
   library source is updated later, *Updates* compares the value you originally copied, your current

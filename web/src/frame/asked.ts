@@ -60,6 +60,13 @@ const KINDS: Record<RequestView["what"], string> = {
 };
 
 /** What a request asks for, as its title says it: `Sweep of tube-iv`. */
+/** Who the page's own assistant is, before the name of its model, as a request records it. */
+const PAGES_OWN = /^the assistant in (?:nanopnp|the workbench), /;
+
+/** Who made a request, in words: the page's own assistant with its AI model, and any other program as it calls itself. */
+export const requester = (actor: string): string =>
+  PAGES_OWN.test(actor) ? `the assistant (AI model ${actor.replace(PAGES_OWN, "")})` : actor;
+
 export const titleOf = ({ what, study }: Pick<RequestView, "what" | "study">): string => `${KINDS[what]} of ${study}`;
 
 /** The user's words that let the assistant go on once a solve has ended: `The sweep of tube-iv has ended. Go on.` */

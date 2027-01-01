@@ -243,6 +243,10 @@ class _SweepForm:
         files, reason = self.side.script(self.model, found, self.context.look)
         notes = []
         if files and all(path.is_file() for path in files):
+            if len(files) == 1:
+                named, held, them = "script", "It contains", "it"
+            else:
+                named, held, them = "scripts", "They contain", "them"
             folder = files[0].parent.relative_to(self.model.project.root).as_posix()
             notes.append(
                 FormNote(
@@ -251,8 +255,9 @@ class _SweepForm:
                     title="Script written",
                     lines=[
                         f"In {folder}: {listed_words(path.name for path in files)}.",
-                        f"Check the script, then run bash {files[0].name} there. It contains this "
-                        "computer's paths, so write it on the computer that runs it.",
+                        f"Check the {named}, then run “bash {files[0].name}” in that folder. "
+                        f"{held} this computer's paths. To run {them} on another computer, write "
+                        f"{them} there.",
                     ],
                 )
             )

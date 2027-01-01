@@ -268,6 +268,7 @@ class SettingView(BaseModel):
     keywords: list[str]
     unit: str | None = None
     held: str | None = None
+    hint: str | None = None
 
 
 class ColourView(BaseModel):

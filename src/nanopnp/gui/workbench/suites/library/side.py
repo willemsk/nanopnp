@@ -466,14 +466,14 @@ class LibrarySide:
     def _back(
         self, context: Context, project: Project, kind: ModelKind, name: str
     ) -> Action | None:
-        # *Send back* of a fork, its question what the values reach; None for a model that is none.
+        # *Move changes* of a fork, its question what the values reach; None where it is no fork.
         try:
             source = project.models.built_on(kind, name).source
         except REFUSED:
             return None
         if source is None:
             return None
-        label = f"Send back to “{source}”"
+        label = f"Move changes to “{source}”"
         try:
             sent = project.models.send_back(kind, name, check=True)
         except REFUSED as error:
@@ -686,7 +686,7 @@ class LibrarySide:
     def _send_back(self, context: Context, project: Project, kind: ModelKind, name: str) -> object:
         with refused(project, context.look):
             sent = project.models.send_back(kind, name)
-        context.named(f"Send back {name}")
+        context.named(f"Move changes of {name}")
         values = _counted(sent.values, "value", "values")
         self._changed(context, f"sent {values} of {kind}/{name} back to its source", kind)
         return None
