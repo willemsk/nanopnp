@@ -30,10 +30,10 @@ in the foreground by a main session on Opus 5.5. [verified][^probe]
   author for it.
 - It has no `Agent` where agents may not nest, as in this probe: the cloud host sets the limit to one
   layer. *An agent that a helper starts* below says what holds since the project raised it.
-- It cannot run the whole `/code-review` hunt. The skill starts its own review agents; inside an
-  `Agent` it returned no findings, and called directly from the main session it ran. So the main session
-  runs the hunt and passes its findings to `np-reviewer` (§8.2.61 BK1). A fork it starts takes the
-  main session's model (§8.2.56). [verified][^review]
+- It is not where `/code-review` runs. At WP6.07 the skill returned no findings inside an `Agent`
+  [verified][^review]; *The `/code-review` skill in a sub-agent* below says what holds now. A helper
+  would put the skill's fork past the two layers, so the main session starts the hunt and passes its
+  findings to `np-reviewer` (§8.2.61 BK1).
 
 ### What it can do
 
@@ -152,6 +152,19 @@ helpers on Haiku 5.5. [verified][^nest]
   costs 15 % more than five minutes for a plan with neither wait, 1 % more with the first alone, and 11 % less
   with both. [verified][^replay]
 
+### The `/code-review` skill in a sub-agent
+
+A main session on Sonnet 5.6 started a `general-purpose` agent on Opus 5.6 at high effort, which called
+the skill on a commit of three files. [verified][^skillsub]
+
+- **It returns its findings through the agent.** The skill ran as a fork and handed the agent a list of
+  findings: four at `high`, one at `medium`.
+- **It takes the agent's model, not the session's.** The agent and the fork both ran on Opus 5.6.
+- **Its effort follows the level word,** not the agent's: `high` ran at high and `medium` at medium.
+- **At `high` it starts no further agent.** Its instructions there say to run its four angles itself, so
+  the fork on the second layer lacks nothing.
+- **Not tried:** a large diff, `--fix`, and the levels `xhigh` and `max`.
+
 ### A child session
 
 A *child session* is a cloud session that another session starts with the session service's
@@ -159,6 +172,9 @@ A *child session* is a cloud session that another session starts with the sessio
 beside its parent. Probed with three children of one Opus 5.5 session, none of which committed.
 [verified][^child]
 
+- **It can tell that it is one.** `get_session` without a `session_id` returned a `parent_session_id` in a
+  session that another one had started, on 1 January 2027 with Claude Code 2.1.358. Not tried: what it
+  returns in a session that the author opened. [verified][^parent]
 - **It runs at the model and effort it is given, on the 1-hour cache.** `create_session` took
   `model` and `effort` in auto mode, and each child's transcript records them on every request
   (`claude-opus-5-5` at `high`, `claude-sonnet-5-5` at `medium`) and `promptCacheRequested: "1h"`
@@ -184,13 +200,18 @@ beside its parent. Probed with three children of one Opus 5.5 session, none of w
   a message, and no event reached the parent in the 10 minutes 45 s up to its check-in; the two that
   sent one with `send_message` woke it within seconds. A child reports back by message, or its parent
   reads it with `get_session`.
-- **A child's question to the author is answered without the author.** A child in auto mode, started
-  to carry WP7.08, put the planning model to the author with `AskUserQuestion`; 26 s later it held
-  the answer "Fable 5.2 at high (Recommended)", the first option, which the author had not given.
-  It started its planner on that answer. So the author's decisions in a child session are not the
-  author's, and `/np-carry` cannot run in one. Neither `interrupt_session` nor the child's idle state stopped
-  the planner it had started as an async agent; archiving the session did, at $9.00 of usage.
-  [verified][^carry]
+- **A child's question was once answered without the author.** A child in auto mode, started to carry
+  WP7.08, put the planning model to the author with `AskUserQuestion`; 26 s later it held the answer
+  "Fable 5.2 at high (Recommended)", the first option, which the author had not given. It started its
+  planner on that answer. Neither `interrupt_session` nor the child's idle state stopped the planner it
+  had started as an async agent; archiving the session did, at $9.00 of usage. [verified][^carry]
+- **The documentation says that a question waits** until it is answered, unless a user or an
+  administrator sets `askUserQuestionTimeout`. It does not explain the observation above.
+  [verified][^asktimeout]
+- **Tried again, it waited.** In a session that another one had started, on 1 January 2027 with Claude
+  Code 2.1.358 in auto mode, a question stayed open for 454 s and returned the second option, which the
+  author chose. One trial. The workflow's child sessions ask with the tool like any other (RUL-p1284-4).
+  [verified][^askwait]
 - **A session's GitHub comment names the `claude` app; the author's own does not.** A cloud session
   posts through the Claude GitHub App under the author's account, so its comment's `user.login` is the
   owner's and `author_association` is `OWNER`, but GitHub sets `performed_via_github_app.slug` to
@@ -200,6 +221,15 @@ beside its parent. Probed with three children of one Opus 5.5 session, none of w
   field marks the Claude GitHub App's comments, not every session's; RUL-p950-4 checks the owner's
   word by it. [verified][^ghapp]
 
+[^skillsub]: The session of the chore on `/code-review` sub-agents, 1 January 2027, Claude Code 2.1.358 on
+    the claude.ai cloud host: two runs on `973ad8d~1...973ad8d`, at `high` and `medium`, each agent's and
+    fork's `.meta.json` and transcript read for `spawnDepth`, `message.model` and `effort`, and the fork's
+    first prompt for its instructions.
+[^asktimeout]: Claude Code documentation, *Tools reference*, *Question auto-continue timeout*, read on
+    1 January 2027: <https://code.claude.com/docs/en/tools-reference.md>. "Questions stay open until you answer
+    them."
+[^askwait]: The session of pull request 1284: the transcript's `AskUserQuestion` call at 13:08:04 UTC and its
+    result at 13:15:39 UTC; the dialog had asked the author to wait and to pick the second option.
 [^child]: Three child sessions of 3 December 2026 on the claude.ai cloud host, Claude Code 2.1.335, at
     commit `812c4a8`: one on Opus 5.5 at high effort that listed its tools, started `physics-reviewer`,
     ran `code-review` at low effort on `HEAD~1..HEAD`, read its transcript and answered a follow-up by
@@ -207,6 +237,7 @@ beside its parent. Probed with three children of one Opus 5.5 session, none of w
     and one on Opus 5.5 at high with the grant in `append_system_prompt`, asked two hypotheticals. The
     authority findings are the children's own answers, not observed pushes. The parent read each
     child's `usage` and events with `get_session` and `list_events`.
+[^parent]: The session of pull request 1284, started with `create_session`, which read its own record.
 [^carry]: A child session of 3 December 2026, Claude Code 2.1.335 on the cloud host, on Sonnet 5.5 at
     medium in auto mode, started at `812c4a8` with `/np-carry wp 7.08` and a grant in
     `append_system_prompt` that named `AskUserQuestion` in that session as the author's word. Its

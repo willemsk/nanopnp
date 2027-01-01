@@ -476,7 +476,7 @@ BE3: the WP6.06 plan
 BE4: '§5.2''s NOTE on stage 1; VER-48'
 BE5: '§5.2''s NOTE on stage 1; VER-48'
 BE6: '§5.2''s NOTE on stage 1; IF-02''s NOTE on preparation; VER-48'
-BF1: '§8.4.4; §8.4.5; `.claude/workflow/core.md`, *Models and executors*; its planning model amended by BF9; its main session''s and a standalone ship''s model amended by RUL-p927-6'
+BF1: '§8.4.4; §8.4.5; `.claude/workflow/core.md`, *Models and executors*; its planning model amended by BF9; its main session''s and a standalone ship''s model amended by RUL-p927-6, then by RUL-p1284-2; its builder''s model amended by RUL-p1284-5'
 BF2: '§8.4.4; §8.4.5; its "no helper is resumed" amended by RUL-p808-2'
 BF3: '§8.4.4, the writer''s self-check; its "no review run of the plan" amended by RUL-p855-1'
 BF4: '§8.4.4; §8.4.5; its no code-review fork amended by BK1'
@@ -484,7 +484,7 @@ BF5: '§8.4.4; its review''s model and effort amended by BF8, its rows for small
 BF6: '§8.4.5; its plugins are the account''s, not the project''s to disable'
 BF7: the WP6.07 plan
 BF8: §8.4.4; §8.4.5
-BF9: '§8.4.4; §8.4.5; `.claude/workflow/core.md`, *Models and executors*; amended for a plan''s later helpers by RUL-p683-1; its recommendation amended by RUL-p927-1'
+BF9: '§8.4.4; §8.4.5; `.claude/workflow/core.md`, *Models and executors*; amended for a plan''s later helpers by RUL-p683-1; its recommendation amended by RUL-p927-1, then by RUL-p1284-5'
 BF10: 'the Phase 6 plan; the WP6.07 plan; §8.4.1, unchanged'
 BF11: '§7.6; §8.4.2; §8.4.4; §8.4.5; `CLAUDE.md` *The gate*; `.claude/workflow/core.md`, *Gate and push*; its wait on the land before the next builder amended by RUL-p988-2'
 BG1: '§8.4.4; `.claude/skills/np-chore/`'
@@ -492,14 +492,14 @@ BG2: '§8.4.4; `.claude/skills/np-chore/`; §8.2.56 BF11 stands; its worktree re
 BG3: '§8.4.4; `.claude/agents/np-reviewer.md`; `.claude/skills/np-chore/`; its rows for small findings and its failed land amended by BH1'
 BG4: '§8.4.4; its rebase at the ship amended by BQ7'
 BG5: '§8.4.4; `ci.yml`; `.claude/skills/np-chore/`'
-BG6: '§8.4.4; §8.4.5; `.claude/skills/np-chore/`; widened to a chore whose paths start the hunt by RUL-p927-8; its consequence that only the author starts a chore set aside by RUL-p950-2'
+BG6: '§8.4.4; §8.4.5; `.claude/skills/np-chore/`; its model amended by RUL-p1284-5; its consequence that only the author starts a chore set aside by RUL-p950-2'
 BH1: '§8.4.4; §8.4.6; `.claude/workflow/core.md`, *Open items*; `.claude/agents/`; `.claude/skills/`; `.claude/workflow/`; a review''s small finding in older code amended by RUL-p988-4'
 BI1: 'VER-80; the Phase 6 plan'
 BI2: 'VER-80; §7.6''s NOTE on the per-push selection'
 BJ1: spent
 BJ2: spent
 BJ3: spent
-BK1: '§8.4.4; §8.4.5; `.claude/agents/np-reviewer.md`; `.claude/skills/`'
+BK1: '§8.4.4; §8.4.5; `.claude/agents/np-reviewer.md`; `.claude/skills/`; its direct call amended by RUL-p1284-1'
 BK2: '§8.4.4; its command amended by RUL-p1078-3 and RUL-p1078-4'
 BK3: '§8.4.4; `.claude/skills/np-chore/`; its paths widened by BK4'
 BK4: '§8.4.4; `.claude/skills/np-chore/`; its paths widened by BK5'

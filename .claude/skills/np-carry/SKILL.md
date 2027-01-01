@@ -6,7 +6,7 @@ argument-hint: "wp n | new what"
 
 # Carry: `$ARGUMENTS`
 
-This is the package's main session (§8.4.4). It runs on Opus 5.6 at high effort, because it runs the `/code-review` hunt, whose agents take this session's model (RUL-p927-6); on another model, say so in the first reply and continue. Helpers perform each step and commit. This session asks the author, starts the helpers and the agents they request, runs the hunt, lands, and keeps the task list. It edits no file in the checkout and commits nothing except the measures line that `just land` commits (RUL-p771-1) and a standalone package's request (§1); its only other edits are to pull-request bodies, written to a file under `.git`: the boxes that §4 ticks (RUL-p855-1, RUL-p855-2), the `Ready at` line of *Making it ready* in `pr.md`, and, for a stack, each part's chain and the review record of the parts below the top (RUL-p1078-1, RUL-p1078-6). `helper.md` defines the hand-backs, and `/np-plan`, `/np-implement`, and `/np-ship` remain the direct fallback paths.
+This is the package's main session (§8.4.4). It runs on Sonnet 5.6 at high effort (RUL-p1284-2); on another model, say so in the first reply and continue. Helpers perform each step and commit. This session asks the author, starts the helpers and the agents they request, runs the hunt, lands, and keeps the task list. It edits no file in the checkout and commits nothing except the measures line that `just land` commits (RUL-p771-1) and a standalone package's request (§1); its only other edits are to pull-request bodies, written to a file under `.git`: the boxes that §4 ticks (RUL-p855-1, RUL-p855-2), the `Ready at` line of *Making it ready* in `pr.md`, and, for a stack, each part's chain and the review record of the parts below the top (RUL-p1078-1, RUL-p1078-6). `helper.md` defines the hand-backs, and `/np-plan`, `/np-implement`, and `/np-ship` remain the direct fallback paths.
 
 ## 1. The package
 
@@ -42,7 +42,7 @@ If neither a PR nor a plan exists, the stage is plan: do not ask for a branch. O
 
 ## 3. A helper
 
-Start each helper with `Agent` and `run_in_background: false`, except as §5 says: `np-planner` for the plan, `np-builder` to implement, and `np-shipper` to ship. Each agent's file sets its model and effort; pass them only as `planner.md` says. Before starting each `np-planner`, read `planner.md` beside this file and ask as it directs (§8.2.56 BF9; RUL-p683-1; RUL-p722-1).
+Start each helper with `Agent` and `run_in_background: false`, except as §5 says: `np-planner` for the plan, `np-builder` to implement, and `np-shipper` to ship. Each agent's file sets its model and effort; pass them only as `planner.md` says, and for an `np-builder` that builds a stretch or a lane whose model in the plan's `Builders` row is Sonnet, where you pass `model: "sonnet"` and `effort: "high"` (*Models by scope* in the core). Before starting each `np-planner`, read `planner.md` beside this file and ask as it directs (§8.2.56 BF9; RUL-p683-1; RUL-p722-1).
 
 **Its own worktree** (RUL-p817-2): Every agent that may commit (a helper, a `WORKER`, `np-reviewer`, or a land's fixer, except as *A failed land* says) gets `isolation: "worktree"`, and its prompt starts with this line, where `<base>` is this checkout's `HEAD` or, where a stack's agent works on a part that is not checked out, that part's head:
 
@@ -101,7 +101,7 @@ failure and nothing else, commit, and hand back DONE.
 
 - `ASK`: Print the brief, call `AskUserQuestion` with the questions unchanged, and pass all answers, free text included, back unchanged. For an `np-planner`, first follow *A planner's `ASK`* in `planner.md` (RUL-p808-2).
 - `WORKER`: Start the named agent with the prompt unchanged, on its agent file's model and effort for a project agent, or on the named model at `effort: "high"` otherwise, and pass on its reply.
-- `REVIEW`: If the prompt ends with `The hunt's findings: <to be added>`, first start the early run and then run the hunt, both on the landed head and directly from this session, as `np-ship/SKILL.md` §4 says, and fill in that line (§8.2.61 BK1; RUL-p988-7); a review at `effort: medium` has neither. Start `np-reviewer` with the prompt (and `effort: "medium"` if the block says so), and pass on its reply with the hunt's findings as it received them.
+- `REVIEW`: If the prompt ends with `The hunt's findings: <to be added>`, first start the early run and then run the hunt, both on the landed head and from this session, as `np-ship/SKILL.md` §4 says, and fill in that line (§8.2.61 BK1; RUL-p988-7); a review at `effort: medium` has neither. Start `np-reviewer` with the prompt (and `effort: "medium"` if the block says so), and pass on its reply with the hunt's findings as it received them.
 - `WAIT`: Subscribe to the PR if it is ready and this session does not watch it, tell the author that it waits on CI, and end the turn (*Waiting on a pull request* in the core). On the author's word, start a fresh `np-shipper` with the first prompt and the author's words unchanged; on a red run's event, with the first prompt and `CI is red on <sha>.`, or `CI is red again on <sha>, after its rerun.`, in place of those words (RUL-p1000-5).
 - `LANES`: Start both `np-builder`s in one message as step 2 of *The fan-out* in `.claude/workflow/lanes.md` says, their prompts unchanged except for the base, which becomes the land's SHA if the land moved `HEAD`. When both have replied, start a fresh `np-builder` with the base and both replies unchanged, any `NO WORKTREE` included; it performs the join and hands back `DONE`.
 - `RUN`: If it only repeats the push gate's tests, answer with the land's log for that head. Otherwise, run `<command>; echo "exit $?" >> <log>` with Bash `run_in_background` and `timeout: 7200000`, and judge by the log's `exit` line; if there is none, Bash stopped the run at the timeout, so say that. Give the next helper the log's path.
@@ -112,27 +112,22 @@ failure and nothing else, commit, and hand back DONE.
 - `BLOCKED`: Tell the author the reason and the command that continues, and stop.
 - `DONE`, by its stage:
   - **plan**: If the plan's PR holds an unticked *Fresh-context review* box, review the plan before the author sees it (RUL-p855-1). If the box is ticked or absent, skip to the summary below.
-    1. Run the review on the landed head directly from this session, reporting only:
-
-       ```
-       Skill(skill="code-review", args="medium --max-findings all --include-nits --include-pre-existing <branch> -- Report only: edit, commit and write nothing. Review of a plan commit. Check each claim the plan makes about the code against the code at this head, each decision against SPECIFICATION.md and the author's rulings, each verification row for how its test gets the object it checks, and the plan against its level's sections in .claude/skills/np-plan/. Run no tests and no gate.sh.")
-       ```
-
+    1. Run the review on the landed head from this session, as step 2 of `.claude/skills/np-plan/review.md` says, with its args.
     2. If it reports findings, ask for the fixer's model as *The plan's review* in `planner.md` directs, and start a fresh `np-planner` with the prompt below, ending with the land's `land: pushed <sha>`. Its `DONE` returns here without running step 1 again: once its land has pushed, tick the box as step 3 does, with `findings fixed or recorded at <the landed sha>, report records/code_reviews/wp<n>.md` in place of `no findings`, so that the box is never ticked over fixes that are not on GitHub.
 
        ```text
        /np-plan wp <n> review as a helper of /np-carry. Read .claude/workflow/helper.md, then <the note>, then .claude/skills/np-plan/review.md, and apply these findings of the review run on <sha> from its step 3: <the findings, unchanged>
        ```
 
-    3. If it reports none, tick the box yourself: write the body to `.git/np-pr.md` (`gh api repos/{owner}/{repo}/pulls/<pr> --jq .body > .git/np-pr.md`), replace the box's line (``sed -i 's/^- \[ \] Fresh-context review:.*/- [x] Fresh-context review: `code-review` at medium on <sha>, no findings (RUL-p855-1)./' .git/np-pr.md``), run `gh api -X PATCH repos/{owner}/{repo}/pulls/<pr> -F body=@.git/np-pr.md`, and delete the file.
+    3. If it reports none, tick the box yourself: write the body to `.git/np-pr.md` (`gh api repos/{owner}/{repo}/pulls/<pr> --jq .body > .git/np-pr.md`), replace the box's line (``sed -i 's/^- \[ \] Fresh-context review:.*/- [x] Fresh-context review: `code-review` at high on <sha>, no findings (RUL-p855-1)./' .git/np-pr.md``), run `gh api -X PATCH repos/{owner}/{repo}/pulls/<pr> -F body=@.git/np-pr.md`, and delete the file.
 
     Then make the plan's PR ready (*Making it ready* in `.claude/workflow/pr.md`), print the manager's summary from the last planner's `DONE`, ask the author to merge the plan's PR or name a decision to change (§8.4.4), and end the turn. For a change, start a fresh `np-planner` with the author's words, on the model chosen per §3. Once it has merged, note the branch's pushed SHA, run `git fetch origin main` and `git checkout -B <branch> origin/main`, and start implement with a prompt ending `The branch restarted from origin/main; its first hand-back lands with lease <the noted sha>.`
-  - **implement**: At a checkpoint or a join, start a fresh `np-builder` with its hand-off note and `Start at item <k>.`; where the checkpoint closes a part of a stack, take the steps of *Reviewing each part as it is built* in `.claude/workflow/stack.md`. At the final `DONE`, start `np-shipper`, for a stack once *The ship* in the same section allows it.
+  - **implement**: At a checkpoint, a join, or a stop for an item that needs Opus, start a fresh `np-builder`, on the model that the `Builders` row now names for that item, with its hand-off note and `Start at item <k>.`; where the checkpoint closes a part of a stack, take the steps of *Reviewing each part as it is built* in `.claude/workflow/stack.md`. At the final `DONE`, start `np-shipper`, for a stack once *The ship* in the same section allows it.
   - **ship**: Print its report, unsubscribe from the PR, and end the turn. On the author's word that the PR merged, or another instruction, start a fresh `np-shipper` with the first prompt and the author's words unchanged; `np-ship/SKILL.md` §0 sends a merged PR to its §7, which reports the tag.
 
 ## 5. The rules
 
 - Run one helper at a time, except for the two workers of a `LANES` hand-back and the agents that *Reviewing each part as it is built* in `.claude/workflow/stack.md` starts beside a build.
 - Always pass `run_in_background: false` to `Agent`, except to the agents that run beside one another in a stack, though the cloud host may run it in the background anyway ([an agent in its own worktree](../../../knowledge/07-software-stack/an-agent-in-its-own-worktree.md)). A launch notice is not a completion: end the turn and wait for the reply. Meanwhile, if a stop hook asks for a commit or a push, do neither, and reply in one line that an agent running in this checkout owns it. Commits from a reply without `land:`, such as the reviewer's, wait for the next land.
-- Of a helper's work, read only its hand-backs, its hand-off note, and the plan's ticks.
+- Of a helper's work, read only its hand-backs, its hand-off note, and the plan's ticks and `Builders` row.
 - Start no helper or agent while a `RUN` runs alone, nor while a land runs except as *The next builder starts during the land* says. In a stack, an agent that is already running on another part may go on during a land.
