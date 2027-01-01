@@ -364,8 +364,8 @@ def transfer(
 
     if previous.space.mesh is not mesh:
         raise TransferError(
-            "A transfer between rungs must stay on one mesh. The mesh can be adapted between "
-            "rungs. But a solution interpolated onto a different mesh is a point "
+            "A transfer between continuation steps must stay on one mesh. The mesh can be "
+            "adapted between steps. But a solution interpolated onto a different mesh is a point "
             "evaluation. It returns a plausible number outside the source domain rather than "
             "raising, so that path is not taken implicitly.",
             rule=("NUM-19",),
@@ -381,7 +381,7 @@ def transfer(
             f"{previous.model.name!r} and {model.name!r} share no field at the same "
             f"discretisation ({listed(sorted(source))} against {listed(sorted(target))}). "
             "There is nothing to "
-            "warm-start from. Solve the next rung cold instead."
+            "warm-start from. Solve the next continuation step cold instead."
         )
 
     space = model.space(mesh, boundaries)
@@ -446,7 +446,7 @@ def run_ladder(
         If the ladder is empty.
     """
     if not rungs:
-        raise InvalidValueError("A continuation ladder needs at least one rung.")
+        raise InvalidValueError("A continuation ladder needs at least one step.")
 
     previous: ModelSolution | None = initial
     records: list[RungResult] = []
@@ -486,12 +486,12 @@ def run_ladder(
             )
         except Cancelled:
             # A cancel is not a failure; it stays out of the failure log.
-            logger.info("continuation cancelled on rung %r (stage %d)", rung.name, rung.stage)
+            logger.info("continuation cancelled on step %r (stage %d)", rung.name, rung.stage)
             raise
         except Exception:
             # Re-raised unchanged: the gate's diagnostic names field and location.
             logger.error(
-                "The continuation failed on rung %r (stage %d, model %r).",
+                "The continuation failed on step %r (stage %d, model %r).",
                 rung.name,
                 rung.stage,
                 rung.model.name,
@@ -514,7 +514,7 @@ def run_ladder(
         if on_solved is not None:
             on_solved(index, record)
         logger.info(
-            "rung %-28s stage %d  %6.2f s  %2d iterations  damping >= %.3f",
+            "step %-28s stage %d  %6.2f s  %2d iterations  damping >= %.3f",
             rung.name,
             rung.stage,
             seconds,
@@ -526,7 +526,7 @@ def run_ladder(
         del solution
 
     if previous is None:  # pragma: no cover - the empty ladder was refused above
-        raise InvalidValueError("A continuation ladder needs at least one rung.")
+        raise InvalidValueError("A continuation ladder needs at least one step.")
     return LadderResult(
         solution=previous,
         rungs=tuple(records),
@@ -646,7 +646,7 @@ def default_ladder(  # noqa: C901, PLR0913
         raise InvalidValueError(
             f"default_ladder takes either wall_potential_V ({wall_potential_V}) or "
             f"surface_charge_C_m2 ({surface_charge_C_m2}) on {surface_charge_boundary!r}, not "
-            "both. With both, the Poisson-Boltzmann rungs hold that boundary at a Dirichlet "
+            "both. With both, the Poisson-Boltzmann steps hold that boundary at a Dirichlet "
             "zeta while stage 4 ramps a surface charge onto it. That is two wall models for one "
             "wall, and it converges on neither.",
             rule=("NUM-18", "QR-12"),

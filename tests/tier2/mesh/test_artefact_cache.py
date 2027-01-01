@@ -198,7 +198,7 @@ def test_ver26_cancelling_mid_ladder_leaves_no_artefact_in_the_store(
 
     def progress(fraction: float, message: str) -> None:
         seen.append(message)
-        if message.startswith("rung"):
+        if message.startswith("continuation step"):
             flag.cancel()
 
     stage = SolveStage(workspace=tmp_path / "fields")
@@ -210,8 +210,8 @@ def test_ver26_cancelling_mid_ladder_leaves_no_artefact_in_the_store(
         store.get_or_compute(key, lambda: stage.run(inputs, progress=progress, cancel=flag))
 
     logger.info("cancelled after %d progress reports: %s", len(seen), raised.value)
-    assert "rung" in str(raised.value), "a cancelled solve must say where it stopped"
-    assert any(message.startswith("rung") for message in seen)
+    assert "continuation step" in str(raised.value), "a cancelled solve must say where it stopped"
+    assert any(message.startswith("continuation step") for message in seen)
     assert not store.contains(key)
     assert not store.location(key.schema, key.hash).exists()
     assert store.misses == 1 and store.hits == 0

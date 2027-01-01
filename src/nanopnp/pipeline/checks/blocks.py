@@ -130,7 +130,7 @@ def require_runnable(document: CaseDocument) -> SuppliedArtefact | None:  # noqa
         raise UnsupportedCaseSection(
             f"numerics.nonlinear.strategy {nonlinear.strategy!r} selects the hybrid segregated "
             "fallback. No release of SPECIFICATION.md schedules it. The monolithic "
-            "damped Newton method solves every rung. Set strategy: newton.",
+            "damped Newton method solves every continuation step. Set strategy: newton.",
             case_paths=("numerics.nonlinear.strategy",),
             rule=("NUM-20", "NUM-16"),
         )

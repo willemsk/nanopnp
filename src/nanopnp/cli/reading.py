@@ -97,13 +97,13 @@ def _rung_line(rung: Mapping[str, Canonicalisable]) -> str:
     else:
         steps = "linear"
     return _label(
-        "rung",
+        "step",
         f"{rung.get('rung')}  {rung.get('model')}  {steps}  {rung.get('seconds', 0.0):.3f} s",
     )
 
 
 def run_lines(recorded: RecordedRun) -> list[str]:
-    """Return the reading of a run: model, stages, rungs, quantities and deviations."""
+    """Return the reading of a run: model, stages, continuation steps, quantities and deviations."""
     document = recorded.manifest.document()
     solver = document["solver"]
     stabilisation = document["stabilisation"]
@@ -116,7 +116,7 @@ def run_lines(recorded: RecordedRun) -> list[str]:
     ladder = solver["run"]
     reason = _not_run(ladder)
     if reason is not None:
-        lines.append(_label("rungs", f"not run: {reason}"))
+        lines.append(_label("steps", f"not run: {reason}"))
     else:
         lines += [_rung_line(rung) for rung in ladder.get("rungs", [])]
     for group in GROUPS:

@@ -49,7 +49,7 @@ def _check_strategy(document: CaseDocument) -> None:
     raise CaseValidationError(
         f"physics.model {model!r} accepts numerics.continuation {', '.join(admitted)} only, "
         f"not {value!r}. The continuation ladder is a path through named models. "
-        "Every rung from "
+        "Every continuation step from "
         "stage 6 carries the flow coupling and transport, and this model can lack them. Set "
         f"numerics.continuation: {' or '.join(admitted)}, or choose a model that accepts "
         f"{value!r}: {_admitting(lambda other: value in declaration(other).strategies)}.",
