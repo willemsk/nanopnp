@@ -58,11 +58,11 @@ NAMES: Mapping[str, Name] = {
     "set_value": Name("Set value", "Set a value of {}", "Set a value"),
     "reset_value": Name("Reset value", "Reset a value of {}", "Reset a value"),
     "new_study": Name("New study", "Created study {}", "Created a study"),
-    "clone_study": Name("Copy study", "Copied {}", "Copied a study"),
+    "clone_study": Name("Duplicate study", "Duplicated {}", "Duplicated a study"),
     "new_model": Name("New model", "Created {}", "Created a model"),
-    "fork_model": Name("Fork model", "Created the fork {}", "Forked a model"),
+    "fork_model": Name("Make linked copy", "Made the linked copy {}", "Made a linked copy"),
     "fork_model_for_study": Name(
-        "Fork model for study", "Forked a model of {}", "Forked a model for a study"
+        "Make linked copy for study", "Made a linked copy of {}", "Made a linked copy for a study"
     ),
     "derive_model": Name("Copy model", "Created the copy {}", "Copied a model"),
     "choose_physics": Name(
@@ -82,7 +82,7 @@ NAMES: Mapping[str, Name] = {
     "send_back_model": Name(
         "Send values back",
         "Moved the values of {} into its source",
-        "Moved a fork's values into its source",
+        "Moved a linked copy's values into its source",
     ),
     "set_definition": Name("Set definition", "Set the definition {}", "Set a definition"),
     "write_default_results": Name(
