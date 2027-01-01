@@ -50,15 +50,6 @@
   padding: 0;
 }
 
-/* Beside the assistant's name until it has passed its trial. */
-.np-Preview {
-  flex: none;
-  padding: 0 5px;
-  border: 1px solid var(--control-edge);
-  border-radius: 3px;
-  font-size: var(--text-xs);
-}
-
 .np-AssistantModel {
   flex: 1;
   min-width: 0;
@@ -509,11 +500,6 @@
 
 .np-ServiceSetup:focus-visible {
   outline: none;
-}
-
-.np-SectionHead > .np-Preview {
-  margin-left: var(--gap);
-  vertical-align: 2px;
 }
 
 /* What the switch warns of, then its buttons. */

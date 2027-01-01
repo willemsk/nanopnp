@@ -91,7 +91,7 @@ on nanopnp `v0.10.0-alpha.10`, and none is compared with a measurement.
 | [`fd-14`](https://github.com/willemsk/nanopnp-spikes/tree/main/spikes/spike-2026-12-fd-14-polyprotic-buffers) | Do the two equations of a pH buffer, and their guard, serve buffers of several protons? | No: such a buffer is solved as reacting species (verdict 6) | The guard of `fd-7` admits 48 scored points, and 22 of them disagree (limit none) | They differ in a wall site's pH, not in the fluxes (at most 2.3 % apart, limit 5 %), and the choice of verdict 6 over 5 hangs on the site's assumed rates. **The check also found the guard wrong for one proton with an anionic acid** (phosphate as H₂PO₄⁻ and HPO₄²⁻: 7 of 8 admitted points disagree), which touches the one-proton guard of Phase 13's reactions; its script is not in the repository, so this cannot be reproduced from it |
 | [`fd-15`](https://github.com/willemsk/nanopnp-spikes/tree/main/spikes/spike-2026-12-fd-15-cacl2-friction) | Can the model with friction between the ions take calcium chloride? | Yes, only with the measured activity, and not with it added as a function of the ionic strength | With the steric term's activity instead, the friction between the ions turns negative from 0.9 mol/L (limit: positive up to 3 mol/L). With the measured one, friction raises the current on a charged pore by 8.7 % at 0.1 mol/L and 0.4 % at 1 mol/L | Both failures depend on the ions' size, which is NaCl's as a stand-in; an ionic-strength activity that replaces the steric term, instead of adding to it, does solve (the check's) |
 
-## Phase 12 — validation of the published model (`v0.10`), first
+## Phase 12 — validation of the published model (`v0.11`), first
 
 **Planned on 29 December 2026** ([the plan](../phase-12/phase-12-validation-of-the-published-model.md); RUL-P12.1-1 to
 RUL-P12.1-12): seven packages and a close. The text below is the round's input as it stood.
@@ -169,7 +169,7 @@ waits for; the conversions of the case file, the run record and the project fold
 release candidate. A release package then holds QR-10's trial and its fixes and takes `v1.0.0` (RUL-p1150-21). Its round
 asks for the pH series of PlyAB and FraC with their buffers and concentrations, and for the signing certificates.
 
-## Phase 15 — the agent interface (`v0.11`), in the side lane
+## Phase 15 — the agent interface (`v0.10`), in the side lane
 
 **Planned on 29 December 2026** ([the plan](../phase-15/phase-15-the-agent-interface.md); RUL-P15.1-1 to RUL-P15.1-12):
 five packages and a close. The text below is the round's input as it stood.

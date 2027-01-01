@@ -546,7 +546,7 @@ function modelOf(args?: Record<string, unknown>): string {
 }
 
 /** What the question before each deletion ends with: the history takes one back (WB-107). */
-const UNDONE = "You can undo this until the workbench stops.";
+const UNDONE = "You can undo this until you quit nanopnp.";
 
 /**
  * Delete a model, asked first whatever the setting *Ask before resetting or quitting* says; a model the project uses
@@ -556,7 +556,7 @@ export function deleteModel(item: string): Promise<void> {
   const [kind, name] = [item.slice(0, item.indexOf("/")), item.slice(item.indexOf("/") + 1)];
   return deleting("delete-model", { item }, item, () => ({
     title: `Delete the ${oneOf(kind)} ${name}?`,
-    text: `Its file is removed from the project. Nothing in the project uses ${name}. ${UNDONE}`,
+    text: `Deletes its file from the project. Nothing in the project uses this model. ${UNDONE}`,
   }));
 }
 
@@ -567,18 +567,18 @@ export function deleteModel(item: string): Promise<void> {
 function deleteStudy(study: string): Promise<void> {
   return deleting<{ runs: number; sweeps: number }>("delete-study", { study }, `study/${study}`, (kept) => ({
     title: `Delete the study ${study}?`,
-    text: `Its file and its sweep's setup are removed. ${keptWords(kept)} ${UNDONE}`,
+    text: `Deletes the study file and its sweep settings. ${keptWords(kept)} ${UNDONE}`,
   }));
 }
 
 const keptWords = ({ runs, sweeps }: { runs: number; sweeps: number }): string => {
   const where = "in Settings › Runs and storage.";
   // A sweep whose points were all refused has a record and no run, and still holds the study's name.
-  if (runs === 0 && sweeps > 0) return `It has no runs. Its sweep's record stays until you remove it ${where}`;
+  if (runs === 0 && sweeps > 0) return `It has no runs. The record of its sweep is kept. You can remove it ${where}`;
   if (runs === 0) return "It has no runs.";
   return runs === 1
-    ? `Its run stays until you remove it ${where}`
-    : `Its ${runs} runs stay until you remove them ${where}`;
+    ? `Its run is kept. You can remove it ${where}`
+    : `Its ${runs} runs are kept. You can remove them ${where}`;
 };
 
 /** Ask before a write that deletes `item`, once the server has checked that it may go; then close the item's views. */

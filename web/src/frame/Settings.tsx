@@ -604,8 +604,6 @@ export function Settings() {
                 <section key={section} aria-labelledby={`np-section-${section}`} className="np-SettingsSection">
                   <h3 className="np-SectionHead" id={`np-section-${section}`}>
                     {titleOf(section)}
-                    {/* Until its trial has passed (RUL-15.05-3). */}
-                    {section === ASSISTANT && <span className="np-Preview">Preview</span>}
                   </h3>
                   {section === ASSISTANT && <AssistantSetup />}
                   {found

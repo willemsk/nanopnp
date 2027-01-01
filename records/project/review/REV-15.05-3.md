@@ -28,3 +28,24 @@ of a present and a proposed text, in several voices. From these it writes a skil
 writes a text: the voice in a few sentences, the approved pairs, and a list of the usual words. A reader who knows no
 more than a user then reads each new text aloud, as a step of the screens' review. Last, the chore goes over the present
 texts of the workbench. No skill makes the fault impossible; the marks on the next digest would show whether it helps.
+
+*What a reader found on 1 January 2027* (WP15.06, item 15). `gui-reader` read the assistant's screens and the two
+questions before a deletion. WP15.06 fixed the questions and the line on a refused value. These texts are older than
+that package, so they are left to this chore, each with the reader's proposal, which is not ruled:
+
+| Place | Present text | The reader's proposal |
+|---|---|---|
+| `web/src/frame/assistant/Conversations.tsx`, `Service.tsx` | It uses a model service that you choose. | It uses an AI service that you choose. *Model* already means a molecular, a continuum or a physics model |
+| `Service.tsx` | For this project only. Stored in your own settings folder, not in the project. | These settings apply to this project only. They are saved in your user settings folder, not in the project. |
+| `Service.tsx` | Format; Key | API format; API key |
+| `Service.tsx` | The model needs a context of at least 32,000 tokens. | … a context window of at least 32,000 tokens. |
+| `Service.tsx` | Optional. Never saved to disk, and forgotten when the workbench stops. | Optional. The key is not saved to disk, so you must enter it again after you restart nanopnp. |
+| `Service.tsx` | Your messages, and the assistant's instructions and list of actions | Your messages, the assistant's instructions and the list of actions it can take |
+| `Service.tsx` | On this computer | What happens in your project |
+| `Service.tsx` | Deletions and solves need your approval. | You must approve every deletion and every simulation run. The author's pair in `np-voice`, *Deletions and solves need approval.*, goes before it |
+| `gui/workbench/suites/assistant.py`, `_question` | Its file and its sweep's setup are removed. You can undo this until the workbench stops. Its run is kept. … | The words and the order of the page's question (`deleteStudy` in `commands.ts`), with the undo last |
+| `gui/web/numbers.py`, `shown` | A length of 0 reads *0 m*, beside a message that says *0 nm* | The same unit in both |
+
+Two more are general. The screens say *the workbench* in some places and *nanopnp* in others, and the reader had to
+guess that they are one program. The titles of the questions give a name without quotation marks (*Delete the physics
+model spare?*), which the reader would add.

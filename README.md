@@ -105,7 +105,7 @@ at which the figure rests.
 `nanopnp` supports Python 3.12–3.14 on Linux, macOS, and Windows. All dependencies—including the
 NGSolve/Netgen finite-element engine—ship as prebuilt binary wheels, so no C++ compiler is needed.
 
-The package will be published to PyPI with the validated `v0.10` release. Until then, install the
+The package will be published to PyPI with the validated `v0.11` release. Until then, install the
 latest release wheel from [GitHub Releases](https://github.com/willemsk/nanopnp/releases) using
 [uv](https://docs.astral.sh/uv/) or `pip`:
 
@@ -178,7 +178,7 @@ workbench are all implemented and covered by automated tests.
 
 A preliminary end-to-end comparison against the published ClyA-AS results from
 [Willems et al. (2020)][willems2020] was recorded in [`v0.8.0`](CHANGELOG.md#080). Full, gated validation against the published
-datasets and experimental measurements is scheduled for `v0.10`. Until `v1.0`, the case schema and
+datasets and experimental measurements is scheduled for `v0.11`. Until `v1.0`, the case schema and
 Python API may still evolve. Planned version numbers follow the order in which the work is
 completed, so they may shift.
 
@@ -188,8 +188,9 @@ completed, so they may shift.
 | `v0.5` – `v0.7` | Python `Case`/`Session` interface, plotting, marimo notebooks, initial browser workbench, composable physics kernel, and 3D benchmarks | Released ([`v0.5.0`](CHANGELOG.md#050---2026-11-02) – [`v0.7.0`](CHANGELOG.md#070---2026-11-30)) |
 | `v0.8` | Library foundations: open model terms, unequal reservoirs and reversal potential, XDMF/HDF5 exports, verification ledger, mesh-error estimation, solver speed-up, and preliminary paper comparison | Released ([`v0.8.0`](CHANGELOG.md#080)) |
 | `v0.9` | Rebuilt browser workbench: results tree, guided workflow, physics composer, and complete workbench guide | Released ([`v0.9.0`](CHANGELOG.md#090)) |
-| `v0.10` | Validated release of the published model: gated reproduction of published results in CI, comparison with measured currents, a validity class for every run, tutorials, PyPI package, and DOI archive | Planned |
-| `v0.11` – `v0.12` | Interface for AI agents with an opt-in workbench assistant; customisable plots, extended figure export, and further interactive pages | Planned |
+| `v0.10` | Interface for AI agents: project commands, a skill and a server with a budget for solves, a trust summary for each run, and an opt-in assistant in the workbench | Planned |
+| `v0.11` | Validated release of the published model: gated reproduction of published results in CI, comparison with measured currents, a validity class for every run, tutorials, PyPI package, and DOI archive | Planned |
+| `v0.12` | Customisable plots, extended figure export, and further interactive pages | Planned |
 | `v0.13` | Extended electrolyte model: multi-species electrolytes with a composition for each reservoir, chemical reactions and pH buffers, pore charge regulated by the local pH, fractional protonation, and charge sensitivity | Planned |
 | `v0.14` – `v0.15` | Axial force calculations on an analyte through the pore lumen, and analyte trajectories for sensing trends | Planned |
 | `v0.16` – `v0.17` | Structural mutator and 2D (r, z) domain sketcher, including solid-state pores | Planned |

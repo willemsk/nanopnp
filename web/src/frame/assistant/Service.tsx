@@ -248,7 +248,7 @@ const Sent = ({ host }: { host: string }) => (
 
 /** What the search of the settings finds the section by. */
 export const SETUP_WORDS =
-  "assistant service address format model key context switch on switch off openai anthropic sent data preview";
+  "assistant service address format model key context switch on switch off openai anthropic sent data";
 
 /** The section of the settings, which is about the open project alone. */
 export function AssistantSetup() {
@@ -524,7 +524,6 @@ function ServiceSetup({ state }: { state: AssistantState }) {
               <Icon name="warning" size={14} />
               The service may bill you for each request.
             </p>
-            <p>Not yet tested on our twelve trial tasks. Check its answers.</p>
             {!settled && <p data-held="">Enter the address and the model first.</p>}
           </div>
           {!open && (

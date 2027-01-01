@@ -41,7 +41,7 @@ The field-oracle tier against the reference model ([Willems et al. (2020)][wille
 [Willems (2020)][willems2020comsol]), optional while the author's COMSOL licence lasts (RSK-14).
 
 > **Scope** (`SPECIFICATION.md` §8.2.4 D6; §8.2.51 BA5; RUL-p1150-3). The comparison that gates Phase 12's
-> release, v0.10 as the plan expects it, is against the paper's *published* current–voltage relationships and in-pore averages (VAL-16,
+> release, v0.11 as the plan expects it, is against the paper's *published* current–voltage relationships and in-pore averages (VAL-16,
 > VAL-17), which need no licence. The field comparison below is kept, but not required. What a
 > published-results comparison cannot do is localise: see the ablation paragraph below, and
 > `knowledge/04-clya-geometry-and-charge/06-validation-targets.md#65-correction-ablation-targets-t-sectransportcomparison_corrections`, for the part of localisation it can recover.

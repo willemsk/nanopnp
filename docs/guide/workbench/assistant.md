@@ -7,9 +7,9 @@ service and switch it on, and nothing is sent before that.
 
 ![The workbench with the assistant open at the right of a potential map: a question, the steps that the assistant took, an answer with linked and marked numbers, an edit with its Undo button, and a run that needs approval](../img/workbench-assistant.png)
 
-!!! warning "Preview"
-    The assistant is marked *Preview* because it has not yet been tested on our twelve trial tasks.
-    Check its answers before you use them.
+!!! warning "Wrong answers"
+    A language model can be wrong, so check the assistant's answers before you use them. We tested the
+    assistant with one model, Claude Sonnet 5.6, on twelve tasks. Another model can do worse.
 
 To let a program such as Claude Code or Codex work on a project instead, see
 [AI assistants](../assistants.md).
@@ -52,10 +52,10 @@ under your account can read the variable while the workbench runs.
 ### A model on your own computer
 
 If the model itself runs on your own computer, nothing that the assistant sends leaves it. The model
-needs a context of at least 32,000 tokens: in our tests with Claude Sonnet 5.6, a single question about
-a small project took up to 25,000, and a longer conversation takes more. Many programs start with a much shorter context and drop the beginning of a longer
-conversation without a warning, which removes the instructions first. Set the length in the program
-that runs the model:
+needs a context of at least 32,000 tokens: in our tests with Claude Sonnet 5.6, a single question
+about a small project took up to 25,000, and a longer conversation takes more. Many programs start
+with a much shorter context and drop the beginning of a longer conversation without a warning, which
+removes the instructions first. Set the length in the program that runs the model:
 
 | Program | Context length |
 |---|---|
