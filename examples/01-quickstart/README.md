@@ -30,7 +30,7 @@ $ nanopnp reproduce run
    is cached in `store/` under its content hash, and `run/` receives three files: `manifest.json`
    (provenance), `case.yaml` (exact input copy), and `run.json` (summary record).
 2. **`nanopnp inspect run`** prints a human-readable summary of the run: physics model,
-   stabilisation mode, cached/computed stages, continuation rungs, extracted quantities, any
+   stabilisation mode, cached/computed stages, continuation steps, extracted quantities, any
    deviations from the validated model (none here), and seven lines of evidence on how far to trust
    the run. Use `--section <name>` (e.g. `inputs`, `environment`, `geometry_and_mesh`, `solver`,
    `trust`) to inspect a specific section, or `--json` for full JSON output.

@@ -55,8 +55,8 @@ keeps the whole case shown, the run picked and the adders' typed boxes by projec
   whose numbers stand, and the entry's *stopped* would hide them.
   [tested: test_ver121_d_a_point_is_said_by_its_entry_until_that_ends_and_then_by_its_file]
 - **A record read once is kept by its file's time, size and inode.** `record_of` keeps 4,096 records: over 101 of
-  them, two reads each of *Runs*, its form, its state, *Convergence* and *Rungs* read each `run.json` once in all,
-  where one read of the list alone had read each four times.
+  them, two reads each of *Runs*, its form, its state, *Convergence* and *Continuation steps* read each
+  `run.json` once in all, where one read of the list alone had read each four times.
   [tested: test_ver121_e_a_record_is_read_once_for_every_read_of_runs_until_it_is_written_again]
 - **A run's place is counted once, not stored.** No record holds a run's number. `listed_runs` counts the study's
   runs from the oldest, a run of the queue by when it was queued, whether it waits, ended without a record or wrote
@@ -111,8 +111,8 @@ keeps the whole case shown, the run picked and the adders' typed boxes by projec
   read alone in *More values*' list of 89 paths: "Protein", "Wall", "Model". Eleven paths take labels that say what
   they are, "Mesh size at the protein", "Symmetry axis", "Equations solved" (RUL-8.10-4; WCAG 2.2 2.4.6).[^walk]
   [tested: test_ver108_c_each_value_is_a_row_under_its_label_and_name_and_one_with_no_range_says_so]
-- **A table that grows while watched talks.** *Rungs*' polite readout says its row count at each rung a followed
-  run adds, "4 rows" to "19 rows" in a run of 7 s: the shared table's readout.[^walk] [verified]
+- **A table that grows while watched talks.** The polite readout of *Continuation steps* says its row count at
+  each rung a followed run adds, "4 rows" to "19 rows" in a run of 7 s: the shared table's readout.[^walk] [verified]
 
 [^plan]: WP8.10's plan, `records/plans/phase-8/wp8.10-study-and-the-runs.md`: *Grounding*, *Implementation details* and the Outcome of item 7.
 [^measures]: `records/design/audit/wp8.10.json`, `faults_fixed`, the measures of item 7.

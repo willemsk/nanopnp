@@ -559,7 +559,7 @@ class ProjectLibrary:
         # By the folder and not its path: a library folder may be a link to where it is kept.
         if library is not None and library.root.samefile(self._folder.root):
             raise ProjectError(
-                "The project is your own library. A model is taken from it, or saved to it, by "
+                "The project is your own library. A model is copied from it, or saved to it, by "
                 "another project."
             )
 

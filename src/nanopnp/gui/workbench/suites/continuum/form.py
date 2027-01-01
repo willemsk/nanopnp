@@ -73,7 +73,7 @@ WALL_HINT = f"Blank: a fifth of the Debye length, at most 0.05 nm, {TIMES} the s
 TERMS = {
     BUILT_OVER: ["molecular-model"],
     EXPOSE: ["exposed-value"],
-    COLOUR: ["sicn", "gamma", "gate"],
+    COLOUR: ["sicn", "gamma", "quality-check"],
 }
 """The glossary's terms each field names."""
 

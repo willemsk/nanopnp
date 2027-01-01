@@ -157,7 +157,7 @@ function Progress({ entry }: { entry: Entry }) {
         <>
           {steps !== null && (
             <span className="np-Muted np-Num">
-              rung {steps.done} of {steps.of}
+              continuation step {steps.done} of {steps.of}
             </span>
           )}
           <span className="np-ProgressTrack" aria-hidden="true">

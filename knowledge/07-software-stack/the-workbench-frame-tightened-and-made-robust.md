@@ -93,7 +93,7 @@ the following by default, and the frame carries a repair for each.[^plan] [verif
 ### The server's queue and reads
 
 The server keeps a queue per project (`gui/workbench/opened.py:Opened.queues`), each ticked by the pump, each
-queue's limit what the others' running entries leave of *Solves at once*. One re-entrant lock,
+queue's limit what the others' running entries leave of *Parallel solves*. One re-entrant lock,
 `gui/web/queue.py:LOCK`, is taken by the queue's every change and by `builds.py`'s polls and refusals, as the pump
 ticks on the server's loop while writes add entries from the thread pool (REV-8.07-2).
 [tested: test_ver110_d_a_thread_adding_entries_while_the_queue_ticks_raises_nothing]

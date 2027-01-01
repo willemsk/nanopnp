@@ -326,7 +326,7 @@ export function mountMap(element: HTMLElement, context: ViewContext, workbench: 
     const clone = button("np-study-icononly", () => workbench.commands.execute("app:clone-study", { study }));
     clone.dataset.action = "clone-study";
     clone.title = "Duplicate study…";
-    clone.setAttribute("aria-label", `Clone ${study}…`);
+    clone.setAttribute("aria-label", `Duplicate ${study}…`);
     clone.append(icon("clone"));
     drawn.append(name, clone);
     return drawn;
