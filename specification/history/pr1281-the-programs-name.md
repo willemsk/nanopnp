@@ -14,5 +14,5 @@ recommendation on both points, so the reply takes both. The chore of pull reques
 
 | # | Decision | Consequence | Clause changed, and when |
 |---|---|---|---|
-| RUL-p1281-1 | **A screen calls the program *nanopnp*, not *the workbench*** | The words of the screens, their refusals among them, say *nanopnp*. Code identifiers, comments, logs, the command line, the library's raised texts and what only the model reads are as they were. The user documentation keeps *the workbench* as the interface's name, except where it quotes a screen | FR-35's NOTE on the workbench's voice, in this pull request |
+| RUL-p1281-1 | **A screen calls the program *nanopnp*, not *the workbench*** | The words of the screens, their refusals among them, say *nanopnp*. Code identifiers, comments, logs, the command line, the library's raised texts that the command line shows, and what only the model reads are as they were. The user documentation keeps *the workbench* as the interface's name, except where it quotes a screen | FR-35's NOTE on the workbench's voice, in this pull request |
 | RUL-p1281-2 | **A dialog's title that names a thing puts the name between quotation marks** | *Delete the physics model “spare”?* A button whose label becomes a title quotes the name too, as *Send back to “pore”* | FR-35's NOTE on the workbench's voice, in this pull request |

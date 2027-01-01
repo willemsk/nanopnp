@@ -5,6 +5,7 @@ paths:
   - "web/plugins/**"
   - "src/nanopnp/agent/chat/named.py"
   - "src/nanopnp/agent/chat/conversation.py"
+  - "src/nanopnp/agent/chat/offered.py"
   - "src/nanopnp/agent/requests.py"
   - "src/nanopnp/api/project/problems.py"
   - "src/nanopnp/physics/registry.py"
