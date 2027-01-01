@@ -295,7 +295,7 @@ entry = project.results.add_dataset(
 measured = project.results.dataset(entry)  # x, y, and error in SI
 ```
 
-Missing columns, non-numeric cells, and incompatible units are rejected with a diagnostic naming the
+Missing or repeated columns, non-numeric cells, and incompatible units are rejected with a diagnostic naming the
 offending column without modifying the project. Experimental biases must match the run's
 [sign convention](#sign-convention). Once a global plot group references the dataset,
 `project.results.residuals(group)` computes simulation-minus-measurement residuals (linearly

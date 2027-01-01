@@ -126,6 +126,34 @@ def test_ver114_g_a_quote_left_open_drops_no_point_without_a_message(
         )
 
 
+@pytest.mark.parametrize(
+    ("header", "repeated"),
+    [("V,I,V,I", "V"), ("V,I,dI,I", "I"), ("V,I,dI,dI", "dI")],
+    ids=["x", "y", "error"],
+)
+def test_ver114_g_a_column_named_twice_is_not_read_from_its_first(
+    tmp_path: Path, header: str, repeated: str
+) -> None:
+    """The first of the two was read, so the residuals could be another recording's."""
+    with pytest.raises(InvalidValueError, match=f"names the column {repeated} more than once"):
+        read_dataset(
+            _written(tmp_path, f"{header}\n0.1,2,0.3,4\n"),
+            Column(column="V", key="bias_V", unit="V"),
+            Column(column="I", key="current_A", unit="A"),
+            ErrorColumn(column="dI", unit="A") if "dI" in header else None,
+        )
+
+
+def test_ver114_g_a_repeated_name_that_is_not_read_refuses_no_file(tmp_path: Path) -> None:
+    # A spreadsheet's trailing delimiters leave several columns with the same empty name.
+    found = read_dataset(
+        _written(tmp_path, "V,I,,\n0.1,2,,\n"),
+        Column(column="V", key="bias_V", unit="V"),
+        Column(column="I", key="current_A", unit="A"),
+    )
+    np.testing.assert_array_equal(found.y, [2.0])
+
+
 def test_ver114_g_a_unit_of_another_dimension_is_refused_naming_the_column(
     tmp_path: Path,
 ) -> None:
