@@ -121,6 +121,11 @@ def _ladder(salt_M: float) -> tuple[Run, ...]:
     return (Run("full", "default", salt_M, _volts(0, 150), meshes=LADDER_MESHES),)
 
 
+def _classical(*salts_M: float) -> tuple[Run, ...]:
+    biases = _both(50, 100, 150, 200)
+    return tuple(Run("classical", "default", salt, biases) for salt in salts_M)
+
+
 def _ablation(model: Model) -> tuple[Run, ...]:
     return tuple(Run(model, "default", salt, _both(150)) for salt in _SEVEN_M)
 
@@ -137,15 +142,17 @@ SHARDS: Mapping[str, tuple[Run, ...]] = {
     "full-0.5": _full(_MEASURED, 0.5),
     "full-1": _full(_MEASURED, 1.0),
     "full-3": _full(_MEASURED, 3.0),
-    "full-ends": (
-        *_full(_ENDS, 0.005, 5.0),
+    "full-0.005": (
+        *_full(_ENDS, 0.005),
         Run("full", "default", 1.0, (0.0,), trans_M=0.15),
     ),
+    # A refused solve gives its neighbour no start, so each bias of a salt that is refused climbs
+    # the whole continuation ladder, and such a salt shares no job with the ones that solve.
+    "full-5": _full(_ENDS, 5.0),
     "full-between-low": _full(_BETWEEN, 0.01, 0.025, 0.075, 0.1, 0.125, 0.2, 0.25),
     "full-between-high": _full(_BETWEEN, 0.3, 0.4, 0.75, 1.5, 2.0, 2.5, 4.0),
-    "classical": tuple(
-        Run("classical", "default", salt, _both(50, 100, 150, 200)) for salt in _SEVEN_M
-    ),
+    "classical-low": _classical(*_SEVEN_M[:5]),
+    "classical-high": _classical(*_SEVEN_M[5:]),
     "no-concentration": _ablation("no-concentration"),
     "no-wall": _ablation("no-wall"),
     "no-steric": _ablation("no-steric"),

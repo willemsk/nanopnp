@@ -112,6 +112,29 @@ parts, before a run is set beside a published value, and SHALL NOT move after it
 reported and not judged, and fails the comparison unless a review item holds it. A refused solve of an ablation, which is
 recorded beside the verdict, is shown with its reason and fails nothing.
 
+NOTE (VAL-16 and VAL-17, the tolerances measured; RUL-12.03-1; WP12.03, 1 January 2027, before any result was set beside
+a published value): both settings solve 12 of the 15 points. At 5 M the packing-fraction gate (PHY-06) refuses each of
+them at each of the three biases, so that salt gives no part. The published rounding is zero for every quantity. Each
+bar is given as it counts in the sum, twice for the rectification. `data/validation/clya-as-marks.yaml` holds every digit,
+the points and the commit that they were solved on, and it is what the verdicts read.
+
+| Quantity | Largest difference, and where | Mesh-error bar | Versions | Continuity | Sum | Fixed | **Tolerance** | Floor |
+|---|---|---|---|---|---|---|---|---|
+| Current and conductance | 2.189 %, 0.005 M, +150 mV | 0.007 % | — | — | 2.196 % | 2 % | **2 %** | — |
+| Rectification | 2.035 %, 0.005 M, 150 mV | 0.014 % | — | — | 2.049 % | 2 % | **2 %** | — |
+| Transport number | 0.00072, 0.05 M, +150 mV | 0.00002 | — | — | 0.00074 | 0.01 | **0.00074** | — |
+| Water flow | 2.603 %, 0.005 M, +150 mV | 0.018 % | — | 0.045 % | 2.666 % | 5 % | **2.666 %** | — |
+| Mean cation concentration | 0.650 %, 0.005 M, 0 mV | 0.001 % | 0.7 % | — | 1.351 % | 10 % | **1.351 %** | — |
+| Mean anion concentration | 4.228 %, 0.005 M, −150 mV | 0.003 % | 0.7 % | — | 4.931 % | 10 % | **4.931 %** | — |
+| Averaged potential | 1.564 %, 0.005 M, 0 mV, above 8 nm | 0.116 % | 0.7 % | — | 2.380 % | 10 % | **2.380 %** | 0.5 mV |
+| Mobile charge | 0.649 %, 0.005 M, 0 mV | 0.001 % | 0.7 % | — | 1.350 % | 10 % | **1.350 %** | 1 e |
+| Mobile charge, wall layer | 0.955 %, 0.005 M, 0 mV | 0.120 % | 0.7 % | — | 1.775 % | 10 % | **1.775 %** | 1 e |
+| Mobile charge, bulk | 0.408 %, 0.5 M, +150 mV | 0.118 % | 0.7 % | — | 1.226 % | 10 % | **1.226 %** | 1 e |
+
+The sums of the current and of the rectification pass the fixed tolerance, which therefore holds for both. Each floor is
+the current's tolerance times the scale: 0.514 mV for the averaged potential, which the fixed 0.5 mV limits, and 1 e for
+the charges. Below a fifth of its scale the bulk charge, at 3 M, differs by 0.041 e with a bar of 0.072 e.
+
 NOTE (VAL-16 and VAL-17, the conditions compared; RUL-12.03-4; from WP12.03; registered on 1 January 2027, before any of
 its runs): the full model is compared at each of the 21 salts of the published tables, from 0.005 to 5 M, and at no bias
 beyond ±200 mV, the end of FR-17's range, though the tables reach ±500 mV. The five measured salts are compared at every

@@ -1,6 +1,6 @@
 # Phase 12: where the stream stands
 
-**Status: WP12.03 is being built, 1 January 2027; its marks are not measured yet. WP12.01 and WP12.02 are merged.**
+**Status: WP12.03 is being built, 1 January 2027; its marks are measured and the comparison has not run. WP12.01 and WP12.02 are merged.**
 Navigation; `SPECIFICATION.md` governs; an unmerged branch is not shipped. Only Phase 12's packages edit this page
 (§8.4.4); its word target is in the *Handoff Rules* of [the streams' page](../current.md).
 

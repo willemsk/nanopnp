@@ -184,9 +184,9 @@ jobs:
               ;;
             nightly) shards='["nightly"]' ;;
             full)
-              shards='["full-0.05", "full-0.15", "full-0.5", "full-1", "full-3", "full-ends",
-                "full-between-low", "full-between-high", "classical", "no-concentration",
-                "no-wall", "no-steric"]'
+              shards='["full-0.05", "full-0.15", "full-0.5", "full-1", "full-3", "full-0.005",
+                "full-5", "full-between-low", "full-between-high", "classical-low",
+                "classical-high", "no-concentration", "no-wall", "no-steric"]'
               ;;
             "") shards="[]" ;;
             *)
