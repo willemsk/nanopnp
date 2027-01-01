@@ -333,15 +333,17 @@ def _by_point(table: Table, quantities: Iterable[str]) -> dict[Point, dict[str, 
     }
 
 
-def read_published(folder: Path = FOLDER) -> dict[Point, dict[str, float]]:
-    """Return the full model's published results by point.
+def read_published(
+    folder: Path = FOLDER, name: str = PUBLISHED_FILE
+) -> dict[Point, dict[str, float]]:
+    """Return a model's published results by point, the full model's unless another is named.
 
     The rows at zero bias are left out: their conductance is undefined and their transport
     number a ratio of two round-off currents.
     """
     kept = ("current_A", "conductance_S", "eof_m3_s", "cation_current_A")
     published = {}
-    for at, values in _by_point(read(PUBLISHED_FILE, folder), kept).items():
+    for at, values in _by_point(read(name, folder), kept).items():
         if at[1] != 0.0:
             cation = values.pop("cation_current_A")
             published[at] = {**values, "transport_number": cation / values["current_A"]}

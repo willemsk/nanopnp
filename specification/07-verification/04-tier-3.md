@@ -109,7 +109,8 @@ absolute; it is at most the fixed floor. The averaged potential is compared in i
 of the pore: below z = 1.6 nm, from there to 8 nm, and above. A rectification is judged only where neither of its two
 currents was compared before, and stands beside the verdict elsewhere. The tolerances SHALL be committed, each with its
 parts, before a run is set beside a published value, and SHALL NOT move after it (RUL-P7.1-8). A solve that is refused is
-reported and not judged, and fails the comparison unless a review item holds it.
+reported and not judged, and fails the comparison unless a review item holds it. A refused solve of an ablation, which is
+recorded beside the verdict, is shown with its reason and fails nothing.
 
 NOTE (VAL-16 and VAL-17, the conditions compared; RUL-12.03-4; from WP12.03; registered on 1 January 2027, before any of
 its runs): the full model is compared at each of the 21 salts of the published tables, from 0.005 to 5 M, and at no bias
