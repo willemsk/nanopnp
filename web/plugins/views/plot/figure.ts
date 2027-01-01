@@ -8,6 +8,7 @@ import {
   across,
   axisLayout,
   BAND_ALPHA,
+  BAND_NAME_PX,
   BANDED_TOP_PX,
   bandLabels,
   CHOSEN_PX,
@@ -75,8 +76,7 @@ export function figure(
 ): { data: Data[]; layout: Partial<Layout> } {
   const { background, ink, grid, font } = painted ?? colours();
   const panels = scene.panels;
-  // Each panel has its own key beside it, or under it in a narrow plot, and a series of one label, colour and dash is
-  // keyed once in it.
+  // Each panel has its own key under it, or over it, and a series of one label, colour and dash is keyed once in it.
   const under = underKeys(scene, width);
   const keyed = panels.map(() => new Set<string>());
   const data = scene.series.map((each) => {
@@ -87,7 +87,7 @@ export function figure(
     return {
       type: "scatter",
       mode: each.joined === false ? "markers" : each.marks ? "lines+markers" : "lines",
-      // A joined name, as four curves in one, takes a line for each: on one line it left the plot 40 to 190 px.
+      // A joined name, as four curves in one, takes a line for each.
       name: under?.[each.panel].names.get(each.label) ?? each.label.replaceAll("; ", ";<br>"),
       legend: `legend${suffix(each.panel)}`,
       legendgroup: `${each.panel}\u0000${key}`,
@@ -132,9 +132,7 @@ export function figure(
   const keys = keyed.reduce((count, each) => count + each.size, 0) > 1;
   // A key above its panel, in one row, leaves the curves the panel's whole width.
   const lifted = width < NARROW_PX && under === null;
-  const above = scene.key === "above" || lifted;
-  const beside = keys && !above && under === null;
-  const labelled = bandLabels(scene, width, beside, over.ranges);
+  const labelled = bandLabels(scene, width, over.ranges);
   const annotations: Record<string, unknown>[] = [];
   for (const [at, band] of scene.bands.entries()) {
     const scale = panels[band.panel].x.scale;
@@ -167,8 +165,10 @@ export function figure(
       font: { color: ink },
     });
   }
-  if (scene.banded) {
-    for (const panel of new Set(scene.bands.filter((_, at) => labelled[at] !== null).map((band) => band.panel))) {
+  const named = scene.banded ? new Set(scene.bands.filter((_, at) => labelled[at] !== null).map((b) => b.panel)) : null;
+  if (named) {
+    // On a line of its own over the bands' labels, from the panel's left edge: its words do not fit left of the panel.
+    for (const panel of named) {
       annotations.push({
         text: scene.banded,
         showarrow: false,
@@ -176,16 +176,15 @@ export function figure(
         yref: `y${suffix(panel)} domain`,
         x: 0,
         y: 1,
-        xanchor: "right",
-        xshift: -LABEL_CHAR_PX,
+        xanchor: "left",
         yanchor: "bottom",
-        yshift: LABEL_LIFT_PX,
+        yshift: LABEL_LIFT_PX + BAND_NAME_PX,
         borderpad: 0,
         font: { color: ink },
       });
     }
   }
-  const { room, spans } = across(scene, width, beside, over.ranges);
+  const { room, spans } = across(scene, width, over.ranges);
   for (const rule of scene.rules) {
     const x = placed(rule.x, panels[rule.panel].x.scale);
     shapes.push({
@@ -237,7 +236,11 @@ export function figure(
       });
     }
   }
-  const top = annotations.length > 0 || (lifted && keys) ? BANDED_TOP_PX : MARGIN.t;
+  const top = named?.size
+    ? BANDED_TOP_PX + BAND_NAME_PX
+    : annotations.length > 0 || (lifted && keys)
+      ? BANDED_TOP_PX
+      : MARGIN.t;
   // The key of the last panel stands in the plot's foot, under the axis's numbers and its name.
   const foot = MARGIN.b + (under?.at(-1)?.height ?? 0);
   const layout: Record<string, unknown> = {
@@ -257,8 +260,8 @@ export function figure(
     shapes,
   };
   // The panels stand one above the other, a gap of 0.3 of a panel's height between them, or of twice that where a
-  // narrow plot's keys stand in it. Each key stands at the top of its panel, on its right, or over its top in one row
-  // where the scene puts it above or the plot is narrow, or under its panel in a narrow plot that keys several there.
+  // narrow plot's keys stand in it. Each key stands under its panel, or over its top in one row where the scene puts it
+  // above or a narrow plot keys one a panel.
   const gap = lifted && keys ? 2 * PANEL_GAP : PANEL_GAP;
   const inner = Math.max(1, height - top - foot);
   // What stands between a panel over its key and the next one: its axis's words, its key and the next one's labels.
@@ -304,17 +307,16 @@ export function figure(
       itemdoubleclick: "toggleothers",
       ...(under !== null
         ? {
-            // From the plot's left edge, over its whole width, each entry on a line of its own. Placed by the plot's
-            // container, a key would take a margin of its own beside the panels.
-            x: -MARGIN.l / Math.max(1, width - MARGIN.l - MARGIN.r),
+            // In rows from the panel's left edge, or in a narrow plot from the plot's own, over its whole width and each
+            // entry on a line of its own. Placed by the plot's container, a key would take a margin beside the panels.
+            ...(under[index].rows
+              ? { orientation: "h", traceorder: "normal", x: 0 }
+              : { x: -MARGIN.l / Math.max(1, width - MARGIN.l - MARGIN.r), tracegroupgap: 0 }),
             xanchor: "left",
             y: Math.max(-2, head - tall - MARGIN.b / inner),
             yanchor: "top",
-            tracegroupgap: 0,
           }
-        : above
-          ? { orientation: "h", x: 0, xanchor: "left", y: head, yanchor: "bottom" }
-          : { x: 1.02, xanchor: "left", y: head, yanchor: "top" }),
+        : { orientation: "h", x: 0, xanchor: "left", y: head, yanchor: "bottom" }),
     };
   });
   return { data: data as unknown as Data[], layout: layout as Partial<Layout> };
