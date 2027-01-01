@@ -200,7 +200,9 @@ def shown(
         if style == "powers" or 0 < abs(base) < 10.0**least:
             return f"{_power(base, figures, exact=exact)}{_GAP}{symbol}"
         if base == 0:
-            return f"0{_GAP}{symbol}"
+            # Zero takes the field's own prefix, as the limit beside it does.
+            own = "" if coulombs is not None else _PREFIXES[round(math.log10(factor))]
+            return f"0{_GAP}{own}{symbol}"
         power = min(max(3 * math.floor(math.log10(abs(base)) / 3), least), max(_PREFIXES))
         text = _figures(base / 10**power, figures, exact=exact)
         # Rounding can carry the figures to 1000 (999.96 nm at four), which is the next prefix's 1.

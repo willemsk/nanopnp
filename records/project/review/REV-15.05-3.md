@@ -60,3 +60,24 @@ cards (`docs/guide/workbench/assistant.md`) and the form of a deletion that the 
 (`src/nanopnp/agent/chat/offered.py`) say *until the workbench stops*, where both questions now say *until you quit
 nanopnp*. The review recommends leaving both to pull request 1267. A change to `offered.py` repeats the page's half of
 WP15.06's trial (*What repeats a half* in that package's plan), so it goes with a change that needs a round anyway.
+
+*Answered by pull request 1267,* 1 January 2027, one row of the table above at a time:
+
+| Row | Answer |
+|---|---|
+| A model service that you choose | Both places now say *an AI service*. |
+| For this project only | *Applies to this project only. Saved in your settings folder, not in the project.* |
+| Format; Key | *API format* and *API key*, in the form, in the list of the setup and in the guide. |
+| A context of at least 32,000 tokens | *A context window*, on the page and in the guide. |
+| Never saved to disk, and forgotten when the workbench stops | *Optional. Never saved to disk. Forgotten when you quit nanopnp.* The two lines on a pasted key end the same way. |
+| Your messages, and the assistant's instructions and list of actions | *Your messages, the assistant's instructions and its list of actions.* |
+| On this computer | Kept. It stands against *Sent to* the service, and says what does not leave the computer. |
+| Deletions and solves need your approval | The page already has the approved pair, *Deletions and solves need approval.* |
+| The question before a study is deleted | Done in WP15.06's review. |
+| A length of 0 reads *0 m* | A zero now takes the field's own unit, so it reads *0 nm*. |
+
+The guide's *Deletion* row now says *until you quit nanopnp*. The same words in `src/nanopnp/agent/chat/offered.py` are
+unchanged, because the model reads them and they are not a text of the workbench.
+
+Two general points are put to the author: whether the screens say *the workbench* or *nanopnp*, and whether the titles
+of the questions put a name between quotation marks.

@@ -21,12 +21,12 @@ calls, which most services list as *tool use* or *function calling*.
 
 1. Open a project and click *Assistant* in the title bar, or press `Ctrl+Alt+A`.
 2. Click *Set up in Settings…*. This opens the section *Assistant* of **Settings**.
-3. Enter the address and the model's name, and choose the format. The full address that requests go
+3. Enter the address and the model's name, and choose the API format. The full address that requests go
    to appears under the box.
 4. Paste the key, if the service needs one.
 5. Read what is sent, and click *Switch on for this project*.
 
-| Service | Address | Format |
+| Service | Address | API format |
 |---|---|---|
 | OpenAI, and services that follow its format | Often ends in `/v1`, such as `https://api.openai.com/v1` | OpenAI |
 | Anthropic | `https://api.anthropic.com` | Anthropic |
@@ -43,7 +43,7 @@ needs a new setup. If you change the address, the assistant stays off until you 
 ### The key
 
 A key that you paste is held in memory. It is never saved to disk, goes only to the address that you
-pasted it for, and is forgotten when the workbench stops. *Forget key* removes it earlier.
+pasted it for, and is forgotten when you quit nanopnp. *Forget key* removes it earlier.
 
 To avoid pasting it each time, set the environment variable `NANOPNP_ASSISTANT_KEY` before you start
 the workbench. This key goes to every address that you switch on. On Linux, other programs that run
@@ -52,7 +52,7 @@ under your account can read the variable while the workbench runs.
 ### A model on your own computer
 
 If the model itself runs on your own computer, nothing that the assistant sends leaves it. The model
-needs a context of at least 32,000 tokens: in our tests with Claude Sonnet 5.6, a single question
+needs a context window of at least 32,000 tokens: in our tests with Claude Sonnet 5.6, a single question
 about a small project took up to 28,000, and a longer conversation takes more. Many programs start
 with a much shorter context and drop the beginning of a longer conversation without a warning, which
 removes the instructions first. Set the length in the program that runs the model:
@@ -111,7 +111,7 @@ them with the run yourself.
 | Action | What happens |
 |---|---|
 | Edit | Applies immediately. A card shows the value before and after. *Undo* on the card takes back the last change; undo later changes first |
-| Deletion | Waits for you to click *Delete* or *Keep*. *Undo* can restore the item until the workbench stops |
+| Deletion | Waits for you to click *Delete* or *Keep*. *Undo* can restore the item until you quit nanopnp |
 | Solve | Waits for you to click *Approve* or *Decline*, and counts towards the [budget for assistants](../assistants.md#solves) |
 | Comparison of two runs | Changes nothing. *Compare in Analysis* adds it to your results, and *Undo* removes it |
 
