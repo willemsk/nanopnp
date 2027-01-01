@@ -1,0 +1,1345 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>nanopnp v10 — The Living Nanopore Monograph (v9.1)</title>
+  <link rel="stylesheet" href="v10.css" />
+</head>
+<body>
+  <!-- ========== Top 40px Editorial Chrome ========== -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="persp-switch" role="tablist" aria-label="Workbench Perspective">
+        <button class="persp-pill active" id="btn-persp-mono">Monograph</button>
+        <button class="persp-pill" id="btn-persp-wb" title="Switch to Classic Workbench Suites on exact case hash">Classic Workbench ↗</button>
+      </div>
+      <nav class="lens-nav" aria-label="Depth lenses">
+        <button class="lens-btn active" data-lens="specimen">Specimen</button>
+        <button class="lens-btn" data-lens="causality">Causality</button>
+        <button class="lens-btn" data-lens="landscape">Landscape <span class="lens-kbd">[Space]</span></button>
+      </nav>
+    </div>
+
+    <div class="topbar-center">
+      <div class="cond-strip">
+        <button class="cond-chip" id="btn-domain" title="Toggle Biopore (v1.0) vs Standalone 3D Protein (v1.5 Preview)">Biopore · ClyA</button>
+        <button class="cond-chip" id="btn-analyte" title="Cycle Apo-DHFR / +NADPH / Compare Both">Apo-DHFR</button>
+        <button class="cond-chip" id="btn-electrolyte" title="Open Electrolyte & GHK Estimate">150 mM · pH 7.5</button>
+        <span class="cond-hide-compact" id="cond-bias">V<sub>trans</sub> +100 mV [cis GND]</span>
+        <span class="tier-pill" id="tier-pill" data-tip="tier_fem">FEM · Open-Pore</span>
+      </div>
+    </div>
+
+    <div class="topbar-right">
+      <button class="tb-btn" id="btn-w-mini" title="Toggle Detachable Compare Mini-Lens">◫ Mini-Lens</button>
+      <button class="tb-btn" id="btn-w-outliner" title="Toggle Detachable Solver Outliner">☰ Outliner</button>
+      <button class="tb-btn" id="btn-pres" title="Presentation Mode (Esc to exit)">Present</button>
+      <button class="tb-btn" id="btn-deeplink" title="Copy / Load canonical np://study/... deep link">Link</button>
+      <button class="tb-btn" id="btn-labcard" title="Export ELN Lab Card">Lab Card</button>
+      <button class="tb-btn icon-only" id="btn-theme" title="Toggle Smoked Titanium Dark / Warm Alabaster Daylight">☀</button>
+      <button class="tb-btn accent" id="btn-cmdk" title="Command Palette & Opt-In Assistant (⌘K)">⌘K</button>
+      <button class="tb-btn icon-only" id="btn-help" title="Controls & Shortcuts (?)">?</button>
+    </div>
+  </header>
+
+  <button id="pres-exit">Exit Presentation [Esc]</button>
+
+  <!-- ========== Full-Viewport 3D Stage ========== -->
+  <main id="stage-wrap">
+    <canvas id="gl-canvas" tabindex="0" aria-label="Interactive 3D Nanopore Canvas"></canvas>
+    <canvas id="overlay-canvas"></canvas>
+  </main>
+
+  <div class="leica-vignette" id="leica-vignette"></div>
+  <div class="spine-vignette" id="spine-vignette"></div>
+
+  <!-- ========== Borderless Leica Left Margin (248px + adaptive scrim) ========== -->
+  <aside class="leica-margin" id="leica-margin">
+    <div class="leica-scrim">
+      <div class="leica-eyebrow">
+        <span id="leica-eyebrow-text">SPECIMEN MONOGRAPH</span>
+        <span id="leica-hover-tag" style="color:var(--amber)"></span>
+      </div>
+      <h1 class="leica-masthead" id="leica-masthead">ClyA-AS · WT</h1>
+      <div class="leica-sub" id="leica-sub">2WCD dodecamer · open-pore ePNP-NS</div>
+
+      <div class="split-status-box" id="split-status-box" style="display:none;margin-top:8px">
+        <div class="split-status-head">
+          <span id="split-status-label">3D WORLD SPLIT · 50%</span>
+          <span style="font-size:10px;opacity:0.85">Orbit-Proof</span>
+        </div>
+        <div class="split-status-actions">
+          <button class="detent-btn active" id="btn-split-wipe">50% Split</button>
+          <button class="detent-btn" id="btn-split-delta">Δ (B−A)</button>
+          <button class="detent-btn" id="btn-split-blink" title="Blink A ↔ B (X)">X Blink</button>
+          <button class="detent-btn" id="btn-split-exit">✕ Exit</button>
+        </div>
+      </div>
+
+      <div class="hero-pair" style="margin-top:8px">
+        <div class="hero-cell">
+          <span class="hero-label">I<sub>0</sub> <span class="hero-unit">(pA)</span></span>
+          <span class="hero-num" id="hero-i0">+131.2</span>
+          <span class="hero-delta" id="hero-i0-delta"></span>
+        </div>
+        <div class="hero-cell">
+          <span class="hero-label" data-tip="vrev">V<sub>rev</sub> <span class="hero-unit">(mV)</span></span>
+          <span class="hero-num" id="hero-vrev">+9.8</span>
+          <span class="ghk-badge" title="Analytic GHK Estimate differs from unequal-reservoir FEM E_rev">GHK ≠ FEM E<sub>rev</sub></span>
+          <span class="hero-delta" id="hero-vrev-delta"></span>
+        </div>
+      </div>
+
+      <div class="leica-metrics" id="leica-metrics" style="margin-top:6px"></div>
+    </div>
+
+    <div class="detent-group">
+      <div class="detent-label"><span>Bias V<sub>trans</sub></span><span style="opacity:0.7">1–4</span></div>
+      <div class="detent-row" id="bias-detents">
+        <button class="detent-btn" data-v="-100">−100</button>
+        <button class="detent-btn" data-v="-50">−50</button>
+        <button class="detent-btn" data-v="50">+50</button>
+        <button class="detent-btn active" data-v="100">+100 mV</button>
+      </div>
+    </div>
+
+    <div class="detent-group">
+      <div class="detent-label"><span>3D Surface</span></div>
+      <div class="detent-row" id="surface-detents">
+        <button class="detent-btn active" data-surf="studio">Studio</button>
+        <button class="detent-btn" data-surf="apbs">APBS</button>
+        <button class="detent-btn" data-surf="eof">∂EOF/∂q</button>
+        <button class="detent-btn" data-surf="risk">Contacts</button>
+      </div>
+    </div>
+
+    <div class="detent-group">
+      <div class="detent-label"><span>FEM Cutaway</span></div>
+      <div class="detent-row" id="field-detents">
+        <button class="detent-btn active" data-field="phi">φ</button>
+        <button class="detent-btn" data-field="u_z">u<sub>z</sub></button>
+        <button class="detent-btn" data-field="c_na">Na<sup>+</sup></button>
+        <button class="detent-btn" data-field="c_cl">Cl<sup>−</sup></button>
+      </div>
+    </div>
+
+    <div class="detent-group">
+      <div class="detent-label"><span>Camera (3D Clip Orbit-Proof)</span></div>
+      <div class="detent-row" id="cam-detents">
+        <button class="detent-btn active" data-cam="cutaway">Cutaway</button>
+        <button class="detent-btn" data-cam="oblique">Oblique</button>
+        <button class="detent-btn" data-cam="cis">Cis</button>
+        <button class="detent-btn" data-cam="trans">Trans</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ========== Detachable Mini-Widgets (Decision 2) ========== -->
+  <section class="float-widget" id="widget-mini-lens" aria-label="Compare Mini-Lens">
+    <div class="fw-head" data-w-grip>
+      <span>⋮⋮ Compare Mini-Lens (WT vs Active)</span>
+      <div class="fw-ctrl"><button data-w-collapse>−</button><button data-w-close>✕</button></div>
+    </div>
+    <div class="fw-body">
+      <div id="mini-lens-deltas"></div>
+      <canvas class="fw-iv" id="mini-lens-iv"></canvas>
+      <button class="detent-btn active" id="btn-mini-arm">Arm 3D World Split (WT | Active)</button>
+    </div>
+  </section>
+
+  <section class="float-widget" id="widget-outliner" aria-label="Solver Outliner">
+    <div class="fw-head" data-w-grip>
+      <span>⋮⋮ Solver Outliner (SSE Queue)</span>
+      <div class="fw-ctrl"><button data-w-collapse>−</button><button data-w-close>✕</button></div>
+    </div>
+    <div class="fw-body" id="outliner-body"></div>
+  </section>
+
+  <!-- ========== True 3D World-Plane Split-Wipe Curtain ========== -->
+  <div id="wipe-curtain" title="Drag 3D world-plane cut (50% = r=0) · Double-click for Δ (B−A)">
+    <div class="wipe-hairline"></div>
+    <div class="wipe-flags">
+      <span class="wipe-flag-a" id="wipe-flag-a">WT ◂</span>
+      <span class="wipe-flag-b" id="wipe-flag-b">▸ E18K</span>
+    </div>
+    <div class="wipe-grip"><span></span><span></span><span></span></div>
+  </div>
+
+  <!-- ========== Right Linear Metric Axial Spine ========== -->
+  <aside id="axial-spine">
+    <div class="spine-head">
+      <span id="spine-title">AXIAL SPINE</span>
+      <span id="spine-z-readout" style="color:var(--amber)">z +7.6 nm</span>
+    </div>
+    <div class="spine-canvas-wrap">
+      <canvas id="axial-spine-canvas" title="Drag vertically to move DHFR in 3D"></canvas>
+    </div>
+    <div class="spine-iv-wrap">
+      <div class="spine-head"><span>I–V (pA)</span><span style="opacity:0.7">Click bias</span></div>
+      <canvas id="spine-iv-canvas"></canvas>
+    </div>
+  </aside>
+
+  <!-- ========== Floating Verdict Banner ========== -->
+  <div id="verdict-banner">
+    <span class="vb-tag">✦ ASSISTANT</span>
+    <span id="vb-text"></span>
+    <button class="vb-close" id="vb-close">✕</button>
+  </div>
+
+  <!-- ========== Bottom 58px Detached "Experiment Tape" ========== -->
+  <section id="exp-tape" aria-label="Experiment Tape">
+    <div class="tape-colorbar">
+      <div class="tape-cb-head"><span id="cb-label">φ (mV)</span></div>
+      <div class="tape-cb-bar" id="cb-bar"></div>
+      <div class="tape-cb-ticks"><span id="cb-min">−100</span><span id="cb-max">+100</span></div>
+    </div>
+
+    <div class="tape-mode-col">
+      <button class="tape-mini-btn active" id="btn-tape-mode" title="Toggle Variants vs v2.0 Transient Timeline">Variants</button>
+      <button class="tape-mini-btn" id="btn-tape-filter" title="Filter campaign variants (All / Constriction / pH)">All (6)</button>
+    </div>
+
+    <div class="tape-frames" id="tape-frames"></div>
+
+    <!-- v2.0 Transient Timeline Seam Preview -->
+    <div class="tape-timeline" id="tape-timeline">
+      <span class="tier-pill preview">Preview · Transient Seam</span>
+      <input type="range" id="timeline-slider" min="0" max="500" step="5" value="60" style="width:140px;accent-color:var(--amber)" />
+      <span id="timeline-readout" style="font-family:var(--font-mono);font-size:10.5px;min-width:130px">t = 60 µs · I = +158 pA</span>
+      <canvas id="timeline-canvas"></canvas>
+    </div>
+
+    <button class="tape-add-ghost" id="btn-add-ghost" title="Stage a custom Ghost mutation">+ Ghost</button>
+  </section>
+
+  <!-- ========== Lens 2: Causality (Real Computed Multi-Term Fluxes) ========== -->
+  <section id="view-causality" aria-label="Causality lens">
+    <article class="c-card">
+      <div class="c-card-head">
+        <span class="c-title">1. Real FEM Term &amp; Borukhov Steric Attribution</span>
+        <span class="c-sub">Computed directly from ePNP-NS fields</span>
+      </div>
+      <div class="pde-ribbon" id="pde-ribbon">
+        <button class="pde-term" data-term="electrostatic">|E| Electrostatic</button>
+        <button class="pde-term" data-term="migration">zμcE<sub>z</sub> Migration</button>
+        <button class="pde-term" data-term="diffusion">D∂c/∂z Diffusion</button>
+        <button class="pde-term active" data-term="steric">Φ Borukhov Steric</button>
+        <button class="pde-term" data-term="eof">|ρ<sub>e</sub>u<sub>z</sub>| EOF Advection</button>
+      </div>
+      <div class="c-canvas-box"><canvas id="causality-pde-canvas"></canvas></div>
+    </article>
+
+    <article class="c-card">
+      <div class="c-card-head">
+        <span class="c-title">2. Rig Validation, Clampfit CSV &amp; Ion Attribution</span>
+        <button class="detent-btn" id="btn-open-clampfit" style="padding:2px 7px">Import Clampfit CSV…</button>
+      </div>
+      <div class="c-body-split">
+        <div class="c-canvas-box"><canvas id="causality-iv-canvas"></canvas></div>
+        <div class="attr-stack" id="causality-ion-attr"></div>
+      </div>
+    </article>
+
+    <article class="c-card">
+      <div class="c-card-head">
+        <span class="c-title">3. Force Decomposition, Kramers τ<sub>off</sub> &amp; SNR</span>
+        <span class="c-sub">Open-Pore Preview (FR-55) · Bessel filter</span>
+      </div>
+      <div class="c-body-split">
+        <div class="c-canvas-box"><canvas id="causality-force-canvas"></canvas></div>
+        <div class="attr-stack" id="causality-force-attr"></div>
+      </div>
+    </article>
+
+    <article class="c-card">
+      <div class="c-card-head">
+        <span class="c-title">4. Charge Leverage vs. 2WCD &lt;4.0 Å Contacts</span>
+        <span class="c-sub">Factual PDB contacts (ΔΔG unmeasured) · Click → Lens</span>
+      </div>
+      <div class="c-canvas-box"><canvas id="causality-safety-canvas"></canvas></div>
+    </article>
+  </section>
+
+  <!-- ========== Lens 3: Translucent Landscape Overlay ========== -->
+  <section id="landscape-overlay" aria-label="Phenotype Landscape">
+    <div class="land-head">
+      <div>
+        <div class="land-title">Phenotype Landscape — Analytic GHK Estimate vs. EOF</div>
+        <div class="land-hint">Hover → live 3D pore preview · Click → focus · Drag node A onto B (or Shift+Click) → 3D World Split-Wipe</div>
+      </div>
+      <button class="tb-btn" id="btn-land-close">Return to Specimen [Esc]</button>
+    </div>
+    <div class="land-canvas-wrap"><canvas id="landscape-canvas"></canvas></div>
+  </section>
+
+  <!-- ========== Structural Lens & Radial Wheel ========== -->
+  <div id="lens-popover">
+    <div class="lp-head">
+      <div>
+        <div class="lp-title" id="lp-title">Glu18</div>
+        <div class="lp-meta" id="lp-meta">z = −0.24 nm · r = 1.9 nm</div>
+      </div>
+      <button class="tb-btn icon-only" id="lp-close">✕</button>
+    </div>
+    <div class="lp-grid" id="lp-grid"></div>
+    <div class="lp-contacts" id="lp-contacts"></div>
+    <div class="lp-actions" id="lp-actions"></div>
+  </div>
+
+  <div id="radial-wheel">
+    <div class="rw-core" id="rw-core">Glu18</div>
+    <button class="rw-item" data-act="lens" style="transform:translate(-50%,-50%) translate(0px,-70px)">Lens</button>
+    <button class="rw-item" data-act="wt" style="transform:translate(-50%,-50%) translate(66px,-22px)">WT</button>
+    <button class="rw-item" data-act="q" style="transform:translate(-50%,-50%) translate(42px,58px)">Q (0)</button>
+    <button class="rw-item" data-act="k" style="transform:translate(-50%,-50%) translate(-42px,58px)">K (+1)</button>
+    <button class="rw-item" data-act="ghost" style="transform:translate(-50%,-50%) translate(-66px,-22px)">+ Ghost</button>
+  </div>
+
+  <!-- ========== Two-Layer ⌘K Command Palette & Opt-In Assistant (Decision 5) ========== -->
+  <div class="modal-backdrop" id="modal-cmdk">
+    <div class="cmdk-box">
+      <div class="cmdk-input-wrap">
+        <span style="color:var(--amber)">⌘</span>
+        <input class="cmdk-input" id="cmdk-input" placeholder="Deterministic commands, np://study/... links, or enable Assistant below" />
+        <span class="cmdk-kbd">Esc</span>
+      </div>
+      <div class="cmdk-gov-bar">
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
+          <input type="checkbox" id="chk-assistant-optin" />
+          <span>Project Assistant (FR-57 Opt-In · Solve Budget Gate)</span>
+        </label>
+        <span id="assistant-status" style="color:var(--muted)">Deterministic Only</span>
+      </div>
+      <div class="cmdk-list" id="cmdk-list"></div>
+    </div>
+  </div>
+
+  <!-- ========== Validated Clampfit CSV Importer Modal ========== -->
+  <div class="modal-backdrop" id="modal-clampfit">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span class="modal-title">Validated Clampfit / CSV I–V Importer</span>
+        <button class="tb-btn icon-only" data-close-modal="modal-clampfit">✕</button>
+      </div>
+      <div class="modal-grid">
+        <label class="field-box">Current Unit<select id="csv-unit"><option value="pA">pA</option><option value="nA">nA (×1000)</option></select></label>
+        <label class="field-box">Headstage Ground (NUM-24)<select id="csv-ground"><option value="cis">cis = GND (standard)</option><option value="trans">trans = GND (invert)</option></select></label>
+        <label class="field-box">V<sub>LJP</sub> Offset (mV)<input type="number" id="csv-vljp" value="0" step="0.5" /></label>
+        <label class="field-box" style="justify-content:flex-end;flex-direction:row;align-items:center;gap:6px">
+          <input type="checkbox" id="csv-leak" checked /><span>Leak-subtracted confirmed</span>
+        </label>
+      </div>
+      <label class="field-box">
+        Paste CSV (V_mV, I)
+        <textarea id="csv-text" rows="5">-100, -174.2
+-50, -82.5
+0, 0.0
+50, 71.4
+100, 132.8</textarea>
+      </label>
+      <div style="display:flex;justify-content:flex-end;gap:8px">
+        <button class="tb-btn" data-close-modal="modal-clampfit">Cancel</button>
+        <button class="tb-btn accent" id="btn-apply-csv">Validate &amp; Overlay on I–V</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Electrolyte & GHK Estimate Modal ========== -->
+  <div class="modal-backdrop" id="modal-electrolyte">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span class="modal-title" id="elec-title">Electrolyte &amp; Analytic GHK Estimate</span>
+        <button class="tb-btn icon-only" data-close-modal="modal-electrolyte">✕</button>
+      </div>
+      <span class="ghk-badge">Analytic GHK Estimate ≠ Unequal-Reservoir FEM E<sub>rev</sub> (FR-48)</span>
+      <div class="modal-grid">
+        <label class="field-box">cis [Salt] (mM, GND)<input type="number" id="elec-cis" value="500" min="10" max="3000" /></label>
+        <label class="field-box">trans [Salt] (mM)<input type="number" id="elec-trans" value="150" min="10" max="3000" /></label>
+        <label class="field-box">Salt<select id="elec-salt"><option value="NaCl">NaCl</option><option value="KCl">KCl</option></select></label>
+        <label class="field-box">pH<input type="number" id="elec-ph" value="7.5" step="0.1" min="4" max="10" /></label>
+      </div>
+      <div class="pre-box" id="elec-out"></div>
+    </div>
+  </div>
+
+  <!-- ========== Canonical Deep Link Modal (nanopnp/case/v0.10) ========== -->
+  <div class="modal-backdrop" id="modal-deeplink">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span class="modal-title">Canonical Deep Link (nanopnp/case/v0.10)</span>
+        <button class="tb-btn icon-only" data-close-modal="modal-deeplink">✕</button>
+      </div>
+      <div class="field-box">
+        Content-addressed study URI (paste to restore exact perspective &amp; split)
+        <input type="text" id="deeplink-input" />
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="tb-btn" id="btn-dl-copy">Copy URI</button>
+        <button class="tb-btn accent" id="btn-dl-load">Restore Study</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Lab Card Modal ========== -->
+  <div class="modal-backdrop" id="modal-labcard">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span class="modal-title">ELN Lab Card &amp; Provenance</span>
+        <button class="tb-btn icon-only" data-close-modal="modal-labcard">✕</button>
+      </div>
+      <div class="pre-box" id="labcard-md"></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end">
+        <button class="tb-btn" id="btn-copy-md">Copy Markdown</button>
+        <button class="tb-btn accent" id="btn-dl-csv">Download I–V CSV</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Shortcuts Modal ========== -->
+  <div class="modal-backdrop" id="modal-help">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span class="modal-title">Monograph v10 Controls &amp; WCAG Guardrails</span>
+        <button class="tb-btn icon-only" data-close-modal="modal-help">✕</button>
+      </div>
+      <div class="pre-box">Space (canvas/body) Tap to lock Landscape · Hold &gt;250ms to peek
+                    (Never hijacks focused buttons/inputs!)
+← / →               Step specimens along the Experiment Tape
+Shift+Click / ◧     Arm Orbit-Proof 3D World-Plane Split-Wipe
+Double-click seam   Toggle 50% 3D Split ↔ Full-Pore Δ (B − A)
+X                   VFX Blink-Compare (A ↔ B)
+1 – 4               Switch bias (−100, −50, +50, +100 mV)
+Alt (hold)          Factual 2WCD &lt;4.0 Å contact badges
+Left-Click 3D       Structural Lens (±0.85 nm glass slab)
+Right-Click 3D      Cursor-local Radial Quick-Mutate Wheel
+⌘K / Ctrl+K         Deterministic Palette + Opt-In Assistant</div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script src="v10-data.js"></script>
+  <script src="v10-tooltips.js"></script>
+  <script src="v10-widgets.js"></script>
+  <script src="v10-webgl.js"></script>
+  <script src="v10-plots.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      const Data = window.NanopnpV10Data;
+      const Plots = window.NanopnpV10Plots;
+      const { fmtSigned, SYM } = Data;
+
+      const state = {
+        bundle: null, surfaces: null, residues: null, scene: null, widgets: null,
+        theme: "dark",
+        lens: "specimen",
+        domainMode: "biopore", // "biopore" | "protein3d"
+        tapeMode: "variants",  // "variants" | "timeline"
+        tapeFilter: "all",     // "all" | "constriction" | "ph"
+        timelineUs: 60,
+        variantId: "WT",
+        compareVariantId: null,
+        hoverVariantId: null,
+        splitMode: "off",
+        wipeRatio: 0.5,
+        blinkState: "off",
+        voltage_mV: 100,
+        analyteState: "apo_dhfr",
+        analyteCompare: false,
+        surfaceStyle: "studio",
+        fieldKey: "phi",
+        dhfrZ: 7.6,
+        ghosts: [],
+        lockedResid: 0,
+        radialResid: 0,
+        activePdeTerm: "steric",
+        besselKHz: 2,
+        safetyHoverResid: 0,
+        landHoverId: null,
+        landDrag: null,
+        assistantOptIn: false,
+        userClampfitPts: null,
+      };
+
+      const $ = (id) => document.getElementById(id);
+      let toastTimer = null;
+      function toast(msg) {
+        const el = $("toast"); el.textContent = msg; el.classList.add("show");
+        clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+      }
+
+      function currentRun() { return state.bundle.getRun(state.variantId, state.voltage_mV); }
+      function compareRun() {
+        const cid = state.compareVariantId || state.hoverVariantId;
+        if (!cid || cid === state.variantId) return null;
+        return state.bundle.getRun(cid, state.voltage_mV);
+      }
+
+      function applyTheme(theme) {
+        state.theme = theme;
+        document.documentElement.setAttribute("data-theme", theme);
+        $("btn-theme").textContent = theme === "dark" ? "☀" : "☾";
+        if (state.scene) { state.scene.theme = theme; state.scene.refreshSurfaceColors(); }
+        renderAll2D();
+      }
+
+      function setLens(lens) {
+        state.lens = lens;
+        document.querySelectorAll(".lens-btn").forEach((b) => b.classList.toggle("active", b.dataset.lens === lens));
+        $("view-causality").classList.toggle("open", lens === "causality");
+        $("landscape-overlay").classList.toggle("open", lens === "landscape");
+        const inSpec = lens === "specimen";
+        $("leica-margin").style.display = inSpec ? "flex" : "none";
+        $("leica-vignette").style.display = inSpec ? "block" : "none";
+        $("axial-spine").style.display = inSpec ? "flex" : "none";
+        $("spine-vignette").style.display = inSpec ? "block" : "none";
+        $("exp-tape").style.display = inSpec ? "flex" : "none";
+        updateCurtainVisibility();
+        if (state.scene) state.scene.landscapeOpen = (lens === "landscape");
+        renderAll2D();
+      }
+
+      function updateCurtainVisibility() {
+        const show = state.lens === "specimen" && state.domainMode === "biopore" && state.compareVariantId && state.splitMode === "wipe" && state.blinkState === "off";
+        const c = $("wipe-curtain");
+        c.classList.toggle("active", Boolean(show));
+        if (show) {
+          c.style.left = `${(state.wipeRatio * 100).toFixed(2)}%`;
+          const vA = state.bundle.variants.find((v) => v.id === state.variantId);
+          const vB = state.bundle.variants.find((v) => v.id === state.compareVariantId);
+          $("wipe-flag-a").textContent = `${vA ? vA.shortLabel : state.variantId} ◂`;
+          $("wipe-flag-b").textContent = `▸ ${vB ? vB.shortLabel : state.compareVariantId}`;
+        }
+      }
+
+      function armSplitWipe(vidA, vidB) {
+        if (!vidB || vidA === vidB) { exitSplitWipe(); return; }
+        state.domainMode = "biopore";
+        state.scene.setDomainMode("biopore");
+        state.variantId = vidA;
+        state.compareVariantId = vidB;
+        state.analyteCompare = false;
+        state.splitMode = "wipe";
+        state.blinkState = "off";
+        state.wipeRatio = 0.5;
+        syncSceneAndUI();
+        toast(`3D World-Plane Split armed: ${vidA} ◂ | ▸ ${vidB} (orbit-proof!)`);
+      }
+
+      function exitSplitWipe() {
+        state.compareVariantId = null; state.splitMode = "off"; state.blinkState = "off";
+        syncSceneAndUI();
+      }
+
+      function toggleDeltaMode() {
+        if (!state.compareVariantId) return;
+        state.blinkState = "off";
+        state.splitMode = state.splitMode === "delta" ? "wipe" : "delta";
+        syncSceneAndUI();
+      }
+
+      function syncSceneAndUI() {
+        if (!state.bundle || !state.scene) return;
+        const runA = currentRun();
+        const runB = state.compareVariantId ? state.bundle.getRun(state.compareVariantId, state.voltage_mV) : null;
+
+        state.scene.variantId = state.variantId;
+        state.scene.compareVariantId = state.compareVariantId;
+        state.scene.splitMode = state.splitMode;
+        state.scene.wipeRatio = state.wipeRatio;
+        state.scene.blinkState = state.blinkState;
+        state.scene.analyteCompare = state.analyteCompare;
+        state.scene.surfaceStyle = state.surfaceStyle;
+        state.scene.dhfrZ = state.dhfrZ;
+        state.scene.ghosts = state.ghosts;
+
+        const anA = state.bundle.sampleAnalyteAtZ(runA, state.dhfrZ, state.analyteCompare ? "apo_dhfr" : state.analyteState);
+        state.scene.forceData = anA;
+        if (state.analyteCompare) state.scene.forceDataB = state.bundle.sampleAnalyteAtZ(runA, state.dhfrZ, "dhfr_nadph");
+        else if (runB) state.scene.forceDataB = state.bundle.sampleAnalyteAtZ(runB, state.dhfrZ, state.analyteState);
+        else state.scene.forceDataB = null;
+
+        state.scene.refreshSurfaceColors();
+        state.scene.updateFieldTextures(runA, runB, state.fieldKey);
+
+        updateTopConditionStrip(runA);
+        updateLeicaMargin(runA);
+        updateColorbar();
+        renderExperimentTape();
+        renderMiniWidgets(runA);
+        updateCurtainVisibility();
+        renderAll2D();
+      }
+
+      function updateTopConditionStrip(runA) {
+        const vInfo = state.bundle.variants.find((v) => v.id === state.variantId);
+        const ph = (vInfo?.pH ?? 7.5).toFixed(1);
+        const domBtn = $("btn-domain");
+        domBtn.textContent = state.domainMode === "protein3d" ? "3D Protein · 1RX2 (v1.5)" : "Biopore · ClyA";
+        domBtn.classList.toggle("active-an", state.domainMode === "protein3d");
+
+        const anBtn = $("btn-analyte");
+        if (state.analyteCompare) { anBtn.textContent = "Apo vs +NADPH"; anBtn.classList.add("active-an"); }
+        else if (state.analyteState === "dhfr_nadph") { anBtn.textContent = "DHFR+NADPH"; anBtn.classList.add("active-an"); }
+        else { anBtn.textContent = "Apo-DHFR"; anBtn.classList.remove("active-an"); }
+
+        $("btn-electrolyte").textContent = `150 mM · pH ${ph}`;
+        $("cond-bias").innerHTML = `V<sub>trans</sub> ${fmtSigned(state.voltage_mV, 0)} mV [cis GND]`;
+
+        const tp = $("tier-pill");
+        if (state.domainMode === "protein3d") { tp.textContent = "Preview · 3D Core v1.5"; tp.classList.add("preview"); }
+        else if (state.ghosts.length) {
+          const ev = Data.evaluateGhostBatch(runA, state.ghosts, state.residues, state.bundle, state.dhfrZ, state.analyteState);
+          tp.textContent = ev.nonlinearRegime ? "Nonlinear · Queue FEM" : `Adjoint · ${state.ghosts.length} Ghost`;
+          tp.classList.add("preview");
+        } else { tp.textContent = "FEM · Open-Pore"; tp.classList.remove("preview"); }
+      }
+
+      function updateLeicaMargin(runA) {
+        if (state.domainMode === "protein3d") {
+          $("leica-eyebrow-text").textContent = "CORE 3D PROTEIN (v1.5 PREVIEW)";
+          $("leica-hover-tag").textContent = "Open Electrolyte";
+          $("leica-masthead").textContent = "DHFR · 1RX2";
+          $("leica-sub").textContent = "Standalone 3D electrostatics & PMF(s) steering (no Stark MV/cm claims)";
+          $("split-status-box").style.display = "none";
+          $("hero-i0").textContent = "−10.8";
+          $("hero-vrev").textContent = "0.78";
+          $("hero-i0-delta").textContent = "Q_net (e) @ pH 7.5";
+          $("hero-vrev-delta").textContent = "λ_D (nm) @ 150 mM";
+          $("leica-metrics").innerHTML = `
+            <div class="lm-row"><span class="lm-k">Domain</span><span class="lm-v">Open Robin Sphere</span></div>
+            <div class="lm-row"><span class="lm-k">Observable</span><span class="lm-v">Δφ Split · k<sub>on</sub>(I, pH)</span></div>
+            <div class="lm-row"><span class="lm-k">ε<sub>protein</sub></span><span class="lm-v">20 (no Stark claims)</span></div>
+          `;
+          $("spine-title").textContent = "PATH PMF(s)";
+          return;
+        }
+
+        $("spine-title").textContent = "AXIAL SPINE";
+        const vA = state.bundle.variants.find((v) => v.id === state.variantId);
+        const activeBId = state.compareVariantId || state.hoverVariantId;
+        const runB = activeBId && activeBId !== state.variantId ? state.bundle.getRun(activeBId, state.voltage_mV) : null;
+        const vB = runB ? state.bundle.variants.find((v) => v.id === runB.variant_id) : null;
+        const isSplit = Boolean(state.compareVariantId && runB);
+        const isHover = Boolean(!isSplit && state.hoverVariantId && runB);
+
+        $("leica-eyebrow-text").textContent = isSplit
+          ? (state.splitMode === "delta" ? "FULL-PORE DELTA (B − A)" : "3D WORLD-PLANE SPLIT")
+          : (state.analyteCompare ? "ANALYTE COMPARE · UNIFIED PORE" : "SPECIMEN MONOGRAPH");
+        $("leica-hover-tag").textContent = isHover ? `Δ vs ${vB.shortLabel}` : (state.blinkState === "B" ? `BLINK: ${vB?.shortLabel || ""}` : "");
+        $("leica-masthead").textContent = isSplit ? `${vA.shortLabel} ◂ | ▸ ${vB.shortLabel}` : `ClyA-AS · ${vA.shortLabel}`;
+        $("leica-sub").textContent = isSplit ? `${vA.label} vs ${vB.label}` : (vA.description || "2WCD dodecamer · open-pore ePNP-NS");
+
+        const sbox = $("split-status-box");
+        sbox.style.display = isSplit ? "flex" : "none";
+        if (isSplit) {
+          $("split-status-label").textContent = state.splitMode === "delta" ? `DELTA · ${vB.shortLabel} − ${vA.shortLabel}` : `3D WORLD SPLIT · ${Math.round(state.wipeRatio * 100)}%`;
+          $("btn-split-wipe").classList.toggle("active", state.splitMode === "wipe" && state.blinkState === "off");
+          $("btn-split-delta").classList.toggle("active", state.splitMode === "delta" && state.blinkState === "off");
+          $("btn-split-blink").classList.toggle("active", state.blinkState === "B");
+        }
+
+        $("hero-i0").textContent = fmtSigned(runA.scalars.I_pA, 1);
+        $("hero-vrev").textContent = fmtSigned(runA.scalars.V_rev_500_150_mV, 1);
+        if (runB) {
+          $("hero-i0-delta").textContent = `${isHover ? "hover " : ""}Δ ${fmtSigned(runB.scalars.I_pA - runA.scalars.I_pA, 1)} pA`;
+          $("hero-vrev-delta").textContent = `${isHover ? "hover " : ""}Δ ${fmtSigned(runB.scalars.V_rev_500_150_mV - runA.scalars.V_rev_500_150_mV, 1)} mV`;
+        } else {
+          $("hero-i0-delta").textContent = "";
+          $("hero-vrev-delta").textContent = runA.scalars.V_rev_500_150_mV >= 0 ? "cation-selective" : "anion-selective";
+        }
+
+        const anA = state.bundle.sampleAnalyteAtZ(runA, state.dhfrZ, state.analyteState);
+        const anB = runB ? state.bundle.sampleAnalyteAtZ(runB, state.dhfrZ, state.analyteState) : null;
+        const anN = state.analyteCompare ? state.bundle.sampleAnalyteAtZ(runA, state.dhfrZ, "dhfr_nadph") : null;
+
+        const row = (kHtml, tip, valStr, deltaVal, dUnit, dec = 1) => {
+          let dHtml = "";
+          if (deltaVal != null && Number.isFinite(deltaVal)) {
+            const cls = deltaVal > 0 ? "pos" : deltaVal < 0 ? "neg" : "";
+            dHtml = `<span class="lm-d ${cls}">(${fmtSigned(deltaVal, dec)}${dUnit ? " " + dUnit : ""})</span>`;
+          }
+          return `<div class="lm-row"><span class="lm-k"${tip ? ` data-tip="${tip}"` : ""}>${kHtml}</span><span class="lm-v">${valStr}${dHtml}</span></div>`;
+        };
+
+        $("leica-metrics").innerHTML = [
+          row("G", "", `${runA.scalars.G_nS.toFixed(2)} nS`, runB ? runB.scalars.G_nS - runA.scalars.G_nS : null, "", 2),
+          row(SYM.tPlus, "tplus", runA.scalars.t_plus.toFixed(3), runB ? runB.scalars.t_plus - runA.scalars.t_plus : null, "", 3),
+          row(SYM.QEOF, "qeof", `${fmtSigned(runA.scalars.Q_EOF, 0)} nm<sup>3</sup>/μs`, runB ? runB.scalars.Q_EOF - runA.scalars.Q_EOF : null, "", 0),
+          row(SYM.Fnet, "", `${fmtSigned(anA.f_net, 1)} pN`, anB ? anB.f_net - anA.f_net : (anN ? anN.f_net - anA.f_net : null), "pN", 1),
+          row("PMF", "", `${fmtSigned(anA.pmf_kBT, 1)} ${SYM.kBT}`, anB ? anB.pmf_kBT - anA.pmf_kBT : (anN ? anN.pmf_kBT - anA.pmf_kBT : null), "", 1),
+          row(`${SYM.Ires} <span style="color:var(--amber);font-size:10px">[FR-55]</span>`, "", `${(anA.i_res_i0 * 100).toFixed(1)}%`, anB ? (anB.i_res_i0 - anA.i_res_i0) * 100 : null, "%", 1),
+        ].join("");
+
+        document.querySelectorAll("#bias-detents .detent-btn").forEach((b) => b.classList.toggle("active", Number(b.dataset.v) === state.voltage_mV));
+        document.querySelectorAll("#surface-detents .detent-btn").forEach((b) => b.classList.toggle("active", b.dataset.surf === state.surfaceStyle));
+        document.querySelectorAll("#field-detents .detent-btn").forEach((b) => b.classList.toggle("active", b.dataset.field === state.fieldKey));
+        $("spine-z-readout").textContent = `z +${state.dhfrZ.toFixed(1)} nm`;
+      }
+
+      function updateColorbar() {
+        const meta = state.scene.getColorbarMeta();
+        $("cb-label").textContent = meta.label;
+        $("cb-bar").style.background = meta.gradient;
+        $("cb-min").textContent = meta.min;
+        $("cb-max").textContent = meta.max;
+      }
+
+      // ---------- Detachable Mini-Widgets ----------
+      function renderMiniWidgets(runA) {
+        $("btn-w-mini").classList.toggle("active", state.widgets.isOpen("widget-mini-lens"));
+        $("btn-w-outliner").classList.toggle("active", state.widgets.isOpen("widget-outliner"));
+
+        if (state.widgets.isOpen("widget-mini-lens")) {
+          const wt = state.bundle.getRun("WT", state.voltage_mV);
+          const dI = runA.scalars.I_pA - wt.scalars.I_pA;
+          const dV = runA.scalars.V_rev_500_150_mV - wt.scalars.V_rev_500_150_mV;
+          const dQ = runA.scalars.Q_EOF - wt.scalars.Q_EOF;
+          $("mini-lens-deltas").innerHTML = `
+            <div>Active: <strong style="color:var(--ink)">${runA.variant_label}</strong> vs WT</div>
+            <div>ΔI<sub>0</sub>: <span style="color:var(--cobalt)">${fmtSigned(dI, 1)} pA</span> · ΔV<sub>rev</sub>: <span style="color:var(--amber)">${fmtSigned(dV, 1)} mV</span></div>
+            <div>ΔQ<sub>EOF</sub>: <span style="color:var(--sage)">${fmtSigned(dQ, 0)} nm<sup>3</sup>/μs</span></div>
+          `;
+          Plots.drawMiniIV($("mini-lens-iv"), {
+            theme: state.theme,
+            ptsA: state.bundle.getIVPointsWithOrigin("WT"),
+            ptsB: state.bundle.getIVPointsWithOrigin(state.variantId),
+            activeV: state.voltage_mV,
+          });
+        }
+
+        if (state.widgets.isOpen("widget-outliner")) {
+          const ev = state.ghosts.length
+            ? Data.evaluateGhostBatch(runA, state.ghosts, state.residues, state.bundle, state.dhfrZ, state.analyteState)
+            : null;
+          $("outliner-body").innerHTML = `
+            <div style="color:var(--sage)">✓ Cached FEM: 24 runs (6 variants × 4 V)</div>
+            <div style="color:var(--muted)">nanopnp project forecast: ~2–24 min/run</div>
+            ${ev ? `<div style="border-top:1px solid var(--line);padding-top:5px;color:var(--amber)">
+              Staged Ghost: ${state.ghosts.map((g) => g.code).join("+")} (ΔQ ${fmtSigned(ev.dQ_net, 0)} e)<br/>
+              ${ev.nonlinearRegime ? "<strong>⚠ |ΔQ| ≥ 6 e: Nonlinear Regime — Queue FEM</strong>" : "Linear adjoint rank valid"}
+            </div>` : `<div style="color:var(--muted)">No pending FEM jobs in SSE queue.</div>`}
+          `;
+        }
+      }
+
+      // ---------- Experiment Tape (with Filter Pill + v2.0 Timeline Seam) ----------
+      function renderExperimentTape() {
+        const isTimeline = state.tapeMode === "timeline";
+        $("tape-frames").style.display = isTimeline ? "none" : "flex";
+        $("tape-timeline").classList.toggle("open", isTimeline);
+        $("btn-tape-mode").textContent = isTimeline ? "Timeline v2" : "Variants";
+        $("btn-tape-mode").classList.toggle("active", isTimeline);
+
+        if (isTimeline) {
+          const runA = currentRun();
+          const st = Data.sampleTransientStep(runA, state.timelineUs);
+          $("timeline-readout").textContent = `t=${st.t_us}µs · I=${fmtSigned(st.I_total_pA, 0)} pA`;
+          Plots.drawTransientSparkline($("timeline-canvas"), {
+            theme: state.theme, run: runA, t_us: state.timelineUs, sampleFn: Data.sampleTransientStep,
+          });
+          return;
+        }
+
+        const host = $("tape-frames");
+        host.innerHTML = "";
+        const filtered = state.bundle.variants.filter((v) => {
+          if (v.id === "WT") return true; // WT permanently pinned at slot 0!
+          if (state.tapeFilter === "all") return true;
+          return v.group === state.tapeFilter;
+        });
+        $("btn-tape-filter").textContent = state.tapeFilter === "all" ? `All (${filtered.length})` : `${state.tapeFilter} (${filtered.length})`;
+
+        for (const v of filtered) {
+          const run = state.bundle.getRun(v.id, state.voltage_mV);
+          const an = state.bundle.sampleAnalyteAtZ(run, state.dhfrZ, state.analyteState);
+          const isAct = v.id === state.variantId, isCmp = v.id === state.compareVariantId;
+          const vRev = run.scalars.V_rev_500_150_mV;
+          const vPct = Math.min(100, Math.abs(vRev) / 14 * 100);
+          const barCol = vRev >= 0 ? "var(--cobalt)" : "var(--terra)";
+          const barStyle = vRev >= 0 ? `left:50%;width:${vPct * 0.5}%;background:${barCol}` : `right:50%;width:${vPct * 0.5}%;background:${barCol}`;
+
+          const el = document.createElement("div");
+          el.className = "tape-frame" + (isAct ? " active" : "") + (isCmp ? " compare-b" : "") + (v.id === "WT" ? " pinned-wt" : "");
+          el.draggable = true;
+          el.innerHTML = `
+            <div class="tf-top">
+              <span class="tf-name">${v.shortLabel}</span>
+              <button class="tf-pin" title="3D World Split vs ${v.shortLabel}">◧</button>
+            </div>
+            <div class="tf-glyphs">
+              <span>${run.scalars.Q_EOF >= 0 ? "↑" : "↓"}</span>
+              <span class="tf-bar"><i style="${barStyle}"></i></span>
+              <span style="color:${an.f_net < 0 ? "var(--sage)" : "var(--muted)"}">${an.f_net < 0 ? "↓cap" : "↑ej"}</span>
+            </div>
+          `;
+          el.addEventListener("mouseenter", () => {
+            if (!state.compareVariantId && v.id !== state.variantId) {
+              state.hoverVariantId = v.id; updateLeicaMargin(currentRun()); renderAxialSpine();
+            }
+          });
+          el.addEventListener("mouseleave", () => {
+            if (state.hoverVariantId === v.id) {
+              state.hoverVariantId = null; updateLeicaMargin(currentRun()); renderAxialSpine();
+            }
+          });
+          el.addEventListener("click", (e) => {
+            if (e.target.closest(".tf-pin") || e.shiftKey) {
+              if (v.id === state.compareVariantId) exitSplitWipe();
+              else if (v.id !== state.variantId) armSplitWipe(state.variantId, v.id);
+              return;
+            }
+            state.variantId = v.id;
+            if (state.compareVariantId === v.id) state.compareVariantId = null;
+            if (!state.compareVariantId) state.splitMode = "off";
+            syncSceneAndUI();
+          });
+          el.addEventListener("dragstart", (e) => e.dataTransfer.setData("text/plain", v.id));
+          el.addEventListener("dragover", (e) => { e.preventDefault(); });
+          el.addEventListener("drop", (e) => {
+            e.preventDefault();
+            const srcId = e.dataTransfer.getData("text/plain");
+            if (srcId && srcId !== v.id) armSplitWipe(srcId, v.id);
+          });
+          host.appendChild(el);
+        }
+
+        if (state.ghosts.length) {
+          const ev = Data.evaluateGhostBatch(currentRun(), state.ghosts, state.residues, state.bundle, state.dhfrZ, state.analyteState);
+          const gel = document.createElement("div");
+          gel.className = "tape-frame ghost";
+          gel.innerHTML = `
+            <div class="tf-top"><span class="tf-name" style="color:var(--amber)">${state.ghosts.map((g) => g.code).join("+")}</span><button class="tf-pin">✕</button></div>
+            <div class="tf-glyphs"><span style="color:var(--amber)">${ev.nonlinearRegime ? "⚠ NL" : fmtSigned(ev.pred_Vrev, 1) + "mV"}</span></div>
+          `;
+          gel.addEventListener("click", () => { state.ghosts = []; syncSceneAndUI(); toast("Cleared staged Ghost"); });
+          host.appendChild(gel);
+        }
+      }
+
+      // ---------- 2D Rendering ----------
+      let spineGeom = null, miniIvHits = [], safetyHits = [], landHits = [];
+
+      function renderAxialSpine() {
+        const runA = currentRun();
+        if (!runA) return;
+        const profA = state.bundle.getAnalyteProfile(runA, state.analyteCompare ? "apo_dhfr" : state.analyteState);
+        let profB = null, bLabel = "";
+        if (state.analyteCompare) { profB = state.bundle.getAnalyteProfile(runA, "dhfr_nadph"); bLabel = "+NADPH"; }
+        else {
+          const rB = compareRun();
+          if (rB) { profB = state.bundle.getAnalyteProfile(rB, state.analyteState); bLabel = state.bundle.variants.find((v) => v.id === rB.variant_id)?.shortLabel || rB.variant_id; }
+        }
+        const sc = $("axial-spine-canvas");
+        spineGeom = Plots.drawAxialSpine(sc, { theme: state.theme, profA, profB, bLabel, dhfrZ: state.dhfrZ });
+        if (spineGeom && state.scene) {
+          const rect = sc.getBoundingClientRect();
+          state.scene.spineBeadScreenPos = { x: rect.left + spineGeom.beadX, y: rect.top + spineGeom.beadY };
+        }
+
+        const ptsA = state.bundle.getIVPointsWithOrigin(state.variantId);
+        const rB = compareRun();
+        miniIvHits = Plots.drawMiniIV($("spine-iv-canvas"), {
+          theme: state.theme, ptsA, ptsB: rB ? state.bundle.getIVPointsWithOrigin(rB.variant_id) : null, activeV: state.voltage_mV,
+        });
+      }
+
+      function renderCausality() {
+        if (state.lens !== "causality") return;
+        const runA = currentRun();
+        const termData = Data.computeRealTermField(runA, state.bundle, state.activePdeTerm);
+        Plots.drawCausalityRealTermPlate($("causality-pde-canvas"), {
+          theme: state.theme, bundle: state.bundle, termData, termKey: state.activePdeTerm,
+        });
+
+        Plots.drawCausalityIVRig($("causality-iv-canvas"), {
+          theme: state.theme, bundle: state.bundle, variantId: state.variantId,
+          compareVariantId: state.compareVariantId, activeV: state.voltage_mV, clampfitPts: state.userClampfitPts,
+        });
+
+        const ion = Data.computeIonAttribution(runA);
+        const el = Data.computeElectrolyte(500, 150, runA.scalars.t_plus, "NaCl", 7.5);
+        const naPct = Math.round(ion.t_plus * 100), clPct = 100 - naPct;
+        $("causality-ion-attr").innerHTML = `
+          <div>
+            <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:10.5px;margin-bottom:4px">
+              <span style="color:var(--cobalt)">Na<sup>+</sup> ${naPct}% (${fmtSigned(ion.I_na, 1)} pA)</span>
+              <span style="color:var(--terra)">Cl<sup>−</sup> ${clPct}% (${fmtSigned(ion.I_cl, 1)} pA)</span>
+            </div>
+            <div class="stack-bar"><div class="stack-seg" style="width:${naPct}%;background:var(--cobalt)"></div><div class="stack-seg" style="width:${clPct}%;background:var(--terra)"></div></div>
+          </div>
+          <div class="snr-box">
+            <span class="ghk-badge">Analytic GHK Estimate ≠ FEM E<sub>rev</sub></span>
+            <div>GHK Estimate (500/150): <strong>${fmtSigned(el.V_rev_mV, 1)} mV</strong></div>
+            <div>Ag/AgCl V<sub>LJP</sub>: ${fmtSigned(el.V_LJP_mV, 1)} mV · λ<sub>D</sub> ${el.lambda_D_trans_nm.toFixed(2)} nm</div>
+          </div>
+        `;
+
+        const prof = state.bundle.getAnalyteProfile(runA, state.analyteState);
+        Plots.drawCausalityForces($("causality-force-canvas"), { theme: state.theme, prof, dhfrZ: state.dhfrZ });
+        const an = state.bundle.sampleAnalyteAtZ(runA, state.dhfrZ, state.analyteState);
+        const wtAn = state.bundle.sampleAnalyteAtZ(state.bundle.getRun("WT", state.voltage_mV), state.dhfrZ, state.analyteState);
+        const kram = Data.computeKramersFold(wtAn.pmf_kBT, an.pmf_kBT);
+        const I_rms = state.besselKHz <= 1 ? 1.8 : state.besselKHz <= 2 ? 2.8 : state.besselKHz <= 5 ? 5.2 : 9.4;
+        const snr = Data.computeSNRAdvisor(runA.scalars.I_pA, an.i_res_i0, state.besselKHz, I_rms, an.pmf_kBT);
+        const mag = Math.abs(an.f_ep) + Math.abs(an.f_eof) + Math.abs(an.f_steric) + 1e-4;
+        const pEp = Math.round(Math.abs(an.f_ep) / mag * 100), pEof = Math.round(Math.abs(an.f_eof) / mag * 100), pSt = Math.max(0, 100 - pEp - pEof);
+
+        $("causality-force-attr").innerHTML = `
+          <div>
+            <div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:10px;margin-bottom:4px">
+              <span style="color:var(--cobalt)">F<sub>EP</sub> ${fmtSigned(an.f_ep, 1)}</span>
+              <span style="color:var(--sage)">F<sub>EOF</sub> ${fmtSigned(an.f_eof, 1)}</span>
+              <span style="color:var(--amber)">F<sub>net</sub> ${fmtSigned(an.f_net, 1)} pN</span>
+            </div>
+            <div class="stack-bar"><div class="stack-seg" style="width:${pEp}%;background:var(--cobalt)"></div><div class="stack-seg" style="width:${pEof}%;background:var(--sage)"></div><div class="stack-seg" style="width:${pSt}%;background:var(--muted)"></div></div>
+          </div>
+          <div class="snr-box">
+            <div>Kramers τ<sub>off</sub> vs WT: <strong style="color:var(--amber)">${kram.fold >= 100 ? ">100×" : kram.fold.toFixed(1) + "×"}</strong> (ΔPMF ${fmtSigned(kram.dPMF, 1)} k<sub>B</sub>T)</div>
+            <div>SNR @ ${state.besselKHz} kHz: <strong style="color:${snr.status === "sweet" ? "var(--sage)" : "var(--amber)"}">${snr.snr.toFixed(1)}</strong> · τ<sub>min</sub> ${snr.tau_min_ms.toFixed(2)} ms</div>
+            <div style="display:flex;gap:4px">${[1, 2, 5, 10].map((k) => `<button class="detent-btn ${state.besselKHz === k ? "active" : ""}" data-bessel="${k}" style="padding:2px 6px">${k} kHz</button>`).join("")}</div>
+          </div>
+        `;
+        $("causality-force-attr").querySelectorAll("[data-bessel]").forEach((btn) => {
+          btn.addEventListener("click", () => { state.besselKHz = Number(btn.dataset.bessel); renderCausality(); });
+        });
+
+        safetyHits = Plots.drawResidueSafetyMatrix($("causality-safety-canvas"), {
+          theme: state.theme, residues: state.residues, hoverResid: state.safetyHoverResid,
+        });
+      }
+
+      function renderLandscape() {
+        if (state.lens !== "landscape") return;
+        const gEval = state.ghosts.length ? Data.evaluateGhostBatch(currentRun(), state.ghosts, state.residues, state.bundle, state.dhfrZ, state.analyteState) : null;
+        landHits = Plots.drawLandscapeMap($("landscape-canvas"), {
+          theme: state.theme, bundle: state.bundle, voltage_mV: state.voltage_mV,
+          activeId: state.variantId, compareId: state.compareVariantId,
+          hoverId: state.landHoverId, ghosts: state.ghosts, ghostEval: gEval, dragState: state.landDrag,
+        });
+      }
+
+      function renderAll2D() { renderAxialSpine(); renderCausality(); renderLandscape(); }
+
+      // ---------- Structural Lens (Factual PDB Contacts) & Radial Wheel ----------
+      function openStructuralLens(resid, cx, cy) {
+        closeRadialWheel();
+        const info = state.residues.get(resid);
+        if (!info) { closeStructuralLens(); return; }
+        state.lockedResid = resid;
+        state.scene.setLockedResidue(resid);
+        $("lp-title").textContent = `${info.label} (12-fold ring)`;
+        $("lp-meta").textContent = `z = ${info.z_nm.toFixed(2)} nm · r = ${info.r_lumen_nm.toFixed(1)} nm · pKₐ ${info.pKa ?? "—"}`;
+        const nPol = (info.contacts || []).filter((c) => Number(c.dist_A) < 4.0).length;
+        $("lp-grid").innerHTML = `
+          <div class="lp-cell">∂EOF/∂q: <strong style="color:var(--amber)">${Math.round((info.dEOF_dq || 0) * 100)}%</strong></div>
+          <div class="lp-cell">&lt;4 Å Contacts: <strong style="color:${nPol > 0 ? "var(--terra)" : "var(--sage)"}">${nPol} in 2WCD</strong></div>
+        `;
+        $("lp-contacts").textContent = Data.formatStructuralFacts(info);
+
+        const act = $("lp-actions"); act.innerHTML = "";
+        const addBtn = (label, fn, primary = false) => {
+          const b = document.createElement("button"); b.className = "detent-btn" + (primary ? " active" : ""); b.textContent = label; b.addEventListener("click", fn); act.appendChild(b);
+        };
+        if (resid === 18) {
+          addBtn("Load E18Q", () => { state.variantId = "E18Q"; syncSceneAndUI(); });
+          addBtn("Load E18K", () => { state.variantId = "E18K"; syncSceneAndUI(); }, true);
+          addBtn("3D Split WT | E18K", () => armSplitWipe("WT", "E18K"));
+        } else if (resid === 11) {
+          addBtn("Load E11Q", () => { state.variantId = "E11Q"; syncSceneAndUI(); });
+        }
+        addBtn("+ Stage Ghost (Q)", () => stageGhost(info, "Q", 12));
+        addBtn("+ Stage Ghost (K)", () => stageGhost(info, "K", 24));
+
+        const pop = $("lens-popover"); pop.classList.add("open");
+        pop.style.left = `${Math.max(272, Math.min(window.innerWidth - 310, (cx || window.innerWidth * 0.56) + 18))}px`;
+        pop.style.top = `${Math.max(54, Math.min(window.innerHeight - 280, (cy || 180) - 40))}px`;
+      }
+
+      function closeStructuralLens() { state.lockedResid = 0; if (state.scene) state.scene.setLockedResidue(0); $("lens-popover").classList.remove("open"); }
+      function openRadialWheel(resid, cx, cy) {
+        closeStructuralLens();
+        const info = state.residues.get(resid); if (!info) return;
+        state.radialResid = resid; $("rw-core").textContent = info.label;
+        const rw = $("radial-wheel");
+        rw.style.left = `${Math.max(104, Math.min(window.innerWidth - 104, cx))}px`;
+        rw.style.top = `${Math.max(140, Math.min(window.innerHeight - 110, cy))}px`;
+        rw.classList.add("open");
+      }
+      function closeRadialWheel() { state.radialResid = 0; $("radial-wheel").classList.remove("open"); }
+
+      function stageGhost(info, mutLetter, dqTotal) {
+        const code = `${(info.code1 || info.resname[0] || "X")}${info.resid}${mutLetter}`;
+        state.ghosts = state.ghosts.filter((g) => g.resid !== info.resid);
+        state.ghosts.push({ resid: info.resid, code, dqTotal, z_nm: info.z_nm, r_lumen_nm: info.r_lumen_nm });
+        syncSceneAndUI();
+        const ev = Data.evaluateGhostBatch(currentRun(), state.ghosts, state.residues, state.bundle, state.dhfrZ, state.analyteState);
+        toast(ev.nonlinearRegime ? `Ghost ${code}: |ΔQ|≥6 e Nonlinear — Queue FEM (~2–24 min)` : `Staged Ghost ${code}`);
+      }
+
+      // ---------- Two-Layer ⌘K Governance ----------
+      const DET_CMDS = [
+        { label: "Arm Orbit-Proof 3D Split-Wipe: WT ◂ | ▸ E18K", kbd: "Deterministic", run: () => armSplitWipe("WT", "E18K") },
+        { label: "Open Causality (Real FEM Terms & Borukhov Steric)", kbd: "Lens", run: () => setLens("causality") },
+        { label: "Import & Validate Clampfit CSV I–V", kbd: "Importer", run: () => $("modal-clampfit").classList.add("open") },
+        { label: "Toggle Standalone 3D Protein Preview (1RX2 v1.5)", kbd: "v1.5", run: () => toggleDomainMode() },
+        { label: "Toggle Transient Timeline Tape (v2.0 Seam)", kbd: "v2.0", run: () => toggleTapeMode() },
+        { label: "Toggle Smoked Titanium / Warm Alabaster Theme", kbd: "Theme", run: () => applyTheme(state.theme === "dark" ? "light" : "dark") },
+      ];
+
+      function openCmdK() {
+        $("modal-cmdk").classList.add("open");
+        const inp = $("cmdk-input"); inp.value = ""; renderCmdKList(""); setTimeout(() => inp.focus(), 20);
+      }
+
+      function renderCmdKList(q) {
+        const list = $("cmdk-list"); list.innerHTML = "";
+        const ql = q.trim().toLowerCase();
+        $("assistant-status").textContent = state.assistantOptIn ? "FR-57 Enabled (Budget Gated)" : "Deterministic Only";
+        $("assistant-status").style.color = state.assistantOptIn ? "var(--amber)" : "var(--muted)";
+
+        if (ql) {
+          const b = document.createElement("button"); b.className = "cmdk-item active";
+          b.innerHTML = state.assistantOptIn
+            ? `<span>✦ Ask Project Assistant: <strong>${q}</strong></span><span class="cmdk-kbd">Enter</span>`
+            : `<span>⌘ Resolve link / command (enable Assistant for NL queries): <strong>${q}</strong></span><span class="cmdk-kbd">Enter</span>`;
+          b.addEventListener("click", () => executeCmdK(q));
+          list.appendChild(b);
+        }
+        DET_CMDS.filter((it) => !ql || it.label.toLowerCase().includes(ql)).forEach((it) => {
+          const b = document.createElement("button"); b.className = "cmdk-item";
+          b.innerHTML = `<span>${it.label}</span><span class="cmdk-kbd">${it.kbd}</span>`;
+          b.addEventListener("click", () => { $("modal-cmdk").classList.remove("open"); it.run(); });
+          list.appendChild(b);
+        });
+      }
+
+      function executeCmdK(raw) {
+        $("modal-cmdk").classList.remove("open");
+        const dec = Data.decodeDeepLink(raw, state.bundle);
+        if (dec) { Object.assign(state, dec); syncSceneAndUI(); toast("Restored canonical np://study/ deep link"); return; }
+        if (!state.assistantOptIn) {
+          toast("Deterministic mode: enable Project Assistant (FR-57) opt-in for NL queries.");
+          return;
+        }
+        const res = Data.resolveAgentQuery(raw, {
+          bundle: state.bundle, residues: state.residues, variantId: state.variantId,
+          voltage_mV: state.voltage_mV, dhfrZ: state.dhfrZ, analyteState: state.analyteState,
+        });
+        if (res.switchSurface) state.surfaceStyle = res.switchSurface;
+        if (res.armSplit) armSplitWipe(res.armSplit[0], res.armSplit[1]);
+        state.scene.annotations = res.annotations || [];
+        if (res.openLensResid) openStructuralLens(res.openLensResid);
+        syncSceneAndUI();
+        if (res.text) { $("vb-text").textContent = res.text; $("verdict-banner").classList.add("open"); }
+      }
+
+      function toggleDomainMode() {
+        state.domainMode = state.domainMode === "biopore" ? "protein3d" : "biopore";
+        if (state.domainMode === "protein3d") { state.compareVariantId = null; state.splitMode = "off"; }
+        state.scene.setDomainMode(state.domainMode);
+        syncSceneAndUI();
+      }
+
+      function toggleTapeMode() {
+        state.tapeMode = state.tapeMode === "variants" ? "timeline" : "variants";
+        renderExperimentTape();
+      }
+
+      function updateElectrolyteModal() {
+        const run = currentRun();
+        const cis = Number($("elec-cis").value) || 500, trans = Number($("elec-trans").value) || 150;
+        const salt = $("elec-salt").value, ph = Number($("elec-ph").value) || 7.5;
+        const res = Data.computeElectrolyte(cis, trans, run.scalars.t_plus, salt, ph);
+        $("elec-title").textContent = `Electrolyte — ${run.variant_label} (t⁺ = ${run.scalars.t_plus.toFixed(3)})`;
+        $("elec-out").textContent =
+          `[Analytic GHK Estimate ≠ FEM E_rev (FR-48)]\n` +
+          `GHK Estimate   : ${fmtSigned(res.V_rev_mV, 1)} mV (${cis}/${trans} mM ${salt})\n` +
+          `Ag/AgCl V_LJP  : ${fmtSigned(res.V_LJP_mV, 1)} mV → V_meas ${fmtSigned(res.V_meas_mV, 1)} mV\n` +
+          `Debye λ_D      : cis ${res.lambda_D_cis_nm.toFixed(2)} nm · trans ${res.lambda_D_trans_nm.toFixed(2)} nm (${Math.round(res.overlap * 100)}% r_min)\n` +
+          `Conductivity κ : ${res.kappa_S_m.toFixed(2)} S/m · Buffer: ${res.buffer}`;
+      }
+
+      function bindUI() {
+        document.querySelectorAll(".lens-btn").forEach((b) => b.addEventListener("click", () => setLens(b.dataset.lens)));
+        $("btn-persp-wb").addEventListener("click", () => {
+          const uri = Data.encodeDeepLink(state);
+          toast(`Opening Classic Workbench Suites on ${uri}`);
+        });
+        $("btn-domain").addEventListener("click", toggleDomainMode);
+        $("btn-tape-mode").addEventListener("click", toggleTapeMode);
+        $("btn-tape-filter").addEventListener("click", () => {
+          const order = ["all", "constriction", "ph"];
+          state.tapeFilter = order[(order.indexOf(state.tapeFilter) + 1) % order.length];
+          renderExperimentTape();
+        });
+        $("timeline-slider").addEventListener("input", (e) => {
+          state.timelineUs = Number(e.target.value);
+          renderExperimentTape();
+        });
+
+        $("btn-w-mini").addEventListener("click", () => { state.widgets.toggle("widget-mini-lens"); renderMiniWidgets(currentRun()); });
+        $("btn-w-outliner").addEventListener("click", () => { state.widgets.toggle("widget-outliner"); renderMiniWidgets(currentRun()); });
+        window.addEventListener("v10-widget-changed", () => renderMiniWidgets(currentRun()));
+        $("btn-mini-arm").addEventListener("click", () => armSplitWipe("WT", state.variantId === "WT" ? "E18K" : state.variantId));
+
+        $("btn-pres").addEventListener("click", () => document.body.classList.add("presentation-mode"));
+        $("pres-exit").addEventListener("click", () => document.body.classList.remove("presentation-mode"));
+        $("btn-theme").addEventListener("click", () => applyTheme(state.theme === "dark" ? "light" : "dark"));
+        $("btn-cmdk").addEventListener("click", openCmdK);
+        $("chk-assistant-optin").addEventListener("change", (e) => { state.assistantOptIn = e.target.checked; renderCmdKList($("cmdk-input").value); });
+        $("btn-help").addEventListener("click", () => $("modal-help").classList.add("open"));
+        $("btn-open-clampfit").addEventListener("click", () => $("modal-clampfit").classList.add("open"));
+        $("btn-apply-csv").addEventListener("click", () => {
+          const pts = Data.parseClampfitCSV($("csv-text").value, {
+            unit: $("csv-unit").value, ground: $("csv-ground").value,
+            leakSubtracted: $("csv-leak").checked, vLjp_mV: Number($("csv-vljp").value) || 0,
+          });
+          if (!pts.length) { toast("No valid (V, I) rows parsed"); return; }
+          state.userClampfitPts = pts;
+          $("modal-clampfit").classList.remove("open");
+          renderCausality();
+          toast(`Validated & overlaid ${pts.length} Clampfit CSV points`);
+        });
+
+        $("btn-electrolyte").addEventListener("click", () => { updateElectrolyteModal(); $("modal-electrolyte").classList.add("open"); });
+        $("btn-deeplink").addEventListener("click", () => { $("deeplink-input").value = Data.encodeDeepLink(state); $("modal-deeplink").classList.add("open"); });
+        $("btn-dl-copy").addEventListener("click", () => { navigator.clipboard?.writeText($("deeplink-input").value).catch(() => {}); toast("Copied canonical np://study/ URI"); });
+        $("btn-dl-load").addEventListener("click", () => {
+          const dec = Data.decodeDeepLink($("deeplink-input").value, state.bundle);
+          if (!dec) { toast("Invalid np://study/... URI"); return; }
+          Object.assign(state, dec); $("modal-deeplink").classList.remove("open"); syncSceneAndUI(); toast("Restored study from deep link");
+        });
+
+        $("btn-labcard").addEventListener("click", () => {
+          const run = currentRun(), an = state.bundle.sampleAnalyteAtZ(run, state.dhfrZ, state.analyteState);
+          $("labcard-md").textContent = [
+            `# nanopnp Lab Card — ${run.variant_label} (${fmtSigned(run.voltage_mV, 0)} mV)`,
+            `- **Canonical URI:** \`${Data.encodeDeepLink(state)}\``,
+            `- **I₀:** ${fmtSigned(run.scalars.I_pA, 1)} pA · G = ${run.scalars.G_nS.toFixed(2)} nS · t⁺ = ${run.scalars.t_plus.toFixed(3)}`,
+            `- **Analytic GHK Estimate (≠ FEM E_rev):** ${fmtSigned(run.scalars.V_rev_500_150_mV, 1)} mV`,
+            `- **Q_EOF:** ${fmtSigned(run.scalars.Q_EOF, 0)} nm³/μs · F_net (FR-55 Preview): ${fmtSigned(an.f_net, 1)} pN`,
+          ].join("\n");
+          $("modal-labcard").classList.add("open");
+        });
+        $("btn-copy-md").addEventListener("click", () => { navigator.clipboard?.writeText($("labcard-md").textContent).catch(() => {}); toast("Copied Lab Card Markdown"); });
+        $("btn-dl-csv").addEventListener("click", () => {
+          const pts = state.bundle.getIVPointsWithOrigin(state.variantId);
+          const a = document.createElement("a");
+          a.href = URL.createObjectURL(new Blob(["V_trans_mV,I_0_pA\n" + pts.map((p) => `${p.v_mV},${p.I_pA.toFixed(2)}`).join("\n")], { type: "text/csv" }));
+          a.download = `nanopnp_${state.variantId}_IV.csv`; a.click();
+        });
+
+        $("btn-analyte").addEventListener("click", () => {
+          if (!state.analyteCompare && state.analyteState === "apo_dhfr") state.analyteState = "dhfr_nadph";
+          else if (!state.analyteCompare && state.analyteState === "dhfr_nadph") { state.analyteCompare = true; state.compareVariantId = null; state.splitMode = "off"; }
+          else { state.analyteCompare = false; state.analyteState = "apo_dhfr"; }
+          syncSceneAndUI();
+        });
+
+        $("btn-split-wipe").addEventListener("click", () => { state.splitMode = "wipe"; state.blinkState = "off"; state.wipeRatio = 0.5; syncSceneAndUI(); });
+        $("btn-split-delta").addEventListener("click", toggleDeltaMode);
+        $("btn-split-blink").addEventListener("click", () => { state.blinkState = state.blinkState === "B" ? "off" : "B"; syncSceneAndUI(); });
+        $("btn-split-exit").addEventListener("click", exitSplitWipe);
+
+        $("bias-detents").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (b) { state.voltage_mV = Number(b.dataset.v); syncSceneAndUI(); } });
+        $("surface-detents").addEventListener("click", (e) => { const b = e.target.closest("[data-surf]"); if (b) { state.surfaceStyle = b.dataset.surf; syncSceneAndUI(); } });
+        $("field-detents").addEventListener("click", (e) => { const b = e.target.closest("[data-field]"); if (b) { state.fieldKey = b.dataset.field; syncSceneAndUI(); } });
+        $("cam-detents").addEventListener("click", (e) => {
+          const b = e.target.closest("[data-cam]"); if (!b) return;
+          document.querySelectorAll("#cam-detents .detent-btn").forEach((x) => x.classList.toggle("active", x === b));
+          state.scene.setCameraPreset(b.dataset.cam);
+        });
+
+        $("vb-close").addEventListener("click", () => { $("verdict-banner").classList.remove("open"); state.scene.annotations = []; });
+        $("lp-close").addEventListener("click", closeStructuralLens);
+        $("btn-land-close").addEventListener("click", () => setLens("specimen"));
+        $("btn-add-ghost").addEventListener("click", () => { const info = state.residues.get(18); if (info) stageGhost(info, "Q", 12); });
+
+        $("radial-wheel").querySelectorAll(".rw-item").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const rid = state.radialResid, info = state.residues.get(rid), act = btn.dataset.act;
+            closeRadialWheel(); if (!info) return;
+            if (act === "lens") openStructuralLens(rid);
+            else if (act === "wt") { state.variantId = "WT"; syncSceneAndUI(); }
+            else if (act === "q") { if (rid === 18) { state.variantId = "E18Q"; syncSceneAndUI(); } else stageGhost(info, "Q", 12); }
+            else if (act === "k") { if (rid === 18) { state.variantId = "E18K"; syncSceneAndUI(); } else stageGhost(info, "K", 24); }
+            else if (act === "ghost") stageGhost(info, "Q", 12);
+          });
+        });
+
+        // 3D World-Plane Split Curtain drag
+        const curtain = $("wipe-curtain"); let draggingWipe = false;
+        curtain.addEventListener("mousedown", (e) => { e.preventDefault(); draggingWipe = true; });
+        curtain.addEventListener("dblclick", toggleDeltaMode);
+        window.addEventListener("mousemove", (e) => {
+          if (!draggingWipe) return;
+          let r = Math.max(0.08, Math.min(0.92, e.clientX / window.innerWidth));
+          if (Math.abs(r - 0.5) < 0.025) r = 0.5;
+          state.wipeRatio = r; state.scene.wipeRatio = r;
+          curtain.style.left = `${(r * 100).toFixed(2)}%`;
+          $("split-status-label").textContent = `3D WORLD SPLIT · ${Math.round(r * 100)}%`;
+        });
+        window.addEventListener("mouseup", () => { draggingWipe = false; });
+
+        // Axial Spine drag
+        const spineC = $("axial-spine-canvas"); let draggingSpine = false;
+        const setSpineZ = (clientY) => {
+          if (!spineGeom) return;
+          const rect = spineC.getBoundingClientRect();
+          const z = Math.round(spineGeom.yToZ(clientY - rect.top) * 10) / 10;
+          state.dhfrZ = z; state.scene.dhfrZ = z;
+          state.scene.forceData = state.bundle.sampleAnalyteAtZ(currentRun(), z, state.analyteCompare ? "apo_dhfr" : state.analyteState);
+          updateLeicaMargin(currentRun()); renderAxialSpine();
+        };
+        spineC.addEventListener("mousedown", (e) => { draggingSpine = true; setSpineZ(e.clientY); });
+        window.addEventListener("mousemove", (e) => { if (draggingSpine) setSpineZ(e.clientY); });
+        window.addEventListener("mouseup", () => { draggingSpine = false; });
+
+        $("spine-iv-canvas").addEventListener("click", (e) => {
+          const rect = e.target.getBoundingClientRect(), x = e.clientX - rect.left, y = e.clientY - rect.top;
+          for (const h of miniIvHits) if (Math.hypot(x - h.x, y - h.y) <= h.r) { state.voltage_mV = h.v_mV; syncSceneAndUI(); return; }
+        });
+
+        $("pde-ribbon").querySelectorAll(".pde-term").forEach((btn) => {
+          const act = () => {
+            state.activePdeTerm = btn.dataset.term;
+            $("pde-ribbon").querySelectorAll(".pde-term").forEach((x) => x.classList.toggle("active", x === btn));
+            renderCausality();
+          };
+          btn.addEventListener("mouseenter", act); btn.addEventListener("click", act);
+        });
+
+        const safeC = $("causality-safety-canvas");
+        safeC.addEventListener("mousemove", (e) => {
+          const rect = safeC.getBoundingClientRect(), x = e.clientX - rect.left, y = e.clientY - rect.top;
+          let hit = 0; for (const h of safetyHits) if (Math.hypot(x - h.x, y - h.y) <= h.r) { hit = h.resid; break; }
+          if (hit !== state.safetyHoverResid) { state.safetyHoverResid = hit; safeC.style.cursor = hit ? "pointer" : "default"; renderCausality(); }
+        });
+        safeC.addEventListener("click", () => { if (state.safetyHoverResid) { const r = state.safetyHoverResid; setLens("specimen"); openStructuralLens(r); } });
+
+        const landC = $("landscape-canvas");
+        const hitLand = (cx, cy) => {
+          const rect = landC.getBoundingClientRect(), x = cx - rect.left, y = cy - rect.top;
+          for (const h of landHits) if (Math.hypot(x - h.x, y - h.y) <= h.r) return { ...h, x, y };
+          return null;
+        };
+        landC.addEventListener("mousedown", (e) => {
+          const h = hitLand(e.clientX, e.clientY);
+          if (h && !h.isGhost) { const r = landC.getBoundingClientRect(); state.landDrag = { fromId: h.id, x: e.clientX - r.left, y: e.clientY - r.top, moved: false }; }
+        });
+        landC.addEventListener("mousemove", (e) => {
+          const r = landC.getBoundingClientRect();
+          if (state.landDrag) { state.landDrag.x = e.clientX - r.left; state.landDrag.y = e.clientY - r.top; state.landDrag.moved = true; renderLandscape(); return; }
+          const h = hitLand(e.clientX, e.clientY), hid = h ? h.id : null;
+          if (hid !== state.landHoverId) {
+            state.landHoverId = hid; landC.style.cursor = hid ? "pointer" : "default";
+            if (hid && !h.isGhost) { state.scene.variantId = hid; state.scene.refreshSurfaceColors(); state.scene.updateFieldTextures(state.bundle.getRun(hid, state.voltage_mV), null, state.fieldKey); }
+            renderLandscape();
+          }
+        });
+        window.addEventListener("mouseup", (e) => {
+          if (!state.landDrag) return;
+          const d = state.landDrag; state.landDrag = null;
+          const t = hitLand(e.clientX, e.clientY);
+          if (d.moved && t && !t.isGhost && t.id !== d.fromId) { setLens("specimen"); armSplitWipe(d.fromId, t.id); return; }
+          if (!d.moved && t && !t.isGhost) {
+            if (e.shiftKey && t.id !== state.variantId) { setLens("specimen"); armSplitWipe(state.variantId, t.id); }
+            else { state.variantId = t.id; setLens("specimen"); syncSceneAndUI(); }
+            return;
+          }
+          renderLandscape();
+        });
+
+        document.querySelectorAll("[data-close-modal]").forEach((b) => b.addEventListener("click", () => $(b.dataset.closeModal).classList.remove("open")));
+        document.querySelectorAll(".modal-backdrop").forEach((m) => m.addEventListener("mousedown", (e) => { if (e.target === m) m.classList.remove("open"); }));
+        ["elec-cis", "elec-trans", "elec-salt", "elec-ph"].forEach((id) => $(id).addEventListener("input", updateElectrolyteModal));
+        $("cmdk-input").addEventListener("input", (e) => renderCmdKList(e.target.value));
+        $("cmdk-input").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.value.trim()) executeCmdK(e.target.value); });
+
+        // WCAG 2.2 AA Spacebar Focus Guard: ONLY fires when document.body or #gl-canvas holds focus!
+        let spaceDownAt = 0, spaceOpened = false;
+        window.addEventListener("keydown", (e) => {
+          const ae = document.activeElement;
+          const inInput = ["INPUT", "TEXTAREA", "SELECT"].includes(ae?.tagName);
+          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openCmdK(); return; }
+          if (e.key === "Escape") {
+            if (document.body.classList.contains("presentation-mode")) { document.body.classList.remove("presentation-mode"); return; }
+            document.querySelectorAll(".modal-backdrop.open").forEach((m) => m.classList.remove("open"));
+            closeStructuralLens(); closeRadialWheel();
+            if (state.lens !== "specimen") setLens("specimen");
+            return;
+          }
+          if (inInput) return;
+          if (e.key === "Alt") { state.scene.altMode = true; return; }
+
+          if (e.code === "Space" && !e.repeat) {
+            const safeFocus = ae === document.body || ae === $("gl-canvas") || ae === document.documentElement;
+            if (!safeFocus) return; // Never hijack <button> or interactive controls!
+            e.preventDefault();
+            spaceDownAt = performance.now();
+            if (state.lens !== "landscape") { spaceOpened = true; setLens("landscape"); }
+            else { spaceOpened = false; setLens("specimen"); }
+            return;
+          }
+          if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+            const vids = state.bundle.variants.map((v) => v.id);
+            const idx = vids.indexOf(state.variantId);
+            const next = vids[(idx + (e.key === "ArrowRight" ? 1 : -1) + vids.length) % vids.length];
+            state.variantId = next; if (state.compareVariantId === next) state.compareVariantId = null;
+            if (!state.compareVariantId) state.splitMode = "off";
+            syncSceneAndUI(); return;
+          }
+          if (e.key.toLowerCase() === "x" && state.compareVariantId) { state.blinkState = state.blinkState === "B" ? "off" : "B"; syncSceneAndUI(); return; }
+          if (["1", "2", "3", "4"].includes(e.key)) { state.voltage_mV = [-100, -50, 50, 100][Number(e.key) - 1]; syncSceneAndUI(); return; }
+          if (e.key === "?") $("modal-help").classList.toggle("open");
+        });
+        window.addEventListener("keyup", (e) => {
+          if (e.key === "Alt") { state.scene.altMode = false; return; }
+          if (e.code === "Space" && spaceOpened) {
+            if (performance.now() - spaceDownAt > 250 && state.lens === "landscape") setLens("specimen");
+            spaceOpened = false;
+          }
+        });
+        window.addEventListener("resize", () => renderAll2D());
+      }
+
+      async function boot() {
+        try {
+          new window.NanopnpV10Tooltips();
+          state.widgets = new window.NanopnpV10Widgets({
+            "widget-mini-lens": { x: 276, y: 56, open: false },
+            "widget-outliner": { x: 276, y: 248, open: false },
+          });
+          const { bundle, surfaces, residues } = await Data.loadV10Data();
+          state.bundle = bundle; state.surfaces = surfaces; state.residues = residues;
+
+          state.scene = new window.NanopnpSceneV10($("gl-canvas"), $("overlay-canvas"), {
+            theme: state.theme, surfaceStyle: state.surfaceStyle, enableDragDHFR: true,
+            onClickResidue: (rid, cx, cy) => { if (rid > 0) openStructuralLens(rid, cx, cy); else { closeStructuralLens(); closeRadialWheel(); } },
+            onRightClickResidue: (rid, cx, cy) => openRadialWheel(rid, cx, cy),
+            onDragDHFR: (z) => {
+              state.dhfrZ = z;
+              state.scene.forceData = state.bundle.sampleAnalyteAtZ(currentRun(), z, state.analyteCompare ? "apo_dhfr" : state.analyteState);
+              updateLeicaMargin(currentRun()); renderAxialSpine();
+            },
+          });
+
+          state.scene.setData(surfaces, residues, bundle);
+          bindUI();
+          syncSceneAndUI();
+          state.scene.start();
+        } catch (err) {
+          console.error(err);
+          $("leica-sub").textContent = "Load error: " + err.message;
+        }
+      }
+
+      boot();
+    })();
+  </script>
+</body>
+</html>
