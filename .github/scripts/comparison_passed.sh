@@ -26,6 +26,7 @@ compared=(
     src/nanopnp_dev/paper.py
     src/nanopnp_dev/reference_files.py
     src/nanopnp_dev/reference_index.py
+    src/nanopnp_dev/rest.py
     docs/validation/cases/clya-0.5M-plus50mV.case.yaml
 )
 left_out=(

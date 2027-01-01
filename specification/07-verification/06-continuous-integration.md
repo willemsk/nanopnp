@@ -110,9 +110,10 @@ was started, where no full set passed on a commit that agrees with the tag in al
 the data, which are `src/nanopnp/` less the shells `gui/`, `cli/` and `agent/` (QR-13), `data/` and `uv.lock`; and the
 rules, which are the comparison's own package `src/nanopnp_dev/comparison/` with its sets, its lists of held solves and
 of accepted misses and its verdicts, the modules that it takes its cases and its tables from (`paper.py`,
-`reference_files.py` and `reference_index.py` of `src/nanopnp_dev/`), and the frozen case
-`docs/validation/cases/clya-0.5M-plus50mV.case.yaml`. The committed tolerances are in `data/` and count. The validated
-range, `data/validation/clya-as.yaml`, is left out, because the comparison writes it and does not read it.
+`reference_files.py` and `reference_index.py` of `src/nanopnp_dev/`, and `rest.py` there for the classical model's
+name), and the frozen case `docs/validation/cases/clya-0.5M-plus50mV.case.yaml`. The committed tolerances are in `data/`
+and count. The validated range, `data/validation/clya-as.yaml`, is left out, because the comparison writes it and does
+not read it.
 
 NOTE (a draft; RUL-p988-7): GitHub counts a required check that was skipped as passed, and marking a
 draft ready gives its head no new commit. A draft's run therefore never reports `CI result`, skipped or
