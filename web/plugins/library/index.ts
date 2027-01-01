@@ -68,7 +68,7 @@ const plugin: Plugin = {
     });
     workbench.views.register({
       kind: `${NAME}:chooser`,
-      title: (context) => `${ONE[context.subject.kind] ?? "Model"} for “${context.subject.study}”`,
+      title: (context) => `${ONE[context.subject.kind] ?? "Model"} for the study “${context.subject.study}”`,
       mount: (element, context) => mountChooser(element, context, workbench),
     });
     workbench.commands.register({
@@ -80,7 +80,7 @@ const plugin: Plugin = {
         return workbench.commands.execute("app:dialog", {
           kind: `${NAME}:chooser`,
           subject: { study, kind },
-          title: `${ONE[kind] ?? "Model"} for “${study}”`,
+          title: `${ONE[kind] ?? "Model"} for the study “${study}”`,
           icon: kind,
         });
       },

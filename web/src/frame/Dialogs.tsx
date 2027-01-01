@@ -522,7 +522,7 @@ function ImportCase() {
     ?.replace(/\.ya?ml$/, "");
   return (
     <Ask
-      title={into ? `Import a case into “${into}”` : "New project from a case"}
+      title={into ? `Import a case into the project “${into}”` : "New project from a case"}
       action={into ? "Import" : "Create project"}
       ready={/\.ya?ml$/.test(path) && (into !== null || folder !== "")}
       why={/\.ya?ml$/.test(path) ? "Choose the folder to create the project in." : "Choose a case file."}
@@ -548,7 +548,7 @@ function Export() {
   const [withStore, setWithStore] = useState(false);
   return (
     <Ask
-      title={project ? `Export “${project.name}”` : "Export the project"}
+      title={project ? `Export the project “${project.name}”` : "Export the project"}
       action="Export"
       ready={path !== ""}
       why="Choose the folder to export to."
@@ -579,7 +579,7 @@ function Quit() {
         Quit nanopnp?
       </Heading>
       <p>
-        Stops nanopnp's server. This page then stops working.
+        Stops nanopnp's server. This page then no longer works.
         {running.length > 0 && ` These running entries stop before they finish: ${running.map(plainEntry).join("; ")}.`}{" "}
         To keep the server and its runs going, close this tab instead, and open the same address again later.
       </p>
