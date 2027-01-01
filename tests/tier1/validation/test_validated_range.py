@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from nanopnp.validation.validated_range import Grid, Line, Verdict
+from nanopnp.validation.validated_range import Grid, Line, Verdict, load_range
 
 BIASES_V = (-0.1, -0.05, 0.05, 0.1)
 
@@ -71,3 +71,11 @@ def test_ver158_a_line_whose_verdicts_are_out_of_step_with_its_biases_is_refused
         Line.model_validate({**line, "biases_V": (0.1, 0.05, -0.05, -0.1)})
     with pytest.raises(ValueError, match="must rise"):
         Grid(lines=(GRID.lines[1], GRID.lines[0]))
+
+
+def test_ver158_qr05_the_committed_range_covers_the_points_that_pass_and_no_other() -> None:
+    found = load_range("clya-as")
+    for grid in (found.measured, found.published):
+        for line in grid.lines:
+            for bias, verdict in zip(line.biases_V, line.verdicts, strict=True):
+                assert grid.covers(line.concentration_M, bias) == (verdict == "pass")
