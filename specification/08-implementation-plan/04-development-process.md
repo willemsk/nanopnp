@@ -114,7 +114,7 @@ and a change to either changes both in one commit.
   §8.2.67 BQ2)
 * `/np-carry <wp n | new what>` carries one package, from its plan to its merge, in one session that the author
   starts and may resume in a new one. A phase, an amendment or a ruling round is not carried, and the
-  three commands stay the way back. (§8.2.53 BC10; §8.2.54 BD2, BD6; §8.2.56 BF1; RUL-p927-6;
+  three commands stay the way back. (§8.2.53 BC10; §8.2.54 BD2, BD6; §8.2.56 BF1; RUL-p1284-2;
   `.claude/skills/np-carry/`)
   * Each step goes to a fresh helper, the project agent of its role (§8.4.5). A hand-back ends the
     helper, which first commits a hand-off note of at most 600 words. Only a plan helper is resumed, when
@@ -128,7 +128,7 @@ and a change to either changes both in one commit.
     passage that the researcher quoted and not on the source itself. A hook refuses both helpers any other
     agent. (RUL-p1058-1, RUL-p1058-2, RUL-p1058-4; `.claude/workflow/core.md`, *Surveys*)
   * The main session does what a helper cannot: it asks the author, passing the questions and the
-    answers on unchanged, starts every other agent, runs the hunt and any longer command,
+    answers on unchanged, starts every other agent, the hunt's among them, runs any longer command,
     publishes a digest and reads its marks, keeps the task list, and lands. It edits no file of the
     checkout, only a pull request's body: its boxes and, for a stack, its chain and its lower parts' review
     records. It commits only what `just land` commits itself, except for the request that starts a
@@ -252,13 +252,14 @@ and a change to either changes both in one commit.
 **Plans**
 
 * Each level of `/np-plan` first asks the author which model plans (§8.4.5), pushes its plan, opens its pull
-  request, reports, and pauses for a compaction. `/code-review` at medium then reviews the plan in a context
+  request, reports, and pauses for a compaction. `/code-review` at high then reviews the plan in a context
   that did not write it, whichever model drafted it, with its minor findings and those in older text
   included. Each finding is fixed or recorded, and the level ends with a summary for a reader who does not
-  code. A work-package plan's writer also runs a fixed self-check before the commit. Under `/np-carry` the
-  main session runs that review, reporting only, and a fresh `np-planner` fixes the findings; the main
+  code. A work-package plan's writer also runs a fixed self-check before the commit. The review reports only
+  (§8.4.5). Under `/np-carry` the main session runs it, and a fresh `np-planner` fixes the findings; the main
   session ticks the review's box once the fixes have landed, or at once where there are none. (§8.2.33
-  AI2, AI3; §8.2.56 BF3, BF9; RUL-p855-1; RUL-p927-3; RUL-p1078-7; `.claude/skills/np-plan/review.md`)
+  AI2, AI3; §8.2.56 BF3, BF9; RUL-p855-1; RUL-p927-3; RUL-p1078-7; RUL-p1284-1, RUL-p1284-3;
+  `.claude/skills/np-plan/review.md`)
 * A phase plan states each package's current scope, and the text of each amendment goes to the phase's
   record, read on demand. It aims at 2,500 words without its end-of-phase report; one that needs more says
   why in its report. When a package is delivered, its entry becomes one line: the date, the link to its
@@ -280,7 +281,9 @@ and a change to either changes both in one commit.
 * A choice put to the author carries what a reader who does not code needs to judge it. A work-package plan
   puts to the author each decision that changes what a user sees or does, fills a gap in the design or the
   phase entry, moves the package's scope, deletes or moves a user's data, or trades time against quality.
-  (§8.2.33 AI6, AI7; `.claude/workflow/author.md`)
+  A session that another session started asks in a message of its own chat and never with the question
+  tool, which can be answered there without the author; only the author's own message answers it.
+  (§8.2.33 AI6, AI7; RUL-p1284-4; `.claude/workflow/author.md`)
 * A phase plan, a work-package plan and a work-package pull request open with `## In brief`, about
   250 words, up to 10% over, and readable without code or identifiers, whose *Your call* gives each decision
   that waits for the author. The work's cost is in §8.3's units, from measured comparable packages; a cost
@@ -304,11 +307,12 @@ and a change to either changes both in one commit.
   comparable packages saves at least 30 minutes and a quarter of the serial build. The plan's `Lanes` row
   gives both estimates, or says why the build stays serial. (RUL-p722-1 to RUL-p722-3;
   `.claude/workflow/lanes.md`)
-* Each work item names its executor: the main session, or a sub-agent by type and model. The plan's status
-  line names the model and effort that wrote it, with its reason, and each helper's under `/np-carry`. One
+* Each work item names its executor: the main session, or a sub-agent by type and model. The plan names
+  the builder's model for each stretch of the build (§8.4.5). Its status line names the model and effort
+  that wrote it, as recommended or the author's pick, and each helper's under `/np-carry`. One
   commit per work item, which also ticks it `[x]`, its subject ending `(WP<n> item <k>)`: a tick names no
   commit, so a rebase moves none. (§8.2.11 L7; §8.2.16 R11; §8.2.56 BF1, BF9; the concurrent-development
-  plan, D9; RUL-p683-1; RUL-p927-2; RUL-p988-6)
+  plan, D9; RUL-p683-1; RUL-p988-6; RUL-p1284-5, RUL-p1284-6)
 * A compaction checkpoint is a work item. The session ticks it, lands, prints a `/compact` prompt that
   names the next item and the values it needs, and ends its turn; at the pause before `/np-ship` its prompt
   names the ship's model. No switch carries a session past either: `/np-carry` is the unattended route, and
@@ -386,8 +390,8 @@ and a change to either changes both in one commit.
 * `/np-implement` stops at the pull request, and `/np-ship` runs in a fresh session, or in the implementing
   session where that runs on the ship's model. Its review is one pass by `np-reviewer` on each pull request,
   which fixes and commits each finding it confirms and each small one. Before it, the session that starts it,
-  never a helper, calls the `/code-review` skill directly at `high`, report-only, on the exact commits under
-  review, with its minor findings and those in older code included, and the reviewer judges each of its
+  never a helper, has a sub-agent call the `/code-review` skill at `high` (§8.4.5), report-only, on the exact
+  commits under review, with its minor findings and those in older code included, and the reviewer judges each of its
   findings in its one report. A small finding the reviewer leaves in the
   package's own code is fixed by `np-builder`. Any other finding it leaves is an open `REV` row, a small one
   in older code that the package neither changed nor broke among them. For a stack's part below the top, the
@@ -395,7 +399,7 @@ and a change to either changes both in one commit.
   and a finding the author pulls in is fixed; the diff of either fix alone is reviewed at medium effort, and
   so is that of any other change that follows the review, such as a red CI's fix.
   (§8.2.16 R5; §8.2.33 AI4; §8.2.56 BF4, BF5, BF8; §8.2.58 BH1; §8.2.61 BK1, BK2; RUL-p988-4;
-  RUL-p1078-2 to RUL-p1078-4; `.claude/skills/np-ship/SKILL.md`)
+  RUL-p1078-2 to RUL-p1078-4; RUL-p1284-1; `.claude/skills/np-ship/SKILL.md`)
 * Of a red CI, or of a failed land that it runs itself, a ship or a chore fixes only format and lint, with
   `ruff format` and `ruff check --fix`, and `np-builder` fixes every other failure; a ship reruns a flaky
   runner once. Under `/np-carry` every failed land goes to `np-builder`, as above. A `/np-plan` or
@@ -416,19 +420,23 @@ and a change to either changes both in one commit.
 
 #### 8.4.5 Agents and models
 
-* The model follows the role, fixed in the role's agent file, not proposed by a plan. Each session and
+* The model follows the role and, for a plan, a build or a chore, the scope of the work (below). An agent's
+  file sets its default. Each session and
   agent names its effort, because the default of Opus 5.6 and Sonnet 5.6 is medium. The author picks the
   model when a session starts, and a pause's prompt names the next step's. (§8.2.11 L6; §8.2.49 AY7;
   §8.2.56 BF1; `.claude/workflow/core.md`, *Models and executors*)
 
   | Role | Model and effort | Source |
   |---|---|---|
-  | Each level of `/np-plan`, its review, and `np-planner` until its draft is committed | Fable 5.2 at high, or Opus 5.6 at `xhigh`, as the author picks at the plan's start | §8.2.38 AN8; §8.2.56 BF9; RUL-p927-1 |
+  | `/np-plan` at `project`, `phase` and `amend`, and every plan's review session | Fable 5.2 at high, or Opus 5.6 at `xhigh`, as the author picks at its start | §8.2.38 AN8; §8.2.56 BF9 |
+  | `/np-plan wp`, and `np-planner` until its draft is committed | As the scope recommends below and the author picks | §8.2.56 BF9; RUL-p927-1; RUL-p1284-5 |
   | `np-planner` after its draft, the fixer of its review's findings included | Sonnet 5.6, Opus 5.6 or Fable 5.2 at high, as the author picks just before it starts, on the main session's recommendation from the work left | RUL-p683-1; RUL-p855-1 |
-  | `np-builder` and `np-reviewer`; no option builds a whole package on Sonnet | Opus 5.6 at high | §8.2.56 BF1, BF4; RUL-p927-4 |
-  | `/np-carry`'s main session and a standalone `/np-ship`, because each runs the `/code-review` hunt, whose agents take the session's model | Opus 5.6 at high | RUL-p927-6 |
+  | `np-builder` building a stretch or a lane, and a standalone `/np-implement` | As the plan names it, by the scope below | §8.2.56 BF1; RUL-p1284-5 |
+  | A fresh `np-builder` fixing a failed land, a red CI or a finding, or joining lanes, and `np-reviewer` | Opus 5.6 at high | §8.2.56 BF1, BF4 |
+  | `/np-carry`'s main session and a standalone `/np-ship` | Sonnet 5.6 at high | RUL-p1284-2 |
+  | Every `/code-review` run, a ship's or a chore's hunt and a plan's review | A sub-agent on Opus 5.6 at high, which the main session starts | §8.2.61 BK1; RUL-p1284-1 |
   | `np-shipper` | Sonnet 5.6 at medium | §8.2.56 BF1 |
-  | `/np-chore` | Sonnet 5.6 at medium, or Opus 5.6 at high where it touches `src/` or `tests/` or its paths start the hunt | §8.2.57 BG6; RUL-p927-8; RUL-p950-1 |
+  | `/np-chore` | By the scope below, as a build is | §8.2.57 BG6; RUL-p950-1; RUL-p1284-5 |
   | `/np-adopt` | Sonnet 5.6 at medium; its take-over runs as a chore | RUL-p950-1 |
   | A spike's session, its brief's reviewer and its checker | As the author picks for each spike, on the coordinating session's recommendation | RUL-p1090-7 |
   | A scoped item, one that a sub-agent takes whole with its checks | Sonnet 5.6 at high; WP6.04's three blind designers were excepted and ran on Fable 5.2 and Opus 5.5 | §8.2.52 BB3 |
@@ -437,14 +445,26 @@ and a change to either changes both in one commit.
   | `np-researcher` | Sonnet 5.6 at high | RUL-p1058-4 |
   | `gui-reader` | Sonnet 5.6 at medium | RUL-15.05-8 |
 
-* The planning question recommends Fable for a work package that decides a physics, numerics, tolerance or
-  solver question or amends a `PHY-`, `NUM-`, `VER-` or `VAL-` clause; that designs a public interface, a
-  schema or a file format that others will build on, rather than opening one an earlier package designed;
-  that is the first package in its area; or that leaves three or more decisions open. It recommends Opus
-  otherwise, and at every level whenever Fable's quota is spent; the other levels recommend Fable while its
-  quota lasts. The plan's status line names the planning model with one reason: `the package's signals`,
-  `Fable's quota spent`, `to save Fable's quota`, `for speed`, `judged small` or `judged harder`.
-  (RUL-p927-1, RUL-p927-2, RUL-p927-7; `.claude/skills/np-carry/planner.md`)
+* A plan and a build take their model from what the work touches. (RUL-p927-1; RUL-p1284-1,
+  RUL-p1284-5, RUL-p1284-6; `.claude/workflow/core.md`, *Models by scope*)
+
+  | What the work touches | Plans | Builds |
+  |---|---|---|
+  | Physics, numerics, a solver or a tolerance, or their requirements and tests | Fable 5.2 at high | Opus 5.6 at high |
+  | A public interface, schema or file format that others will build on, the first package in its area, or three or more open decisions | Opus 5.6 at `xhigh` | Opus 5.6 at high for a parser, a file format, a wide rewrite or specification text; otherwise Sonnet 5.6 at high |
+  | Everything else: screens, wording, documentation, and wiring over designs already built | Opus 5.6 at high | Sonnet 5.6 at high |
+
+  The plans' column is the recommendation at a work package's start, where the author picks; whenever
+  Fable's quota is spent, Opus at `xhigh` takes its place. The builds' column is judged for each stretch
+  from one checkpoint to the next, and the author approves the plan's choice by merging it; a stretch that
+  the plan names no model for is built on Opus. A chore follows the column for its whole change. The middle
+  row's parsers, file formats, wide rewrites and specification text take Opus only in work that meets that
+  row's description. Specification text is new or rewritten requirement clauses, not the clause that a
+  stretch amends for its own behaviour, and a clause on physics, numerics or a tolerance falls under the
+  first row either way. The
+  planning question asks for no reason, and the plan's status line says `as recommended` or `the author's
+  pick`. A `/code-review` run takes its level word's effort inside its sub-agent, and the skill starts no
+  further agent at `high`.
 * An item a sub-agent fails goes to a new worker once, then to the next model. A batch of independent,
   mechanical items, such as a sweep over many files, a rename or a per-module pass, goes item by item to a
   new sub-agent, given the item and the clauses it cites. The main session keeps the plan and the git log

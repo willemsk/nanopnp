@@ -1,0 +1,1 @@
+* **Update**: `/code-review` returns its findings from inside a sub-agent; it runs on that agent's model, takes its effort from its level word, and starts no further agent at `high` ([26. What a Claude Code helper can do](../07-software-stack/26-what-a-claude-code-helper-can-do.md)).

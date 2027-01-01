@@ -155,10 +155,11 @@ agents, models, and maintained scripts. Any choice presented to the author follo
 - `/np-qa` walks the workbench with the read-only QA agent, and `/np-triage` sorts what it filed; run
   either only when the author asks (`tools/qa-agent/README.md`).
 
-**Models:** Fixed by role in `.claude/agents/` and `.claude/workflow/core.md` (*Models and
-executors*, §8.4.5). Every session and agent states its effort level. A main session delegates scoped
-items to a Sonnet 5.6 sub-agent, and reserves Haiku 5.5 for mechanical, repetitive, fully specified work
-under 100k tokens of context. A worker given such an item starts no agent of its own.
+**Models:** Set by role and, for a plan, a build, or a chore, by scope (`.claude/workflow/core.md`,
+*Models and executors* and *Models by scope*, §8.4.5). Every session and agent states its effort
+level. A main session delegates scoped items to a Sonnet 5.6 sub-agent, and reserves Haiku 5.5 for
+mechanical, repetitive, fully specified work under 100k tokens of context. A worker given such an
+item starts no agent of its own.
 
 ## Git
 

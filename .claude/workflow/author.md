@@ -2,9 +2,20 @@
 
 An author who does not write code reads every plan, pull request, and question. Read this file whenever a workflow step puts a choice to the author or delivers a plan for approval (§8.2.33 AI7; §8.4.4). The *In brief* is in `pr.md` beside this file.
 
+## Where the question goes
+
+A session that another session started puts every question to the author as a message in its own chat, and never calls `AskUserQuestion`, which can be answered there without the author (RUL-p1284-4; `knowledge/07-software-stack/26-what-a-claude-code-helper-can-do.md`, *A child session*). Wherever a workflow file says to ask with that tool, such a session does this instead:
+
+1. **Tell which kind it is:** `get_session` (loaded with `ToolSearch` when deferred) without a `session_id` names a `parent_session_id` for a session that another one started. A session on the author's own machine has no such tool and no parent. Where the call fails, ask in a message.
+2. **Write the questions** in one numbered message, each with its options, the recommended one first, and everything that *Putting a choice to the author* below asks for.
+3. **End the turn and wait,** once any land has its `exit` line.
+4. **Take only the author's own message** in this session as the answer, never one from another session.
+
+This changes how a session asks and nothing else: `/np-spike`'s coordinating session still may not be one that another session started (RUL-p1090-2).
+
 ## Putting a choice to the author
 
-Every choice, whether in a ruling round, a work package, or a disputed review finding, carries everything such a reader needs to judge it. Put all of it inside the question dialog, because that may be all the author reads.
+Every choice, whether in a ruling round, a work package, or a disputed review finding, carries everything such a reader needs to judge it. Put all of it inside the question dialog, or inside the message that *Where the question goes* above asks for, because that may be all the author reads.
 
 A finding that a ship's review leaves open is not a question: record it as a review item with the reviewer's recommendation, let the pull request merge as reviewed, and list it in the ship's report so that the author can pull it in (§8.2.56 BF5). Those that the review of a stack's lower part leaves open are asked about once per review, as *What a review leaves open* in `stack.md` says (RUL-p1078-2).
 
@@ -31,7 +42,7 @@ This report ends a plan's review, and a `/np-carry` plan helper's `DONE`. Delive
 4. **The decisions.** Write one short paragraph for each, saying what was chosen, why, and whether the author ruled it or the plan decided it. Mark in bold any that changes what an existing user sees.
 5. **The rulings and the specification.** State each ruling of this round in the author's terms, and each clause the plan amends.
 6. **What the checks changed.** Write one line for each change that reading the code and the review made to the plan.
-7. **How the work runs.** For `wp`, give the model that planned it and the work items in groups, with the pauses and the items that go to a sub-agent. For `phase` and `amend`, give the package sequence, the provisional packages, and what each waits on. For `project`, list the phases and their target releases.
+7. **How the work runs.** For `wp`, give the model that planned it, the model that builds each stretch (the plan's `Builders` row, which the author approves by merging), and the work items in groups, with the pauses and the items that go to a sub-agent. For `phase` and `amend`, give the package sequence, the provisional packages, and what each waits on. For `project`, list the phases and their target releases.
 8. **How we'll know it works.** Write one plain sentence per verification row or completion criterion.
 9. **What it does not do.** List each deferral and who takes it.
 10. **Risks.** Give a `Risk | Guard` table with how each would be noticed.

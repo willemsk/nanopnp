@@ -13,7 +13,7 @@
 
 ## Grounding the plan
 
-The implementer is `np-builder` on Opus 5.6 at high effort without this session's context, and a sub-agent item goes to the Sonnet or Haiku model it names (§8.2.16 R11; §8.2.38 AN8; §8.2.56 BF1). Once the decisions are drafted, read the code that each decision and work item changes or relies on, and settle every point the implementer would otherwise guess (§8.2.15 Q1):
+The implementer is `np-builder`, on Opus 5.6 or Sonnet 5.6 at high effort as its stretch's scope says, without this session's context, and a sub-agent item goes to the Sonnet or Haiku model it names (§8.2.16 R11; §8.2.38 AN8; §8.2.56 BF1). Once the decisions are drafted, read the code that each decision and work item changes or relies on, and settle every point the implementer would otherwise guess (§8.2.15 Q1):
 
 - **Where:** Name each function, class, or constant that changes, as `path:symbol`, and whether the change belongs in that seam or in a caller of it.
 - **Does it run:** Trace the call path, and say whether it runs by default or only when a caller passes a hook, option, or extra. Recording on an optional callback records nothing when a caller passes none.
@@ -33,7 +33,7 @@ Classify each grounded decision (§8.2.33 AI6):
 - **The author's:** The choice changes what an existing user sees or does, fills a gap in the design document or phase entry, widens or narrows the package, deletes or moves a user's data, trades time or a dependency against quality, or gives the user different things under two defensible options. When in doubt, treat it as the author's.
 - **Untested:** The choice rests on a method, an accuracy, or a cost that nothing has measured, and a short run could settle it. Offer the author a spike (`/np-spike`) as one of the options, and say what the plan would do for each answer. Never start one from a plan. If the author takes it, give them the command `/np-spike <question>` to run in a session of its own. The decision then waits in `### Open questions`, and the plan stays unfinished, until the spike's pull request merges (RUL-p1090-5).
 
-Put each of the author's decisions as `.claude/workflow/author.md` says, and record the rulings as `rulings.md` beside this file says. A package that changes what a user sees typically has two to four; a mechanical one may have none, and its report says why. The build's and the ship's models belong to the agents (§8.2.56 BF1), not to the plan.
+Put each of the author's decisions as `.claude/workflow/author.md` says, and record the rulings as `rulings.md` beside this file says. A package that changes what a user sees typically has two to four; a mechanical one may have none, and its report says why. The ship's model belongs to its agent (§8.2.56 BF1), and each stretch's builder model follows its scope, which the plan states without asking (*Work items*, **Builders**).
 
 **A standalone package's scope is the author's.** Put the drafted `## Scope` to the author as the first question of the first call, with the reason it is neither a chore nor a phase's work, and record the answer as `RUL-0.<pr>-1`, in a record that quotes the request. The call's other questions assume the drafted scope. If the author changes it, ground the plan again on the new scope, and ask again each question that the change affects.
 
@@ -45,7 +45,7 @@ Write `records/plans/phase-<p>/wp<n>-<slug>.md` with these sections:
 
 | Section | Content |
 |---|---|
-| Title + status | `# WP<n> — <name>`, then **Status: planned, not started**, the date, the model and effort that wrote it with one reason (`the package's signals`, `Fable's quota spent`, `to save Fable's quota`, `for speed`, `judged small`, or `judged harder`; RUL-p927-2, RUL-p927-7), each helper's model and effort under `/np-carry`, and what it inherits. |
+| Title + status | `# WP<n> — <name>`, then **Status: planned, not started**, the date, the model and effort that wrote it with `as recommended` or `the author's pick` (RUL-p1284-6), each helper's model and effort under `/np-carry`, and what it inherits. |
 | Normativity note | One paragraph: the parent phase plan (for a standalone package, that it has none and that the author's ruling sets its scope), that `SPECIFICATION.md` governs, and that identifiers are pointers. |
 | `## In brief` | The template in `.claude/workflow/pr.md`, before `## Execution brief`. |
 | `## Scope` | For a standalone package alone, before `## Execution brief`: what it delivers, what it leaves out, its numbered completion criteria, each checked as *Verification* says, why it is neither a chore nor a phase's work, and the open packages and pull requests it overlaps, with the order of their merges. |
@@ -76,6 +76,7 @@ Leave every checkbox unticked, and commit no test code: the implementer writes e
 - **Checkpoints:** After each group of items, add `- [ ] 5. Compaction checkpoint. **Executor:** main` (§8.2.16 R11).
 - **Executor** (§8.2.16 R6, R11): Keep judgement on normative text, physics, or numerics on `main`. Give a sub-agent only an independent, mechanical item whose checks it can run itself, such as a sweep, slice, rename, or fixed list of edits: `general-purpose` on Sonnet at high effort, or Haiku where *Models* in `CLAUDE.md` allows and *Implementation details* leaves it no choices.
 - **Amendments go with their behaviour** (REV-8.11-3): The item that builds a behaviour also amends its clause of `SPECIFICATION.md` (text, NOTE, or `VER-` row), never a later records item. A records item may carry the changelog fragment, the user guide, and the hand-off.
+- **Builders:** Add a row to `### Decisions`, `D<k>. Builders | stretch 1 (items a to b): <model>, stretch 2 (items c to d): <model>, … | what each stretch touches; decided by the plan`, with each stretch's model from *Models by scope* in the core. A stretch ends at a checkpoint, and a plan with none is one stretch. For lanes, name each lane's model.
 - **Delivery:** Add the `Delivery` row to `### Decisions` with the author's answer and, for a stack, each part's closing item (*What the plan writes* in `.claude/workflow/stack.md`).
 - **Lanes** (RUL-p722-1 to RUL-p722-3): Add the `Lanes` row. If the author chose "Lanes where they pay", judge the drafted items by *Can it be split* and *Does it pay* in `.claude/workflow/lanes.md`, and write a split as *What the plan writes* there says. If the author chose "Serial", say so in the row.
 
@@ -88,7 +89,7 @@ A decision that says *never*, *always*, or *every* has a verification row listin
 3. Run *The self-check* below and fix what it flags (§8.2.56 BF3).
 4. Commit as `docs: WP<n> implementation plan`, with the identifiers in the body, and gate and push.
 5. Open the plan's PR as a draft, or bring a standalone package's already open one up to date (*The PR contract* in `.claude/workflow/pr.md`) with the plan's In brief. Say under *What this delivers* that the plan is ready and that merging approves it, tick the gate and the self-check under *Verification*, and add this unticked box, which the review ticks (`review.md`):
-   ``- [ ] Fresh-context review: `code-review` at medium on the plan's head, before the author approves it (RUL-p855-1).``
+   ``- [ ] Fresh-context review: `code-review` at high on the plan's head, before the author approves it (RUL-p855-1).``
 6. Report the plan's path, the PR, any close calls, any count over a word target with its reason, what the grounding changed, every specification amendment, and any open questions. Then pause (*The pause* in `SKILL.md`); `/np-implement` runs after the plan merges. A `/np-carry` helper returns `DONE` with *The manager's summary* (`.claude/workflow/author.md`), and its note's **Next** names the main session's review of the plan.
 
 ## The self-check
@@ -98,7 +99,7 @@ Before committing, check the plan against the code at the current head, running 
 1. Every claim in `### Grounding` holds: each symbol exists and behaves as described.
 2. Every decision agrees with `SPECIFICATION.md` and the author's rulings, and its *Why/source* cell ends as *What to write* says.
 3. Every choice that is the author's was put to the author.
-4. Every work item names its files, its decisions, its executor, and a done-criterion of the kinds *Work items* allows, and can be completed without opening a file the plan does not name or choosing between two behaviours. The `Lanes` and `Delivery` rows are present where the author was asked; a split meets every condition of *Can it be split* and its estimates satisfy *Does it pay* in `.claude/workflow/lanes.md`, and a stack's row and closing items match *What the plan writes* in `.claude/workflow/stack.md`.
+4. Every work item names its files, its decisions, its executor, and a done-criterion of the kinds *Work items* allows, and can be completed without opening a file the plan does not name or choosing between two behaviours. The `Builders` row names a model for every stretch, and the `Lanes` and `Delivery` rows are present where the author was asked; a split meets every condition of *Can it be split* and its estimates satisfy *Does it pay* in `.claude/workflow/lanes.md`, and a stack's row and closing items match *What the plan writes* in `.claude/workflow/stack.md`.
 5. Every verification row says how its test obtains its object, every *never*, *always*, or *every* has an assertion per point of failure, and every claimed in-scope `VER-` or `VAL-` identifier has its row.
 6. Every section of *What to write* is present, a standalone package's `## Scope` included, the report gives the reason for any count over *The word targets*, and the In brief is at most 275 words with no identifiers or backticks.
 7. Every deferral names its owner, and every open question genuinely blocks implementation.
