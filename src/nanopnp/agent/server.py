@@ -42,7 +42,7 @@ one nanopnp project: a folder of models, studies, runs and results. Start with l
   in your program. A yes that you report starts nothing, and a no stands until the user asks for
   the solve again. Never answer the question for the user, and never look for a way round it.
 - Where your program cannot show the question, the request waits in the project until the user
-  approves or declines it in the workbench, days later too. Tell the user that it waits. Withdraw
+  approves or declines it in nanopnp, days later too. Tell the user that it waits. Withdraw
   one that is no longer wanted with cancel_solve.
 - Solves stop at a time and a number that the user sets, with `nanopnp agent budget` in a terminal.
   You cannot set them. After a solve has started, go on with other work and look at read_solves now

@@ -49,7 +49,7 @@ def request(
         words = f"The request for the user cannot be written ({why}). Nothing was started."
         return call.end(Outcome("refused", message=words)), None
     said = (
-        "The request waits until the user presses Approve in the workbench. Nothing has started. "
+        "The request waits until the user presses Approve in nanopnp. Nothing has started. "
         "Tell the user, and end your turn."
     )
     if budget is None or not (budget.left_s > 0.0 and proposal.points <= budget.left_solves):
@@ -70,7 +70,7 @@ class PageSolves:
     def start(self, project: Project, proposal: Proposal) -> str:
         """Refuse, since a solve waits for the user's *Approve*."""
         raise InvalidValueError(
-            "The assistant in the workbench starts no solve. It leaves a request for the user."
+            "The assistant in nanopnp starts no solve. It leaves a request for the user."
         )
 
     def states(self) -> tuple[SolveState, ...]:

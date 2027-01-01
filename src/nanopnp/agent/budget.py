@@ -52,7 +52,10 @@ HOLD_S = 30.0
 Program = Literal["server", "workbench"]
 """What may solve on a budget: an assistant's server, or the workbench."""
 
-_HOLDERS: Mapping[Program, str] = {"server": "An assistant's server", "workbench": "The workbench"}
+_HOLDERS: Mapping[Program, str] = {
+    "server": "An assistant's server",
+    "workbench": "nanopnp in the browser",
+}
 
 _SECONDS = {"s": 1.0, "min": 60.0, "h": 3600.0}
 

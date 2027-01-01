@@ -83,7 +83,7 @@ ACTIONS: tuple[Action, ...] = (
         "of the user's budget. Nothing starts without the user's own answer, and an answer that "
         "you report is none. The call returns as the solve starts: follow it with read_solves. "
         "Where your program cannot show the question, the state is waiting: the request stays in "
-        "the project until the user answers it in the workbench.",
+        "the project until the user answers it in nanopnp.",
         RunStudy,
         (
             "ProjectStudies.agreed_key",
@@ -103,7 +103,7 @@ ACTIONS: tuple[Action, ...] = (
         "Ask the user for a yes to solve a run again whose stored solve was removed, from the "
         "run's own case, and start it once they give it. It counts as one solve. A run whose "
         "solve is still stored is refused. The call returns as the solve starts, or as the "
-        "request waits for the user in the workbench: follow it with read_solves.",
+        "request waits for the user in nanopnp: follow it with read_solves.",
         RebuildRun,
         ("ProjectRuns.rebuild_apart", "ProjectRuns.rebuild_forecast", "ProjectRuns.state"),
         _start,
@@ -117,7 +117,7 @@ ACTIONS: tuple[Action, ...] = (
         "started since this server started: whether it runs, has finished with its run or sweep, "
         "failed, was cancelled, or was stopped at the budget's time. A sweep that finished says "
         "in its message where not all of its points did. It also gives each request in the "
-        "project: whether it waits for the user, was declined, or how its solve in the workbench "
+        "project: whether it waits for the user, was declined, or how its solve in nanopnp "
         "stands. Read it now and then, and do not wait for a solve in a loop.",
         Arguments,
         (),
@@ -129,7 +129,7 @@ ACTIONS: tuple[Action, ...] = (
         "change",
         "Stop a solve that you started, or withdraw a request that still waits for the user. A "
         "solve ends within 15 s and leaves no run; a sweep keeps its points that finished. What "
-        "it counted on the budget stays spent. A request that the user approved in the workbench "
+        "it counted on the budget stays spent. A request that the user approved in nanopnp "
         "is stopped there, by the user.",
         CancelSolve,
         (),

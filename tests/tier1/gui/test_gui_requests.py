@@ -338,7 +338,7 @@ def test_ver145_b_an_approved_request_queues_its_study_once_and_is_followed_to_i
     assert held.hold is not None
     assert held.hold.program == "workbench"
     # An assistant's own server solves nothing meanwhile.
-    with pytest.raises(BudgetError, match="The workbench is solving"):
+    with pytest.raises(BudgetError, match="nanopnp in the browser is solving"):
         take(desk.root, 1, "server")
     desk.until(lambda: _budget(desk.root).hold is None)
     answer = answered(desk.root, request.id)

@@ -356,8 +356,8 @@ def _still_waiting(root: Path, id_: str) -> Request:
     if held.state in ENDED:
         raise RequestError(f"The request {id_} was answered, and has ended: {held.state}.")
     raise RequestError(
-        f"The user approved the request {id_} in a workbench, and it is {held.state} there. The "
-        "user can stop it in the workbench's queue."
+        f"The user approved the request {id_} in nanopnp, and it is {held.state} there. The "
+        "user can stop it in nanopnp's queue."
     )
 
 
