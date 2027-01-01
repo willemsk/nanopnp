@@ -15,6 +15,7 @@ from nanopnp.core.paths import VALIDATION_DIR
 from nanopnp.core.stages import MissingExtraError
 from nanopnp.io.store import atomic_write_bytes
 from nanopnp.validation.validated_range import ValidatedRange
+from nanopnp_dev.comparison.accepted import Accepted, read_accepted
 from nanopnp_dev.comparison.cases import Pore
 from nanopnp_dev.comparison.judge import (
     Comparison,
@@ -87,6 +88,8 @@ class Record(_Strict):
         The digest of the marks' file and of the index of the reference files.
     seconds
         How long each shard took.
+    accepted
+        Each ruling that accepts misses, with their likely cause and whether a run has tested it.
     """
 
     schema_id: Literal["nanopnp/comparison-record/v0.11"] = Field(alias="schema")
@@ -95,6 +98,7 @@ class Record(_Strict):
     machine: dict[str, object]
     inputs: dict[str, str]
     seconds: dict[str, float]
+    accepted: dict[str, str] = Field(default_factory=dict)
     solves: tuple[Solve, ...]
 
     def points(self) -> dict[Key, Point]:
@@ -126,6 +130,7 @@ def make_record(
     *,
     marks_path: Path,
     held: Mapping[Key, str] | None = None,
+    accepted: Accepted | None = None,
 ) -> tuple[Record, Comparison, ValidatedRange]:
     """Return the record of the full set, its comparison, and the range that it validates.
 
@@ -137,7 +142,8 @@ def make_record(
     InvalidValueError
         If a file or a solve is missing.
     """
-    whole = from_shards("full", shards, marks, tables, held=held)
+    accepted = read_accepted() if accepted is None else accepted
+    whole = from_shards("full", shards, marks, tables, held=held, accepted=accepted)
     if whole.missing:
         raise InvalidValueError(
             f"The record was not written, because these are missing: {listed(whole.missing)}."
@@ -148,7 +154,7 @@ def make_record(
         )
         for point in whole.points
     }
-    found = judge("full", points, marks, tables, held=held)
+    found = judge("full", points, marks, tables, held=held, accepted=accepted)
     compared = whole.model_copy(update={"points": tuple(points.values()), "verdicts": tuple(found)})
     by_solve = _verdicts_of(found)
     record = Record(
@@ -158,6 +164,11 @@ def make_record(
         machine=next(iter(shards.values())).machine,
         inputs={path.name: file_hash(path) for path in (marks_path, pore.folder / INDEX_FILE)},
         seconds={name: round(shard.seconds, 1) for name, shard in shards.items()},
+        accepted={
+            ruling: cause
+            for ruling, cause in accepted.causes().items()
+            if any(one.item == ruling for one in found)
+        },
         solves=tuple(
             Solve(
                 **point.model_dump(),
@@ -170,10 +181,17 @@ def make_record(
 
 
 def rejudged(
-    record: Record, marks: Marks, tables: Tables, *, held: Mapping[Key, str] | None = None
+    record: Record,
+    marks: Marks,
+    tables: Tables,
+    *,
+    held: Mapping[Key, str] | None = None,
+    accepted: Accepted | None = None,
 ) -> list[str]:
     """Return in words each solve whose verdicts, judged again, are not the record's own."""
-    again = _verdicts_of(judge("full", record.points(), marks, tables, held=held))
+    again = _verdicts_of(
+        judge("full", record.points(), marks, tables, held=held, accepted=accepted)
+    )
     return [
         solve.key.words()
         for solve in record.solves
@@ -316,11 +334,39 @@ def marks_markdown(marks: Marks) -> str:
     )
 
 
-_WORDS: tuple[Word, ...] = ("pass", "miss", "refused", "held", "missing", "shown")
+_WORDS: tuple[Word, ...] = ("pass", "miss", "accepted", "refused", "held", "missing", "shown")
 
 
-def markdown(compared: Comparison, marks: Marks, tables: Tables) -> str:
-    """Return the verdicts' counts, each failure and each model's gaps as Markdown."""
+def _accepted_markdown(compared: Comparison, accepted: Accepted) -> list[str]:
+    causes, lines = accepted.causes(), []
+    taken = [one for one in compared.verdicts if one.verdict == "accepted"]
+    for ruling in sorted({one.item for one in taken if one.item}):
+        mine = sorted(
+            (one for one in taken if one.item == ruling),
+            key=lambda one: (one.table, one.quantity, one.at),
+        )
+        lines += [f"Misses that {ruling} accepts, which fail nothing: {len(mine)}.", ""]
+        lines += [f"Likely cause: {causes[ruling]}", ""] if ruling in causes else []
+        lines += _table(
+            ("quantity", "c (M)", "bias", "difference", "allowed"),
+            (
+                (
+                    one.quantity,
+                    f"{one.concentration_M:g}",
+                    millivolts(one.bias_V),
+                    _amount(one.quantity, one.difference),
+                    _amount(one.quantity, one.allowed),
+                )
+                for one in mine
+            ),
+        )
+    return lines
+
+
+def markdown(
+    compared: Comparison, marks: Marks, tables: Tables, *, accepted: Accepted | None = None
+) -> str:
+    """Return the verdicts' counts, each failure and miss, and each model's gaps as Markdown."""
     failures = compared.failures()
     lines = [
         f"The set {compared.set} on the commit {compared.commit}: "
@@ -335,7 +381,7 @@ def markdown(compared: Comparison, marks: Marks, tables: Tables) -> str:
     rows = []
     for (table, quantity), found in groups.items():
         counts = [sum(one.verdict == word for one in found) for word in _WORDS]
-        judged = [one for one in found if one.verdict in ("pass", "miss")]
+        judged = [one for one in found if one.verdict in ("pass", "miss", "accepted")]
         worst = max(judged, key=lambda one: one.share, default=None)
         far = (
             ("", "", "")
@@ -348,6 +394,7 @@ def markdown(compared: Comparison, marks: Marks, tables: Tables) -> str:
         )
         rows.append((table, quantity, *(str(count or "") for count in counts), *far))
     lines += _table(("table", "quantity", *_WORDS, "furthest out", "allowed", "at"), rows)
+    lines += _accepted_markdown(compared, read_accepted() if accepted is None else accepted)
     missed = [one for one in compared.verdicts if one.table == "measured" and one.verdict == "miss"]
     if missed:
         lines += ["Measured currents that the program misses, which fail nothing:", ""]

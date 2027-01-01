@@ -14,6 +14,7 @@ from nanopnp.core.errors import InvalidValueError, listed
 from nanopnp.post.qoi import rectification_ratio
 from nanopnp.validation.validated_range import RANGE_SCHEMA, Grid, Line, ValidatedRange
 from nanopnp.validation.validated_range import Verdict as Judged
+from nanopnp_dev.comparison.accepted import Accepted, read_accepted
 from nanopnp_dev.comparison.cases import Pore, case
 from nanopnp_dev.comparison.marks import Marks
 from nanopnp_dev.comparison.quantities import FLOWS, MARK_OF, RECTIFICATION, REVERSAL, significant
@@ -45,10 +46,10 @@ __all__ = [
 ]
 
 Table = Literal["VAL-16", "VAL-17", "VAL-10", "measured", "ablation", "reversal"]
-Word = Literal["pass", "miss", "refused", "held", "missing", "shown"]
+Word = Literal["pass", "miss", "accepted", "refused", "held", "missing", "shown"]
 
 GATING: tuple[Table, ...] = ("VAL-16", "VAL-17", "VAL-10")
-"""The tables whose misses fail the comparison."""
+"""The tables whose misses fail the comparison, unless a ruling accepts them."""
 
 # A measured current's least mark, the uncertainty of the pore's wall (section 7.5's NOTE).
 _WALL_SHARE = 0.05
@@ -74,7 +75,7 @@ class Verdict(_Strict):
     sd
         The standard deviation of a measured rectification.
     item
-        The review item that holds a refused solve.
+        The review item that holds a refused solve, or the ruling that accepts a miss.
     """
 
     table: Table
@@ -120,8 +121,8 @@ class Comparison(_Strict):
     def failures(self) -> list[str]:
         """Return in words everything that fails the comparison; empty where it passes.
 
-        A measured current that misses fails nothing, and neither does an ablation that was
-        refused.
+        A measured current that misses fails nothing, and neither does a miss that a ruling
+        accepts or an ablation that was refused.
         """
         failed = [f"missing: {words}" for words in self.missing]
         for found in self.verdicts:
@@ -374,6 +375,7 @@ def judge(
     tables: Tables,
     *,
     held: Mapping[Key, str] | None = None,
+    accepted: Accepted | None = None,
 ) -> list[Verdict]:
     """Return every verdict on a set's solves; a solve with no point is missing.
 
@@ -381,6 +383,8 @@ def judge(
     ----------
     held
         Each refused solve that a review item holds; the set's own list where it is left out.
+    accepted
+        The misses that a ruling accepts; the committed list where it is left out.
     """
     asked = frozenset(key for keys in expected(name).values() for key in keys)
     judging = _Judge(points, marks, tables, HELD if held is None else held, asked)
@@ -394,7 +398,16 @@ def judge(
             found += judging.ablation(key)
         else:
             found += judging.full(key)
-    return found
+    listed_misses = read_accepted() if accepted is None else accepted
+    return [_settled(one, listed_misses) for one in found]
+
+
+def _settled(one: Verdict, accepted: Accepted) -> Verdict:
+    if one.verdict != "miss" or one.table not in GATING:
+        return one
+    place = (one.model, *one.at, one.quantity)
+    ruling = accepted.ruling_on(place, cast(float, one.difference), cast(float, one.allowed))
+    return one.model_copy(update={"verdict": "accepted", "item": ruling}) if ruling else one
 
 
 def from_shards(
@@ -404,6 +417,7 @@ def from_shards(
     tables: Tables,
     *,
     held: Mapping[Key, str] | None = None,
+    accepted: Accepted | None = None,
 ) -> Comparison:
     """Return the comparison of a set from its shards' files.
 
@@ -422,7 +436,7 @@ def from_shards(
         set=name,
         commit=commits[0] if commits else "none",
         points=tuple(points.values()),
-        verdicts=tuple(judge(name, points, marks, tables, held=held)),
+        verdicts=tuple(judge(name, points, marks, tables, held=held, accepted=accepted)),
         missing=tuple(missing),
     )
 
@@ -439,9 +453,10 @@ def _line(salt_M: float, at: Mapping[float, list[Verdict]]) -> Line:
         stopped = [one for one in found if one.verdict in ("refused", "held")]
         # A held solve has not passed either, whatever the comparison makes of it.
         worst.append(stopped[0] if stopped else max(found, key=lambda one: one.share))
-        missed = any(one.verdict == "miss" for one in found)
+        # Nor has an accepted miss: a ruling lets the comparison pass, and not the point.
+        missed = any(one.verdict in ("miss", "accepted") for one in found)
         verdicts.append("refused" if stopped else "miss" if missed else "pass")
-    items = tuple(one.item for one in worst)
+    items = tuple(one.item if one.verdict == "held" else None for one in worst)
     return Line(
         concentration_M=salt_M,
         biases_V=tuple(biases),
@@ -467,7 +482,7 @@ def _published(verdicts: Iterable[Verdict]) -> Iterable[tuple[At, Verdict]]:
             continue
         if one.quantity != RECTIFICATION:
             yield one.at, one
-        elif one.verdict in ("pass", "miss"):
+        elif one.verdict in ("pass", "miss", "accepted"):
             # It belongs to both of its solves. A refusal is its own solve's alone.
             salt, bias = one.at
             yield from (((salt, side), one) for side in (bias, -bias))

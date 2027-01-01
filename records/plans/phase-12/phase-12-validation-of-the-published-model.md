@@ -129,7 +129,7 @@ run on Linux alone, so the full run after the merge is the first of both.
 ### WP12.03 — ClyA-AS against the paper and the measurements (VAL-07 to VAL-10, VAL-16, VAL-17, QR-02, QR-05)
 
 *Planned 1 January 2027.* [The plan](wp12.03-clya-as-against-the-paper-and-the-measurements.md) (VER-158; RUL-12.03-1 to
-RUL-12.03-4). Its runs take about 40 machine hours on GitHub, and the close's full set about 28 more, where the phase had
+RUL-12.03-5). Its runs take about 40 machine hours on GitHub, and the close's full set about 28 more, where the phase had
 estimated 10 to 20 for all of it.
 
 - **Scope:** First the marks, from a few points solved in both settings, committed before any comparison. Then the new
@@ -188,7 +188,8 @@ estimated 10 to 20 for all of it.
 ### WP12.07 — The tutorials, PyPI and the DOI (QR-15; RUL-P12.1-5)
 
 - **Scope:** Two tutorials: ClyA-AS's current–voltage curve from the committed files, and a user's own structure from
-  the entry to a classed run. The validation page, generated from the records; the release workflow's upload to PyPI and
+  the entry to a classed run. The validation page, generated from the records, with each accepted miss beside its size
+  and the likely cause marked as untested (RUL-12.03-5); the release workflow's upload to PyPI and
   the DOI's archive, each tried on the services' test sites first; the install pages. The first tutorial's files stand
   where GitHub's download keeps them, which leaves out `tests/` (`.gitattributes`).
 - **Verified by** VER-45, VER-46 on the first tutorial, and a trial upload installed on the three platforms.
@@ -265,8 +266,9 @@ uv run just docs
 4. **VAL-16 passes on new points** within the marks measured first. Predicted from the 27 known points: the current and
    conductance within 1.2 %, the transport number within 0.002, the water flow within 1.1 % and the rectification within
    1.5 %. On a miss the cause is sought in the ablations and the reference's settings, and the author rules; no mark is
-   argued again.
-5. **VAL-17 passes** the same way. Predicted for the potential and the averages: nothing, since none was compared.
+   argued again. It missed, and the author accepted the misses on record (RUL-12.03-5; §7.4's NOTE): it passes where no
+   other or larger miss appears.
+5. **VAL-17 passes** the same way, with its accepted misses. Predicted for the potential and the averages: nothing, since none was compared.
 6. **VAL-10 passes:** the classical model over-estimates the current as the paper's table does, in the same direction at
    each point and within the mark that WP12.03 registers before the run.
 7. **Every measured current of the author's file is compared,** its verdict recorded, and the validated range drawn by

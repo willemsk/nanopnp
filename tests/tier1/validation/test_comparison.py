@@ -30,6 +30,7 @@ from nanopnp_dev.comparison import record as record_module
 from nanopnp_dev.comparison import solve as solve_module
 from nanopnp_dev.comparison import tables as tables_module
 from nanopnp_dev.comparison.__main__ import main
+from nanopnp_dev.comparison.accepted import ROOM, Accepted, Miss, Ruling, read_accepted
 from nanopnp_dev.comparison.cases import CLYA_AS, case
 from nanopnp_dev.comparison.judge import (
     Comparison,
@@ -547,6 +548,7 @@ def test_ver158_a_trial_on_a_coarse_mesh_makes_no_marks(
 
 # --- the verdicts, on results made from the committed tables ------------------------------------
 
+RULED = "RUL-0.0-1"
 ITEM = "REV-12.03-1"
 
 
@@ -632,6 +634,7 @@ def _compared(
     tables: Tables,
     *,
     held: Mapping[Key, str] | None = None,
+    accepted: Accepted | None = None,
     marks: Marks = MARKS,
 ) -> Comparison:
     """Return the comparison of the full set, where a key with no point is missing."""
@@ -639,7 +642,9 @@ def _compared(
         set="full",
         commit="abc",
         points=tuple(points.values()),
-        verdicts=tuple(judge("full", points, marks, tables, held=held or {})),
+        verdicts=tuple(
+            judge("full", points, marks, tables, held=held or {}, accepted=accepted or Accepted())
+        ),
     )
 
 
@@ -798,6 +803,83 @@ def test_ver158_a_refused_solve_fails_unless_an_item_holds_it(
     lost = {at: point for at, point in points.items() if at != key}
     missing = _compared(lost, tables, held={key: ITEM}).failures()
     assert missing and all(words.startswith("missing") for words in missing)
+
+
+def _accepting(key: Key, quantity: str, difference: float) -> Accepted:
+    miss = Miss(
+        model=key.model,
+        concentration_M=key.concentration_M,
+        bias_V=key.bias_V,
+        quantity=quantity,
+        difference=difference,
+    )
+    return Accepted(rulings=(Ruling(ruling=RULED, cause="Not tested.", misses=(miss,)),))
+
+
+def test_ver158_an_accepted_miss_passes_at_its_size_and_a_larger_or_another_one_fails(
+    published: dict[Key, Point], tables: Tables
+) -> None:
+    # A transport number, whose difference and mark are absolute, so that the sizes are exact.
+    key, name = _full(0.15, 0.1), "transport_number"
+    value, mark = published[key].values[name], MARKS.marks[name].mark
+    listed = _accepting(key, name, 2.0 * mark)
+
+    def found(at: Key, times: float, accepted: Accepted = listed) -> tuple[str, int]:
+        moved = _moved(published, at, name, published[at].values[name] + times * mark)
+        compared = _compared(moved, tables, accepted=accepted)
+        return _found(compared, "VAL-16", at)[name].verdict, len(compared.failures())
+
+    assert found(key, 2.0) == found(key, 1.5) == ("accepted", 0)
+    assert found(key, 2.0 + 0.5 * ROOM) == ("accepted", 0)
+    assert found(key, 2.0 + 2.0 * ROOM) == ("miss", 1)
+    assert found(key, -2.0) == ("miss", 1)
+    assert found(key, 0.5) == ("pass", 0)
+    # The list names one quantity at one point.
+    assert found(_full(0.15, -0.1), 2.0) == ("miss", 1)
+    assert found(key, 2.0, _accepting(key, "eof_m3_s", 1.0)) == ("miss", 1)
+
+    # The point stays out of the range, and no open item is named for it.
+    compared = _compared(_moved(published, key, name, value + 2.0 * mark), tables, accepted=listed)
+    grid = validated_range(compared, CLYA_AS).published
+    assert not grid.covers(0.15, 0.1)
+    line = next(line for line in grid.lines if line.concentration_M == 0.15)
+    at = line.biases_V.index(0.1)
+    assert (line.verdicts[at], line.quantities[at], line.items) == ("miss", name, ())
+    text = markdown(compared, MARKS, tables, accepted=listed)
+    assert (
+        f"Misses that {RULED} accepts, which fail nothing: 1." in text
+        and "Likely cause: Not tested." in text
+    )
+
+
+def test_ver158_a_measured_current_that_misses_stays_a_miss_whatever_is_accepted(
+    published: dict[Key, Point], tables: Tables
+) -> None:
+    key = _full(0.5, 0.015)
+    points = _moved(published, key, "current_A", 1.5 * tables.measured[key.at]["measured_A"])
+    compared = _compared(points, tables, accepted=_accepting(key, "current_A", 0.5))
+    assert _found(compared, "measured", key)["current_A"].verdict == "miss"
+
+
+def test_ver158_the_committed_list_holds_only_misses_of_the_registered_marks(
+    tables: Tables,
+) -> None:
+    marks = read_marks(marks_module.marks_file(CLYA_AS))
+    solves = {key for keys in expected("full").values() for key in keys if key.trans_M is None}
+    for ruling in read_accepted().rulings:
+        assert ruling.cause and ruling.ruling.startswith("RUL-")
+        for miss in ruling.misses:
+            key = Key(miss.model, "default", miss.concentration_M, miss.bias_V)
+            assert key in solves
+            flows = tables.flows["full"]
+            if miss.quantity == RECTIFICATION:
+                reference = flows[key.at]["current_A"]
+            else:
+                reference = {**flows.get(key.at, {}), **tables.averages.get(key.at, {})}[
+                    miss.quantity
+                ]
+            allowed = marks.marks[MARK_OF[miss.quantity]].allowed(reference)
+            assert abs(miss.difference) > allowed, miss
 
 
 def test_ver158_a_refused_ablation_is_shown_and_fails_nothing(
