@@ -6,14 +6,14 @@ provenance record is handled by the exact same Python engine used by the CLI and
 
 This page covers what every suite shares: verifying your installation, launching the server,
 remote SSH forwarding, workspace layout, project management, settings, and undo. If you are new to
-the workbench, start with [the guided route](workbench/route.md), which walks you from a protein
+the workbench, start with [the step-by-step guide](workbench/route.md), which walks you from a protein
 structure to a pore conductance in eight steps.
 
 ## The seven suites {#molecular}
 
 | Suite | What you do there |
 |---|---|
-| [Library](workbench/library.md){#library} | Browse, reuse, fork, and tidy models across projects |
+| [Library](workbench/library.md){#library} | Browse, reuse, copy, and tidy models across projects |
 | [Molecular](workbench/molecular.md) | Load, orient, and protonate a structure, and stage charge edits |
 | [Meso](workbench/meso.md){#meso} | Compute 3D density, refine the pore outline, and inspect the fixed-charge map |
 | [Continuum](workbench/continuum.md){#continuum} | Configure the membrane and reservoirs, and generate or inspect the mesh |
@@ -144,7 +144,7 @@ Open **Settings** with `Ctrl+Alt+S` (all keyboard shortcuts can be rebound or un
 with `F1` (including a searchable glossary). In windows from 768 to 960 px wide, the project tree
 and properties move into a drawer, opened by *Project and properties* at the head of the suite bar.
 Below 768 px, the regions stack in a single scrollable column, views that you laid side by side stand
-one under another, and picking a tool folds the project tree to its title. Your side-by-side
+one under another, and selecting a tool folds the project tree to its title. Your side-by-side
 arrangement returns when you widen the window.
 
 **Tables and number formatting:** Drag the right edge of any table column header (or focus it with
@@ -164,13 +164,13 @@ expands at a time). Clicking any row opens its editor regardless of which suite 
 remembers the last 50 locations.
 
 - **Status badges:** A link icon with a count marks a model shared by multiple studies; a branch
-  icon marks a fork; a filled diamond marks modified values; and a check mark indicates a built
+  icon marks a linked copy; a filled diamond marks modified values; and a check mark indicates a built
   stage (hover to see its artefact hash, or open the folded *Record* section at the bottom of the
   tool's form for build timestamps and summary metrics). Hover over the mark of a blocked tool to
   read why it is blocked.
-- **Context menus:** Right-click a model for *Change…*, *Fork for this study*, and *Show in
-  Library*. Right-click a study for *Clone study…* (copies the study and its sweep over the same
-  three models without copying runs) or *Delete…* (removes the study and its sweep while preserving
+- **Context menus:** Right-click a model for *Change…*, *Copy for this study*, and *Show in
+  Library*. Right-click a study for *Duplicate study…* (copies the study and its sweep over the same
+  three models without copying runs) or *Delete…* (deletes the study and its sweep while preserving
   finished runs; see [Settings](#settings)).
 - **Unused models:** The bottom row counts models not referenced by any study; click it to review
   them in [Library](workbench/library.md). While you edit an unused model, it appears under *In no
@@ -182,12 +182,12 @@ navigate with arrow keys to highlight everything affected by editing a model. Cl
 to open it, or press *Change…* to swap a study's model. A project opened for the first time in a
 browser tab starts on the project map.
 
-### Shared models, forks, and out-of-date runs
+### Shared models, linked copies, and out-of-date runs
 
 Editing a model updates every study that uses it. When multiple studies share the model you are
 editing, a banner above the form lists them and counts how many finished runs the edit would mark
-out of date (counting each sweep point as a run). Click *Fork for this study* to give the active
-study a fork of its own instead: a fork stores only the values you override and inherits every
+out of date (counting each sweep point as a run). Click *Copy for this study* to give the active
+study a linked copy of its own instead: it stores only the values you override and inherits every
 other field from its source model, displaying source values beside overrides and letting you reset
 any field back to the source.
 
@@ -216,9 +216,9 @@ setting or a project override is active, with a button to reset it.
   automatically for contrast, so ensure text remains legible. If a chosen theme file is missing,
   the workbench falls back to system light/dark.
 - **Stored results (*Runs and storage*):** Displays total disk usage alongside space actively
-  referenced by project runs and open views. *Remove the unused results…* deletes the stored results
-  that no run, sweep, model build, or open window uses; *Remove every result…* deletes them all, and
-  a later run computes again what it needs; *Remove the runs of deleted studies…* deletes those runs
+  referenced by project runs and open views. *Delete unused results…* deletes the stored results
+  that no run, sweep, model build, or open window uses; *Delete every result…* deletes them all, and
+  a later run computes again what it needs; *Delete the runs of deleted studies…* deletes those runs
   and the results only they used. All three ask first, and undo brings nothing back. Set *Storage
   limit* to automatically evict the least recently used unreferenced artefacts once the stored
   results exceed the limit. If another process deletes stored results (for example,
@@ -234,12 +234,12 @@ menu (which names the action) or command palette. While typing inside a text or 
 the field, it undoes the last project edit.
 
 Undo covers every project edit except user settings: parameter changes, creating/renaming/deleting
-models and studies, study variables and sweep axes, outline vertices, molecular layers, cloned
+models and studies, study variables and sweep axes, outline vertices, molecular layers, duplicated
 parameter sets, and uncommitted staged edits (such as orientation in **Prepare structure** or
 staged charge edits). Each undo or redo shows a toast stating the change with a *Show* link to
 focus the affected field without switching suites automatically. Deleting a study preserves its
-runs under *Study x, deleted* in **Analysis** until you remove them in **Settings**, so undoing a
-study deletion restores its runs too, unless you have removed them since. While its runs are kept,
+runs under *Study x, deleted* in **Analysis** until you delete them in **Settings**, so undoing a
+study deletion restores its runs too, unless you have deleted them since. While its runs are kept,
 no new study can take the deleted study's name.
 
 Because edits are undoable, the workbench does not prompt before resetting fields, removing
@@ -257,6 +257,6 @@ Keep these limits in mind:
   changed on disk, undo refuses with a diagnostic naming the file and clears the history.
 - **Scope:** Undo restores project files only. Of the files in `inputs/`, it tracks only the
   project's own parameter sets, not structures, profiles, or saved outline edits, and a file that an
-  import or *Clone* copied in stays after an undo. Undo never cancels a build or run or deletes
+  import or *Duplicate* copied in stays after an undo. Undo never cancels a build or run or deletes
   stored results. A model that is building, or a study that is running, cannot be deleted or removed
   by an undo until it finishes or you cancel it.

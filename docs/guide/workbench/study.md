@@ -8,7 +8,7 @@ tree lists **Overview**, **Study setup**, **Sweep**, and **Runs** (badged with t
 or parameter set changed after the newest run was solved (the tooltip names the first change). Click
 `+` beside the project name—or run *New study* from the command palette—to create a study.
 
-![The Runs tool of the Study suite: the picked run's state beside a convergence plot of residual and update against Newton step, the table of continuation rungs, and the list of runs with bias, current and conductance, a sweep as one row under them](../img/workbench-study.png)
+![The Runs tool of the Study suite: the selected run's state beside a convergence plot of residual and update against Newton step, the table of continuation steps, and the list of runs with bias, current and conductance, a sweep as one row under them](../img/workbench-study.png)
 
 ## Tools
 
@@ -28,7 +28,7 @@ or parameter set changed after the newest run was solved (the tooltip names the 
 - **Sweep:** Configures parameter axes, previews the point grid and estimated runtime, and inspects
   all points in the *Points* table ([Setting up a sweep](#setting-up-a-sweep)).
 - **Runs:** Launches solves through the queue and displays three coordinated panels (stacking into
-  tabs below 640 px): live *Convergence* plots per continuation rung, a *Rungs* summary table
+  tabs below 640 px): live *Convergence* plots per continuation step, a *Continuation steps* table
   (*More columns* jumps to off-screen columns), and a *Runs* list showing bias, current, and
   conductance (with *Manifest* and *Differences* tabs behind *Convergence*; see
   [below](#sweeps-manifests-and-differences-in-runs)).
@@ -72,7 +72,7 @@ unreadable linked CSVs disable *Run sweep* with a diagnostic until fixed.
 
 The *Points* table lists each point's assignments, wave, warm-start parent (or *from scratch*), the
 stages it builds (*nothing new* where all of them are stored), and status. *Plan* counts points and
-waves and estimates runtime from earlier solves using your *Solves at once* setting, to which it
+waves and estimates runtime from earlier solves using your *Parallel solves* setting, to which it
 links ([Estimated run time](../sweeps.md#how-long-a-sweep-will-take)). For large sweeps (e.g. 5,000
 sampled points, ~30 s to plan), rows appear immediately. While `nanopnp` checks them, their stages
 read *not known yet* and *Run sweep* waits; you can keep editing.
@@ -105,7 +105,7 @@ Select any run or sweep point to inspect the two tabs behind *Convergence*:
 
 - **Manifest:** Displays the complete provenance record—input hashes, library versions, mesh
   metrics, solver settings, and (listed first) any deviations from the validated ePNP-NS defaults.
-- **Differences:** Pick a second run under *Diff with* and click *Diff two runs* for a side-by-side
+- **Differences:** Select a second run under *Diff with* and click *Diff two runs* for a side-by-side
   table of every case field, manifest entry, and computed quantity that differs (omitting identical
   values and flagging fields present in only one run). To compare spatial fields visually, create a
   comparison in **Analysis**.

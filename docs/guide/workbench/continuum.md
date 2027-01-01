@@ -4,7 +4,7 @@ The **Continuum** suite defines the 2D-axisymmetric simulation domain (membrane,
 idealised pore geometry) and generates the finite-element mesh. **Region**, **Mesh**, and **Exposed
 values** each show build-status badges and live progress bars.
 
-![The Mesh tool of the Continuum suite: the mesher, size scale and mesh parts with the quality gate passed, beside the mesh of the ClyA pore in its membrane, coloured by protein, membrane and electrolyte, and the plot of mesh quality](../img/workbench-continuum.png)
+![The Mesh tool of the Continuum suite: the mesher, size scale and mesh parts with the quality check passed, beside the mesh of the ClyA pore in its membrane, coloured by protein, membrane and electrolyte, and the plot of mesh quality](../img/workbench-continuum.png)
 
 ## Region
 
@@ -20,7 +20,7 @@ panning, and idealised pores label both *Cis* and *Trans* reservoirs on the map 
 ## Mesh
 
 **Mesh** colours triangles by material, SICN (Signed Inverse Condition Number), or gamma quality
-metric ([The quality gate](../meshes.md#the-quality-gate)), and provides element probes alongside
+metric ([The quality check](../meshes.md#the-quality-gate)), and provides element probes alongside
 per-region sizing controls in a collapsible *Mesh parts* table (grouped into domain, boundary, and
 global sections).
 

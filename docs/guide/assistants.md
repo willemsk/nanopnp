@@ -84,11 +84,11 @@ The server also offers the skill to programs that can take a skill from a server
 
 | Group | What the assistant can do |
 |---|---|
-| Read | List the project; read studies, models, runs, sweeps, the results file, and your model library; compare two runs; forecast a run; see what a clean-up would remove |
-| Studies and models | Set and reset values; make, copy, rename, and fork studies and models; take models from your library and save models to it |
+| Read | List the project; read studies, models, runs, sweeps, the results file, and your model library; compare two runs; forecast a run; see what a clean-up would delete |
+| Studies and models | Set and reset values; make, duplicate, and rename studies and models; make linked copies of models; copy models from your library and save models to it |
 | Inputs and results | Add input files and measured data; change definitions, probes, cuts, and plot groups; export figures, data, and the whole project; write a [notebook of chosen runs](python.md#a-plot-groups-numbers-and-figure) |
 | Window and plugins | Open and close items, change the window's layout and the project's settings, and change the items of installed plugins |
-| Solve | Run a study, its sweep, or its mesh check; rebuild a run whose stored solve was removed; follow and cancel its own solves |
+| Solve | Run a study, its sweep, or its mesh check; rebuild a run whose stored solve was deleted; follow and cancel its own solves |
 | Delete | Delete studies, models, and plugin items; clear stored results and the runs of deleted studies |
 
 A change of a study or a model passes the same checks as in the workbench, and an invalid value is
@@ -110,7 +110,7 @@ writes that file wherever it is, with your own permissions:
 ### Solves
 
 An assistant can ask the server to run a study, a sweep, or a mesh check, or to rebuild a run whose
-stored solve was removed. Nothing starts until you have done two things: set a budget, and approved
+stored solve was deleted. Nothing starts until you have done two things: set a budget, and approved
 that solve.
 
 **The budget** is a total time and a number of solves. Set both for each project, either
@@ -205,7 +205,7 @@ ended while a question to you was open or its request still waited in the workbe
 its own line, also when you approve or decline a request in the workbench.
 For a change of a study's or a model's value, it also gives the earlier value, so that you can set it
 back by hand; for a change of the window or of a model's layers, it gives only the new one. For a
-deletion, it names what was removed. Every path outside the project is listed. The printed text
+deletion, it names what was deleted. Every path outside the project is listed. The printed text
 shortens long values; add `--json` to print the lines in full, as they are stored.
 
 If the server cannot open the record, it refuses the action. If it can open the record but then fails to

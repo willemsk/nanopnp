@@ -150,8 +150,8 @@ receive finer wall resolution.
 `size_scale` multiplies every target size uniformly, making mesh-convergence studies as simple as
 sweeping a single number.
 
-Every generated mesh must pass the standard element quality gates
-([The quality gate](meshes.md#the-quality-gate)) as well as a wall-sizing check confirming that
+Every generated mesh must pass the standard element quality checks
+([The quality check](meshes.md#the-quality-gate)) as well as a wall-sizing check confirming that
 wall boundary edges match the requested resolution. Generated meshes are cached by their recipe
 (region and sizes), and the manifest records the content hash of the mesh actually solved.
 

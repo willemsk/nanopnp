@@ -22,8 +22,8 @@ computer with *From this computer…* (which shows transfer progress and a *Canc
 An empty project displays a drop zone for your first structure. Drop a PDB or mmCIF file, click
 *Choose a file…* or *Browse…*, fetch an entry by PDB ID, or click *Use the example pore* to load
 the bundled ClyA structure. The workbench automatically creates a starter study pairing your new
-molecular model with default continuum settings and the shipped NaCl physics preset, then opens
-**Prepare structure**. [The guided route](route.md) walks you through the remaining steps.
+molecular model with default continuum settings and the built-in NaCl physics preset, then opens
+**Prepare structure**. [The step-by-step guide](route.md) walks you through the remaining steps.
 
 ### Adding another structure
 

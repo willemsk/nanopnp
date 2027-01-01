@@ -9,7 +9,7 @@ Every subcommand and flag is documented in full in the auto-generated
 
 | Command | Purpose |
 |---|---|
-| `nanopnp run case.yaml` | Run a full case and write a run directory; shows stage and rung progress on stderr (`--no-progress` disables it) and ends with the [trust summary](#trust-summary) |
+| `nanopnp run case.yaml` | Run a full case and write a run directory; shows stage and continuation-step progress on stderr (`--no-progress` disables it) and ends with the [trust summary](#trust-summary) |
 | `nanopnp stage <name> case.yaml` | Run up to a specific stage and print its artefact (`--only` reuses upstream artefacts and fails if any is missing) |
 | `nanopnp stage --list` | List all registered pipeline stages without importing solver backends |
 | `nanopnp inspect <path>` | Display the summary, quantities, [trust summary](#trust-summary), or manifest of a run directory, or a stored artefact or sweep dataset; give two runs to compare them |
@@ -129,7 +129,7 @@ prints no trust summary.
 
 **Standard output (`stdout`) contains only the command's structured result**—either clean aligned
 text or a single parseable JSON object with `--json`. Progress bars, logs, and diagnostics always
-go to standard error (`stderr`). Use `-v` for `INFO` logs (showing each continuation rung and
+go to standard error (`stderr`). Use `-v` for `INFO` logs (showing each continuation step and
 Newton step), `-vv` for `DEBUG` logs, and `--log-file <path>` to save logs to disk.
 
 Expected failures (invalid cases, gate aborts, or non-convergence) print a concise diagnostic
@@ -161,12 +161,12 @@ Strongly charged pores, high salt concentrations, and large biases often fail if
 flat initial guess. With `numerics.continuation: default_ladder`, `nanopnp` follows a staged
 warm-start ladder: starting from Poisson–Boltzmann and equilibrium PNP, it ramps fixed charge and
 applied bias, turns on electro-osmotic flow, activates electrolyte corrections and steric
-exclusion, and finally ramps bulk salt to the target concentration. Every rung starts from the
+exclusion, and finally ramps bulk salt to the target concentration. Every step starts from the
 previous converged state and is logged in the manifest (use `-v` to watch progress live).
 
 Because the default ladder assumes the full coupled model, ablation runs that disable flow or
 individual flow terms must set `numerics.continuation: none`. The ladder does accept either value of
-`numerics.log_variables`, and solves every rung that has ions for the unknown that the case takes
+`numerics.log_variables`, and solves every step that has ions for the unknown that the case takes
 ([Logarithms and element orders of the ions](case-files.md#log-concentrations)). Parameter sweeps
 also warm-start automatically from converged neighbouring points.
 

@@ -17,7 +17,7 @@ TypeScript and Python. It demonstrates the core plugin patterns:
   from Python.
 - **A custom suite and item type:** the *Example* suite (with its own SVG icon,
   `public/example.svg`) and *Notes* stored in the project at `plugins/example/note/<name>.yaml`.
-  The `+` button on the *Notes* branch creates a note, and its context menu clones, renames, and
+  The `+` button on the *Notes* branch creates a note, and its context menu duplicates, renames, and
   deletes notes—integrated automatically with project undo, export, and the **Problems** panel.
 - **Rich property form controls:** the *Note* tool demonstrates slider, range, multi-choice,
   code-box, and colour fields saved directly to the note file and validated by a Pydantic model

@@ -504,7 +504,7 @@ project.studies.new("first", "no-structure", "cylinder-2nm", "epnp-ns-nacl")
 result = project.session().run(project.studies.case("first"))
 ```
 
-| Shipped preset | Kind | Contents |
+| Built-in preset | Kind | Contents |
 |---|---|---|
 | `epnp-ns-nacl` | physics | ePNP-NS for NaCl with all validated corrections enabled |
 | `pnp-ns-nacl` | physics | Classical PNP-NS for NaCl with no corrections |

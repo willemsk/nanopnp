@@ -22,7 +22,7 @@ Each manifest is organised into eight sections:
 | `geometry_and_mesh` | Mesh content hash, element counts, physical group mappings, and quality metrics |
 | `charge` | Supplied or deposited fields, declared vs deployed net charge, conservation checks, and (for structures) protonation summary (`Q_net`, unapplied states, per-chain differences) |
 | `materials` | Electrolyte parameter file and version, plus concentration-clamping counts |
-| `solver` | Finite-element orders, linear/nonlinear solver settings, and rung-by-rung continuation history |
+| `solver` | Finite-element orders, linear/nonlinear solver settings, and step-by-step continuation history |
 | `stabilisation` | Stabilisation mode, parameters, and the stabilisation term's contribution to each current |
 | `deviations` | Every configuration switch or input that departs from the validated ePNP-NS model |
 
