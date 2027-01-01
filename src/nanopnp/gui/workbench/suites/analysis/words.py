@@ -459,11 +459,11 @@ def _measured_fields(held: dict[str, str]) -> list[FormField]:
         text(
             "x_column",
             "Bias column",
-            "Enter the column's name in the header row. The bias is the trans side minus the cis "
+            "Enter the column's name from the header row. The bias is the trans side minus the cis "
             "side.",
         ),
         text("x_unit", "Bias unit"),
-        text("y_column", "Measured column", "Enter the column's name in the header row."),
+        text("y_column", "Measured column", "Enter the column's name from the header row."),
         FormField(
             id="measured.y_key",
             label="Measured quantity",
@@ -475,7 +475,7 @@ def _measured_fields(held: dict[str, str]) -> list[FormField]:
         text(
             "error_column",
             "Error column",
-            "Enter the column's name in the header row.",
+            "Enter the column's name from the header row.",
             "Blank: no error bars.",
         ),
         text("error_unit", "Error unit"),
