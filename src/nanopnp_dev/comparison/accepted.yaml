@@ -1,6 +1,7 @@
 # The misses of the comparison with the paper that a ruling of the author accepts, at the sizes of
-# its record, docs/project/clya-as-comparison.json. A difference is ours less the paper's: relative to the paper's
-# value, or in V for a potential and absolute for a transport number. Add a miss only on a ruling.
+# its record, docs/project/clya-as-comparison.json. A difference is ours less the paper's: relative
+# to the paper's value, or in V for a potential and absolute for a transport number. Add a miss only
+# on a ruling.
 schema: nanopnp/comparison-accepted/v0.11
 rulings:
 - ruling: RUL-12.03-5
