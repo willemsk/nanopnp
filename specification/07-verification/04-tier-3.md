@@ -144,7 +144,7 @@ published bias up to there; 0.005 and 5 M at 0, ±50, ±100, ±125, ±150, ±175
 NOTE (VAL-16 and VAL-17, the accepted misses; RUL-12.03-5; from WP12.03; ruled on 1 January 2027, after the full set had
 run): of the 1,676 comparisons judged on new points, 143 miss their tolerance, at 123 of the 241 points that were solved
 and judged. They are 72 transport numbers, at most 0.0019 out; 40 mean cation concentrations, at most 2.7 % out; 26 parts
-of the averaged potential, at most 0.89 mV out; and, at 0.005 M with 175 or 200 mV, two currents with their conductances,
+of the averaged potential, at most 2.0 mV out; and, at 0.005 M with 175 or 200 mV, two currents with their conductances,
 at most 2.4 % out, and one rectification, 2.1 % out. No tolerance moved. Each is listed with its signed size and the
 ruling in `src/nanopnp_dev/comparison/accepted.yaml`. A listed miss is reported as *accepted* and fails neither the night
 nor a release. A miss that is not on the list, one on the other side of the published value, and one past its listed size
