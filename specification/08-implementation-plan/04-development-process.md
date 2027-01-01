@@ -173,8 +173,8 @@ and a change to either changes both in one commit.
     review, and its check recomputes the scores. (RUL-p1090-1)
   * It runs in a cloud session of its own, which stops and asks where the brief cannot be followed. The
     session that the author talks to passes on its questions, and has a fresh agent check the result. A
-    session that another one started cannot take that part, because its questions do not reach the author.
-    (RUL-p1090-2)
+    session that another one started may take that part, to pass on a spike that the author asked for and
+    never one of its own accord. (RUL-p1090-2; RUL-p1284-7, RUL-p1284-8)
   * nanopnp keeps the outcome and a link, in the plan that asked for the spike, and no copy of its documents. A
     spike's code is never merged: a work package builds the feature again and compares it with the
     spike's results. (RUL-p1090-3, RUL-p1090-4)
