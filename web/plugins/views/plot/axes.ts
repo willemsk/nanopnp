@@ -77,9 +77,11 @@ const LABEL_GAP_PX = 6;
 const TITLE_CHAR_PX = 9;
 /** The least height a panel is given, in CSS pixels: a view lower than its panels and its notes scrolls. */
 const PANEL_LEAST_PX = 180;
+/** The height of a line of words over a plot's panel, in CSS pixels. */
+export const BAND_NAME_PX = 16;
 /**
- * Narrower than this, in CSS pixels, a plot has its key over its panels where it has one entry a panel, and else under
- * them: beside them it left the curves little width.
+ * A key stands under its panel, its entries in rows across the plot. Narrower than this, in CSS pixels, each entry takes
+ * a line of its own, and a plot with one entry a panel has its key over the panel.
  */
 export const NARROW_PX = 360;
 /** The least height of a panel over its key, a line of a key, and the room over and under one, in CSS pixels. */
@@ -88,12 +90,10 @@ const KEY_LINE_PX = 19;
 const KEY_ROOM_PX = 18;
 /** The length of a key's sample of a curve, with the gaps beside it, in CSS pixels. */
 const KEY_SAMPLE_PX = 46;
-/** The width a key beside the plot takes, at most, in CSS pixels. */
-const KEY_PX = 140;
 
 /** The width a panel is drawn in, about, and the ends of each panel's x axis as placed, null for one with no value. */
-export function across(scene: PlotScene, width: number, keyed: boolean, ranges: Ranges) {
-  const room = Math.max(1, width - MARGIN.l - MARGIN.r - (keyed ? KEY_PX : 0));
+export function across(scene: PlotScene, width: number, ranges: Ranges) {
+  const room = Math.max(1, width - MARGIN.l - MARGIN.r);
   const spans = scene.panels.map((panel, index) => {
     const range = ranges[`xaxis${suffix(index)}`] ?? panel.x.range;
     if (range) return extent([...range].map((value) => placed(value, panel.x.scale)));
@@ -111,8 +111,8 @@ export function across(scene: PlotScene, width: number, keyed: boolean, ranges: 
  * Where each band's label stands along its axis, over the middle of the part of the band in view; null where it would
  * touch the last one drawn in its panel, from the left, or its band is out of view. `ranges` are those zoomed or typed.
  */
-export function bandLabels(scene: PlotScene, width: number, keyed: boolean, ranges: Ranges): (number | null)[] {
-  const { room, spans } = across(scene, width, keyed, ranges);
+export function bandLabels(scene: PlotScene, width: number, ranges: Ranges): (number | null)[] {
+  const { room, spans } = across(scene, width, ranges);
   const last = scene.panels.map(() => Number.NEGATIVE_INFINITY);
   const lastHalf = scene.panels.map(() => 0);
   return scene.bands.map((band) => {
@@ -224,9 +224,10 @@ export function faded(colour: string, alpha: number): string {
   return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${alpha})`;
 }
 
-/** A key under a panel: each entry's name, folded into the lines that the plot's width holds, and the key's height. */
+/** A key under a panel: each entry's name in its lines, whether the entries stand in rows, and the key's height. */
 interface UnderKey {
   names: Map<string, string>;
+  rows: boolean;
   height: number;
 }
 
@@ -242,14 +243,35 @@ export function entriesOf(scene: PlotScene): { ids: string[]; label: string; pan
   return [...found.values()];
 }
 
+/** The height of a key whose entries, of `lines` lines each, stand in rows across `room` CSS pixels. */
+function rowsHeight(names: string[][], room: number): number {
+  const widths = names.map((lines) => KEY_SAMPLE_PX + Math.max(...lines.map((line) => line.length)) * LABEL_CHAR_PX);
+  // Plotly keeps one row where every entry fits in it, and else gives each entry the widest one's room.
+  const one = widths.reduce((sum, each) => sum + each, 0) <= room;
+  const columns = one ? names.length : Math.max(1, Math.floor(room / Math.max(...widths)));
+  let lines = 0;
+  for (let at = 0; at < names.length; at += columns)
+    lines += Math.max(...names.slice(at, at + columns).map((each) => each.length));
+  return lines === 0 ? 0 : lines * KEY_LINE_PX + KEY_ROOM_PX;
+}
+
 /**
- * The key of each panel where they stand under the panels, by the series' labels; null where they do not: the plot is
- * wide, holds one series, or keys one a panel. `width` is the plot's.
+ * The key of each panel where they stand under the panels, by the series' labels; null where they do not: the plot
+ * holds one series, keys over its panels, or is narrow and keys one a panel. `width` is the plot's.
  */
 export function underKeys(scene: PlotScene, width: number): UnderKey[] | null {
-  if (width >= NARROW_PX) return null;
-  const keyed = scene.panels.map((_, panel) => entriesOf(scene).filter((entry) => entry.panel === panel));
-  if (keyed.every((entries) => entries.length <= 1)) return null;
+  const narrow = width < NARROW_PX;
+  const entries = entriesOf(scene);
+  const keyed = scene.panels.map((_, panel) => entries.filter((entry) => entry.panel === panel));
+  if (narrow ? keyed.every((each) => each.length <= 1) : entries.length <= 1 || scene.key === "above") return null;
+  if (!narrow) {
+    return keyed.map((each) => {
+      // A joined name, as four curves in one, takes a line for each.
+      const names = new Map(each.map(({ label }) => [label, label.replaceAll("; ", ";<br>")]));
+      const lines = each.map(({ label }) => names.get(label)?.split("<br>") ?? [label]);
+      return { names, rows: true, height: rowsHeight(lines, width - MARGIN.l - MARGIN.r) };
+    });
+  }
   const room = width - KEY_SAMPLE_PX;
   return keyed.map((entries) => {
     const names = new Map(
@@ -262,7 +284,7 @@ export function underKeys(scene: PlotScene, width: number): UnderKey[] | null {
       ]),
     );
     const lines = entries.map(({ label }) => names.get(label)?.split("<br>").length ?? 1);
-    return { names, height: lines.reduce((sum, each) => sum + each, 0) * KEY_LINE_PX + KEY_ROOM_PX };
+    return { names, rows: false, height: lines.reduce((sum, each) => sum + each, 0) * KEY_LINE_PX + KEY_ROOM_PX };
   });
 }
 
@@ -270,6 +292,8 @@ export function underKeys(scene: PlotScene, width: number): UnderKey[] | null {
 export function leastHeight(scene: PlotScene, width: number): number {
   const under = underKeys(scene, width);
   if (under === null) return PANEL_LEAST_PX * Math.max(1, scene.panels.length);
+  // A wide plot's panel keeps the height it has without a key, which adds its own.
+  if (width >= NARROW_PX) return under.reduce((sum, key) => sum + PANEL_LEAST_PX + key.height, 0);
   return under.reduce((sum, key) => sum + BANDED_TOP_PX + OVER_KEY_LEAST_PX + MARGIN.b + key.height, 0);
 }
 

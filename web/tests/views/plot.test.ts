@@ -280,6 +280,28 @@ test("test_ver125_o_a_view_lower_than_its_panels_scrolls_to_them_and_to_the_note
   }
 });
 
+test("test_ver125_o_a_wide_plots_key_stands_in_a_row_under_its_axis_and_takes_no_width", async () => {
+  const scene = sceneOf(IV);
+  scene.series = [0, 1].map((at) => ({
+    ...structuredClone(scene.series[0]),
+    id: `own-${at}`,
+    label: ["Residual", "Relative update"][at],
+    colour: ["#1f77b4", "#d62728"][at],
+  }));
+  const view = await mountView("views:plot", { source: "gallery/chart", which: "iv" }, answers, [800, 400]);
+  await eventually(() => all(view, ".legend .traces").length).toBe(2);
+  const panel = one<SVGElement>(view, ".draglayer .nsewdrag").getBoundingClientRect();
+  const sheet = one(view, ".np-views-chart").getBoundingClientRect();
+  const key = one<SVGElement>(view, ".legend").getBoundingClientRect();
+  expect(panel.width).toBeGreaterThan(600);
+  for (const word of [".xtick text", ".g-xtitle text"].flatMap((each) => all<SVGElement>(view, each)))
+    expect(word.getBoundingClientRect().bottom).toBeLessThanOrEqual(key.top + 2);
+  expect(key.bottom).toBeLessThanOrEqual(sheet.bottom + 1);
+  const [first, second] = all<SVGElement>(view, ".legend .traces").map((each) => each.getBoundingClientRect());
+  expect(Math.abs(first.top - second.top)).toBeLessThanOrEqual(1);
+  expect(second.left).toBeGreaterThanOrEqual(first.right - 1);
+});
+
 test.each([1, 2])(
   "test_ver125_o_a_narrow_plot_of_several_curves_has_its_key_under_each_of_%i_panels",
   async (count) => {
