@@ -240,6 +240,53 @@ test("test_ver126_l_the_card_takes_no_press_before_it_has_its_place", async () =
   expect(first(CARD).dataset.waits).toBeUndefined();
 });
 
+test("test_ver126_l_the_card_takes_no_press_while_the_pane_still_moves_its_control", async () => {
+  // The run's button stands at the pane's foot, under the active view's form: the view opens twenty frames after the
+  // last request under way, as at the first load of its kind, and its form is drawn three frames later. The clock stands
+  // still, so that a slow computer never reaches the time the card waits at most.
+  const clock = vi.spyOn(performance, "now").mockReturnValue(performance.now());
+  const { server } = await import("../../src/platform/server");
+  const { workspace } = await import("../../src/platform/workspace");
+  const { commands } = await import("../../src/platform/commands");
+  const form = vi.spyOn(workspace, "properties").mockReturnValue(null);
+  const opening = vi.spyOn(workspace, "opening").mockReturnValue(true);
+  const underWay = vi.spyOn(server, "pending").mockReturnValue(1);
+  onTestFinished(() => {
+    for (const each of [clock, form, opening, underWay]) each.mockRestore();
+  });
+  const controls = new Set<number>();
+  const places = new Set<string>();
+  let stood = 0;
+  const look = (): void => {
+    const [run] = all(LIT.run);
+    if (run !== undefined) {
+      controls.add(run.getBoundingClientRect().top);
+      stood += 1;
+      if (stood === 20) underWay.mockRestore();
+      if (stood === 40) opening.mockRestore();
+      if (stood === 43) {
+        form.mockRestore();
+        workspace.changed(workspace.activeView() as string);
+      }
+    }
+    const [leave] = all("[data-route-leave]");
+    if (leave !== undefined) {
+      const { left, top, width, height } = leave.getBoundingClientRect();
+      if (leave.contains(document.elementFromPoint(left + width / 2, top + height / 2))) places.add(`${left}, ${top}`);
+    }
+    asked = requestAnimationFrame(look);
+  };
+  let asked = requestAnimationFrame(look);
+  onTestFinished(() => cancelAnimationFrame(asked));
+  await commands.execute("app:route");
+  await eventually(() => controls.size).toBeGreaterThan(1);
+  await eventually(() => places.size).toBeGreaterThan(0);
+  await settled(page);
+  expect([...places]).toHaveLength(1);
+  await pressed("[data-route-leave]");
+  await eventually(step).toBeUndefined();
+});
+
 test("test_ver126_l_next_is_held_with_the_refusals_words_until_the_project_answers_otherwise", async () => {
   const words = "No concentration is set. Type one: 0 < c ≤ 5.3 M.";
   standing("salt", words);
