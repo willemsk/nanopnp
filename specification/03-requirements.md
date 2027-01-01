@@ -537,7 +537,7 @@ brackets or quoted keys; a constraint is a short formula where that is clearer, 
 refusals, its help text and the exit codes' meanings, each in whole sentences (RUL-7.14-1); VER-88 (e) counts
 what can be counted (RUL-7.14-3). (§8.2.47 AW1; §8.2.49 AY1; §8.2.50 AZ3; §8.2.53 BC7.)
 
-NOTE (FR-35, the workbench's voice; REV-15.05-3; RUL-p1264-1, RUL-p1264-2): a text that the workbench
+NOTE (FR-35, the workbench's voice; REV-15.05-3; RUL-p1264-1, RUL-p1264-2, RUL-p1281-1, RUL-p1281-2): a text that the workbench
 shows SHALL be written in one of three voices, chosen by what its reader is doing: *Short* by default,
 *Plain* where the reader has to act before the work goes on, and *Explained* where the reader meets
 something that they may not know, or is about to change more than what is in front of them without
