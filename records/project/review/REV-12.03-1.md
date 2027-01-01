@@ -13,7 +13,7 @@ ruling: 'RUL-12.03-5 accepts the misses on record; the cause stays untested'
 
 The full model misses 143 of 1,676 comparisons with the paper (§7.4's NOTE on the accepted misses). The likely main cause
 is the fixed charge: the reference model holds −72.9 e on its mesh (OPN-06), and ours −72.0 e. Our mobile charge in the
-pore is 0.75 to 0.89 e below the paper's at every point compared, and neither our mesh nor the reference's settings
+pore is 0.72 to 0.89 e below the paper's at every point compared, and neither our mesh nor the reference's settings
 close the gaps. An estimate from the paper's own tables explains only part of them, and has the wrong sign for the
 averaged potential below 1.6 nm from 0.1 M up ([the plan's Outcomes](../../plans/phase-12/wp12.03-clya-as-against-the-paper-and-the-measurements.md)).
 If the cause is a fault of ours instead, v0.11 carries it.

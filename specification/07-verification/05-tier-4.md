@@ -6,8 +6,9 @@ description: "Lists the Tier 4 experimental reproduction activities (VAL-07 onwa
 
 ### 7.5 Tier 4 experimental reproduction
 
-No Tier 4 test exists before Phase 12 (§8.2.51 BA5; RUL-p1150-3). VAL-12 to VAL-14 are Phase 11's, which is built
-after it (RUL-p1150-7), where `/np-plan phase 11` receives the PlyAB model files (OPN-03); VAL-07 to VAL-10 and VAL-12 to VAL-14 are not yet discharged
+VAL-07 to VAL-10 run in the full set of the comparison (§7.6's NOTE; from WP12.03), and the record of its first run is
+`docs/project/clya-as-comparison.json`. VAL-12 to VAL-14 are Phase 11's, which is built
+after Phase 12 (RUL-p1150-7), where `/np-plan phase 11` receives the PlyAB model files (OPN-03); they are not yet discharged
 by a test (VAL-11 is gated at Tier 2: `tests/tier2/physics/test_force_convergence.py`).
 
 | ID | Activity | Acceptance criterion |

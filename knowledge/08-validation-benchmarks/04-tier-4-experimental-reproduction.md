@@ -22,6 +22,8 @@ generated:
 VAL-07 to VAL-10 state the targets from [Willems et al. (2020)][willems2020] and
 [Willems (2021)][willems2021thesis], the ±200 mV envelope and the acceptance, and require the
 classical model to reproduce the paper's over-estimation of current (`SPECIFICATION.md` §7.5).
+WP12.03 compared every measured current and drew the validated range: [ClyA-AS against the paper and the
+measurements](clya-as-against-the-paper-and-the-measurements.md).
 Detailed numeric targets are tabulated in `knowledge/04-clya-geometry-and-charge/06-validation-targets.md`.
 
 > **Caveat on all Tier-4 targets.** The published results carry no discretisation error bar: the

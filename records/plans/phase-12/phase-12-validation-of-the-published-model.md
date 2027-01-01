@@ -1,6 +1,6 @@
 # Phase 12 (Validation of the published model): the program reproduces the paper, and each run says how far it was checked
 
-**Status: in progress. Delivered: WP12.01, WP12.02. Eight packages, WP12.01 to WP12.08, planned on 29 December 2026 by Opus 5.6 at `xhigh`
+**Status: in progress. Delivered: WP12.01, WP12.02, WP12.03. Eight packages, WP12.01 to WP12.08, planned on 29 December 2026 by Opus 5.6 at `xhigh`
 effort, the author's choice for this session (RUL-P12.1-1 to RUL-P12.1-12), and reviewed the same day
 ([the report](../../code_reviews/pr1185.md)). Release: v0.11, since Phase 15 closed first and took v0.10
 (§2.7).**
@@ -126,27 +126,20 @@ so its flow stands up to 4.5 × 10⁻⁴ from ours by that alone. The source dow
 leaves WP12.05 about 1.5 MB for PlyAB's files. The folded pins were not seen on macOS with Python 3.14, and VER-157 has
 run on Linux alone, so the full run after the merge is the first of both.
 
-### WP12.03 — ClyA-AS against the paper and the measurements (VAL-07 to VAL-10, VAL-16, VAL-17, QR-02, QR-05)
+### WP12.03 — delivered
 
-*Planned 1 January 2027.* [The plan](wp12.03-clya-as-against-the-paper-and-the-measurements.md) (VER-158; RUL-12.03-1 to
-RUL-12.03-5). Its runs take about 40 machine hours on GitHub, and the close's full set about 28 more, where the phase had
-estimated 10 to 20 for all of it.
-
-- **Scope:** First the marks, from a few points solved in both settings, committed before any comparison. Then the new
-  points against the paper; the classical model and the three ablations; every measured current; the reversal potential
-  between 1 M and 0.15 M beside the measured selectivity (VAL-09, FR-48). The nightly leg and the release's full set.
-  The validated range as a data file.
-- **Settled here:** how a range is drawn around points of which some miss; and how a mark counts that the reference's water
-  flow stands up to 4.5 × 10⁻⁴ from ours by its continuity row alone (PHY-07's NOTE).
-- **Tier 3 and Tier 4 legs:** all of them. A gap that appears under one ablation alone is attributed to that correction.
-  A point that the packing gate refuses at 5 M is reported here, solved again under WP12.04 and judged at the close.
-- **Its time on GitHub is measured first.** Two solves on the reference mesh took 17 to 27 minutes on a Linux runner,
-  the `tier3` job ends at 60 minutes, and it may fail without effect. The plan sizes the nightly leg and splits the full
-  set over jobs by that measurement, in a job that can fail the run.
-- **When the full set runs is settled here.** Each package's merge gets a tag, and `release.yml` then runs `ci.yml` with
-  `full: true` on it. Left so, every package's merge would pay for the full set, and the close's miss would be found
-  with v0.11.0 already tagged. So the set runs on the close's tree before it merges, and on no alpha's tag.
-- **Proposed test:** the gated leg fails on a planted error of twice the current's mark, and on a missing file.
+*Delivered 1 January 2027.* [The plan](wp12.03-clya-as-against-the-paper-and-the-measurements.md) (VER-158; VAL-07 to
+VAL-10, VAL-16, VAL-17; RUL-12.03-1 to RUL-12.03-5). Live: 143 of 1,676 comparisons with the paper miss, and the author
+accepted them at their sizes, listed in `src/nanopnp_dev/comparison/accepted.yaml`. Only the author's ruling adds to that
+list, and a change that moves a result by more than 1 % of a mark past its listed size fails the night. `HELD` of
+`comparison/sets.py` names the 46 refused solves, the full model's at 4 and 5 M (REV-12.03-2) and the classical model's
+from 0.5 M up (REV-12.03-3). WP12.04 solves them again and takes each one that passes off it. WP12.05 gives the same
+tool PlyAB. WP12.06 reads the range from `data/validation/clya-as.yaml` with `validated_range.load_range`, and its
+`Grid.covers` holds RUL-12.03-2's rule. WP12.07's page states each accepted miss with its size, and that no run has
+tested the likely cause, the fixed charge (REV-12.03-1). No full set has passed on GitHub yet: the one run failed on what
+was then neither accepted nor held, and passes when it is judged again. WP12.08 dispatches the full set on its own tree,
+about 24 machine hours, and `release.yml` refuses v0.11.0 without it. A later change of `src/nanopnp/` outside its
+shells, or of `data/`, makes the set run again.
 
 ### WP12.04 — ClyA-AS on the program's own outline, and the edges of the range (VAL-16, VAL-17, FR-17, REV-61)
 

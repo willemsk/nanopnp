@@ -615,6 +615,7 @@ nav:
               - "Tier-1 test evidence: APBS maps, golden archives and the density cap": _generated/model/knowledge/08-validation-benchmarks/06-tier-1-test-evidence-apbs-maps-golden.md
               - "Tier-3 test evidence: run times of the archive and seed fixtures": _generated/model/knowledge/08-validation-benchmarks/07-tier-3-test-evidence-run-times-of-the.md
               - "The first comparison with the paper, ClyA-AS at 27 points (WP7.17)": _generated/model/knowledge/08-validation-benchmarks/the-first-comparison-with-the-paper.md
+              - "ClyA-AS against the paper and the measurements (WP12.03)": _generated/model/knowledge/08-validation-benchmarks/clya-as-against-the-paper-and-the-measurements.md
           - "COMSOL reference settings — the published model report":
               - _generated/model/knowledge/09-comsol-reference-settings/index.md
               - "COMSOL reference settings — the published model report (overview)": _generated/model/knowledge/09-comsol-reference-settings/00-overview.md
