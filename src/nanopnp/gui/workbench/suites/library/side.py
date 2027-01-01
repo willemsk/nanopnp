@@ -103,7 +103,7 @@ SUITE_TITLES: dict[ModelKind, str] = {
     "physics": "Physics",
 }
 COLUMNS = ("Model", "Description", "Used by", "State", "Source")
-OWN_LIBRARY = "This project is your own library. Other projects take models from it."
+OWN_LIBRARY = "This project is your own library. Other projects copy models from it."
 OUTSIDE = "The study's model is a file outside the project, so its values are not compared."
 LADDER_OFF = "Continuation stays off for this study."
 _STUDY = "study"

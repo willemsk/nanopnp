@@ -291,10 +291,10 @@ def _convergence(figure: Figure, residual_ax: Axes, damping_ax: Axes, rungs: lis
         residual_ax.semilogy(steps, rung.residual, marker=".", label=rung.name)
         damping_ax.plot(steps, rung.damping, marker=".", label=rung.name)
         offset = int(steps[-1])
-    residual_ax.set_xlabel("Newton step, all rungs")
+    residual_ax.set_xlabel("Newton step, all continuation steps")
     residual_ax.set_ylabel("residual")
     residual_ax.legend(fontsize="small")
-    damping_ax.set_xlabel("Newton step, all rungs")
+    damping_ax.set_xlabel("Newton step, all continuation steps")
     damping_ax.set_ylabel("damping")
     damping_ax.set_ylim(0.0, 1.05)
 
@@ -340,10 +340,13 @@ def _silence(history: list[data.NewtonRung] | None) -> str:
     if reporting == {False}:
         return "not reported by this model"
     if None in reporting:
-        return "no step recorded; this record does not say which silence"
+        return "no Newton step recorded; this record does not say which silence"
     if reporting == {True}:
-        return "no step taken: each rung converged on entry"
-    return "no step taken: each rung converged on entry or takes no Newton callback"
+        return "no Newton step taken: each continuation step converged on entry"
+    return (
+        "no Newton step taken: each continuation step converged on entry or takes no Newton "
+        "callback"
+    )
 
 
 def _flatten(prefix: str, value: object, rows: list[tuple[str, str]]) -> None:

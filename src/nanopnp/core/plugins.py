@@ -86,7 +86,7 @@ class PluginKind:
     add
         The command the branch's + runs, or None for no +.
     managed
-        Whether an item's menu offers *Clone*, *Rename* and *Delete*.
+        Whether an item's menu offers *Duplicate*, *Rename* and *Delete*.
     model
         Check an item's body, raising where it refuses it; what it returns is not kept, and the
         body is written as given. None checks nothing.

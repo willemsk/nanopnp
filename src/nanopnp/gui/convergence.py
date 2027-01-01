@@ -207,8 +207,8 @@ class ConvergenceModel:
         """
         if not self.bands:
             raise ValueError(
-                f"Newton step {iteration} arrived before any rung was announced. The solve hook "
-                "reports a rung before the steps it scopes."
+                f"Newton step {iteration} arrived before any continuation step was announced. "
+                "The solve hook reports a continuation step before the Newton steps in it."
             )
         self.bands[-1].steps.append(
             Step(

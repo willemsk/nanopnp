@@ -12,7 +12,7 @@ A run starts from the study, shows its progress, and ends with a result that agr
 2. In Study, *Runs*, look at the run and at its convergence.
 3. In Analysis, open the bottom panel's *Quantities* tab, and hold each value to `record`.
 4. In Continuum, *Mesh*, set *Size scale* to `0.12`, which makes the solve last about 30 s. Before you run, look in Study and in Analysis for how the first result, now of an older model, is told apart.
-5. In Study, press *Run study* again. Wait for `'role=row[name=/^Running.*solve/]'`, read the row's stage and rung, then press its stop button, `'role=button[name=/^Stop Run/]'`. The row should leave *Running* within a few seconds and read *Dropped*.
+5. In Study, press *Run study* again. Wait for `'role=row[name=/^Running.*solve/]'`, read the row's stage and continuation step, then press its stop button, `'role=button[name=/^Stop Run/]'`. The row should leave *Running* within a few seconds and read *Dropped*.
 6. Set *Size scale* back to `1`, and run once more to the end.
 
 ## Hold it to

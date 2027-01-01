@@ -385,7 +385,7 @@ def register(subparsers: Subparsers) -> None:
         _common(
             actions.add_parser(
                 "fork",
-                help="Fork a model: a new one that follows it and holds only what it changes.",
+                help="Make a fork of a model: a linked copy that holds only what it changes.",
             )
         )
     )
