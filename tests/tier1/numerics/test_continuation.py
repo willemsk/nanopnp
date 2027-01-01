@@ -268,7 +268,7 @@ def test_num18_transfer_refuses_two_models_with_nothing_in_common(mesh: object) 
 
 
 def test_an_empty_ladder_is_refused() -> None:
-    with pytest.raises(InvalidValueError, match="at least one rung"):
+    with pytest.raises(InvalidValueError, match="at least one step"):
         run_ladder([])
 
 

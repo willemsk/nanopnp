@@ -35,7 +35,7 @@ def _check_ladder_can_honour(document: CaseDocument) -> None:
         f"The continuation ladder ignores {named}. The ladder fixes the path. It "
         "does not read these keys from the case. It holds each of them at its validated default, "
         f"{held}, the flow on from stage 6. Set numerics.continuation: none to run a single "
-        "rung with the switches as given. Or set the switches to match the ladder.",
+        "solve with the switches as given. Or set the switches to match the ladder.",
         case_paths=("numerics.continuation", *(record.path for record in mismatched)),
         rule=("NUM-18",),
     )

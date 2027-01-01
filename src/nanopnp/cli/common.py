@@ -91,7 +91,7 @@ class _Progress:
     def rung(
         self, name: str, stage: int, index: int, total: int, reporting: bool, tolerance: float
     ) -> None:
-        self._print(f"  rung {index + 1}/{total} {name}")
+        self._print(f"  continuation step {index + 1}/{total} {name}")
         self._reporting = reporting
         self._steps = 0
 
@@ -169,6 +169,6 @@ def _progress_flag(parser: argparse.ArgumentParser) -> None:
         "--progress",
         action=argparse.BooleanOptionalAction,
         default=None,
-        help="Print each stage and solver rung to stderr as it starts. The default is on when "
-        "stderr is a terminal.",
+        help="Print each stage and continuation step to stderr as it starts. The default is on "
+        "when stderr is a terminal.",
     )

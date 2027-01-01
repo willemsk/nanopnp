@@ -473,8 +473,8 @@ class SolveStage:
                     "steps": [],
                 }
             )
-            check_cancelled(cancel, f"rung {rung.name!r}")
-            report(progress, LOAD_FRACTION + span * index / total, f"rung {rung.name}")
+            check_cancelled(cancel, f"continuation step {rung.name!r}")
+            report(progress, LOAD_FRACTION + span * index / total, f"continuation step {rung.name}")
             if hook is not None:
                 hook.rung(
                     rung.name,
