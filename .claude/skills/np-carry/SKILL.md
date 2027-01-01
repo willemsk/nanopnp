@@ -99,7 +99,7 @@ failure and nothing else, commit, and hand back DONE.
 
 **Each kind:**
 
-- `ASK`: Print the brief, call `AskUserQuestion` with the questions unchanged, and pass all answers, free text included, back unchanged. Every question of this skill follows *Where the question goes* in `.claude/workflow/author.md`, so a session that another one started writes it as a message instead. For an `np-planner`, first follow *A planner's `ASK`* in `planner.md` (RUL-p808-2).
+- `ASK`: Print the brief, call `AskUserQuestion` with the questions unchanged, and pass all answers, free text included, back unchanged. For an `np-planner`, first follow *A planner's `ASK`* in `planner.md` (RUL-p808-2).
 - `WORKER`: Start the named agent with the prompt unchanged, on its agent file's model and effort for a project agent, or on the named model at `effort: "high"` otherwise, and pass on its reply.
 - `REVIEW`: If the prompt ends with `The hunt's findings: <to be added>`, first start the early run and then run the hunt, both on the landed head and from this session, as `np-ship/SKILL.md` §4 says, and fill in that line (§8.2.61 BK1; RUL-p988-7); a review at `effort: medium` has neither. Start `np-reviewer` with the prompt (and `effort: "medium"` if the block says so), and pass on its reply with the hunt's findings as it received them.
 - `WAIT`: Subscribe to the PR if it is ready and this session does not watch it, tell the author that it waits on CI, and end the turn (*Waiting on a pull request* in the core). On the author's word, start a fresh `np-shipper` with the first prompt and the author's words unchanged; on a red run's event, with the first prompt and `CI is red on <sha>.`, or `CI is red again on <sha>, after its rerun.`, in place of those words (RUL-p1000-5).

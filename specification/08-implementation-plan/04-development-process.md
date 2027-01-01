@@ -281,9 +281,10 @@ and a change to either changes both in one commit.
 * A choice put to the author carries what a reader who does not code needs to judge it. A work-package plan
   puts to the author each decision that changes what a user sees or does, fills a gap in the design or the
   phase entry, moves the package's scope, deletes or moves a user's data, or trades time against quality.
-  A session that another session started asks in a message of its own chat and never with the question
-  tool, which can be answered there without the author; only the author's own message answers it.
-  (§8.2.33 AI6, AI7; RUL-p1284-4; `.claude/workflow/author.md`)
+  Every session asks with the question tool, one that another session started included, and a session that
+  starts another does not tell it otherwise. A spike's session, which asks through the session that
+  coordinates it, and the findings that a stack's review leaves open keep their own ways.
+  (§8.2.33 AI6, AI7; RUL-p1284-4; RUL-p1090-2; RUL-p1078-2; `.claude/workflow/author.md`)
 * A phase plan, a work-package plan and a work-package pull request open with `## In brief`, about
   250 words, up to 10% over, and readable without code or identifiers, whose *Your call* gives each decision
   that waits for the author. The work's cost is in §8.3's units, from measured comparable packages; a cost
@@ -458,13 +459,12 @@ and a change to either changes both in one commit.
   Fable's quota is spent, Opus at `xhigh` takes its place. The builds' column is judged for each stretch
   from one checkpoint to the next, and the author approves the plan's choice by merging it; a stretch that
   the plan names no model for is built on Opus. A chore follows the column for its whole change. The middle
-  row's parsers, file formats, wide rewrites and specification text take Opus only in work that meets that
-  row's description. Specification text is new or rewritten requirement clauses, not the clause that a
-  stretch amends for its own behaviour, and a clause on physics, numerics or a tolerance falls under the
-  first row either way. The
-  planning question asks for no reason, and the plan's status line says `as recommended` or `the author's
-  pick`. A `/code-review` run takes its level word's effort inside its sub-agent, and the skill starts no
-  further agent at `high`.
+  row's parsers, file formats, wide rewrites and specification text take Opus only in a package or chore
+  that meets that row's description. Specification text is new or rewritten requirement clauses, not the
+  clause that a stretch amends for its own behaviour, and a clause on physics, numerics or a tolerance falls
+  under the first row either way. The planning question asks for no reason, and the plan's status line says
+  `as recommended` or `the author's pick`. A `/code-review` run takes its level word's
+  effort inside its sub-agent, and the skill starts no further agent at `high`.
 * An item a sub-agent fails goes to a new worker once, then to the next model. A batch of independent,
   mechanical items, such as a sweep over many files, a rename or a per-module pass, goes item by item to a
   new sub-agent, given the item and the clauses it cites. The main session keeps the plan and the git log
