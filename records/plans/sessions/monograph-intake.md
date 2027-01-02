@@ -274,3 +274,9 @@ package measures these first.
 **What else costs time,** in the spike's records for a change of charge on the quick mesh: about 2 s for each Newton step,
 3.7 to 5.2 s to place the charges on the mesh again, 1.4 to 1.6 s for the quantities and about 1 s to repeat the
 protonation, which a charge edit does not change.
+
+**Where it stands, 2 January 2027.** The author had this trial added to the spike's report, "so we can get a more holistic
+view of which speed-ups are possible and can be combined". The spike's rulings 2 and 3 hold what it measures, on its
+branch ([pull request 12](https://github.com/willemsk/nanopnp-spikes/pull/12)), and its report will supersede this
+section's numbers. The session proposed a standalone package for the speed-ups, the step rule first, before the package
+that compares variants. The author has not answered that; it waits for the report.
