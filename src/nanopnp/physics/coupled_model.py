@@ -717,9 +717,17 @@ class CoupledModel:
         Its limit is infinite where ``beta_i``, which alone is singular at ``Phi = 1``, is off.
         """
         variables = self.concentration_variables(self._split(list(state.components)))
-        return PackingFractionGate(
+        return self._packing_gate(
             FieldSampler.shared(mesh, coordinates=measures.coordinate_names, materials=self.fluid),
             species_concentrations_SI(self.scales, variables.values),
+        )
+
+    def _packing_gate(
+        self, sampler: FieldSampler, concentrations_SI: Mapping[str, Expression]
+    ) -> PackingFractionGate:
+        return PackingFractionGate(
+            sampler,
+            concentrations_SI,
             diameters_nm={
                 ion.name: ion.steric_diameter * NM_PER_M for ion in self.electrolyte.species
             },
@@ -749,7 +757,7 @@ class CoupledModel:
         concentrations_SI = species_concentrations_SI(self.scales, variables.values)
         state_gates: list[Gate] = [
             PositivityGate(fluid_sampler, concentrations_SI),
-            self.packing(mesh, state, measures),
+            self._packing_gate(fluid_sampler, concentrations_SI),
         ]
         if increment is None:
             return state_gates, []
