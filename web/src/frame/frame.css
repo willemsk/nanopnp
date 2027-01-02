@@ -417,6 +417,12 @@ code {
   background: transparent;
 }
 
+/* A quiet button under the pointer takes the hover fill, so it draws a control's edge too, as a strip's button does:
+   the measure reads a fill without an edge as non-text that needs 3:1 (WB-24, WB-172). */
+.np-Quiet[data-hovered] {
+  border-color: var(--control-edge);
+}
+
 .np-Primary {
   background: var(--accent);
   color: var(--accent-ink);
