@@ -61,6 +61,7 @@ def build(css: str) -> str:
     sizes = {n[7:]: px(v) for n, (v, _) in light.items() if n.startswith("--text-")}
     ui_font = light["--font-ui"][0]
     num_font = light["--font-num"][0]
+    display_font = light["--font-display"][0]
 
     out: list[str] = [
         "---",
@@ -76,6 +77,7 @@ def build(css: str) -> str:
         f'    fontSize: "{sizes["md"]}"',
     ]
     out += ["  number:", f"    fontFamily: '{num_font}'", f'    fontSize: "{sizes["md"]}"']
+    out += ["  display:", f"    fontFamily: '{display_font}'", f'    fontSize: "{sizes["lg"]}"']
     out += ["rounded:", f'  md: "{light["--radius"][0]}"', f'  compact: "{compact["--radius"][0]}"']
     out += [
         "spacing:",
@@ -133,6 +135,8 @@ def build(css: str) -> str:
         f"**UI font:** `{ui_font}`",
         "",
         f"**Number font:** `{num_font}`",
+        "",
+        f"**Display font:** `{display_font}`",
         "",
         "| Step | Size |",
         "|---|---|",

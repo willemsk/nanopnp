@@ -33,11 +33,12 @@ tools/comment-mode/** text=auto eol=lf
 docs/javascripts/explainers/** text=auto eol=lf
 web/licences/*.txt -text
 
-# Vendored Mol* and KaTeX: identified byte for byte against the sha256 in each NOTICE.md
+# Vendored Mol*, KaTeX and fonts: identified byte for byte against the sha256 in each NOTICE.md
 # (tests/tier1/gui/test_gui_server.py, CON-09), so no checkout may rewrite their line endings --
 # which a Windows checkout with core.autocrlf would.
 web/vendor/molstar/** -text
 web/vendor/katex/** -text
+web/vendor/fonts/** -text
 
 # The component tests' recorded answers are generated (tests/gui/gui_answers.py), so GitHub folds
 # them away in a diff. Their arrays are binary, and stand under web/**'s `text=auto` above.

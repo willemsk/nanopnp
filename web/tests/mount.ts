@@ -9,10 +9,11 @@ import "../plugins/views/map/map.css";
 import "../plugins/views/plot/plot.css";
 import views from "../plugins/views/index";
 import { typeset } from "../src/frame/Math";
+import { loadFonts } from "../src/platform/fonts";
 import { decodeArrays } from "../src/platform/server";
 import type { Arrays, Command, ViewContext, ViewHandle, ViewKind, WorkbenchApi } from "../src/workbench-api";
 import { type Answers, answered, encoded, keyOf, Unanswered, unadmitted, type Write } from "./answers";
-import { frames, lettered } from "./browser";
+import { frames, lettered, linked } from "./browser";
 
 export interface Mounted {
   /** The view's panel, `.np-View`; the view's own content stands in it. */
@@ -45,19 +46,17 @@ export interface Mounted {
 const PLUGIN = "views";
 let mounted = 0;
 
-// The page's own head: its base, so that a relative address is one of the built page's, and the design's tokens.
+// The page's own head: its base, so that a relative address is one of the built page's, its fonts and the design's
+// tokens. As the page's start does, each family is loaded before a view draws, which a canvas's text needs.
 let dressed: Promise<void> | null = null;
 function dress(): Promise<void> {
-  dressed ??= new Promise((done, failed) => {
+  dressed ??= (async () => {
     const base = document.createElement("base");
     base.href = "/";
-    const tokens = document.createElement("link");
-    tokens.rel = "stylesheet";
-    tokens.href = "/tokens.css";
-    tokens.addEventListener("load", () => done());
-    tokens.addEventListener("error", () => failed(new Error("the design's tokens were not served")));
-    document.head.prepend(base, tokens);
-  });
+    document.head.prepend(base);
+    await Promise.all([linked("/fonts.css", base.nextSibling), linked("/tokens.css", base.nextSibling)]);
+    await loadFonts();
+  })();
   return dressed;
 }
 

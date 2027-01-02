@@ -33,8 +33,11 @@ typography:
     fontFamily: '"Inter", system-ui, "Segoe UI", Roboto, sans-serif'
     fontSize: "13.5px"
   number:
-    fontFamily: '"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace'
+    fontFamily: '"JetBrains Mono", "Inter", ui-monospace, Menlo, Consolas, monospace'
     fontSize: "13.5px"
+  display:
+    fontFamily: '"Newsreader", "Iowan Old Style", Georgia, serif'
+    fontSize: "16px"
 rounded:
   md: "6px"
   compact: "3px"
@@ -107,7 +110,9 @@ and links (WB-20). Semantic colours are always paired with a glyph and a word.
 
 **UI font:** `"Inter", system-ui, "Segoe UI", Roboto, sans-serif`
 
-**Number font:** `"JetBrains Mono", ui-monospace, Menlo, Consolas, monospace`
+**Number font:** `"JetBrains Mono", "Inter", ui-monospace, Menlo, Consolas, monospace`
+
+**Display font:** `"Newsreader", "Iowan Old Style", Georgia, serif`
 
 | Step | Size |
 |---|---|

@@ -3,14 +3,14 @@
 //
 // In order: build the host; build each folder of plugins/ as one ES module, its dynamic imports as
 // chunks beside it, then copy what its plugin.json names and write the built plugin.json; copy the
-// design's tokens, KaTeX, the plugin interface's files and the licence texts. Last, refuse a package the
+// design's tokens, the fonts, KaTeX, the plugin interface's files and the licence texts. Last, refuse a package the
 // builds bundled whose licence is off licences/index.json's list or whose text licences/ lacks, and
 // remove what they built: a package npm installed and no build rendered ships nothing. `npm run
 // build` first applies patches/, failing on a package that a patch does not fit, and type-checks.
 //
 // `node build.mjs --watch <file>` builds nothing at its start. On each change under web/src/, web/plugins/,
-// web/index.html or docs/design/tokens.css it rebuilds the host and the plugins that change reaches through
-// their imports, copies the design's tokens and the plugin interface's files again, and writes into <file>
+// web/index.html, web/fonts.css or docs/design/tokens.css it rebuilds the host and the plugins that change
+// reaches through their imports, copies the shared files again, and writes into <file>
 // the names of what it rebuilt. It checks the licences of what it rebuilt but removes nothing they refuse,
 // type-checks nothing, and ends at the end of its standard input or on an interrupt. `nanopnp gui --dev` runs it
 // from a checkout.
@@ -113,6 +113,7 @@ function copied(from, to, plugin) {
 const quiet = { configFile: false, logLevel: "warn" };
 const pluginsDir = join(web, "plugins");
 const tokens = join(root, "docs", "design", "tokens.css");
+const faces = join(web, "fonts.css");
 
 /**
  * Build the host. Under --watch it replaces its own files alone, as emptying its folder would remove the plugins: once
@@ -165,9 +166,16 @@ async function buildPlugin(name) {
   return built;
 }
 
-/** Copy the design's tokens and the plugin interface's files, which no build renders. */
+/** Copy the design's tokens, the fonts and the plugin interface's files, which no build renders. */
 function copyShared() {
   copied(join("docs", "design", "tokens.css"), join(out, "tokens.css"), "host");
+  // The faces that the page draws in, and their licences beside the other licence texts.
+  const fonts = join("web", "vendor", "fonts");
+  copied(join("web", "fonts.css"), join(out, "fonts.css"), "host");
+  for (const file of readdirSync(join(root, fonts))) {
+    if (file.endsWith(".woff2")) copied(join(fonts, file), join(out, "fonts", file), "host");
+    else if (file.startsWith("LICENSE.")) copied(join(fonts, file), join(out, "licences", file), "host");
+  }
   copied(join("web", "src", "workbench-api.d.ts"), join(out, "workbench-api.d.ts"), "host");
   copied(join("web", "src", "scenes.d.ts"), join(out, "scenes.d.ts"), "host");
 }
@@ -291,7 +299,7 @@ function watchSources(file) {
   let count = 0;
 
   async function rebuild(files) {
-    const shared = files.some((each) => each === tokens || each.endsWith(".d.ts"));
+    const shared = files.some((each) => each === tokens || each === faces || each.endsWith(".d.ts"));
     const targets = targetsOf(files);
     if (targets.length === 0 && !shared) return;
     const started = performance.now();
@@ -361,6 +369,7 @@ function watchSources(file) {
     watch(join(web, "src"), { recursive: true }, heard(join(web, "src"))),
     ...(existsSync(pluginsDir) ? [watch(pluginsDir, { recursive: true }, heard(pluginsDir))] : []),
     watch(web, heard(web, join(web, "index.html"))),
+    watch(web, heard(web, faces)),
     watch(dirname(tokens), heard(dirname(tokens), tokens)),
   ];
   for (const watcher of watchers)

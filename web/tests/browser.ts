@@ -46,6 +46,19 @@ export async function frames(count: number): Promise<void> {
   for (let each = 0; each < count; each += 1) await new Promise((done) => requestAnimationFrame(done));
 }
 
+/** Link a style sheet of the built page in the head, before `first`, and wait for it. */
+export function linked(href: string, first: ChildNode | null = document.head.firstChild): Promise<void> {
+  const sheet = document.createElement("link");
+  sheet.rel = "stylesheet";
+  sheet.href = href;
+  const loaded = new Promise<void>((done, failed) => {
+    sheet.addEventListener("load", () => done());
+    sheet.addEventListener("error", () => failed(new Error(`${href} was not served`)));
+  });
+  document.head.insertBefore(sheet, first);
+  return loaded;
+}
+
 /** Wait for the fonts of what is drawn: the browser asks for one at its first use, and a text widens as it comes. */
 export async function lettered(): Promise<void> {
   // A text drawn since the last frame asks for its font as it is laid out.
