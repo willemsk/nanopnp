@@ -28,7 +28,7 @@ from nanopnp.gui.web.glossary import GLOSSARY
 from nanopnp.gui.web.numbers import size_text
 from nanopnp.gui.web.queue import Entry, Queue
 from nanopnp.gui.web.runs import queue_run
-from nanopnp.gui.web.settings import Settings
+from nanopnp.gui.web.settings import Accent, Settings
 from nanopnp.gui.web.study import StudyModel, listed_runs
 from nanopnp.gui.web.tree import MarksView
 from nanopnp.gui.workbench import frame
@@ -381,6 +381,63 @@ def test_ver102_x_a_deleted_theme_reads_none_and_refuses_its_colours(
     assert _theme(configured) is None
     with pytest.raises(InvalidValueError, match="not a theme of your own"):
         configured._settings.theme_colour(context, name, "accent", "#123456")
+
+
+AMBER_TOKENS = ("accent", "accent-ink", "focus", "sel", "warn")
+
+
+def _own_theme(name: str, colours: dict[str, str]) -> None:
+    folder = config_root() / "themes"
+    folder.mkdir(parents=True, exist_ok=True)
+    written = {"schema": theme.THEME_SCHEMA, "name": name, "base": "light", "colours": colours}
+    (folder / f"{name}.yaml").write_text(yaml.safe_dump(written))
+
+
+@pytest.mark.parametrize("source", ["light", "dark"])
+def test_ver102_x_a_copy_of_a_shipped_theme_takes_the_accent_that_is_shown(
+    configured: FrameSide, source: str
+) -> None:
+    context = _context(configured.opened)
+    configured.setting(context, "accent", "amber")
+    name = configured._settings.duplicate_theme(context, source)
+    written = yaml.safe_load((config_root() / "themes" / f"{name}.yaml").read_text())
+    amber = theme.shipped("amber")[source].colours
+    violet = theme.shipped()[source].colours
+    for token in AMBER_TOKENS:
+        assert written["colours"][token] == amber[token]
+    # The copy is told from the violet theme by its accent, not only by a token both set alike.
+    assert written["colours"]["accent"] != violet["accent"]
+
+
+@pytest.mark.parametrize(
+    ("colours", "held", "accent"),
+    [({"accent": "#1d7536"}, True, "violet"), ({"bg": "#eeeeee"}, False, "amber")],
+)
+def test_ver102_x_a_theme_that_sets_its_accent_holds_the_setting_and_leaves_the_rest_violet(
+    configured: FrameSide, colours: dict[str, str], held: bool, accent: Accent
+) -> None:
+    context = _context(configured.opened)
+    configured.setting(context, "accent", "amber")
+    _own_theme("mine", colours)
+    configured.setting(context, "theme", "mine")
+    chosen = _theme(configured)
+    assert chosen is not None
+    assert chosen["accent"] == accent
+    drawn = {each["token"]: each["value"] for each in chosen["colours"]}
+    base = theme.shipped(accent)["light"].colours
+    for token in AMBER_TOKENS:
+        assert drawn[token] == colours.get(token, base[token])
+    listed = {
+        each["id"]: each
+        for each in cast("list[dict[str, Any]]", configured.listed_settings(context))
+    }
+    assert listed["accent"]["held"] == ("Set by your theme." if held else None)
+    if held:
+        with pytest.raises(InvalidValueError, match="Set by your theme"):
+            configured.setting(context, "accent", "violet")
+    else:
+        configured.setting(context, "accent", "violet")
+        assert configured.opened.settings.accent == "violet"
 
 
 def _root(side: FrameSide) -> str:

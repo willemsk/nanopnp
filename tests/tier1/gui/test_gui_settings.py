@@ -15,6 +15,7 @@ from nanopnp.gui.web.settings import SETTINGS, SETTINGS_FILENAME, Settings
 # A value away from the default for each setting; a setting declared without one fails here.
 CHANGED: dict[str, Any] = {
     "theme": "dark",
+    "accent": "amber",
     "density": "compact",
     "spacing": "tight",
     "viewer_background": "white",

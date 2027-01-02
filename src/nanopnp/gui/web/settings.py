@@ -29,6 +29,7 @@ __all__ = [
     "SECTIONS",
     "SETTINGS",
     "SETTINGS_FILENAME",
+    "Accent",
     "Setting",
     "Settings",
     "load",
@@ -46,6 +47,9 @@ Scope = Literal["user", "project", "both"]
 """Whose file holds a setting: the user's, the project's, or either, the project's winning."""
 
 Applies = Literal["at once", "next run", "next start"]
+
+Accent = Literal["violet", "amber"]
+"""The accent of the shipped themes."""
 
 SECTIONS: dict[str, str] = {
     "appearance": "Appearance and accessibility",
@@ -220,6 +224,19 @@ register(
         "system",
         TypeAdapter(Annotated[str, Field(min_length=1, max_length=64)]),
         {"system": "Follow the system", "light": "Light", "dark": "Dark"},
+    )
+)
+register(
+    Setting(
+        "accent",
+        "appearance",
+        "Accent colour",
+        "Marks selections, buttons and links. Amber is closer to the warning colour.",
+        ("accent", "violet", "purple", "amber", "orange", "highlight"),
+        "user",
+        "violet",
+        TypeAdapter(Accent),
+        {"violet": "Violet", "amber": "Amber"},
     )
 )
 register(
@@ -537,6 +554,11 @@ class Settings:
     def theme(self) -> str:
         """The chosen theme's name, or ``system``."""
         return str(self.value("theme"))
+
+    @property
+    def accent(self) -> Accent:
+        """``violet`` or ``amber``."""
+        return cast("Accent", self.value("accent"))
 
     @property
     def density(self) -> str:

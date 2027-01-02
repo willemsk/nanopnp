@@ -6,6 +6,7 @@ import { useSyncExternalStore } from "react";
 import { commands } from "../platform/commands";
 import { notices } from "../platform/notices";
 import { Refused, server } from "../platform/server";
+import type { Accent } from "../platform/state";
 import { reasonOf } from "../platform/words";
 import type { Sending } from "../workbench-api";
 import type { RequestsView } from "./asked";
@@ -134,6 +135,8 @@ export interface ColourView {
 export interface ThemeView {
   name: string;
   base: "light" | "dark";
+  /** The accent the page draws with it: `violet` where a theme of the user's own sets one itself. */
+  accent: Accent;
   /** Whether it is the user's own, whose colours the settings edit. */
   editable: boolean;
   /** The rule that sets a user's theme's colours on the root; empty for a shipped theme. */

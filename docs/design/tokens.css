@@ -162,6 +162,34 @@
   --code-name: #8fb5ff;     /* 8.5:1 */
 }
 
+/* The amber accent, a user setting (WB-20): data-accent on the root lays these over the blocks above. A theme of the
+   user's own, whose rule comes after, keeps what it sets. */
+:root[data-accent="amber"] {
+  --accent: #9e4808;        /* 5.9:1 on --panel */
+  --accent-ink: #ffffff;    /* text on --accent, 6.2:1 */
+  --focus: #9e4808;         /* focus ring, 5.3:1 on --sel */
+  --sel: #f5ebda;
+  --warn: #7a5400;          /* 6.4:1 on --panel */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-accent="amber"]:not([data-theme="light"]) {
+    --accent: #e2a04f;      /* 7.8:1 on --panel */
+    --accent-ink: #18140d;  /* text on --accent, 8.2:1 */
+    --focus: #e2a04f;       /* focus ring, 6.9:1 on --sel */
+    --sel: #2a2319;
+    --warn: #e8c454;        /* 10.3:1 on --panel */
+  }
+}
+
+:root[data-theme="dark"][data-accent="amber"] {
+  --accent: #e2a04f;        /* 7.8:1 on --panel */
+  --accent-ink: #18140d;    /* text on --accent, 8.2:1 */
+  --focus: #e2a04f;         /* focus ring, 6.9:1 on --sel */
+  --sel: #2a2319;
+  --warn: #e8c454;          /* 10.3:1 on --panel */
+}
+
 /* Reduced motion follows the system unless the settings choose; data-motion is set by them. */
 @media (prefers-reduced-motion: reduce) {
   :root:not([data-motion="full"]) {

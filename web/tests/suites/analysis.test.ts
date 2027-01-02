@@ -924,15 +924,16 @@ test("test_ver112_j_a_materials_opacity_is_the_forms_and_an_unmapped_one_grey_un
     await userEvent.fill(await found(`${field("group", path)} input`), text);
     await userEvent.keyboard("{Enter}");
   };
-  const grey = 0xb4 / 255;
+  // The grey of an unmapped part on the light canvas, #bcb8ae.
+  const grey = [0xbc / 255, 0xb8 / 255, 0xae / 255];
   expect(part("protein")?.mapped).toBe(false);
-  for (const each of part("protein")?.colours ?? [0]) expect(each).toBeCloseTo(grey, 6);
+  for (const [k, each] of (part("protein")?.colours ?? [0]).entries()) expect(each).toBeCloseTo(grey[k], 6);
   await typed("materials.electrolyte.opacity", "0.4");
   await eventually(() => part("electrolyte")?.opacity).toBeCloseTo(0.4, 6);
   await typed("materials.protein.colour", "#ff0000");
   await eventually(() => part("protein")?.colours).toEqual([1, 0, 0]);
   expect(part("electrolyte")?.mapped).toBe(true);
-  for (const each of part("membrane")?.colours ?? [0]) expect(each).toBeCloseTo(grey, 6);
+  for (const [k, each] of (part("membrane")?.colours ?? [0]).entries()) expect(each).toBeCloseTo(grey[k], 6);
   expect(written("set").map((each) => [each.item, each.field, each.value])).toEqual([
     [TURNED, "materials.electrolyte.opacity", "0.4"],
     [TURNED, "materials.protein.colour", "#ff0000"],

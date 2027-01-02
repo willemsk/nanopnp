@@ -1,16 +1,22 @@
-# WP0.1299 hand-off: the plan's review is fixed
+# WP0.1299 hand-off: stretch 1 is built (items 1 to 3)
 
-- **Step:** Plan, the review fixer (`np-plan/review.md`, steps 3 to 5). One helper on Fable 5.2 at high.
-- **Done:** `docs: WP0.1299 implementation plan, review fixes`, which holds the plan's fixes, the report
-  `records/code_reviews/wp0.1299.md`, the source of CON-09's NOTE on a font and this note.
-- **Measured:** 19 findings, all fixed, none refuted. The plan holds about 6,800 words, against 4,800 before. Its In
-  brief holds 274. Chrome gives a `color-mix` as `color(srgb r g b / a)`. On the new grounds a pressed tool's accent line
-  is 5.50:1 or more, and the least text on the two new fills is 4.61:1. The new pattern of `isNumber` matches 172 of
-  the 495 recorded lines.
-- **Decided:** Nothing that the plan or the report does not hold. No new ruling was asked for: the report's *Not asked*
-  says which two fixes change what a user sees, and why they went to no question.
+- **Step:** Implement. Stretch 1 (items 1 to 3) is done. Stretch 2 is items 4 to 7, on Sonnet 5.6 at high (D10).
+- **Done:** `f4972ca46 feat: warm neutral colours in both themes of the workbench (WP0.1299 item 1)`,
+  `1f6e920ca feat: accent colour setting, violet or amber (WP0.1299 item 2)`, and this note with item 3's tick.
+- **Measured:** In violet, the least text contrast is 4.60:1 (`code-comment` on `sel`, light) and the least edge 3.16:1
+  (`control-edge` on `sel`, dark). Under the route's 10 % dimming the least text is 4.59:1. Amber to warning is 7.3
+  (light, normal vision), 0.3 protan, 3.4 deutan. The full component suite ran once over the new answers; its one failure, the old revolved grey
+  in `analysis.test.ts`, is fixed.
+- **Decided:** The route's dimming went from 12 % to 10 %, because the quiet text on a selection fell to 4.45:1 in the
+  dark theme, below VER-126 (l)'s 4.5:1 (the Outcome on item 1). `theme.own_accent` holds the setting only for an
+  accent that is a valid `#rrggbb`, since `theme.css` drops any other. Amber's followed-dark block has its own media
+  query after the dark blocks.
 - **Open:** Nothing.
-- **For the main session:** The pull request's body is up to date, and its *Fresh-context review* box is unticked. Tick
-  it once this commit has landed, then make the pull request ready.
-- **Next:** After the author merges #1299, `/np-carry wp 0.1299` starts the build at item 1 of the plan, whose first
-  act, before any edit, is the *before* shots of *Item 1, the tokens*.
+- **Where things are:** The *before* shots for item 9's cards are in `<git common dir>/np-wp0.1299-before/all/`, named
+  `<states file>-frame-<state>-<theme>.png`. Item 9's `earlier.render` is that folder.
+- **This machine:** Browser tests need `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium`. The render scripts need
+  `npm ci` in `.claude/scripts/gui` once per worktree. `uv run just web-answers all` records every folder in about
+  2.6 minutes. Two component tests assert the revolved view's grey (`revolved.test.ts`, `analysis.test.ts`).
+- **Next:** Item 4 of the plan. Fetch the fonts named under *Item 4, the fonts* into `web/vendor/fonts/`, check each
+  sha256 prefix against the plan's table, and then write `web/fonts.css`. The plan's *Implementation details* list the
+  files to change. `uv run just web` builds the front end.

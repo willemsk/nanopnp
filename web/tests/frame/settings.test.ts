@@ -1,9 +1,11 @@
-// VER-102 (y), on the page's side: the store's clean-ups in the settings, over the charged tube's recorded store.
+// VER-102 (e) and (y), on the page's side: the accent and the store's clean-ups in the settings, over the charged
+// tube's recorded answers.
 
-import { beforeAll, beforeEach, expect, test } from "vitest";
+import { beforeAll, beforeEach, expect, onTestFinished, test } from "vitest";
 import { userEvent } from "vitest/browser";
+import { state } from "../../src/platform/state";
 import { type OpenPage, openPage } from "../page";
-import { all, button, eventually } from "./frame";
+import { all, button, eventually, found, named, pressed } from "./frame";
 
 let page: OpenPage;
 beforeAll(async () => {
@@ -83,4 +85,71 @@ test("test_ver126_n_the_runs_of_deleted_studies_are_removed_once_asked_with_the_
   await button(named);
   await eventually(dialog).toContain("No deleted study has runs left");
   expect(page.errors).toEqual([]);
+});
+
+const token = (name: string): string => getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim();
+
+type Setting = { id: string; value: unknown; source: string; held: string | null };
+const setting = (id: string): Setting =>
+  (page.answers["frame/settings"] as Setting[]).find((each) => each.id === id) as Setting;
+
+test("test_ver102_e_amber_is_written_once_and_the_page_draws_its_accent_once", async () => {
+  let emitted = 0;
+  onTestFinished(
+    state.on("theme", () => {
+      emitted += 1;
+    }),
+  );
+  page.answers["write/frame/setting"] = ({ id, value }: Record<string, unknown>) => {
+    Object.assign(setting(id as string), { value, source: "user" });
+    queueMicrotask(() => page.changed("frame:settings"));
+    return value;
+  };
+  await page.execute("app:settings");
+  await button("Appearance and accessibility");
+  await pressed("[data-field='accent'] .np-SelectButton");
+  await pressed(() => named("[role='option']", "Amber"));
+  await eventually(() => document.documentElement.dataset.accent).toBe("amber");
+  await page.quiet();
+  expect(token("accent")).toBe("#9e4808");
+  expect(emitted).toBe(1);
+  expect(page.writes.map((each) => [each.name, each.values.id, each.values.value])).toEqual([
+    ["frame/setting", "accent", "amber"],
+  ]);
+});
+
+test("test_ver102_e_a_theme_of_the_users_own_keeps_the_colours_it_sets_over_amber", async () => {
+  const [violet, amber] = [
+    { light: "#5b3fd6", dark: "#b4a2ff" },
+    { light: "#9e4808", dark: "#e2a04f" },
+  ];
+  Object.assign(setting("theme"), { value: "mine", source: "user" });
+  Object.assign(setting("accent"), { value: "amber", source: "user" });
+  // As the server answers: a theme that sets an accent holds the setting and is drawn in violet otherwise.
+  const chosen = async (base: "light" | "dark", accent: "violet" | "amber", rule: string): Promise<void> => {
+    setting("accent").held = accent === "violet" ? "Set by your theme." : null;
+    page.answers["frame/theme"] = {
+      name: "mine",
+      base,
+      accent,
+      editable: true,
+      css: `:root[data-user-theme="mine"][data-theme]{${rule}}`,
+      colours: [],
+    };
+    page.changed("frame:settings");
+    await page.quiet();
+  };
+  await page.execute("app:settings");
+  await button("Appearance and accessibility");
+  for (const base of ["light", "dark"] as const) {
+    await chosen(base, "violet", "--accent:#123456;");
+    await eventually(() => document.documentElement.dataset.accent).toBeUndefined();
+    expect([token("accent"), token("focus")]).toEqual(["#123456", violet[base]]);
+    await found("[data-field='accent'] [data-held]");
+    expect((await found("[data-field='accent'] [data-held]")).textContent).toBe("Set by your theme.");
+
+    await chosen(base, "amber", "--warn:#aa0000;");
+    await eventually(() => document.documentElement.dataset.accent).toBe("amber");
+    expect([token("warn"), token("accent")]).toEqual(["#aa0000", amber[base]]);
+  }
 });

@@ -3,7 +3,7 @@
  "requests": [
   {
    "id": "0000000000000001",
-   "at": "2026-12-23T01:05:51.916395Z",
+   "at": "2026-12-24T02:18:03.992196Z",
    "actor": "claude-code 2.1.0",
    "study": "tube-iv",
    "what": "sweep",
@@ -12,7 +12,7 @@
    "builds": {"case": 12, "solve": 12, "quantities": 12, "report": 12},
    "reuses": {"protonation": 12, "region": 12, "mesh": 12, "charge map": 12, "materials": 12},
    "forecast": "Computes: case ×12, solve ×12, quantities ×12, report ×12. Reuses: protonation ×12, region ×12, mesh ×12, charge map ×12, materials ×12.",
-   "time": "16 s",
+   "time": "10 s",
    "key": "0000000000000000000000000000000000000000000000000000000000000001",
    "blocked": "This needs 12 solves, but the budget has only 7 left. Set the limits again, with enough solves.",
    "over": null,
@@ -20,7 +20,7 @@
   },
   {
    "id": "0000000000000002",
-   "at": "2026-12-31T22:05:51.918043Z",
+   "at": "2027-01-01T23:18:03.993676Z",
    "actor": "claude-code 2.1.0",
    "study": "charged-tube",
    "what": "rebuild",
@@ -29,7 +29,7 @@
    "builds": {"solve": 1, "quantities": 1, "report": 1},
    "reuses": {"case": 1, "protonation": 1, "region": 1, "mesh": 1, "charge map": 1, "materials": 1},
    "forecast": "Computes: solve, quantities and report. Reuses: case, protonation, region, mesh, charge map and materials.",
-   "time": "1 s",
+   "time": "under 1 s",
    "key": "0000000000000000000000000000000000000000000000000000000000000002",
    "blocked": null,
    "over": null,
@@ -37,7 +37,7 @@
   },
   {
    "id": "0000000000000003",
-   "at": "2027-01-01T01:00:51.919778Z",
+   "at": "2027-01-02T02:13:03.995191Z",
    "actor": "claude-code 2.1.0",
    "study": "tube-100mV",
    "what": "study",
@@ -46,7 +46,7 @@
    "builds": {"case": 1, "solve": 1, "quantities": 1, "report": 1},
    "reuses": {"protonation": 1, "region": 1, "mesh": 1, "charge map": 1, "materials": 1},
    "forecast": "Computes: case, solve, quantities and report. Reuses: protonation, region, mesh, charge map and materials.",
-   "time": "2 s",
+   "time": "1 s",
    "key": "0000000000000000000000000000000000000000000000000000000000000003",
    "blocked": null,
    "over": null,

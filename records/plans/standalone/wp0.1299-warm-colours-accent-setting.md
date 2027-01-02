@@ -1,7 +1,7 @@
 # WP0.1299 — Warm colours and an accent setting
 
-**Status: planned and reviewed, not started, 1 January 2027; next: the merge of its pull request #1299, then
-`/np-implement wp 0.1299`.** Drafted and completed by one helper on Opus 5.6 at `xhigh`, as recommended. The findings of
+**Status: being built, 2 January 2027; items 1 to 3 are done, and the next step is item 4 (`/np-implement wp
+0.1299`).** Drafted and completed by one helper on Opus 5.6 at `xhigh`, as recommended. The findings of
 [its review](../../code_reviews/wp0.1299.md) were fixed by a helper on Fable 5.2 at high. It inherits
 [the intake of the Monograph bundle](../sessions/monograph-intake.md).
 
@@ -389,7 +389,7 @@ so it is a helper's `RUN`.
 
 **Part 1: the workbench.**
 
-- [ ] 1. The neutral tokens (D2, D7): `docs/design/tokens.css` with its comments' ratios, `DESIGN.md`, `map/words.ts`,
+- [x] 1. The neutral tokens (D2, D7): `docs/design/tokens.css` with its comments' ratios, `DESIGN.md`, `map/words.ts`,
   `map/draw.ts`, `plot/axes.ts`, `revolved/view.ts`, `suites/molecular/read.py` and `digest.tpl.html`; the *before*
   shots; VER-159 (a), (c) and (d) for violet in the new `tests/tier1/gui/test_gui_theme_colours.py`; WB-27's row and
   VER-103 (x)'s clause, which says that a saved map takes the shipped light colours under any theme; the answers of
@@ -397,14 +397,17 @@ so it is a helper's `RUN`.
   `test_gui_molecular_side.py`, `web/tests/views/{map,plot,revolved,molecule}.test.ts`,
   `web/tests/suites/molecular.test.ts` and `web/tests/frame/route.test.ts` pass, and `design_md.py --check` does.
   **Executor:** main
-- [ ] 2. The accent setting (D3, D4, D5): `tokens.css` with its comments' ratios, `gui/web/{settings,theme}.py`,
+
+  > **Outcome — the route dims by 10 %.** At 12 % the quiet text on a selection fell to 4.45:1 in the dark theme,
+  > below VER-126 (l)'s 4.5:1 (`web/src/frame/frame.css`, `web/tests/frame/route.test.ts`).
+- [x] 2. The accent setting (D3, D4, D5): `tokens.css` with its comments' ratios, `gui/web/{settings,theme}.py`,
   `gui/workbench/frame/{views,settings,shown}.py`, `state.ts` and `main.tsx`; the states `accent-amber` and `accent-held`
   in `frame.states.json`, each on a server of its own; VER-159 (a) and (d) for amber, and VER-126 (l)'s test under both
   accents; QR-16, VER-102 (e) and (x), WB-20 and a new WB row; *Colour themes* in `docs/guide/workbench.md`; every answer
   recorded again. Done when `test_gui_settings.py`, `test_gui_frame_side.py`, `test_gui_theme_colours.py`,
   `test_gui_answers.py`, `web/tests/frame/{settings,route}.test.ts` and `tests/gui/frame/test_gui_frame.py` pass.
   **Executor:** main
-- [ ] 3. Compaction checkpoint. **Executor:** main
+- [x] 3. Compaction checkpoint. **Executor:** main
 - [ ] 4. The fonts (D8): `web/vendor/fonts/`, `web/fonts.css`, `index.html`, `build.mjs`, `vitest.config.mjs`,
   `mount.ts`, `page.ts`, `main.tsx`, `.gitattributes`, the two font tokens and `DESIGN.md`;
   `src/nanopnp/THIRD-PARTY-LICENSES.md`; `"fonts"` in the CON-09 test of `tests/tier1/gui/test_gui_server.py`;

@@ -83,9 +83,11 @@ const nanopnp = {
 function applySettings(): void {
   const root = document.documentElement;
   const chosen = store.get().theme;
+  const accent = chosen?.accent ?? (store.setting("accent") === "amber" ? "amber" : "violet");
   state.setTheme(
     String(store.setting("theme") ?? "system"),
     chosen?.editable ? { base: chosen.base, css: chosen.css } : null,
+    accent,
   );
   root.dataset.density = String(store.setting("density") ?? "medium");
   root.dataset.spacing = String(store.setting("spacing") ?? "default");
