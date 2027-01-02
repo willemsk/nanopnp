@@ -302,7 +302,7 @@ keys.
 | Minimum vertex spacing | ≥ `h_c` |
 | Minimum local feature size, measured two edges either side of each vertex | > 2 `h_c` |
 | Loop topology | one component after the closing and opening, with no contour open at the grid's edge, holes filled and recorded, and the loop clear of the axis by `h_c` |
-| Radius profile | `−h_c ≤ r_c(z) − R_p(z) ≤ 1.5 nm` on every mid-plane between z nodes that crosses the loop. `r_c` is the loop's innermost crossing, and `R_p` the frame-mean radius of the largest sphere centred on the axis that clears every atom's radius in the aligned structure. HOLE is an optional cross-check (§8.2.2 B5) |
+| Radius profile | `−h_c ≤ r_c(z) − R_p(z) ≤ 1.5 nm` on every mid-plane between z nodes that crosses the loop. `r_c` is the loop's innermost crossing, and `R_p` the frame-mean radius of the largest sphere centred on the axis that clears every atom's radius in the aligned structure. HOLE, started directly, is an optional cross-check (§8.2.2 B5; RUL-12.04-5) |
 
 Rationale (feature size): near-tangential self-approaches at the constriction generate slivers the
 mesher cannot repair.
