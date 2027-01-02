@@ -1,9 +1,9 @@
 # Intake of the Monograph bundle (branch `future-directions`)
 
 **Status: intake written 1 January 2027, and the vision and the features discussed with the author on 2 January 2027
-(§5 and §6). Decided: violet as the accent, with amber as a choice, in a branding package of its own (WP0.1299); the
-vision of §5; a package of its own for comparing variants, without the split view (§6); and the spike on quick answers
-(§5). Not decided: where the picture's features of §6 go.**
+(§5 and §6). Decided: violet as the accent, with amber as a choice, in a branding package of its own (WP0.1299), which
+is built; the vision of §5; a package of its own for comparing variants, without the split view (§6); and the spike on
+quick answers (§5). Not decided: where the picture's features of §6 go.**
 
 Planning, not requirements: `SPECIFICATION.md` governs.
 

@@ -1,9 +1,18 @@
 # WP0.1299 — Warm colours and an accent setting
 
-**Status: being built, 2 January 2027; part 1 (items 1 to 10) is built and awaits its review, and the next step
-is item 11 (`/np-implement wp 0.1299`).** Drafted and completed by one helper on Opus 5.6 at `xhigh`, as recommended. The findings of
-[its review](../../code_reviews/wp0.1299.md) were fixed by a helper on Fable 5.2 at high. It inherits
+**Status: delivered, 2 January 2027.** Drafted and completed by one helper on Opus 5.6 at `xhigh`, as recommended. The
+findings of [its review](../../code_reviews/wp0.1299.md) were fixed by a helper on Fable 5.2 at high. It inherits
 [the intake of the Monograph bundle](../sessions/monograph-intake.md).
+
+**Delivered**, in two linked pull requests. Warm neutral colours in both themes of the workbench, the setting *Accent
+colour*, three shipped fonts, and the mockup's surfaces, tools and dialogs (QR-16, WB-20, WB-21, WB-27, WB-171, WB-172;
+VER-159, new; VER-102 and VER-103, amended; REV-15.03-2 closed). The logo, the documentation site, its figures and
+explainers and the guide's nine pictures take the same neutrals. No result or saved file changes.
+
+Later packages inherit these constraints. A colour that a screen draws is a token of `docs/design/tokens.css`, and
+VER-159 holds its pairs. Amber is held to contrast alone. A number that holds a thin space or a raised minus takes it from
+Inter, which `--font-num` names second. A user's own theme keeps its old colours. Evidence:
+[the audit](../../design/audit/wp0.1299.json) and [the round of pictures](../../design/warm-colours).
 
 This package has no phase plan above it: the author's ruling sets its scope. `SPECIFICATION.md` governs; every
 identifier here is a pointer into it, and where they disagree the plan is wrong.
@@ -451,14 +460,22 @@ so it is a helper's `RUN`.
 - [x] 12. The figures and the explainers (D7): `plot/style.py`, `explainers.css`, every figure of `docs/assets/figures/`,
   and the two tables of `docs/design/figures.md`. Done when `figures.py --check`, `tests/tier1/plot/test_style.py`,
   `tests/tier1/validation/test_explainer_figure.py` and `web/tests/explainers/` pass. **Executor:** main
-- [ ] 13. The guide's nine pictures. Done when each shows what its alternative text says, and `uv run just docs` passes.
+- [x] 13. The guide's nine pictures. Done when each shows what its alternative text says, and `uv run just docs` passes.
   **Executor:** main
-- [ ] 14. The round's marks, with no `MARKS` hand-back, which would wait for the author. Where the helper's prompt
+
+  > **Outcome — the pictures.** The four of ClyA come from the pore's project with its prepared model alone, renamed
+  > `clya`, as the pictures before named it, with the shipped ePNP-NS preset and one study. Each is a PNG of 256 colours,
+  > chosen so that the status marks and the colour bars keep their colours, which a median-cut palette lost. They were taken again from a build that holds the
+  > fixes of part 1's review.
+- [x] 14. The round's marks, with no `MARKS` hand-back, which would wait for the author. Where the helper's prompt
   carries the round's rows, because the author said that the marks are in, it takes `/np-gui collect` from its step 2:
   each *change* is built in this part or recorded as a review item, and a picture that it alters is taken again. Where
   it carries none, the item's Outcome says that no marks had arrived, and it closes. Done when the review's table is
   written or the Outcome says so. **Executor:** main
-- [ ] 15. The records: `changelog.d/wp0.1299.md`, which tells a user with a theme of their own to copy a shipped one again
+
+  > **Outcome — no marks had arrived.** The helper that built this item on 2 January 2027 was given none, so nothing was
+  > collected or changed.
+- [x] 15. The records: `changelog.d/wp0.1299.md`, which tells a user with a theme of their own to copy a shipped one again
   for the warm colours; the ruling record's sidecar; the intake's status line; the glyphs that JetBrains Mono lacks, in
   `knowledge/07-software-stack/`. Done when `uv run pytest -m records` passes. **Executor:** main
 
