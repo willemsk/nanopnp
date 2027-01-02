@@ -1624,7 +1624,7 @@ def test_ver119_j_a_forks_last_edit_removed_reads_no_edit_of_its_edited_source(
 
 BUILD_WAIT_S = 120.0
 """How long a build of the pore's model, in a child process, may take."""
-NEAR_BLACK = "#0d0f13"
+NEAR_BLACK = "#101114"
 
 
 def _states(bench: Bench, name: str) -> dict[str, str]:

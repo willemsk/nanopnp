@@ -498,7 +498,7 @@ test("test_ver106_j_a_value_exposed_stands_under_its_leaf_and_is_listed_under_it
   expect(page.errors).toEqual([]);
 });
 
-const NEAR_BLACK = "#0d0f13";
+const NEAR_BLACK = "#101114";
 const WHITE = "#ffffff";
 
 test("test_ver106_l_views_background_is_the_models_own_and_as_in_the_settings_restores_it", {

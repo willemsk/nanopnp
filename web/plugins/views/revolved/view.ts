@@ -31,7 +31,7 @@ const VIEW_ANGLE = 30;
 /** The direction the camera looks from as the view opens: into the quarter cut away, from a little above. */
 const LOOK_FROM: [number, number, number] = [Math.SQRT1_2, -Math.SQRT1_2, 0.5];
 /** A part with no values and no colour is drawn in its theme's grey, which reads on either canvas once lit. */
-const GREY: Record<"light" | "dark", string> = { light: "#b4b4b4", dark: "#6e727b" };
+const GREY: Record<"light" | "dark", string> = { light: "#bcb8ae", dark: "#6d7078" };
 /** The bar's ramp is drawn through this many of its table's colours. */
 const RAMP_STOPS = 16;
 
@@ -318,7 +318,7 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
   let disposed = false;
   const theme = (): "light" | "dark" => workbench.state.theme();
   const background = (): Colour =>
-    colourOf(getComputedStyle(root).getPropertyValue("--canvas-plot").trim() || "#ffffff");
+    colourOf(getComputedStyle(root).getPropertyValue("--canvas-plot").trim() || "#f3f1ec");
 
   const schedule = (): void => {
     if (frameAsked || disposed) return;

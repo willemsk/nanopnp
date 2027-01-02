@@ -2,13 +2,13 @@
 name: nanopnp workbench
 description: Derived design tokens of the nanopnp workbench (light theme).
 colors:
-  bg: "#f6f7f9"
-  panel: "#ffffff"
+  bg: "#f3f1ec"
+  panel: "#faf9f5"
   sel: "#ece7ff"
-  line: "#d9dce3"
-  control-edge: "#7c8290"
-  ink: "#16181d"
-  muted: "#4f5563"
+  line: "#dcd7cc"
+  control-edge: "#736e65"
+  ink: "#1a1917"
+  muted: "#5c5951"
   accent: "#5b3fd6"
   accent-ink: "#ffffff"
   focus: "#5b3fd6"
@@ -17,10 +17,10 @@ colors:
   err: "#b4231a"
   info: "#1f5fae"
   changed: "#0f6b75"
-  canvas-3d: "#0d0f13"
-  canvas-3d-ink: "#e8eaef"
-  canvas-plot: "#ffffff"
-  canvas-plot-ink: "#16181d"
+  canvas-3d: "#101114"
+  canvas-3d-ink: "#eceae4"
+  canvas-plot: "#f3f1ec"
+  canvas-plot-ink: "#1a1917"
   canvas-plot-isolevel: "#c2185b"
   code-keyword: "#a3229d"
   code-string: "#1d7536"
@@ -73,14 +73,14 @@ keep their light value.
 
 | Token | Light | Dark | Role |
 |---|---|---|---|
-| `--bg` | `#f6f7f9` | `#14171c` | the frame behind panels |
-| `--panel` | `#ffffff` | `#1c2027` | panels, cards, menus |
+| `--bg` | `#f3f1ec` | `#101114` | the frame behind panels |
+| `--panel` | `#faf9f5` | `#181a1f` | panels, cards, menus |
 | `--sel` | `#ece7ff` | `#2e2752` | a selected row or tab, always with a marker (--accent edge or weight) |
-| `--line` | `#d9dce3` | `#2f3440` | dividers only; never the edge of a control |
-| `--control-edge` | `#7c8290` | `#6f7685` | inputs, secondary buttons, toggles: 3.9:1 on --panel, 3.6:1 on --bg, 3.2:1 on --sel |
-| `--ink` | `#16181d` | `#e8eaef` | 17.8:1 on --panel |
-| `--muted` | `#4f5563` | `#a9afbd` | 7.5:1 on --panel; secondary text, units |
-| `--accent` | `#5b3fd6` | `#b4a2ff` | 6.7:1 on --panel |
+| `--line` | `#dcd7cc` | `#2b2d34` | dividers only; never the edge of a control |
+| `--control-edge` | `#736e65` | `#767982` | inputs, secondary buttons, toggles: 4.8:1 on --panel, 4.5:1 on --bg, 4.2:1 on --sel |
+| `--ink` | `#1a1917` | `#eceae4` | 16.7:1 on --panel |
+| `--muted` | `#5c5951` | `#a3a098` | 6.6:1 on --panel; secondary text, units |
+| `--accent` | `#5b3fd6` | `#b4a2ff` | 6.4:1 on --panel |
 | `--accent-ink` | `#ffffff` | `#1a1240` | text on --accent, 6.7:1 |
 | `--focus` | `#5b3fd6` | `#b4a2ff` | focus ring, 5.6:1 on --sel |
 | `--ok` | `#1b7043` | `#79d6a0` | built, passed  ✓; 5.1:1 on --sel |
@@ -88,17 +88,17 @@ keep their light value.
 | `--err` | `#b4231a` | `#ff8b80` | refused, failed, what blocks a run  ✕ |
 | `--info` | `#1f5fae` | `#8cb8ff` | information, as a stage building  ● (WB-42) |
 | `--changed` | `#0f6b75` | `#5fd0d9` | a value changed from its default  ◆; an override, outlined ◇ (WB-28) |
-| `--canvas-3d` | `#0d0f13` | `same` |  |
-| `--canvas-3d-ink` | `#e8eaef` | `same` |  |
-| `--canvas-plot` | `#ffffff` | `#1c2027` |  |
-| `--canvas-plot-ink` | `#16181d` | `#e8eaef` |  |
-| `--canvas-plot-isolevel` | `#c2185b` | `#ff7ab6` | the isolevel's line on a map, 5.9:1 on --canvas-plot, apart from the outline's --accent |
-| `--code-keyword` | `#a3229d` | `#e591e3` | 6.4:1 on --panel |
-| `--code-string` | `#1d7536` | `#9ad48a` | 5.8:1 |
-| `--code-number` | `#985000` | `#f0b46b` | 6.0:1 |
-| `--code-comment` | `#5f6a72` | `#9aa3ae` | 5.5:1, set in italics |
-| `--code-builtin` | `#0a6680` | `#6fcbe0` | 6.5:1 |
-| `--code-name` | `#1f55c2` | `#8fb5ff` | 6.7:1, the name a def or a class gives |
+| `--canvas-3d` | `#101114` | `same` |  |
+| `--canvas-3d-ink` | `#eceae4` | `same` |  |
+| `--canvas-plot` | `#f3f1ec` | `#101114` |  |
+| `--canvas-plot-ink` | `#1a1917` | `#eceae4` |  |
+| `--canvas-plot-isolevel` | `#c2185b` | `#ff7ab6` | the isolevel's line on a map, 5.2:1 on --canvas-plot, apart from the outline's --accent |
+| `--code-keyword` | `#a3229d` | `#e591e3` | 6.1:1 on --panel |
+| `--code-string` | `#1d7536` | `#9ad48a` | 5.5:1 |
+| `--code-number` | `#985000` | `#f0b46b` | 5.7:1 |
+| `--code-comment` | `#5f6a72` | `#9aa3ae` | 5.3:1, set in italics |
+| `--code-builtin` | `#0a6680` | `#6fcbe0` | 6.2:1 |
+| `--code-name` | `#1f55c2` | `#8fb5ff` | 6.4:1, the name a def or a class gives |
 
 A single accent colour (`--accent`) marks selection, primary actions, focus,
 and links (WB-20). Semantic colours are always paired with a glyph and a word.

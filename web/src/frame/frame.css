@@ -3838,7 +3838,7 @@ td > .np-Progress {
   border-radius: calc(var(--radius) + 2px);
   outline: 2px solid var(--panel);
   /* The page stays in use under it, so its text keeps 4.5:1 and its controls' edges 3:1. */
-  box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.12);
+  box-shadow: 0 0 0 200vmax rgb(0 0 0 / 0.1);
 }
 
 .np-RouteCard {

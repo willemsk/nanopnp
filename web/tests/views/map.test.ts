@@ -6,6 +6,7 @@ import type vtkPolyData from "@kitware/vtk.js/Common/DataModel/PolyData";
 import { beforeEach, expect, onTestFinished, test, vi } from "vitest";
 import { commands, userEvent } from "vitest/browser";
 import { isolines } from "../../plugins/views/map/draw";
+import { state } from "../../src/platform/state";
 import type { MapHead, Marks } from "../../src/scenes";
 import type { Arrays, Field, NamedArray } from "../../src/workbench-api";
 import { type Answers, answersOf } from "../answers";
@@ -1914,8 +1915,31 @@ test("test_ver103_x_a_maps_save_png_downloads_a_white_picture_at_twice_its_pixel
   const inked = inside.filter((each) => each.reduce((sum, channel) => sum + (255 - channel), 0) > 30);
   expect(inked.length / inside.length).toBeGreaterThan(0.5);
   // The axes' texts are drawn in the light look's ink.
-  const margin = within(0, Math.max(left - 8, 1), top, bottom);
-  expect(margin.some((each) => each.reduce((sum, channel) => sum + channel, 0) < 200)).toBe(true);
+  const inkedMargin = (found: number[][]): boolean =>
+    found.some((each) => each.reduce((sum, channel) => sum + channel, 0) < 200);
+  expect(inkedMargin(within(0, Math.max(left - 8, 1), top, bottom))).toBe(true);
+
+  // A theme of the user's own that sets every colour of the dark one: saved, it is still light on white.
+  const root = document.documentElement;
+  state.setTheme("dark");
+  const dark = getComputedStyle(root);
+  const css = ["bg", "panel", "sel", "line", "ink", "muted", "accent", "canvas-plot", "canvas-plot-ink"]
+    .map((token) => `--${token}:${dark.getPropertyValue(`--${token}`)};`)
+    .join("");
+  state.setTheme("mine", { base: "dark", css: `:root[data-user-theme="mine"][data-theme]{${css}}` });
+  onTestFinished(() => state.setTheme("system"));
+  await settled(view);
+  await press(() => tool(view, "save-png"));
+  await eventually(() => files).toHaveLength(2);
+  const own = await pixels(files[1].blob);
+  const seen = (x: number, y: number): number[] => [
+    ...own.data.subarray(4 * (y * own.width + x), 4 * (y * own.width + x) + 3),
+  ];
+  expect(seen(1, 1)).toEqual([255, 255, 255]);
+  const margin: number[][] = [];
+  for (let y = top; y < bottom; y += 1) for (let x = 0; x < Math.max(left - 8, 1); x += 1) margin.push(seen(x, y));
+  expect(inkedMargin(margin)).toBe(true);
+  expect([root.dataset.userTheme, root.dataset.theme]).toEqual(["mine", "dark"]);
 });
 
 // -- VER-126 (m): the button to what is missing -----------------------------------------------------------------------

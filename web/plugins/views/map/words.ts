@@ -300,16 +300,27 @@ export function scaleOf(own: BarKept, bar: Bar): Bar["scale"] {
   return own.scale !== undefined && bar.scales.includes(own.scale) ? own.scale : bar.scale;
 }
 
-/** Run `look` with the page in its light theme, and give the theme back before anything is painted. */
+/** What a saved picture is drawn on and in, over whatever the theme's canvas is. */
+const SAVED_CANVAS = { "--canvas-plot": "#ffffff", "--canvas-plot-ink": "#1a1917" };
+
+/**
+ * Run `look` with the page in its shipped light theme on a white canvas, and give the theme back before anything
+ * is painted. A user's theme is set aside too, whose dark colours would be pale on white.
+ */
 export function inLight<T>(look: () => T): T {
   const page = document.documentElement;
-  const before = page.dataset.theme;
+  const { theme, userTheme } = page.dataset;
+  const before = Object.keys(SAVED_CANVAS).map((name) => [name, page.style.getPropertyValue(name)]);
   page.dataset.theme = "light";
+  delete page.dataset.userTheme;
+  for (const [name, value] of Object.entries(SAVED_CANVAS)) page.style.setProperty(name, value);
   try {
     return look();
   } finally {
-    if (before === undefined) delete page.dataset.theme;
-    else page.dataset.theme = before;
+    if (theme === undefined) delete page.dataset.theme;
+    else page.dataset.theme = theme;
+    if (userTheme !== undefined) page.dataset.userTheme = userTheme;
+    for (const [name, value] of before) page.style.setProperty(name, value);
   }
 }
 
