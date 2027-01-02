@@ -1,6 +1,6 @@
 # WP0.1299 — Warm colours and an accent setting
 
-**Status: delivered, 2 January 2027.** Drafted and completed by one helper on Opus 5.6 at `xhigh`, as recommended. The
+**Status: delivered, 2 January 2027; the merge takes `v0.11.0-alpha.2` where no other package merges first.** Drafted and completed by one helper on Opus 5.6 at `xhigh`, as recommended. The
 findings of [its review](../../code_reviews/wp0.1299.md) were fixed by a helper on Fable 5.2 at high. It inherits
 [the intake of the Monograph bundle](../sessions/monograph-intake.md).
 
@@ -36,6 +36,16 @@ before keep their old colours, and no setting brings the old look back.
 *Recommendation:* yes, because it still reads as a warning; the pictures show an olive beside it. May the program ship
 fonts under the SIL Open Font Licence, which is new to it? *Recommendation:* yes, because it asks only that each font
 keeps its licence, and the documentation's figures already use Inter under it.
+
+> **Outcome — what the package took.** Measured by `usage.py --summary` before part 2 was made ready, against the
+> estimate of 4 sessions, 18 to 27 agent hours and 12 times the author acts. Each build branch keeps a log. Part 2's
+> holds the carrying session's whole total, part 1 included, and part 1's alone holds the first session (1 session, 0
+> sub-agents, 1.1 agent hours, 7 touches; claude-sonnet-5-6 0.13 M out, 27 M cached). Together that is 4 sessions, 39
+> sub-agents, 9.0 agent hours and 15 touches.
+>
+> - Measured (plan/warm-colours-accent-setting-part2): 3 sessions, 39 sub-agents, 7.9 agent hours, 8 touches;
+>   claude-fable-5-2 0.12 M out, 24 M cached, claude-opus-5-6 0.47 M out, 54 M cached, claude-sonnet-5-6 0.67 M out,
+>   127 M cached
 
 ## The request
 
@@ -113,6 +123,11 @@ the front end, VER-102 and VER-103, and closes REV-15.03-2. It depends on nothin
 | D10. Builders | Stretch 1 (items 1 to 3), stretch 2 (items 4 to 7), stretch 3 (items 8 to 10) and stretch 4 (items 11 to 15): Sonnet 5.6 at high | Screens, wording, documentation and drawing over designs already built, and each clause amended for the stretch's own behaviour; decided by the plan |
 | D11. Lanes | Serial | By the author, at the package's start |
 | D12. Delivery | A stack: part 1 (items 1 to 10: the workbench), part 2 (items 11 to 15: the logo, the documentation and the pictures), bottom to top | RUL-0.1299-1; ruled by the author (RUL-p986-1) |
+
+> **Outcome — the light warning under amber is the olive.** The marks of round 2 chose `#5f5200` over D3's `#7a5400`
+> ([the review](../../design/reviews/2027-01-02-warm-colours.md)). The dark theme keeps `#e8c454`. For protan vision the
+> olive is nearer the error colour than the ochre, 3.2 against 5.2 in OKLab times 100. It stays, under the author's
+> autonomy ([code review wp0.1299-6](../../code_reviews/wp0.1299-6.md), finding 3).
 
 ### Grounding
 
@@ -480,8 +495,10 @@ so it is a helper's `RUN`.
   it carries none, the item's Outcome says that no marks had arrived, and it closes. Done when the review's table is
   written or the Outcome says so. **Executor:** main
 
-  > **Outcome — no marks had arrived.** The helper that built this item on 2 January 2027 was given none, so nothing was
-  > collected or changed.
+  > **Outcome — the marks arrived after the build.** The helper that built this item on 2 January 2027 was given none,
+  > so nothing was collected or changed. The marks of round 2 arrived later that day, and the helper that shipped the
+  > package collected them: [the review](../../design/reviews/2027-01-02-warm-colours.md). The one change is the light
+  > warning under amber, now the olive.
 - [x] 15. The records: `changelog.d/wp0.1299.md`, which tells a user with a theme of their own to copy a shipped one again
   for the warm colours; the ruling record's sidecar; the intake's status line; the glyphs that JetBrains Mono lacks, in
   `knowledge/07-software-stack/`. Done when `uv run pytest -m records` passes. **Executor:** main

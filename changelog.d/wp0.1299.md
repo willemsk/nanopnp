@@ -6,8 +6,8 @@ project file changes. If you made a colour theme of your own, it keeps its old c
 
 - **Added**
   - The setting *Accent colour*, violet or amber, under *Appearance and accessibility*. Amber colours the selection,
-    buttons, links and the focus ring, and turns the warning to an ochre. A theme of your own that sets its accent keeps
-    it.
+    buttons, links and the focus ring, and gives the warning a colour of its own, an olive in the light theme and a
+    yellow in the dark one. A theme of your own that sets its accent keeps it.
   - The fonts Inter, JetBrains Mono and Newsreader, under the SIL Open Font License 1.1, which ship with the program. Names
     and titles are set in Newsreader, section labels and numbers that stand alone in JetBrains Mono, and the rest in Inter.
 - **Changed**

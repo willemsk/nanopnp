@@ -1,0 +1,67 @@
+{
+ "continuum-dark": {
+  "verdict": "keep",
+  "note": "",
+  "pins": []
+ },
+ "analysis-light": {
+  "verdict": "keep",
+  "note": "",
+  "pins": []
+ },
+ "molecular-amber": {
+  "verdict": "keep",
+  "note": "",
+  "pins": []
+ },
+ "study-amber": {
+  "verdict": "keep",
+  "note": "",
+  "pins": []
+ },
+ "ochre": {
+  "verdict": "keep",
+  "note": "",
+  "pins": []
+ },
+ "olive": {
+  "verdict": "prefer",
+  "note": "",
+  "pins": []
+ },
+ "dialog": {
+  "verdict": "keep",
+  "note": "",
+  "pins": []
+ },
+ "tools": {
+  "verdict": "keep",
+  "note": "",
+  "pins": []
+ },
+ "separator": {
+  "verdict": "keep",
+  "note": "",
+  "pins": []
+ },
+ "head": {
+  "verdict": "keep",
+  "note": "",
+  "pins": []
+ },
+ "built": {
+  "verdict": "keep",
+  "note": "",
+  "pins": []
+ },
+ "accent-free": {
+  "verdict": "keep",
+  "note": "",
+  "pins": []
+ },
+ "accent-held": {
+  "verdict": "keep",
+  "note": "",
+  "pins": []
+ }
+}
