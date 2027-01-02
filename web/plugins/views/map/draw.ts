@@ -129,8 +129,8 @@ const SLOW_FRAME_MS = 34;
 const CELL_EDGE_WIDTH = 0.5;
 /** What is not picked recedes in a grey that reads on either theme's canvas, as the classic view's. */
 export const RECEDING: Record<Look["theme"], Colour> = {
-  light: [0xd8 / 255, 0xd8 / 255, 0xd8 / 255],
-  dark: [0x4a / 255, 0x4d / 255, 0x55 / 255],
+  light: [0xcf / 255, 0xcb / 255, 0xc1 / 255],
+  dark: [0x43 / 255, 0x45 / 255, 0x4c / 255],
 };
 // The share of the canvas's colour that washes the cells outside a band.
 const WASH = 0.7;

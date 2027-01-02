@@ -20,7 +20,7 @@ export const ZOOM_STEP = 1.25;
 /** A saved picture's pixels per CSS pixel of the view. */
 export const SAVED_SCALE = 2;
 /** The colours a saved picture is drawn in: ink on white, whatever the theme (WB-26). */
-export const SAVED_COLOURS = { background: "#ffffff", ink: "#16181d", grid: "#d9dce3" };
+export const SAVED_COLOURS = { background: "#ffffff", ink: "#1a1917", grid: "#dcd7cc" };
 
 /** An axis's name in Plotly's layout, `xaxis`, `yaxis2`, …, for a panel's `x` or `y`. */
 export type AxisKey = string;
@@ -139,9 +139,9 @@ export function colours(): Colours {
   const style = getComputedStyle(document.documentElement);
   const token = (name: string, fallback: string) => style.getPropertyValue(name).trim() || fallback;
   return {
-    background: token("--canvas-plot", "#ffffff"),
-    ink: token("--canvas-plot-ink", "#16181d"),
-    grid: token("--line", "#d9dce3"),
+    background: token("--canvas-plot", "#f3f1ec"),
+    ink: token("--canvas-plot-ink", "#1a1917"),
+    grid: token("--line", "#dcd7cc"),
     font: token("--font-ui", "sans-serif"),
   };
 }

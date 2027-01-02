@@ -18,7 +18,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 
 TOPIC = ITEM_TOPICS["molecular"]
 """The topic a write of a molecular model names; Molecular's forms and views read again on it."""
-BACKGROUNDS = {"near-black": "#0d0f13", "white": "#ffffff", "theme": "theme"}
+BACKGROUNDS = {"near-black": "#101114", "white": "#ffffff", "theme": "theme"}
 """The molecule's background for each value of the setting, the theme's followed by the page."""
 CHARGES = {"blue-positive": "blue", "red-positive": "red"}
 """The colour a positive charge takes for each value of the setting."""

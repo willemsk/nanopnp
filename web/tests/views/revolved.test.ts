@@ -9,8 +9,8 @@ import { frames as animated } from "../browser";
 import { type Mounted, mountView } from "../mount";
 import { eventually, inked, makes, one, pointerAway, probeOf, TOPIC, takeContext } from "./helpers";
 
-/** The grey a part the field does not map takes on the light theme's canvas, #b4b4b4. */
-const LIGHT_GREY = 0xb4 / 255;
+/** The grey a part the field does not map takes on the light theme's canvas, #bcb8ae. */
+const LIGHT_GREY = [0xbc / 255, 0xb8 / 255, 0xae / 255];
 
 type Point = [number, number, number];
 
@@ -56,7 +56,9 @@ test("test_ver112_d_the_revolution_draws_each_part_of_the_librarys_scene", async
   );
   expect(drawn.parts.every((part) => part.shown)).toBe(true);
   const grey = drawn.parts.filter((part) => !part.mapped);
-  for (const { colours } of grey) for (const channel of colours ?? [0]) expect(channel).toBeCloseTo(LIGHT_GREY, 6);
+  for (const { colours } of grey) {
+    for (const [k, channel] of (colours ?? [0, 0, 0]).entries()) expect(channel).toBeCloseTo(LIGHT_GREY[k], 6);
+  }
   expect(grey.map((part) => part.id)).toContain("boundary");
   expect(grey.length).toBeLessThan(drawn.parts.length);
   expect(drawn.contextLost).toBe(0);

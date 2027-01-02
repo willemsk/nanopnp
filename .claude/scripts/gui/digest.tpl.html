@@ -14,20 +14,20 @@
    COLOUR and TYPE: the workbench's own tokens (docs/design/tokens.css), Inter and JetBrains Mono.
    LAYOUT: the feel (whole screens), then the changes, then what to try; note first beside each picture. */
 :root {
-  --bg: #f6f7f9; --panel: #ffffff; --sel: #ece7ff; --line: #d9dce3; --control-edge: #7c8290;
-  --ink: #16181d; --muted: #4f5563; --accent: #5b3fd6; --focus: #5b3fd6; --pin: #d6247a;
+  --bg: #f3f1ec; --panel: #faf9f5; --sel: #ece7ff; --line: #dcd7cc; --control-edge: #736e65;
+  --ink: #1a1917; --muted: #5c5951; --accent: #5b3fd6; --focus: #5b3fd6; --pin: #d6247a;
   --ok: #1b7043; --warn: #8a5200; --err: #b4231a;
   --font-ui: "Inter", system-ui, "Segoe UI", Roboto, sans-serif;
   --font-num: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
   --radius: 6px;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #14171c; --panel: #1c2027; --sel: #2e2752; --line: #2f3440; --control-edge: #6f7685;
-  --ink: #e8eaef; --muted: #a9afbd; --accent: #b4a2ff; --focus: #b4a2ff; --pin: #ff7ab5;
+  --bg: #101114; --panel: #181a1f; --sel: #2e2752; --line: #2b2d34; --control-edge: #767982;
+  --ink: #eceae4; --muted: #a3a098; --accent: #b4a2ff; --focus: #b4a2ff; --pin: #ff7ab5;
   --ok: #79d6a0; --warn: #f2bd5e; --err: #ff8f86; color-scheme: dark } }
 :root[data-theme="dark"] {
-  --bg: #14171c; --panel: #1c2027; --sel: #2e2752; --line: #2f3440; --control-edge: #6f7685;
-  --ink: #e8eaef; --muted: #a9afbd; --accent: #b4a2ff; --focus: #b4a2ff; --pin: #ff7ab5;
+  --bg: #101114; --panel: #181a1f; --sel: #2e2752; --line: #2b2d34; --control-edge: #767982;
+  --ink: #eceae4; --muted: #a3a098; --accent: #b4a2ff; --focus: #b4a2ff; --pin: #ff7ab5;
   --ok: #79d6a0; --warn: #f2bd5e; --err: #ff8f86; color-scheme: dark }
 * { box-sizing: border-box; min-width: 0; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--font-ui); overflow-x: clip; }

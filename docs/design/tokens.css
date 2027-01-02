@@ -1,6 +1,7 @@
 /* nanopnp workbench design tokens, the default theme (WP5.01 look-and-feel round; docs/design/workbench.md,
    WB-17 to WB-31): a user adjusts it or chooses another, saved per user (§8.2.18 T8).
-   The molecular direction is the base, instrument's dark theme gives the dark tokens. Light by default;
+   The molecular direction is the base, instrument's dark theme gives the dark tokens, and WP0.1299 warms
+   the neutral colours (WB-27). Light by default;
    dark under prefers-color-scheme, or forced by data-theme on the root. Contrast pairs are held to
    WCAG 2.2 AA: text 4.5:1, controls, focus rings and graphical objects 3:1 against their surface. */
 
@@ -8,18 +9,18 @@
   color-scheme: light;
 
   /* Surfaces */
-  --bg: #f6f7f9;            /* the frame behind panels */
-  --panel: #ffffff;         /* panels, cards, menus */
+  --bg: #f3f1ec;            /* the frame behind panels */
+  --panel: #faf9f5;         /* panels, cards, menus */
   --sel: #ece7ff;           /* a selected row or tab, always with a marker (--accent edge or weight) */
-  --line: #d9dce3;          /* dividers only; never the edge of a control */
-  --control-edge: #7c8290;  /* inputs, secondary buttons, toggles: 3.9:1 on --panel, 3.6:1 on --bg, 3.2:1 on --sel */
+  --line: #dcd7cc;          /* dividers only; never the edge of a control */
+  --control-edge: #736e65;  /* inputs, secondary buttons, toggles: 4.8:1 on --panel, 4.5:1 on --bg, 4.2:1 on --sel */
 
   /* Text */
-  --ink: #16181d;           /* 17.8:1 on --panel */
-  --muted: #4f5563;         /* 7.5:1 on --panel; secondary text, units */
+  --ink: #1a1917;           /* 16.7:1 on --panel */
+  --muted: #5c5951;         /* 6.6:1 on --panel; secondary text, units */
 
   /* One accent: selection, the primary action, focus, links (WB-20) */
-  --accent: #5b3fd6;        /* 6.7:1 on --panel */
+  --accent: #5b3fd6;        /* 6.4:1 on --panel */
   --accent-ink: #ffffff;    /* text on --accent, 6.7:1 */
   --focus: #5b3fd6;         /* focus ring, 5.6:1 on --sel */
 
@@ -31,20 +32,20 @@
   --changed: #0f6b75;       /* a value changed from its default  ◆; an override, outlined ◇ (WB-28) */
 
   /* Canvases (WB-26, WB-30): the 3D molecular view near-black by default, a user setting; (r, z) views and plots follow the theme */
-  --canvas-3d: #0d0f13;
-  --canvas-3d-ink: #e8eaef;
-  --canvas-plot: #ffffff;
-  --canvas-plot-ink: #16181d;
-  --canvas-plot-isolevel: #c2185b; /* the isolevel's line on a map, 5.9:1 on --canvas-plot, apart from the outline's --accent */
+  --canvas-3d: #101114;
+  --canvas-3d-ink: #eceae4;
+  --canvas-plot: #f3f1ec;
+  --canvas-plot-ink: #1a1917;
+  --canvas-plot-isolevel: #c2185b; /* the isolevel's line on a map, 5.2:1 on --canvas-plot, apart from the outline's --accent */
   --colourbar-outline: var(--ink);  /* every colour bar is outlined at 3:1, so its low end never dissolves */
 
   /* Code (WB-124): Python's syntax in the console, each 4.5:1 or more on --panel and on --bg; none is a status's tone */
-  --code-keyword: #a3229d;  /* 6.4:1 on --panel */
-  --code-string: #1d7536;   /* 5.8:1 */
-  --code-number: #985000;   /* 6.0:1 */
-  --code-comment: #5f6a72;  /* 5.5:1, set in italics */
-  --code-builtin: #0a6680;  /* 6.5:1 */
-  --code-name: #1f55c2;     /* 6.7:1, the name a def or a class gives */
+  --code-keyword: #a3229d;  /* 6.1:1 on --panel */
+  --code-string: #1d7536;   /* 5.5:1 */
+  --code-number: #985000;   /* 5.7:1 */
+  --code-comment: #5f6a72;  /* 5.3:1, set in italics */
+  --code-builtin: #0a6680;  /* 6.2:1 */
+  --code-name: #1f55c2;     /* 6.4:1, the name a def or a class gives */
 
   /* Colour maps (WB-20): defaults, any map may be chosen per plot */
   --map-sequential: viridis;
@@ -106,13 +107,13 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #14171c;
-    --panel: #1c2027;
+    --bg: #101114;
+    --panel: #181a1f;
     --sel: #2e2752;
-    --line: #2f3440;
-    --control-edge: #6f7685;  /* 3.6:1 on --panel */
-    --ink: #e8eaef;
-    --muted: #a9afbd;
+    --line: #2b2d34;
+    --control-edge: #767982;  /* 4.0:1 on --panel */
+    --ink: #eceae4;
+    --muted: #a3a098;
     --accent: #b4a2ff;
     --accent-ink: #1a1240;
     --focus: #b4a2ff;
@@ -121,27 +122,27 @@
     --err: #ff8b80;
     --info: #8cb8ff;
     --changed: #5fd0d9;
-    --canvas-plot: #1c2027;
-    --canvas-plot-ink: #e8eaef;
-    --canvas-plot-isolevel: #ff7ab6; /* 6.8:1 on --canvas-plot */
-    --code-keyword: #e591e3;  /* 7.4:1 on --panel */
-    --code-string: #9ad48a;   /* 9.5:1 */
-    --code-number: #f0b46b;   /* 8.9:1 */
-    --code-comment: #9aa3ae;  /* 6.4:1 */
-    --code-builtin: #6fcbe0;  /* 8.8:1 */
-    --code-name: #8fb5ff;     /* 8.0:1 */
+    --canvas-plot: #101114;
+    --canvas-plot-ink: #eceae4;
+    --canvas-plot-isolevel: #ff7ab6; /* 7.8:1 on --canvas-plot */
+    --code-keyword: #e591e3;  /* 7.9:1 on --panel */
+    --code-string: #9ad48a;   /* 10.1:1 */
+    --code-number: #f0b46b;   /* 9.5:1 */
+    --code-comment: #9aa3ae;  /* 6.8:1 */
+    --code-builtin: #6fcbe0;  /* 9.4:1 */
+    --code-name: #8fb5ff;     /* 8.5:1 */
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #14171c;
-  --panel: #1c2027;
+  --bg: #101114;
+  --panel: #181a1f;
   --sel: #2e2752;
-  --line: #2f3440;
-  --control-edge: #6f7685;
-  --ink: #e8eaef;
-  --muted: #a9afbd;
+  --line: #2b2d34;
+  --control-edge: #767982;
+  --ink: #eceae4;
+  --muted: #a3a098;
   --accent: #b4a2ff;
   --accent-ink: #1a1240;
   --focus: #b4a2ff;
@@ -150,15 +151,15 @@
   --err: #ff8b80;
   --info: #8cb8ff;
   --changed: #5fd0d9;
-  --canvas-plot: #1c2027;
-  --canvas-plot-ink: #e8eaef;
-  --canvas-plot-isolevel: #ff7ab6; /* 6.8:1 on --canvas-plot */
-  --code-keyword: #e591e3;  /* 7.4:1 on --panel */
-  --code-string: #9ad48a;   /* 9.5:1 */
-  --code-number: #f0b46b;   /* 8.9:1 */
-  --code-comment: #9aa3ae;  /* 6.4:1 */
-  --code-builtin: #6fcbe0;  /* 8.8:1 */
-  --code-name: #8fb5ff;     /* 8.0:1 */
+  --canvas-plot: #101114;
+  --canvas-plot-ink: #eceae4;
+  --canvas-plot-isolevel: #ff7ab6; /* 7.8:1 on --canvas-plot */
+  --code-keyword: #e591e3;  /* 7.9:1 on --panel */
+  --code-string: #9ad48a;   /* 10.1:1 */
+  --code-number: #f0b46b;   /* 9.5:1 */
+  --code-comment: #9aa3ae;  /* 6.8:1 */
+  --code-builtin: #6fcbe0;  /* 9.4:1 */
+  --code-name: #8fb5ff;     /* 8.5:1 */
 }
 
 /* Reduced motion follows the system unless the settings choose; data-motion is set by them. */
