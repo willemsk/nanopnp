@@ -4,21 +4,30 @@ from __future__ import annotations
 
 import json
 import logging
+import tempfile
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from functools import cached_property
 from itertools import product
 from pathlib import Path
-from typing import cast
+from typing import TYPE_CHECKING, cast
 
-from nanopnp.core.errors import InvalidValueError
+from nanopnp.core.errors import InvalidValueError, worded
 from nanopnp.core.hashing import Canonicalisable, canonical, content_hash, decode_floats, short
+from nanopnp.core.stages import Cancelled, StageName
 from nanopnp.io.artefact import SWEEP_SCHEMA, CaseArtefact
-from nanopnp.io.case import CaseDocument, CaseValidationError, FieldValue, UnsupportedCaseSection
+from nanopnp.io.case import (
+    CaseDocument,
+    CaseValidationError,
+    FieldValue,
+    UnsupportedCaseSection,
+    dumps_case,
+)
 from nanopnp.io.case_paths import UnknownCasePathError
 from nanopnp.io.resolved import ResolvedCase
-from nanopnp.io.store import atomic_write_bytes
+from nanopnp.io.store import Store, atomic_write_bytes
 from nanopnp.pipeline.case import load_case, resolve, solved_element_order
+from nanopnp.pipeline.run import Identity, keyed_walk, run_document
 from nanopnp.sweep.document import SweepDocument, load_sweep, merged
 from nanopnp.sweep.plan.checks import (
     ID_LENGTH,
@@ -51,6 +60,10 @@ from nanopnp.sweep.plan.checks import (
     _warnings,
 )
 
+if TYPE_CHECKING:  # pragma: no cover - annotations only
+    from nanopnp.io.artefact import Artefact
+    from nanopnp.mesh.ingest import IngestedMesh
+
 logger = logging.getLogger(__package__)
 
 
@@ -73,6 +86,9 @@ class SweepPlan:
     ladder_rtols, ladder_element_orders
         Each ladder's ``numerics.nonlinear.rtol`` and the highest element order its model
         solves, read when planned so that collection needs no base case.
+    meshes_left
+        The generated meshes that the wall-distance gate has still to check, each at the solve of
+        its first point; outside the plan hash.
     workers
         The default worker count for a local dispatch; outside the plan hash.
     study
@@ -95,6 +111,7 @@ class SweepPlan:
     ladder_element_orders: tuple[int, ...] = ()
     warnings: tuple[str, ...] = ()
     wall_distance: Mapping[str, Canonicalisable] = field(default_factory=dict)
+    meshes_left: int = 0
     files: Mapping[str, str] = field(default_factory=dict)
     workers: int | None = None
     variables: Mapping[str, Canonicalisable] = field(default_factory=dict)
@@ -258,6 +275,8 @@ class SweepPlan:
             record["ladder_element_orders"] = list(self.ladder_element_orders)
         if self.study is not None:
             record["study"] = self.study
+        if self.meshes_left:
+            record["meshes_left"] = self.meshes_left
         return record
 
 
@@ -280,7 +299,11 @@ class Outline:
         return self._unchecked.points
 
     def checked(
-        self, *, check_meshes: bool = True, between: Callable[[], None] | None = None
+        self,
+        *,
+        check_meshes: bool = True,
+        store: Store | None = None,
+        between: Callable[[], None] | None = None,
     ) -> SweepPlan:
         """Check every point's case and return the plan; see :func:`build_plan`."""
         return _checked(
@@ -289,6 +312,7 @@ class Outline:
             self._base,
             beside=self._beside,
             check_meshes=check_meshes,
+            store=store,
             between=between,
         )
 
@@ -299,6 +323,7 @@ def build_plan(
     source: Path | None = None,
     base: CaseDocument | None = None,
     check_meshes: bool = True,
+    store: Store | None = None,
     between: Callable[[], None] | None = None,
 ) -> SweepPlan:
     """Enumerate, check and order every point of a sweep.
@@ -310,11 +335,15 @@ def build_plan(
         are resolved beside a study's own directory, and otherwise beside the base path's.
     check_meshes
         Whether to run the mesh gate once per distinct mesh with a wall correction.
+    store
+        Where each generated mesh is built before it is gated, so that its points find it there.
+        Without one, every generated mesh is left to the solve of its first point.
     between
-        Called before each point is resolved, so that a long plan can make way for other work.
+        Called before each point is resolved and before each stage of a mesh that is built, so
+        that a long plan can make way for other work; what it raises ends the planning.
     """
     outline = outline_plan(document, source=source, base=base)
-    return outline.checked(check_meshes=check_meshes, between=between)
+    return outline.checked(check_meshes=check_meshes, store=store, between=between)
 
 
 def outline_plan(
@@ -417,6 +446,7 @@ def _checked(
     *,
     beside: Path,
     check_meshes: bool,
+    store: Store | None,
     between: Callable[[], None] | None,
 ) -> SweepPlan:
     resolved = _resolve_every_point(base, plan, beside=beside, between=between)
@@ -453,7 +483,7 @@ def _checked(
         _resolved_beside=beside.resolve(),
     )
     if check_meshes:
-        plan = _gate_meshes(plan, resolved)
+        plan = _gate_meshes(plan, resolved, beside=beside, store=store, between=between)
     for warning in plan.warnings:
         logger.warning("%s", warning)
     return plan
@@ -482,8 +512,16 @@ def _resolve_every_point(
     return tuple(cases)
 
 
-def _gate_meshes(plan: SweepPlan, members: Sequence[ResolvedCase]) -> SweepPlan:
-    from nanopnp.mesh.ingest import IngestedMesh, ingest
+def _gate_meshes(
+    plan: SweepPlan,
+    members: Sequence[ResolvedCase],
+    *,
+    beside: Path,
+    store: Store | None,
+    between: Callable[[], None] | None,
+) -> SweepPlan:
+    from nanopnp.mesh.ingest import ingest
+    from nanopnp.numerics.gates import GateViolationError
     from nanopnp.numerics.measures import AXISYMMETRIC
     from nanopnp.solve.state import check_wall_distance, reads_distance, wall_distance_field
 
@@ -494,38 +532,9 @@ def _gate_meshes(plan: SweepPlan, members: Sequence[ResolvedCase]) -> SweepPlan:
     # once, and the content hash -- the thing the gate is keyed on -- is only
     # available *after* the read. Two cases naming the same file with the same
     # vocabulary mapping ingest to the same mesh by construction (§5.3.2).
-    ingested_meshes: dict[tuple[str, str | None, tuple[tuple[str, str], ...]], object] = {}
-    # ``members`` are the cases ``_resolve_every_point`` already resolved: a
-    # second ``resolve`` over 3,675 points would be a second answer to a question
-    # already asked, and slower to be no more certain of it.
-    for point, resolved in zip(plan.points, members, strict=True):
-        if not reads_distance(resolved):
-            continue
-        supplied = resolved.mesh
-        if supplied is None or supplied.path is None:
-            # A stored mesh passed its gates when it was made. A generated mesh does not exist
-            # until the member's stage 6 runs, and meshing every distinct region here would put
-            # stages 1 to 6 of the whole sweep in front of its first member. The member's solve
-            # gates NUM-34 on the mesh it reads, as every solve does.
-            continue
-        order = int(resolved.model_options.get("order", AXISYMMETRIC.element_order))
-        source = (
-            str(supplied.path),
-            supplied.format,
-            tuple(sorted(supplied.groups.items())),
-        )
-        if source not in ingested_meshes:
-            ingested_meshes[source] = ingest(supplied, resolved)
-        ingested = cast("IngestedMesh", ingested_meshes[source])
-        signature = (
-            ingested.content_hash,
-            resolved.wall_distance_sources,
-            resolved.wall_distance_max_nm,
-            order,
-        )
-        if signature in checked:
-            continue
-        checked.add(signature)
+    ingested_meshes: dict[tuple[str, str | None, tuple[tuple[str, str], ...]], IngestedMesh] = {}
+
+    def gate(point: Point, resolved: ResolvedCase, ingested: IngestedMesh, order: int) -> None:
         measures = AXISYMMETRIC.at_order(order)
         distance = wall_distance_field(resolved, ingested.mesh, order=order)
         found = check_wall_distance(
@@ -540,7 +549,151 @@ def _gate_meshes(plan: SweepPlan, members: Sequence[ResolvedCase]) -> SweepPlan:
                 extra={"rule": ("NUM-34",)},
             )
             measured[ingested.content_hash] = found.summary()
-    return replace(plan, wall_distance=measured)
+
+    with _PlannedMeshes(beside=beside, store=store, between=between) as generated:
+        # ``members`` are the cases ``_resolve_every_point`` already resolved: a
+        # second ``resolve`` over 3,675 points would be a second answer to a question
+        # already asked, and slower to be no more certain of it.
+        for point, resolved in zip(plan.points, members, strict=True):
+            if not reads_distance(resolved):
+                continue
+            order = int(resolved.model_options.get("order", AXISYMMETRIC.element_order))
+            read = (resolved.wall_distance_sources, resolved.wall_distance_max_nm, order)
+            supplied = resolved.mesh
+            if supplied is None:
+                mesh = generated.key(point, resolved)
+                if mesh is None or (mesh, *read) in checked:
+                    continue
+                checked.add((mesh, *read))
+                made = generated.built(mesh, point, resolved)
+                if made is None:
+                    continue
+                try:
+                    gate(point, resolved, made, order)
+                except GateViolationError as error:
+                    # No file names a mesh that the program drew, so the point does.
+                    error.file = _mesh_of(point)
+                    raise
+                continue
+            if supplied.path is None:
+                continue  # A stored mesh passed its gates when it was made.
+            source = (
+                str(supplied.path),
+                supplied.format,
+                tuple(sorted(supplied.groups.items())),
+            )
+            if source not in ingested_meshes:
+                ingested_meshes[source] = ingest(supplied, resolved)
+            ingested = ingested_meshes[source]
+            if (ingested.content_hash, *read) in checked:
+                continue
+            checked.add((ingested.content_hash, *read))
+            gate(point, resolved, ingested, order)
+    return replace(
+        plan,
+        wall_distance=measured,
+        meshes_left=len(generated.left),
+        warnings=(*plan.warnings, *generated.warnings),
+    )
+
+
+class _PlannedMeshes:
+    """The generated meshes of a plan: each keyed and built at most once, or left to its points."""
+
+    def __init__(
+        self, *, beside: Path, store: Store | None, between: Callable[[], None] | None
+    ) -> None:
+        self.left: set[str] = set()
+        self.warnings: list[str] = []
+        self._beside = beside
+        self._store = store
+        self._between = between
+        self._ended: BaseException | None = None
+        self._looked: dict[tuple[str, str], tuple[bool, Artefact | None]] = {}
+        self._empty: tempfile.TemporaryDirectory[str] | None = None
+        self._keyed_in = store
+
+    def __enter__(self) -> _PlannedMeshes:
+        if self._keyed_in is None:
+            # A mesh is keyed against a store, and no folder but an empty one is read here.
+            self._empty = tempfile.TemporaryDirectory(prefix="nanopnp-plan-")
+            self._keyed_in = Store(self._empty.name)
+        return self
+
+    def __exit__(self, *_: object) -> None:
+        if self._empty is not None:
+            self._empty.cleanup()
+
+    def key(self, point: Point, resolved: ResolvedCase) -> str | None:
+        """Return the key of a point's mesh that can be built now; None for one that is left."""
+        assert self._keyed_in is not None
+        try:
+            walked = keyed_walk(
+                resolved, store=self._keyed_in, planned=set(), upto="mesh", looked=self._looked
+            )
+        except Exception as error:
+            self._leave(str(error), point, error)
+            return None
+        mesh = walked["mesh"].hash
+        if self._store is None or _draws_an_outline(walked):
+            self.left.add(mesh)
+        return None if mesh in self.left else mesh
+
+    def built(self, mesh: str, point: Point, resolved: ResolvedCase) -> IngestedMesh | None:
+        """Return a mesh, built into the store where it is not there; None for one that fails."""
+        from nanopnp.mesh.ingest import deployed_mesh
+
+        assert self._store is not None
+        logger.info("Building the mesh of point %d, to check its wall distance.", point.index)
+        try:
+            # Held until the mesh is read, so that no clean-up removes it between the two.
+            with self._store.using():
+                result = run_document(
+                    resolved.document,
+                    case_text=dumps_case(resolved.document),
+                    base=self._beside,
+                    store=self._store,
+                    upto="mesh",
+                    write=False,
+                    on_stage=self._step,
+                    resolved=resolved,
+                )
+                return deployed_mesh(resolved, result.artefacts["mesh"])
+        except Cancelled:
+            raise
+        except Exception as error:
+            if error is self._ended:
+                raise
+            self._leave(mesh, point, error)
+            return None
+
+    def _step(self, name: str, index: int, total: int) -> None:
+        if self._between is None:
+            return
+        try:
+            self._between()
+        except BaseException as error:
+            self._ended = error
+            raise
+
+    def _leave(self, mesh: str, point: Point, error: Exception) -> None:
+        if mesh in self.left:
+            return
+        self.left.add(mesh)
+        self.warnings.append(
+            f"{_mesh_of(point)} cannot be made: "
+            f"{str(error).rstrip('.')}. The plan leaves it to the solves of its points."
+        )
+
+
+def _mesh_of(point: Point) -> str:
+    return f"The mesh of point {point.index} ({worded(point.assignments)})"
+
+
+def _draws_an_outline(walked: Mapping[str, Identity]) -> bool:
+    # A structure's stages take minutes, and would stand before the first point (RUL-12.04-4).
+    meshing = (StageName.CASE, StageName.REGION, StageName.MESH)
+    return any(identity.built for name, identity in walked.items() if name not in meshing)
 
 
 def write_plan(plan: SweepPlan, directory: Path) -> Path:
@@ -605,6 +758,7 @@ def read_plan(path: Path) -> SweepPlan:
         ladder_element_orders=tuple(int(order) for order in raw.get("ladder_element_orders", [])),
         warnings=tuple(str(line) for line in raw["warnings"]),
         wall_distance=dict(raw["wall_distance"]),
+        meshes_left=int(raw.get("meshes_left", 0)),
         files={str(name): str(digest) for name, digest in recorded.items()},
         workers=None if raw.get("workers") is None else int(raw["workers"]),
         variables=dict(raw.get("variables") or {}),
@@ -628,7 +782,9 @@ def read_plan(path: Path) -> SweepPlan:
     return plan
 
 
-def plan_from_document(path: Path, *, check_meshes: bool = True) -> SweepPlan:
-    """Load a sweep document and build its plan."""
+def plan_from_document(
+    path: Path, *, check_meshes: bool = True, store: Store | None = None
+) -> SweepPlan:
+    """Load a sweep document and build its plan, as :func:`build_plan` takes the rest."""
     source = Path(path)
-    return build_plan(load_sweep(source), source=source, check_meshes=check_meshes)
+    return build_plan(load_sweep(source), source=source, check_meshes=check_meshes, store=store)

@@ -31,6 +31,12 @@ PRIMITIVE_IONS = (
 """How a case that states logarithms, and cannot have them, says what to use instead."""
 
 
+def _beside_the_case(model: str) -> bool:
+    # Taken to hold a fit until resolution finds it against the case's folder: a file of that
+    # name in the working directory is another one.
+    return names_a_path(model) and not Path(model).is_absolute()
+
+
 def fitted_permittivity(document: CaseDocument) -> list[str]:
     """Return the case path of each part of a permittivity fit that the case applies."""
     permittivity = document.electrolyte.corrections.permittivity
@@ -40,12 +46,13 @@ def fitted_permittivity(document: CaseDocument) -> list[str]:
         path = f"electrolyte.corrections.permittivity.{part}"
         if path in unread or not getattr(permittivity, part):
             continue
-        try:
-            applied = applies_part(permittivity.model, "permittivity", part)
-        except MissingFileError:
-            # A file is found against the case's folder, which resolution knows and a document
-            # does not: until then it is taken to hold a fit.
+        if _beside_the_case(permittivity.model):
             applied = True
+        else:
+            try:
+                applied = applies_part(permittivity.model, "permittivity", part)
+            except MissingFileError:
+                applied = True
         if applied:
             found.append(path)
     return found
@@ -64,9 +71,7 @@ def fitted_density(document: CaseDocument) -> bool:
         and f"electrolyte.corrections.density.{part}" not in declared.unread
         for part in ("concentration", "wall")
     }
-    if names_a_path(density.model) and not Path(density.model).is_absolute():
-        # Taken to hold a fit until resolution finds it against the case's folder: a file of that
-        # name in the working directory is another one.
+    if _beside_the_case(density.model):
         return any(asked.values())
     try:
         return applies_any(density.model, "density", **asked)

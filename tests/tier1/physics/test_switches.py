@@ -431,6 +431,27 @@ def test_ver82_phy07_a_correction_file_is_read_beside_its_case_and_not_where_one
         assert resolve(case, base=case.source.base).unknowns.density_continuity
 
 
+def test_ver82_num02_a_permittivity_file_is_read_beside_its_case_and_not_where_one_works(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Another file of that name in the working directory refused a case that asks for the force on
+    # an analyte, or solved its ions' logarithms beside a fit that refuses them.
+    held = yaml.safe_load(correction_file("willems2020_nacl").read_text("utf-8"))
+    (tmp_path / "case").mkdir()
+    (tmp_path / "case" / "mine.yaml").write_text(yaml.safe_dump(held), "utf-8")
+    monkeypatch.chdir(tmp_path)
+    forced = _single(outputs=["current", "analyte_force"])
+    document = _assigned(forced, "electrolyte.corrections.permittivity.model", "mine.yaml")
+    (tmp_path / "case" / "case.yaml").write_text(dumps_case(document), "utf-8")
+    del held["solvent"]["permittivity"]["fc"]
+    for other in ("schema: no-correction-file", yaml.safe_dump(held)):
+        (tmp_path / "mine.yaml").write_text(other, "utf-8")
+        case = Case.load(tmp_path / "case" / "case.yaml")
+        assert not case_unknowns(case).log_variables
+        solved = resolve(case, base=case.source.base).unknowns
+        assert (solved.log_variables, solved.c) == (False, "P3")
+
+
 def test_ver82_phy22_a_model_that_lists_no_density_continuity_refuses_it_on() -> None:
     electrolyte = Electrolyte.from_parameter_file()
     without = tuple(term for term in COUPLED_TERMS if term.name != "Density continuity")

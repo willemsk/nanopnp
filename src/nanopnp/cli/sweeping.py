@@ -36,7 +36,7 @@ def _sweep(args: argparse.Namespace) -> int:
         return _sweep_collect(args, read_plan(args.plan), Path(args.plan).parent)
     store = Store(args.store, runs=getattr(args, "runs", None))
     if args.action == "plan":
-        plan = plan_from_document(args.document, check_meshes=not args.no_mesh_check)
+        plan = plan_from_document(args.document, check_meshes=not args.no_mesh_check, store=store)
         if args.directory is None:
             directory = store.sweep_directory(plan.name, plan.hash)
         else:
@@ -88,6 +88,7 @@ def _sweep(args: argparse.Namespace) -> int:
             "waves": [list(span) for span in plan.waves()],
             "axes": axes,
             "workers": workers,
+            "meshes": {"checked": len(plan.wall_distance), "left": plan.meshes_left},
             "warnings": list(plan.warnings),
             "forecast": None if rebuilds is None else rebuilds.summary(),
             "forecast_unavailable": unavailable,
@@ -105,6 +106,10 @@ def _sweep(args: argparse.Namespace) -> int:
             f"wave {wave:>3}  --index {first}..{last - 1}  ({last - first} point(s))"
             for wave, (first, last) in enumerate(plan.waves())
         ]
+        if plan.wall_distance or plan.meshes_left:
+            many = plan.meshes_left
+            left = f", {many} left to {'its first point' if many == 1 else 'their first points'}"
+            lines.append(f"meshes   {len(plan.wall_distance)} checked{left if many else ''}")
         lines += [f"warning  {line}" for line in plan.warnings]
         lines += rebuild_lines
         _emit(payload, lines, as_json=args.json)
@@ -382,8 +387,8 @@ def register(subparsers: Subparsers) -> None:
         "--no-mesh-check",
         action="store_true",
         # NUM-34
-        help="Skip the wall-distance gate on the meshes that the points solve on. "
-        "The plan then checks the combinatorics alone, for a machine with no NGSolve.",
+        help="Skip the wall-distance gate on the meshes that the points solve on, and build no "
+        "mesh. The plan then checks the combinatorics alone, for a machine with no NGSolve.",
     )
     planner.add_argument(
         "--directory",

@@ -13,6 +13,7 @@ import pytest
 
 from nanopnp.core.hashing import file_hash
 from nanopnp.core.paths import correction_file
+from nanopnp.io.store import Store
 from nanopnp.physics.registry import declaration
 from nanopnp.pipeline.case import loads_case
 from nanopnp.sweep.document import loads_sweep
@@ -885,3 +886,34 @@ def test_in_memory_sweep_matches_the_sweep_file_plan(base: Path, tmp_path: Path)
     )
     assert over.plan.variables
     over.plan.base_case()
+
+
+STRUCTURE_CASE = REPOSITORY / "examples" / "06-pdb-to-mesh" / "deposited.case.yaml"
+
+
+def test_ver162_a_mesh_whose_outline_is_not_drawn_yet_is_left_to_its_member(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Planning would otherwise run a structure's stages, minutes of work, before the first point.
+    def ran(*_: object, **__: object) -> None:
+        raise AssertionError("planning ran a stage")
+
+    monkeypatch.setattr("nanopnp.sweep.plan.plan.run_document", ran)
+    sweep = tmp_path / "sizes.sweep.yaml"
+    sweep.write_text(
+        "schema: nanopnp/sweep/v0.5\nname: sizes\n"
+        f"base: {STRUCTURE_CASE}\n"
+        "axes:\n"
+        "  - {name: size, path: numerics.mesh.size_scale, values: [4.0, 2.0]}\n"
+        "  - {name: bias, path: boundary_conditions.bias_V, values: [0.05, 0.1]}\n",
+        encoding="utf-8",
+    )
+    store = Store(tmp_path / "store")
+    plan = plan_from_document(sweep, store=store)
+    assert (plan.meshes_left, dict(plan.wall_distance)) == (2, {})
+    assert not (store.root / "artefacts").exists()
+    unchecked = plan_from_document(sweep, store=store, check_meshes=False)
+    assert unchecked.meshes_left == 0
+    assert "meshes_left" not in unchecked.document_record()
+    assert plan.hash == unchecked.hash
+    assert read_plan(write_plan(plan, tmp_path / "written")).meshes_left == 2

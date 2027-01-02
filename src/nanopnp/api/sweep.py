@@ -377,12 +377,15 @@ def plan_sweep(
     origin
         Index into ``values`` of the point every other point warm-starts towards.
     check_meshes
-        Whether to run the mesh gate once per distinct mesh with a wall correction.
+        Whether to run the mesh gate once per distinct mesh with a wall correction. Each mesh
+        that the case generates is built into the session's store for it, where its points find it.
     write
         Whether to write the case and the sweep document into the store at once. Otherwise nothing
-        is written until the sweep is, or runs.
+        is written until the sweep is, or runs, and each generated mesh is checked when its first
+        point solves.
     between
-        Called before each point is resolved; what it raises ends the planning.
+        Called before each point is resolved and before each stage of a mesh that is built; what
+        it raises ends the planning.
 
     Raises
     ------
@@ -433,7 +436,13 @@ def plan_sweep(
         ],
     }
     text = yaml.safe_dump(document, sort_keys=False)
-    planned = build_plan(loads_sweep(text), base=case, check_meshes=check_meshes, between=between)
+    planned = build_plan(
+        loads_sweep(text),
+        base=case,
+        check_meshes=check_meshes,
+        store=session.store if write else None,
+        between=between,
+    )
     # Beside the folder its members were resolved in, so that a plan not written yet reads no file.
     beside = case.models_record.base if case.models_record is not None else Path()
     unwritten = Sweep(

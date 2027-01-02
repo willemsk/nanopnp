@@ -35,6 +35,7 @@ from nanopnp.sweep.run import (
     pin_threads,
     refusal_by_gate,
 )
+from tests import REPOSITORY
 from tests.tier1.sweep.test_forecast import _plan as small_plan
 
 BASE = """
@@ -412,7 +413,23 @@ def test_ver123_plan_prints_each_axis_and_an_estimate_from_its_own_folders_membe
     payload = json.loads(capsys.readouterr().out)
     assert [axis["form"] for axis in payload["axes"]] == ["generate", "csv", "sample"]
     assert payload["workers"] == 1
+    assert payload["meshes"] == {"checked": 0, "left": 0}
     assert payload["estimate"]["solves"] == 1
+
+
+def test_ver162_plan_says_how_many_meshes_it_left_unchecked(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # A plan that said nothing would read as one whose every mesh had passed.
+    case = REPOSITORY / "examples" / "06-pdb-to-mesh" / "deposited.case.yaml"
+    sweep = tmp_path / "sizes.yaml"
+    sweep.write_text(SWEEP.replace("base.yaml", str(case)), encoding="utf-8")
+    command = ["sweep", "plan", str(sweep), "--store", str(tmp_path / "s")]
+    assert main(command) == EXIT_OK
+    assert "meshes   0 checked, 1 left to its first point\n" in capsys.readouterr().out
+    assert main([*command, "--json"]) == EXIT_OK
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["meshes"] == {"checked": 0, "left": 1}
 
 
 # -- the cluster script and the runs folder -----------------------------------

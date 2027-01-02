@@ -942,6 +942,10 @@ reports independently and which the measured transition confirms: the minimum st
 `−9.6 × 10⁻¹` nm to `+7.9 × 10⁻³` nm across a single refinement, so this gate discriminates a regime
 and does not shave a tolerance.
 
+NOTE (NUM-34, a sweep): every solve gates the field of the mesh it reads. A plan of a sweep gates it
+before any solve too, once for each distinct mesh and each way its points read the distance, on a supplied
+mesh and, where the plan has a store, on one that stages 5 and 6 generate (§5.3.4; RUL-12.04-4; VER-162).
+
 <!-- bibliography-refs:start -->
 [bank1981]: ../docs/reference/bibliography.md#bank1981
 [becker2001]: ../docs/reference/bibliography.md#becker2001

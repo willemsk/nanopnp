@@ -30,7 +30,7 @@ axes:
   value nearest zero for [generated steps](#generated-steps)).
 - **Up-front validation:** Every point in the Cartesian product is expanded and validated during
   planning so misspelt field paths, type errors, or incompatible physics fail immediately rather
-  than hours into a cluster job.
+  than hours into a cluster job. Planning also [checks the meshes](#mesh-check).
 
 Besides listing `values` explicitly, an axis can generate steps parametrically, draw a random
 sample, or load points from a CSV file.
@@ -177,6 +177,29 @@ In the browser workbench, configure sweeps in a study's **Sweep** tool
 ([Setting up a sweep](workbench/study.md#setting-up-a-sweep)) and monitor, cancel, or retry them in
 **Runs** ([Sweeps, manifests, and differences in Runs](workbench/study.md#sweeps-manifests-and-differences-in-runs)).
 
+### Mesh check
+
+Wall corrections read the distance to the pore wall, and a mesh that is too coarse there gives a
+wrong distance. `nanopnp sweep plan` therefore builds each different mesh of the sweep once, checks
+it, and keeps it in the store for the points that solve on it. A mesh that fails the check stops the
+plan and names its point, so you can set a smaller `numerics.mesh.wall_h_nm` before anything is
+solved.
+
+```text
+meshes   2 checked, 1 left to its first point
+```
+
+Expect about 10 seconds for each different mesh of a typical pore. Two kinds of mesh are left until
+their first point runs:
+
+- **Meshes drawn from a structure file** whose outline is not in the store yet, because drawing it
+  takes minutes. Run one point first and plan again to have them checked.
+- **Meshes that cannot be built.** The plan prints a warning with the reason, and only the points on
+  that mesh fail.
+
+Add `--no-mesh-check` to skip the check and build nothing. From Python, `Session.sweep` takes
+`check_meshes=False`.
+
 ### Estimated run time {#how-long-a-sweep-will-take}
 
 `nanopnp sweep plan` prints an estimated wall-clock runtime at the end of its output:
@@ -192,8 +215,8 @@ file's `workers`:
 
 - **No prior runs:** No estimate is printed until at least one solve exists—run the base case or
   wave 0 (`nanopnp sweep run <plan.json> --wave 0`) and re-plan.
-- **Finer meshes still to build:** A sweep over `numerics.mesh.size_scale` that requests
-  `mesh_error` prints no estimate while one of its finer meshes has not been built.
+- **Finer meshes still to solve:** A sweep over `numerics.mesh.size_scale` that requests
+  `mesh_error` prints no estimate while a point on one of its finer meshes has not been solved.
 - **Before warm-start timings exist:** Every point is estimated as a full cold solve, so the output
   notes that the actual sweep will likely be faster.
 - **Varying solve times:** The estimate can be well off where solve times differ much across the
