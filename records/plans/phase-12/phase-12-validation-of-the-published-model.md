@@ -180,6 +180,11 @@ RUL-12.04-5).
 - **Proposed tests, Tier 1:** a run of each class; each edge of the range on both sides; a switch off its default is
   outside; another pore is extrapolated within the compared conditions and outside beyond them; moving the range moves
   the class of a new run and never of a stored one.
+- **From the Monograph intake** ([§2](../sessions/monograph-intake.md#2-the-rest-of-the-bundle)), for the package's
+  plan to take or leave: beside its class, a result says whether its current is the open pore's or a blocked one's. The
+  program draws only open pores until Phase 11, but a mesh that the user brings can already hold an analyte
+  (`mesh/ingest.py`). A third label, *preview*, is for an estimate that is not a solve, such as Phase 14's route on the
+  open pore's fields, so the wording chosen here should leave room for it.
 
 ### WP12.07 — The tutorials, PyPI and the DOI (QR-15; RUL-P12.1-5)
 
