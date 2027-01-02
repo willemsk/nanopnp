@@ -718,19 +718,19 @@ def figure(record: Record, path: Path) -> Path:
                         found.append((x + 0.15 * (place - 1), gap))
                 ax.plot(*zip(*found, strict=True), marker, ms=4, color=colour, label=label)
             if name == "current_A":
-                for x, point in enumerate(points):
-                    if point.measured:
-                        ours, paper = point.measured["measured_A"], point.published[name]
-                        ax.errorbar(
-                            x + 0.3,
-                            100 * (ours / paper - 1),
-                            abs(100 * point.measured["sd_A"] / paper),
-                            fmt="x",
-                            ms=4,
-                            lw=0.8,
-                            color="C3",
-                            label=None if x else "measured",
-                        )
+                measured = [(x, point) for x, point in enumerate(points) if point.measured]
+                for place, (x, point) in enumerate(measured):
+                    ours, paper = point.measured["measured_A"], point.published[name]
+                    ax.errorbar(
+                        x + 0.3,
+                        100 * (ours / paper - 1),
+                        abs(100 * point.measured["sd_A"] / paper),
+                        fmt="x",
+                        ms=4,
+                        lw=0.8,
+                        color="C3",
+                        label=None if place else "measured",
+                    )
                 drawn.legend(*ax.get_legend_handles_labels(), loc="outside upper center", ncols=4)
             ax.axhline(0.0, color="0.5", lw=0.6)
             ax.set_xticks(range(len(points)), ticks)
