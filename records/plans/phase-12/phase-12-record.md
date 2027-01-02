@@ -61,3 +61,18 @@ RUL-12.02-1 to RUL-12.02-3).
   numbers are pinned again on the author's approval, and then those of macOS and Windows are folded in (REV-12.01-1).
 - **Settled here:** OPN-01, from the reference's averaged potential at 0.15 M.
 - **It runs partly on the author's computer,** where the frames are.
+
+## Amended 2 January 2027 (RUL-12.04-1 to RUL-12.04-3)
+
+### WP12.04 — ClyA-AS on the program's own outline, and the edges of the range (VAL-16, VAL-17, FR-17, REV-61)
+
+- **Scope:** The histidine first (REV-7.17-1), then the recorded leg on the outline of stages 1 to 5. Example 07 at its
+  default sizes (REV-46). The refused corners at 5 M and the disagreeing routes at 0.005 M on meshes that resolve the
+  wall (REV-7.15-1 to REV-7.15-3): if a resolved solve is still refused, the author rules on FR-17's envelope or
+  PHY-06's gate. The plan-time wall check on generated meshes (REV-64); the outline's settings in a reference case's
+  identity, whose split the author rules (REV-p979-1); HOLE's radius beside ours, with HOLE vetted and used by the check
+  alone (CON-09); the spline, off by default and recorded as a deviation when on.
+- **Proposed tests:** Tier 1, the spline reproduces a circle's arc within a bound and moves no key while off; two
+  outlines give two identities. Tier 2, the wall check at plan time.
+- **It runs partly on the author's computer,** because stages 1 to 5 read the trajectory, which stays in the archive.
+- This is the largest package. Its plan offers the author a stack of two parts: the runs; then the additions.
