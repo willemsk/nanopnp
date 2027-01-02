@@ -1,7 +1,7 @@
 # WP0.1299 — Warm colours and an accent setting
 
-**Status: being built, 2 January 2027; items 1 to 8 are done, and the next step is item 9 (`/np-implement wp
-0.1299`).** Drafted and completed by one helper on Opus 5.6 at `xhigh`, as recommended. The findings of
+**Status: being built, 2 January 2027; part 1 (items 1 to 10) is built and awaits its review, and the next step
+is item 11 (`/np-implement wp 0.1299`).** Drafted and completed by one helper on Opus 5.6 at `xhigh`, as recommended. The findings of
 [its review](../../code_reviews/wp0.1299.md) were fixed by a helper on Fable 5.2 at high. It inherits
 [the intake of the Monograph bundle](../sessions/monograph-intake.md).
 
@@ -429,11 +429,14 @@ so it is a helper's `RUN`.
   files, the eight `.claude/scripts/gui/*.states.json` and `gallery/views.states.json`, each a `RUN`; each fault fixed
   where it stands; `records/design/audit/wp0.1299.json`. Done when it records K1, K2 and `cut` met in every state of
   the nine. **Executor:** main
-- [ ] 9. The round (D3, D6): `/np-gui render` and `publish` with the topic `warm-colours` and the cards above, handed back
+- [x] 9. The round (D3, D6): `/np-gui render` and `publish` with the topic `warm-colours` and the cards above, handed back
   as `PUBLISH`. It is the stack's digest, so the ship publishes again only where a screen changed after it. Done when
   `records/design/warm-colours/round-1/` holds `picks.json` and `digest.json`, and the page is published. The build goes
   on without marks. **Executor:** main
-- [ ] 10. Close part 1 (D12); done when it lands and its pull request is open. **Executor:** main
+
+  > **Outcome — round 1 is published.** It stands at <https://claude.ai/artifact/DnNq2DHARL7Tr5J3WbEch9>, with 4
+  > *feel* and 9 *detail* cards, and held no marks when it was published on 2 January 2027.
+- [x] 10. Close part 1 (D12); done when it lands and its pull request is open. **Executor:** main
 
 **Part 2: the logo, the documentation and the pictures.**
 
