@@ -278,6 +278,7 @@
       {"value": "geometry.contour.isolevel", "label": "Isolevel", "held": null},
       {"value": "geometry.contour.smoothing", "label": "Smoothing", "held": null},
       {"value": "geometry.contour.simplify_tol_nm", "label": "Tolerance", "held": null},
+      {"value": "geometry.contour.spline", "label": "Spline", "held": null},
       {"value": "geometry.membrane.thickness_nm", "label": "Membrane thickness", "held": null},
       {"value": "geometry.membrane.centre_z_nm", "label": "Membrane centre, z", "held": null},
       {"value": "geometry.reservoir.radius_nm", "label": "Reservoir radius", "held": null},

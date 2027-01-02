@@ -23,6 +23,7 @@ FORM = {
 }
 
 OFF_DEFAULT: dict[str, Any] = {
+    "geometry.contour.spline": True,
     "numerics.mesh.sizes": {"protein_nm": 0.2},
     "numerics.log_variables": False,
     "physics.density_continuity": False,
