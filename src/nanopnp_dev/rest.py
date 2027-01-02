@@ -26,7 +26,6 @@ from nanopnp.charge.protonation import export_pqr
 from nanopnp.core.constants import GAS_CONSTANT, REFERENCE_TEMPERATURE_K
 from nanopnp.core.errors import listed
 from nanopnp.core.typing import Expression
-from nanopnp.geometry.contour import close_and_open, enforce_spacing
 from nanopnp.geometry.pore import IdealisedRegionRecord
 from nanopnp.geometry.profile import (
     PIPELINE_SOURCE,
@@ -445,6 +444,9 @@ def _prepared_clya(folder: Path) -> Case:  # pragma: no cover - runs the script 
 def _rounded_profile(source: Path, out: Path, spacing_nm: float) -> Path:
     import numpy as np
     from shapely.geometry import Polygon
+
+    # The documentation's build imports this module without the geometry extra, which these need.
+    from nanopnp.geometry.contour import close_and_open, enforce_spacing
 
     outline = load_profile(source)
     body, _measured = close_and_open(Polygon(outline.vertices), OUTLINE_ROUNDING_NM)

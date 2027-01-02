@@ -147,6 +147,11 @@ The pages of `docs/explore/` hold figures that a reader operates (QR-15, VER-131
   from `docs/scripts/_figures/explainers.py`, once for a wide page and once for a phone (`-narrow`), and the table from
   `docs/scripts/explainer_pages.py`. Neither names a study.
 
+**The validation page's figure** (RUL-12.04-9) is drawn by the same viewer, in `comparison.mjs`, and is no study: its data
+are the numbers that were compared, which `docs/scripts/generate.py` writes from the committed record. A result's verdict
+is told by the shape of its mark as well as its colour, and the buttons that choose a verdict are the key. What passes is
+in `ink`, what misses in `flag`. A few numbers far beyond the rest stand at the edge of the scale as triangles.
+
 How a page is added stands in [Contributing](../project/contributing.md#adding-an-interactive-page). The design's
 review, with the outcome of each finding, is in `records/design/explainers/`.
 

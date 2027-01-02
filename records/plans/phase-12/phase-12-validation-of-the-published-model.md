@@ -135,7 +135,7 @@ WP12.04's run of the full set, and the author accepted them at their sizes, list
 list, and a change that moves a result by more than 1 % of a mark past its listed size fails the night. `HELD` of
 `comparison/sets.py`, which names a refused solve that a review item holds, is empty since WP12.04. WP12.05 gives the same
 tool PlyAB. WP12.06 reads the range from `data/validation/clya-as.yaml` with `validated_range.load_range`, and its
-`Grid.covers` holds RUL-12.03-2's rule, over a range that RUL-12.03-6 narrows. WP12.07's page states each accepted miss
+`Grid.covers` holds RUL-12.03-2's rule, over a range that RUL-12.03-6 narrows. The validation page, since WP12.04, states each accepted miss
 with its size; that no run has tested the likely cause of 143 of them, the fixed charge (REV-12.03-1); and that the cause
 of the 17 at 4 and 5 M is not known (REV-12.04-1). No full set has passed on
 GitHub yet: the one run failed on what was then neither accepted nor held, and passes when it is judged again. WP12.08
@@ -190,8 +190,10 @@ RUL-12.04-8).
 ### WP12.07 — The tutorials, PyPI and the DOI (QR-15; RUL-P12.1-5)
 
 - **Scope:** Two tutorials: ClyA-AS's current–voltage curve from the committed files, and a user's own structure from
-  the entry to a classed run. The validation page, generated from the records, with each accepted miss beside its size
-  and the likely cause marked as untested (RUL-12.03-5); the release workflow's upload to PyPI and
+  the entry to a classed run. The validation page, which WP12.04 started at the author's request (RUL-12.04-9):
+  `src/nanopnp_dev/comparison_page.py` writes it from ClyA-AS's record at each build, with each accepted miss beside its
+  size and the likely cause marked as untested (RUL-12.03-5). Extend that page, and make no second one: the recorded leg
+  on the program's own outline, PlyAB, and the range that a run's class is read from. The release workflow's upload to PyPI and
   the DOI's archive, each tried on the services' test sites first; the install pages. The first tutorial's files stand
   where GitHub's download keeps them, which leaves out `tests/` (`.gitattributes`).
 - **Verified by** VER-45, VER-46 on the first tutorial, and a trial upload installed on the three platforms.

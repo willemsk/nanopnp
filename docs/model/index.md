@@ -81,6 +81,10 @@ Section 7 of the specification describes the four-tier verification and validati
 tests, analytic benchmarks, cross-implementation checks, and experimental reproduction). The test
 suite also runs the worked examples' commands, most of them nightly.
 
+The page [Validation against published results](../_generated/model/validation.md) plots the latest
+comparison with the simulations of [Willems et al. (2020)][willems2020] and with the measured
+currents, and lists each result that lies outside its limit.
+
 <!-- bibliography-refs:start -->
 [willems2020]: ../reference/bibliography.md#willems2020
 [willems2020comsol]: ../reference/bibliography.md#willems2020comsol

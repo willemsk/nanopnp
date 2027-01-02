@@ -155,7 +155,10 @@ scatter: two runs of six points on GitHub's machines gave the same differences t
 is still a miss wherever a result is read: its point lies outside the range of the solves that match the published
 simulation (§7.5's NOTE). Only a ruling of the author adds to the list. The likely cause of the 143 is the fixed charge,
 −72.9 e on the reference model's mesh (OPN-06) and −72.0 e on ours, which no run has tested (REV-12.03-1). The cause of
-the 17 is not known (REV-12.04-1). Wherever the misses are reported, that SHALL be said beside them.
+the 17 is not known (REV-12.04-1). Wherever the misses are reported, that SHALL be said beside them. The documentation's page
+*Validation against published results* reports them, with every other compared number. Each build of the documentation
+SHALL write that page and the data of its plots from the committed record, judged again with the committed tolerances,
+tables and list, and no copy of either is committed (RUL-12.04-9; `src/nanopnp_dev/comparison_page.py`).
 
 NOTE (VAL-16 and VAL-17, the salts that were refused; from WP12.04; 2 January 2027, after the full set had run again):
 the set refuses no solve, and no result that the first run held has moved. Its 54 refused solves now converge: 17 of

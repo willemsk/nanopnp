@@ -51,11 +51,17 @@ async function drawn(figure) {
     const [{ read, Explainer }, { el }] = await Promise.all([import("./study.mjs"), import("./words.mjs")]);
     const answer = await fetch(source.href);
     if (!answer.ok) throw new Error(`The data could not be loaded (${answer.status}).`);
-    const explainer = new Explainer(read(await answer.json()), figure);
-    await Promise.all([
-      style(new URL("palette.css", ASSETS).href),
-      style(new URL("explainers.css", import.meta.url).href),
-    ]);
+    const body = await answer.json();
+    const styles = [style(new URL("palette.css", ASSETS).href), style(new URL("explainers.css", import.meta.url).href)];
+    // The validation page's figure is no study: its data are the numbers that were compared.
+    if (String(body?.schema).startsWith("nanopnp/comparison-page/")) {
+      const { default: comparison } = await import("./comparison.mjs");
+      await Promise.all([...styles, style(new URL("comparison.css", import.meta.url).href)]);
+      comparison(body, figure);
+      return;
+    }
+    const explainer = new Explainer(read(body), figure);
+    await Promise.all(styles);
 
     /** @type {Record<string, HTMLElement>} */
     const places = Object.fromEntries(PLACES.map((each) => [each, el("div", { class: `np-x-${each}` })]));

@@ -29,7 +29,8 @@ pipeline and browser workbench.
     `nanopnp` is under active development. A preliminary comparison against the published ClyA-AS
     results was recorded in `v0.8.0`, the rebuilt browser workbench ships in `v0.9.0`, the interface
     for AI agents ships in `v0.10.0`, and full gated validation is scheduled for `v0.11`. See the
-    [release notes](_generated/project/changelog.md) for what each version delivers.
+    [release notes](_generated/project/changelog.md) for what each version delivers, and
+    [Validation against published results](_generated/model/validation.md) for the latest comparison.
 
 The interactive pages of [Explore the model](explore/index.md) show results of `nanopnp` for a
 real pore, ClyA. [Equations and current](explore/equations.md) shows how the current depends on each
