@@ -1,0 +1,22 @@
+# The charged pore of 2wcd.case.yaml on finer meshes, which shows how much the coarse mesh of the
+# shipped case changes its results. There are five points: the case's own, and the weakest and the
+# strongest salt at each end of the bias range. Each is solved on two meshes, and a size_scale of 1
+# is the default one.
+#
+# The wall size of the mesh follows the salt, so no point starts from the result of another. The
+# whole sweep takes hours.
+schema: nanopnp/sweep/v0.5
+name: 2wcd-corners
+base: 2wcd.case.yaml
+axes:
+  - name: point
+    origin: 0
+    assignments:
+      - {electrolyte.concentration_M: 0.15, boundary_conditions.bias_V: 0.05}
+      - {electrolyte.concentration_M: 0.005, boundary_conditions.bias_V: -0.2}
+      - {electrolyte.concentration_M: 0.005, boundary_conditions.bias_V: 0.2}
+      - {electrolyte.concentration_M: 5.0, boundary_conditions.bias_V: -0.2}
+      - {electrolyte.concentration_M: 5.0, boundary_conditions.bias_V: 0.2}
+  - name: mesh
+    path: numerics.mesh.size_scale
+    values: [2.0, 1.0]
