@@ -37,6 +37,7 @@ export const RULES = `
 .np-views-sheet:is([data-windowed], [data-sized="fit"], [data-whole]) .np-views-time { white-space: nowrap; }
 /* A column of numbers: end-aligned, each figure as wide as the next. */
 .np-views-sheet .np-views-num { text-align: end; font-variant-numeric: tabular-nums; }
+.np-views-sheet tbody .np-views-num { font-family: var(--font-num); }
 /* A column's head is a button that sorts; its arrow shows how, out of its name, which aria-sort says. */
 .np-views-sheet thead th > button {
   display: inline-flex; align-items: center; gap: 4px; min-height: var(--target-min, 24px); padding: 0;

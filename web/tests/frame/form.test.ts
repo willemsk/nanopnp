@@ -5,6 +5,7 @@ import { beforeAll, beforeEach, expect, onTestFinished, test, vi } from "vitest"
 import { commands, userEvent, page as window_ } from "vitest/browser";
 import { onceReleased } from "../../src/frame/pointer";
 import { store } from "../../src/frame/store";
+import { isNumber } from "../../src/platform/words";
 import { aim, focus, frames, press } from "../browser";
 import { type OpenPage, openPage } from "../page";
 import { PATIENCE_MS } from "../patience";
@@ -483,6 +484,44 @@ test("test_ver102_s_a_link_to_a_field_in_a_folded_group_unfolds_it", async () =>
   await page.execute("app:show-field", { item: STUDY, path: "panes.parts.gamma" });
   await expect.poll(focused).toBe("panes.parts.gamma");
   await expect.poll(() => groups()[1]).toEqual(BOUNDARIES);
+});
+
+test("test_wb21_a_rows_line_that_is_one_number_is_set_in_the_numbers_face", async () => {
+  // A value left in the text's face, or a sentence set in the monospace, would read unlike its neighbours.
+  const numbers = [
+    "0°",
+    "10.00°",
+    "1047",
+    "10⁻⁴",
+    "71.37\u202fnm²",
+    "100.0\u202f%",
+    "−4.165\u2009×\u200910⁻¹⁶",
+    "1.568\u2009×\u200910⁻¹⁸\u202fe",
+  ];
+  const words = [
+    "3.5.1",
+    "0\u202fM to 5.3\u202fM",
+    "0.001354° of 1° allowed",
+    "5.000\u202fpm, 5.000\u202fpm",
+    "1.2\u202fnm below the membrane",
+    "6 elements",
+  ];
+  expect(numbers.filter((text) => !isNumber(text))).toEqual([]);
+  expect(words.filter(isNumber)).toEqual([]);
+
+  // A drawn line of each kind, under a row of the served form's table.
+  const { tables } = section(page) as unknown as { tables: { id: string; rows: { lines?: string[] }[] }[] };
+  const [row] = tables.find((each) => each.id === "parts")?.rows ?? [];
+  row.lines = [numbers[4], words[5]];
+  page.changed("panes:form");
+  const drawn = () =>
+    all(`${SERVED} .np-TableLine`)
+      .filter((line) => row.lines?.includes(line.textContent ?? ""))
+      .map((line) => [line.classList.contains("np-Num"), getComputedStyle(line).fontFamily.split(",")[0]]);
+  await expect.poll(drawn).toEqual([
+    [true, '"JetBrains Mono"'],
+    [false, "Inter"],
+  ]);
 });
 
 interface FoldingRow {

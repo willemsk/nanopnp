@@ -181,10 +181,6 @@
   outline: none;
 }
 
-.np-console-box::placeholder {
-  color: var(--muted);
-}
-
 .np-console-box::selection {
   color: transparent;
   background: color-mix(in srgb, var(--accent) 28%, transparent);

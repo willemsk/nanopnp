@@ -11,7 +11,7 @@
 
 import { type CSSProperties, type ReactNode, useId, useLayoutEffect, useRef, useState } from "react";
 import { Button, ToggleButton, Tooltip, TooltipTrigger } from "react-aria-components";
-import { inWords } from "../platform/words";
+import { inWords, isNumber } from "../platform/words";
 import type { Action, Field, Row, Table } from "../workbench-api";
 import { Explanation, explained, FieldRow } from "./Form";
 import { Actions, ran, runAction } from "./FormAction";
@@ -100,6 +100,15 @@ function ListRow({
   );
 }
 
+// One of a row's lines; one that is a number alone is set in the numbers' face.
+function TableLine({ text }: { text: string }) {
+  return (
+    <p className={isNumber(text) ? "np-TableLine np-Num" : "np-TableLine"}>
+      <Sentence text={text} />
+    </p>
+  );
+}
+
 function TableRowView({
   row,
   columns,
@@ -119,9 +128,7 @@ function TableRowView({
     <div className="np-TableCell np-TableSpan np-TableLines">
       {(row.lines ?? []).map((line, index) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: a row's sentences are its own, in their order
-        <p key={index} className="np-TableLine">
-          <Sentence text={line} />
-        </p>
+        <TableLine key={index} text={line} />
       ))}
     </div>
   );
@@ -230,9 +237,7 @@ function FoldingRow({ row, open, turn, quiet }: { row: Row; open: boolean; turn:
           <RowLabel row={row} />
           {(row.lines ?? []).map((line, index) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: a row's sentences are its own, in their order
-            <p key={index} className="np-TableLine">
-              <Sentence text={line} />
-            </p>
+            <TableLine key={index} text={line} />
           ))}
         </div>
         <TooltipTrigger delay={300}>

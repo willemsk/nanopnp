@@ -149,6 +149,29 @@ function checkPage() {
 
   const contrast = [];
   const unmeasured = [];
+  // A text of `style`, on the ground behind `element`, that stands below its needed ratio; `share` is what of the
+  // text's colour is drawn.
+  const judge = (element, text, style, share = 1) => {
+    const back = background(element);
+    const fore = parse(style.color);
+    if (!fore) return;
+    fore.a *= share;
+    const measured = ratio(over(fore, back), back);
+    const size = parseFloat(style.fontSize);
+    const large = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700);
+    const needed = large ? 3 : 4.5;
+    if (measured < needed) {
+      contrast.push({
+        selector: selector(element),
+        text: text.trim().slice(0, 60),
+        ratio: Math.round(measured * 100) / 100,
+        needed,
+        foreground: hex(over(fore, back)),
+        background: hex(back),
+        font_px: size,
+      });
+    }
+  };
   for (const element of document.body.querySelectorAll("*")) {
     if (["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE"].includes(element.tagName)) continue;
     const own = [...element.childNodes].some(
@@ -165,25 +188,19 @@ function checkPage() {
       });
       continue;
     }
-    const style = getComputedStyle(element);
-    const back = background(element);
-    const fore = parse(style.color);
-    if (!fore) continue;
-    const measured = ratio(over(fore, back), back);
-    const size = parseFloat(style.fontSize);
-    const large = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700);
-    const needed = large ? 3 : 4.5;
-    if (measured < needed) {
-      contrast.push({
-        selector: selector(element),
-        text: element.textContent.trim().slice(0, 60),
-        ratio: Math.round(measured * 100) / 100,
-        needed,
-        foreground: hex(over(fore, back)),
-        background: hex(back),
-        font_px: size,
-      });
+    judge(element, element.textContent, getComputedStyle(element));
+  }
+
+  // An empty box draws its placeholder, a pseudo-element that the walk above never reaches.
+  for (const box of document.body.querySelectorAll("input[placeholder], textarea[placeholder]")) {
+    const text = box.getAttribute("placeholder");
+    if (!text.trim() || box.value || !visible(box)) continue;
+    if (faded(box)) {
+      unmeasured.push({ selector: selector(box), text: text.trim().slice(0, 60), reason: "opacity" });
+      continue;
     }
+    const style = getComputedStyle(box, "::placeholder");
+    judge(box, text, style, Number(style.opacity));
   }
 
   // Text drawn through <use> lives in a shadow tree the loop above never reaches.

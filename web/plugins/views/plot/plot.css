@@ -44,6 +44,9 @@
   text-align: start;
   color: var(--muted);
 }
+.np-views-plot-table td[data-value] {
+  font-family: var(--font-num);
+}
 .np-views-plot-table th,
 .np-views-plot-table td {
   padding: 2px var(--pad);

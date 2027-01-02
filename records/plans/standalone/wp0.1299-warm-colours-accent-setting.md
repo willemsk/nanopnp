@@ -414,7 +414,7 @@ so it is a helper's `RUN`.
   VER-159 (e) in the new `web/tests/frame/fonts.test.ts`; §2.6's NOTE on the front end names the three. Done when
   `uv run just web` builds, `design_md.py --check` passes, and `test_gui_server.py`,
   `web/tests/frame/{fonts,layout,tools}.test.ts` and `web/tests/views/{plot,map}.test.ts` pass. **Executor:** main
-- [ ] 5. The type (D6): `frame.css`, `views/table/look.ts`, `plot.css`, `FormTable.tsx` and `platform/words.ts`; WB-21's
+- [x] 5. The type (D6): `frame.css`, `views/table/look.ts`, `plot.css`, `FormTable.tsx` and `platform/words.ts`; WB-21's
   row, *Look and feel* in `docs/design/workbench.md`, the sentence on fonts in `design_md.py` and `DESIGN.md`; one rule
   for every `::placeholder`, which `shoot.cjs:checkPage` measures, and REV-15.03-2 set to `fixed`. Done when
   `design_md.py --check`, `web/tests/frame/{form,layout,dialogs}.test.ts`, `web/tests/views/{table,plot}.test.ts` and

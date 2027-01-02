@@ -241,7 +241,11 @@ code {
   min-width: 0;
 }
 
+/* A name or a title is set in the serif, at a weight between regular and medium. */
 .np-HeadName {
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 450;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -284,15 +288,18 @@ code {
 }
 
 .np-PaneHead {
-  font-size: var(--text-sm);
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 450;
   margin: 0;
   padding: calc(var(--pad) + 2px) calc(var(--pad) + 4px) var(--gap);
 }
 
+/* A section's label is set in the monospace. */
 .np-SubHead {
+  font-family: var(--font-num);
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.06em;
@@ -435,15 +442,17 @@ code {
   min-width: 0;
 }
 
-.np-Input::placeholder {
+/* Every box's placeholder in the quiet colour: the browser's own grey is below 4.5:1 in the dark theme. */
+::placeholder {
   color: var(--muted);
   opacity: 1;
 }
 
-/* Numbers and their units in Inter with tabular figures (WB-21); a case path stays in the monospace. */
-.np-Num,
+/* A number and its unit are set in the monospace with tabular figures (WB-21); within a sentence a number stays in
+   Inter, as does a column's head. */
+.np-Num:not(th),
 .np-Number > .np-Input {
-  font-family: var(--font-ui);
+  font-family: var(--font-num);
   font-variant-numeric: tabular-nums;
 }
 
@@ -660,6 +669,7 @@ code {
 }
 
 .np-Headline {
+  font-family: var(--font-num);
   overflow: hidden;
   color: var(--muted);
   font-size: var(--text-xs);
@@ -1115,7 +1125,9 @@ code {
 }
 
 .np-DialogTitle {
+  font-family: var(--font-display);
   font-size: var(--text-lg);
+  font-weight: 450;
   margin: 0;
 }
 
@@ -1497,8 +1509,9 @@ code {
 }
 
 .np-StartHead {
+  font-family: var(--font-display);
   font-size: var(--text-2xl);
-  font-weight: 600;
+  font-weight: 450;
   margin: 0 0 20px;
 }
 
@@ -1896,8 +1909,9 @@ code {
 }
 
 .np-SectionHead {
+  font-family: var(--font-num);
   font-size: var(--text-lg);
-  font-weight: 600;
+  font-weight: 500;
   margin: calc(var(--gap) - 2px) 0 var(--pad);
 }
 

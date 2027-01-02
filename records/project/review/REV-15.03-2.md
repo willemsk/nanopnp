@@ -3,7 +3,7 @@ id: REV-15.03-2
 title: "A box's placeholder is below the contrast of 4.5:1 in the dark theme"
 area: interface
 severity: low
-status: open
+status: fixed
 ruling: 'none; found by the screen review of WP15.03'
 ---
 
@@ -17,3 +17,5 @@ screen review of WP15.03 measured #757575 on #1c2027, 3.55:1, under the 4.5:1 of
 
 *Recommendation.* Set `::placeholder { color: var(--muted); opacity: 1; }` in the frame's styles, and add a placeholder
 to the contrast check of `.claude/scripts/gui/`, which does not measure one.
+
+*Fixed by WP0.1299's item 5:* one rule in `frame.css` sets every placeholder in `--muted`, and `shoot.cjs` measures it.
