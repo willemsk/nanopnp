@@ -440,9 +440,14 @@ so it is a helper's `RUN`.
 
 **Part 2: the logo, the documentation and the pictures.**
 
-- [ ] 11. The logo and the site (D7): `brand.py` and the ten SVGs of `docs/assets/`, and `brand.css`. Done when
+- [x] 11. The logo and the site (D7): `brand.py` and the ten SVGs of `docs/assets/`, and `brand.css`. Done when
   `brand.py --check` and `uv run just docs` pass, and the built site's pages of a theme each were looked at.
   **Executor:** main
+
+  > **Outcome — three more code colours were under 4.5:1.** On the built site in the light scheme, Material's keyword,
+  > function, number and special colours measured 4.37:1 to 4.44:1 on `#f3f1ec`. The first three take `--code-keyword`,
+  > `--code-name` and `--code-number`, and the special one, which marks an escape in a string, takes `--code-string`.
+  > Every code text then measures 4.54:1 or more in the light scheme and 5.42:1 or more in the dark one, over 110 pages.
 - [ ] 12. The figures and the explainers (D7): `plot/style.py`, `explainers.css`, every figure of `docs/assets/figures/`,
   and the two tables of `docs/design/figures.md`. Done when `figures.py --check`, `tests/tier1/plot/test_style.py`,
   `tests/tier1/validation/test_explainer_figure.py` and `web/tests/explainers/` pass. **Executor:** main

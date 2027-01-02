@@ -3,30 +3,30 @@
   <title>nanopnp</title>
   <style>
     :root {
-      --np-ink: #16181d;
-      --np-muted: #4f5563;
+      --np-ink: #1a1917;
+      --np-muted: #5c5951;
       --np-accent: #5b3fd6;
       --np-accent-soft: #4a31b8;
       --np-teal: #0f6b75;
       --np-ion-pos: #1f5fae;
       --np-ion-neg: #b4231a;
-      --np-mem-fill: #6b7280;
-      --np-mem-stroke: #687080;
+      --np-mem-fill: #78736a;
+      --np-mem-stroke: #6d685f;
       --np-wall-top: #5b3fd6;
       --np-wall-bot: #3d2ca8;
       --np-wall-mesh: #5b3fd6;
     }
     @media (prefers-color-scheme: dark) {
       :root {
-        --np-ink: #e8eaef;
-        --np-muted: #a9afbd;
+        --np-ink: #eceae4;
+        --np-muted: #a3a098;
         --np-accent: #b4a2ff;
         --np-accent-soft: #9780ff;
         --np-teal: #5fd0d9;
         --np-ion-pos: #8cb8ff;
         --np-ion-neg: #ff8b80;
-        --np-mem-fill: #94a3b8;
-        --np-mem-stroke: #7c879b;
+        --np-mem-fill: #8e8b82;
+        --np-mem-stroke: #76736b;
         --np-wall-top: #b4a2ff;
         --np-wall-bot: #7d68e8;
         --np-wall-mesh: #c6b8ff;
@@ -58,24 +58,24 @@
       <stop offset="100%" stop-color="var(--np-ion-neg, #b4231a)" stop-opacity="0.000" />
     </linearGradient>
     <linearGradient id="np-fav-mem-left" x1="2" y1="0" x2="40.6" y2="0" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="var(--np-mem-fill, #6b7280)" stop-opacity="0.000" />
-      <stop offset="35%" stop-color="var(--np-mem-fill, #6b7280)" stop-opacity="0.150" />
-      <stop offset="100%" stop-color="var(--np-mem-fill, #6b7280)" stop-opacity="0.210" />
+      <stop offset="0%" stop-color="var(--np-mem-fill, #78736a)" stop-opacity="0.000" />
+      <stop offset="35%" stop-color="var(--np-mem-fill, #78736a)" stop-opacity="0.150" />
+      <stop offset="100%" stop-color="var(--np-mem-fill, #78736a)" stop-opacity="0.210" />
     </linearGradient>
     <linearGradient id="np-fav-mem-right" x1="87.4" y1="0" x2="126" y2="0" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="var(--np-mem-fill, #6b7280)" stop-opacity="0.210" />
-      <stop offset="65%" stop-color="var(--np-mem-fill, #6b7280)" stop-opacity="0.150" />
-      <stop offset="100%" stop-color="var(--np-mem-fill, #6b7280)" stop-opacity="0.000" />
+      <stop offset="0%" stop-color="var(--np-mem-fill, #78736a)" stop-opacity="0.210" />
+      <stop offset="65%" stop-color="var(--np-mem-fill, #78736a)" stop-opacity="0.150" />
+      <stop offset="100%" stop-color="var(--np-mem-fill, #78736a)" stop-opacity="0.000" />
     </linearGradient>
     <linearGradient id="np-fav-mem-stroke-left" x1="2" y1="0" x2="40.6" y2="0" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="var(--np-mem-stroke, #687080)" stop-opacity="0.000" />
-      <stop offset="30%" stop-color="var(--np-mem-stroke, #687080)" stop-opacity="0.650" />
-      <stop offset="100%" stop-color="var(--np-mem-stroke, #687080)" stop-opacity="0.880" />
+      <stop offset="0%" stop-color="var(--np-mem-stroke, #6d685f)" stop-opacity="0.000" />
+      <stop offset="30%" stop-color="var(--np-mem-stroke, #6d685f)" stop-opacity="0.650" />
+      <stop offset="100%" stop-color="var(--np-mem-stroke, #6d685f)" stop-opacity="0.880" />
     </linearGradient>
     <linearGradient id="np-fav-mem-stroke-right" x1="87.4" y1="0" x2="126" y2="0" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="var(--np-mem-stroke, #687080)" stop-opacity="0.880" />
-      <stop offset="70%" stop-color="var(--np-mem-stroke, #687080)" stop-opacity="0.650" />
-      <stop offset="100%" stop-color="var(--np-mem-stroke, #687080)" stop-opacity="0.000" />
+      <stop offset="0%" stop-color="var(--np-mem-stroke, #6d685f)" stop-opacity="0.880" />
+      <stop offset="70%" stop-color="var(--np-mem-stroke, #6d685f)" stop-opacity="0.650" />
+      <stop offset="100%" stop-color="var(--np-mem-stroke, #6d685f)" stop-opacity="0.000" />
     </linearGradient>
     <clipPath id="np-fav-wall-left-clip">
       <path d="M41,18L43.2,22.74L44.54,27.47L45.3,32.21L45.72,36.95L46.08,41.68L46.58,46.42L47.4,51.16L48.7,55.89L50.28,60.63L51.82,65.37L53.1,70.11L54.03,74.84L54.57,79.58L54.79,84.32L54.79,89.05L54.61,93.79L54.13,98.53L53.17,103.26L51.6,108L51.23,109.68L50.19,111.11L48.64,112.07L46.8,112.4L44.96,112.07L43.41,111.11L42.37,109.68L42,108L40.71,103.26L40.22,98.53L40.21,93.79L40.37,89.05L40.41,84.32L40.13,79.58L39.36,74.84L38.02,70.11L36.2,65.37L34.02,60.63L31.74,55.89L29.66,51.16L28,46.42L26.74,41.68L25.82,36.95L25.32,32.21L25.53,27.47L26.81,22.74L29.5,18L29.78,16.39L30.6,14.94L31.87,13.79L33.47,13.05L35.25,12.8L37.03,13.05L38.63,13.79L39.9,14.94L40.72,16.39Z" />

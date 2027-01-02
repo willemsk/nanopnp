@@ -3,6 +3,10 @@
    and browser workbench share one visual language (WCAG 2.2 AA contrast pairs). */
 
 [data-md-color-scheme="default"] {
+  --md-default-bg-color: #faf9f5;
+  --md-default-fg-color: #1a1917;
+  --md-default-fg-color--light: #5c5951;
+  --md-code-bg-color: #f3f1ec;
   --md-primary-fg-color: #5b3fd6;
   --md-primary-fg-color--light: #765de0;
   --md-primary-fg-color--dark: #4a31b8;
@@ -13,10 +17,15 @@
   --md-typeset-a-color: #5b3fd6;
   --np-badge-bg: #ece7ff;
   --np-badge-fg: #4a31b8;
-  --np-surface: #f6f7f9;
-  --np-border: #d9dce3;
-  --np-muted: #646a76;
-  /* The theme's own grey for these has a contrast of just under 4.5 on a code block */
+  --np-surface: #f3f1ec;
+  --np-border: #dcd7cc;
+  --np-muted: #5c5951;
+  /* The theme's own colours for these have a contrast of under 4.5 on a code block, so a code kind takes the
+     workbench's --code-* value and a grey one the muted text */
+  --md-code-hl-keyword-color: #a3229d;
+  --md-code-hl-function-color: #1f55c2;
+  --md-code-hl-number-color: #985000;
+  --md-code-hl-special-color: #1d7536;
   --md-code-hl-operator-color: var(--np-muted);
   --md-code-hl-punctuation-color: var(--np-muted);
   --md-code-hl-comment-color: var(--np-muted);
@@ -25,11 +34,13 @@
 }
 
 [data-md-color-scheme="slate"] {
-  --md-default-bg-color: #14171c;
-  --md-default-bg-color--light: rgba(20, 23, 28, 0.7);
-  --md-default-bg-color--lighter: rgba(20, 23, 28, 0.35);
-  --md-default-bg-color--lightest: rgba(20, 23, 28, 0.12);
-  --md-code-bg-color: #1c2027;
+  --md-default-bg-color: #101114;
+  --md-default-bg-color--light: rgba(16, 17, 20, 0.7);
+  --md-default-bg-color--lighter: rgba(16, 17, 20, 0.35);
+  --md-default-bg-color--lightest: rgba(16, 17, 20, 0.12);
+  --md-default-fg-color: #eceae4;
+  --md-default-fg-color--light: #a3a098;
+  --md-code-bg-color: #181a1f;
   --md-primary-fg-color: #4a31b8;
   --md-primary-fg-color--light: #5b3fd6;
   --md-primary-fg-color--dark: #36228f;
@@ -40,9 +51,9 @@
   --md-typeset-a-color: #b4a2ff;
   --np-badge-bg: #2e2752;
   --np-badge-fg: #d5ccff;
-  --np-surface: #1c2027;
-  --np-border: #2f3440;
-  --np-muted: #a9afbd;
+  --np-surface: #181a1f;
+  --np-border: #2b2d34;
+  --np-muted: #a3a098;
 }
 
 /* The accent is the link colour too, so a plain link marks its hover with an underline */
