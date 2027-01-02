@@ -15,8 +15,11 @@ export const RULES = `
 }
 .np-views-sheet { border-collapse: collapse; margin: var(--gap) var(--pad); font-family: var(--font-ui); }
 .np-views-sheet caption { padding: var(--gap) var(--pad); text-align: start; font-weight: 600; }
-/* A title takes the view's width, and gives the table none of it. */
-.np-views-title { --wide: calc(100cqi - 4 * var(--pad)); display: block; width: var(--wide); margin-inline-end: calc(-1 * var(--wide)); }
+/* A title, set as a pane's head is, takes the view's width, and gives the table none of it. */
+.np-views-title {
+  --wide: calc(100cqi - 4 * var(--pad)); display: block; width: var(--wide); margin-inline-end: calc(-1 * var(--wide));
+  font-family: var(--font-display); font-size: 0.875rem; font-weight: 450;
+}
 [data-short] > .np-views-sheet { margin-block: 0; }
 [data-short] > .np-views-sheet caption {
   position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
@@ -38,6 +41,8 @@ export const RULES = `
 /* A column of numbers: end-aligned, each figure as wide as the next. */
 .np-views-sheet .np-views-num { text-align: end; font-variant-numeric: tabular-nums; }
 .np-views-sheet tbody .np-views-num { font-family: var(--font-num); }
+/* A number in a column that also holds words, as a case's values, takes the face and keeps the column's start. */
+.np-views-sheet tbody .np-views-figure { font-family: var(--font-num); }
 /* A column's head is a button that sorts; its arrow shows how, out of its name, which aria-sort says. */
 .np-views-sheet thead th > button {
   display: inline-flex; align-items: center; gap: 4px; min-height: var(--target-min, 24px); padding: 0;
@@ -165,7 +170,7 @@ export const RULES = `
 .np-views-sheet input.np-views-cell-box {
   width: calc(10ch + 1.2em + 10px); min-height: var(--target-min, 24px); box-sizing: border-box; padding: 0 4px; font: inherit;
   text-align: end; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--panel);
-  border: 1px solid var(--control-edge, var(--line)); border-radius: 4px;
+  border: 1px solid var(--control-edge, var(--line)); border-radius: var(--radius);
 }
 .np-views-sheet input.np-views-cell-box:focus-visible { outline: var(--focus-width, 2px) solid var(--focus); outline-offset: 1px; }
 .np-views-sheet input.np-views-cell-box[aria-invalid="true"] { border-color: var(--err); color: var(--err); }
@@ -180,7 +185,7 @@ export const RULES = `
 .np-views-filter input {
   min-width: 8em; min-height: var(--target-min, 24px); box-sizing: border-box; flex: 0 1 16em; font: inherit;
   padding: 2px 6px; color: var(--ink); background: var(--panel);
-  border: 1px solid var(--line-strong, var(--muted)); border-radius: 4px;
+  border: 1px solid var(--control-edge); border-radius: var(--radius);
 }
 .np-views-filter input:focus-visible { outline: var(--focus-width, 2px) solid var(--focus); outline-offset: 1px; }
 `;

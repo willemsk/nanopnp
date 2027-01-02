@@ -126,8 +126,9 @@ test("test_ver102_e_a_theme_of_the_users_own_keeps_the_colours_it_sets_over_ambe
   Object.assign(setting("theme"), { value: "mine", source: "user" });
   Object.assign(setting("accent"), { value: "amber", source: "user" });
   // As the server answers: a theme that sets an accent holds the setting and is drawn in violet otherwise.
+  const held = "Set by your theme. This choice applies to themes without an accent.";
   const chosen = async (base: "light" | "dark", accent: "violet" | "amber", rule: string): Promise<void> => {
-    setting("accent").held = accent === "violet" ? "Set by your theme." : null;
+    setting("accent").held = accent === "violet" ? held : null;
     page.answers["frame/theme"] = {
       name: "mine",
       base,
@@ -146,7 +147,7 @@ test("test_ver102_e_a_theme_of_the_users_own_keeps_the_colours_it_sets_over_ambe
     await eventually(() => document.documentElement.dataset.accent).toBeUndefined();
     expect([token("accent"), token("focus")]).toEqual(["#123456", violet[base]]);
     await found("[data-field='accent'] [data-held]");
-    expect((await found("[data-field='accent'] [data-held]")).textContent).toBe("Set by your theme.");
+    expect((await found("[data-field='accent'] [data-held]")).textContent).toBe(held);
 
     await chosen(base, "amber", "--warn:#aa0000;");
     await eventually(() => document.documentElement.dataset.accent).toBe("amber");

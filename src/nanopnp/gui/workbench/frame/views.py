@@ -92,7 +92,7 @@ conversation and its key, which is kept nowhere, while each edit that it makes i
 LIBRARY_HELD = f"Set by the environment variable {LIBRARY_VARIABLE}."
 """Why the setting of the library's folder cannot be changed while the variable is set."""
 
-ACCENT_HELD = "Set by your theme."
+ACCENT_HELD = "Set by your theme. This choice applies to themes without an accent."
 """Why the accent's setting cannot be changed while a theme of the user's own sets one."""
 
 LIBRARY_KINDS: tuple[ItemKind, ...] = ("molecular", "continuum", "physics", "study")

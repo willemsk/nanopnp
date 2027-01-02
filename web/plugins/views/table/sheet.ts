@@ -7,6 +7,7 @@ import type { TableScene } from "../../../src/scenes";
 import type { WorkbenchApi } from "../../../src/workbench-api";
 import { copyButton, nextButton } from "../chrome";
 import { sentence } from "../sentence";
+import { isNumber } from "../words";
 
 // A body shorter than this, about six rows, gives the caption's line to the rows: the view's tab says the title.
 export const SHORT_PX = 160;
@@ -264,6 +265,7 @@ export function sheetOf(workbench: WorkbenchApi, scene: TableScene, hint: string
       // In a long table every cell is cut to one line, its whole text its tooltip.
       if (long && cell.title === "") cell.title = text.replaceAll("$", "");
       if (valued.has(index)) cell.classList.add("np-views-num");
+      else if (isNumber(text)) cell.classList.add("np-views-figure");
       const field = scene.edits?.[at]?.[index] ?? null;
       if (field !== null && typeof key === "string" && index > 0) {
         numberCell(cell, text, field, `${scene.columns[index] ?? field} of ${head}`)

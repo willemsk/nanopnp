@@ -426,7 +426,9 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     const pen = document.createElement("canvas").getContext("2d");
     const cell = rowsOf()[0]?.cells[at];
     if (pen === null || cell === undefined) return [];
-    pen.font = getComputedStyle(cell.querySelector("code") ?? cell).font;
+    // A number among words has a face of its own, while the widest texts of its column are words, in the table's.
+    const faced = cell.classList.contains("np-views-figure") ? (cell.closest("table") ?? cell) : cell;
+    pen.font = getComputedStyle(cell.querySelector("code") ?? faced).font;
     const long = from.scene.rows.map((row) => pen.measureText(row[at] ?? "").width);
     return [...long.keys()].sort((a, b) => (long[b] ?? 0) - (long[a] ?? 0)).slice(0, WIDEST_ROWS);
   };

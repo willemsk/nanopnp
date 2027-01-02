@@ -78,5 +78,13 @@
   "page_errors": 0,
   "faults_fixed": [
     "In compact, the pointer rested on the reset button of a changed Colour scale, whose hover fill had no edge and stood 1.17:1 from a light ground and 1.19:1 from a dark one. A quiet button under the pointer now draws a control's edge."
-  ]
+  ],
+  "second_run": {
+    "about": "The same 280 states again on the source of d33a5b37d, which holds the fixes of part 1's review, with nothing else running. Each of the nine states files ended exit 0.",
+    "marks": {
+      "K1": {"met": true, "runs": 557, "failing": 0},
+      "K2": {"met": true, "runs": 1114, "failing": 0},
+      "cut": {"met": true, "runs": 1114, "failing": 0}
+    }
+  }
 }
