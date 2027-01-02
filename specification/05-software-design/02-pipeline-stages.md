@@ -436,6 +436,16 @@ surface lies at most 0.62 of the bound inside the offset; netgen's rounding of a
 is why stage 6 divides the shell's `wall` edges. The argument and its measurements:
 `knowledge/04-clya-geometry-and-charge/02-model-geometry-and-conventions.md` §2.2.
 
+NOTE (stage 6, a wall of even edges; FR-10; VER-161; WP12.04): netgen leaves about `max(1, ⌊L/h_wall + 0.4⌋)`
+segments on a straight `wall` edge of length `L`. On an outline whose edges are all about as long as each other, as
+a spline's samples are (§5.2.1 step 7), every edge misses the wall size alike, and the wall-size gate would refuse
+the mesh. Where the mean segment that this count predicts over the outline's edges,
+`Σ L / (h_wall Σ max(1, ⌊L/h_wall + 0.4⌋))`, passes 1.12, netgen's `wall` edges SHALL be cut into equal segments
+as a shell's are, and the recipe names the rule under `even_wall`. The rule reads the outline's edges and not how
+they were drawn, because a profile that was exported or edited by hand does not say. It holds on no outline that
+the simplification drew and that was tried, 2WCD's and the committed ClyA-AS one from 0.2 to 0.0272 nm among them,
+so no such mesh and no such key moves. Gmsh needs no such rule.
+
 Stage 5 SHALL abort, naming the criterion, the value, the threshold and the (r, z), on any of these:
 
 - an offset that comes within `h_c` of the axis and so closes the constriction, naming the z

@@ -11,25 +11,33 @@ import pytest
 
 from nanopnp import Case, Session
 from nanopnp.core.paths import profile_file
-from nanopnp.io.artefact import CASE_SCHEMA
+from nanopnp.geometry.profile import load_profile
+from nanopnp.geometry.region import PAYLOAD_NAME, RegionRecord, read_region
+from nanopnp.io.artefact import CASE_SCHEMA, StageInputs
 from nanopnp.io.case import (
     CaseValidationError,
     UnsupportedCaseSection,
 )
 from nanopnp.io.store import Store
 from nanopnp.materials.corrections import load_corrections
+from nanopnp.mesh import meshers
 from nanopnp.mesh.adapter import read as read_mesh
-from nanopnp.mesh.generate import GATE_CONSTANTS, sizing_parameters
+from nanopnp.mesh.generate import GATE_CONSTANTS, WallSizeGateError, sizing_parameters
 from nanopnp.mesh.sizing import (
+    EVEN_WALL_RULE,
+    EXCLUSION_WALL_DIVISION,
     SIZES,
     WALL_CEILING_NM,
     WallSize,
     case_debye_length_nm,
     corrected_debye_ratio,
+    cuts_even_wall,
     ionic_strength_M,
+    predicted_wall_mean,
     resolve_wall_size,
     run_debye_record,
 )
+from nanopnp.mesh.stage import MeshStage
 from nanopnp.pipeline.case import (
     load_case,
     loads_case,
@@ -38,6 +46,7 @@ from nanopnp.pipeline.case import (
 from nanopnp.sweep.plan import SweepPlanError, plan_from_document
 from nanopnp.validation.charged_tube import write_charged_tube
 from tests import REPOSITORY
+from tests.tier1.mesh.test_exclusion_shell import _outline
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.io.case import CaseDocument
@@ -420,3 +429,65 @@ def test_ver53_typed_part_sizes_key_as_the_table_and_follow_the_scale(tmp_path: 
     with pytest.raises(CaseValidationError, match=r"numerics\.mesh\.sizes\.protein_nm"):
         resolve(loads_case(pore))
     resolve(loads_case(pore.replace(doubled, "maxh_nm: 4.0")))
+
+
+# -- an outline of even edges -------------------------------------------------
+
+
+@pytest.mark.parametrize("wall_h_nm", [0.05, 0.045, 0.04, 0.035, 0.0272, 0.0225])
+def test_ver161_the_predicted_mean_of_equal_edges_is_its_closed_form(wall_h_nm: float) -> None:
+    length_nm = 0.0625
+    count = max(1, math.floor(length_nm / wall_h_nm + 0.4))
+    assert predicted_wall_mean(np.full(160, length_nm), wall_h_nm) == pytest.approx(
+        length_nm / (count * wall_h_nm), rel=1e-12
+    )
+
+
+def _region(store: Store, text: str) -> tuple[RegionRecord, dict[str, Any]]:
+    document = Case.loads(text)
+    region = Session(store, write=False).run(document, upto="region").artefacts["region"]
+    record = read_region(region.payload[PAYLOAD_NAME])
+    assert isinstance(record, RegionRecord)
+    keyed = MeshStage().key(StageInputs(resolved=resolve(document), upstream={"region": region}))
+    sizing = keyed.parameters["sizing"]
+    assert isinstance(sizing, dict)
+    return record, sizing
+
+
+def test_ver161_the_even_wall_rule_leaves_the_reference_outline_alone(tmp_path: Path) -> None:
+    # Were it to fire there, every mesh and every key of the comparison with the paper would move.
+    record, sizing = _region(Store(tmp_path / "store"), case())
+    assert "even_wall" not in sizing
+    for wall_h_nm in (0.2, 0.05, 0.035, 0.0272):
+        assert not cuts_even_wall(record, wall_h_nm)
+
+
+def test_ver161_an_outline_of_even_edges_meshes_where_whole_edges_failed(
+    tmp_path: Path, parallelogram_profile: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    ends = np.asarray(load_profile(parallelogram_profile).vertices)
+    loop = [
+        (float(r_nm), float(z_nm))
+        for start, end in zip(ends, np.roll(ends, -1, axis=0), strict=True)
+        for count in [round(float(np.linalg.norm(end - start)) * 8.0)]
+        for r_nm, z_nm in (start + (end - start) * step / count for step in range(count))
+    ]
+    even = _outline(tmp_path / "even.yaml", loop)
+    extra = (
+        "geometry: {reservoir: {radius_nm: 30.0}}\n"
+        "numerics: {mesh: {wall_h_nm: 0.1, size_scale: 1.0, maxh_nm: 5.0}}\n"
+    )
+    text = case(path=even, extra=extra)
+    record, sizing = _region(Store(tmp_path / "keyed"), text)
+    assert cuts_even_wall(record, 0.1)
+    assert sizing["even_wall"] == EVEN_WALL_RULE
+
+    made = Session(Store(tmp_path / "cut"), write=False).run(Case.loads(text), upto="mesh")
+    summary = made.artefacts["mesh"].summary["sizing"]
+    assert isinstance(summary, dict)
+    assert summary["even_wall"] == EVEN_WALL_RULE
+    assert summary["wall_statistics"]["mean_ratio"] <= EXCLUSION_WALL_DIVISION
+
+    monkeypatch.setattr(meshers, "cuts_even_wall", lambda *_: False)
+    with pytest.raises(WallSizeGateError, match="mean wall segment length"):
+        Session(Store(tmp_path / "whole"), write=False).run(Case.loads(text), upto="mesh")

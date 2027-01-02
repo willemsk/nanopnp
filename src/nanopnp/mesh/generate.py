@@ -18,6 +18,7 @@ from nanopnp.mesh.idealised import idealised_parameters, mesh_idealised
 from nanopnp.mesh.ingest import IngestedMesh, ingest
 from nanopnp.mesh.meshers import MESHERS, create_mesher
 from nanopnp.mesh.sizing import (
+    EVEN_WALL_RULE,
     EXCLUSION_SIZE,
     GATE_CONSTANTS,
     GRADING,
@@ -27,6 +28,7 @@ from nanopnp.mesh.sizing import (
     WallSize,
     case_sizes,
     corrected_debye_ratio,
+    cuts_even_wall,
     debye_record,
     resolve_wall_size,
 )
@@ -38,7 +40,7 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 logger = logging.getLogger(__name__)
 
 COMMON_RECIPE_KEYS: frozenset[str] = frozenset(
-    {"backend", "wall", "table", "grading", "gate", "exclusion"}
+    {"backend", "wall", "table", "grading", "gate", "exclusion", "even_wall"}
 )
 """The stage-6 recipe's entries every backend shares; a mesher's own settings name none of them."""
 
@@ -176,9 +178,21 @@ def check_wall_size(statistics: WallStatistics) -> None:
 
 
 def sizing_parameters(
-    document_wall: WallSize, sizes: SizeTable, backend: str = "netgen", *, exclusion: bool = False
+    document_wall: WallSize,
+    sizes: SizeTable,
+    backend: str = "netgen",
+    *,
+    exclusion: bool = False,
+    even_wall: bool = False,
 ) -> dict[str, Canonicalisable]:
-    """Return the stage-6 recipe's ``sizing`` parameter: everything that moves a generated mesh."""
+    """Return the stage-6 recipe's ``sizing`` parameter: everything that moves a generated mesh.
+
+    Parameters
+    ----------
+    even_wall
+        Whether the wall is cut into equal segments (:func:`cuts_even_wall`), which netgen alone
+        does, so that no other backend's key holds it.
+    """
     settings = create_mesher(backend).settings(exclusion=exclusion)
     clash = sorted(set(settings) & COMMON_RECIPE_KEYS)
     if clash:
@@ -196,6 +210,8 @@ def sizing_parameters(
     }
     if exclusion:
         recipe["exclusion"] = EXCLUSION_SIZE
+    if even_wall and backend == "netgen":
+        recipe["even_wall"] = EVEN_WALL_RULE
     registration = MESHERS.used(backend)
     if registration is not None:
         # An installed mesher's code and version key its meshes, as they key the solve; the
@@ -221,6 +237,8 @@ class GeneratedMesh:
         The resolved wall size, in nm.
     exclusion
         Whether the region carries an ion-exclusion shell, which keys its size.
+    even_wall
+        Whether the region's outline has edges so even that its wall is cut into equal segments.
     """
 
     ingested: IngestedMesh
@@ -231,6 +249,7 @@ class GeneratedMesh:
     backend: str
     backend_version: str
     exclusion: bool = False
+    even_wall: bool = False
     recipe: Mapping[str, Canonicalisable] | None = None
 
     def sizing(self) -> dict[str, Canonicalisable]:
@@ -238,7 +257,13 @@ class GeneratedMesh:
         recipe = (
             dict(self.recipe)
             if self.recipe is not None
-            else sizing_parameters(self.wall, self.sizes, self.backend, exclusion=self.exclusion)
+            else sizing_parameters(
+                self.wall,
+                self.sizes,
+                self.backend,
+                exclusion=self.exclusion,
+                even_wall=self.even_wall,
+            )
         )
         return {
             **recipe,
@@ -336,5 +361,6 @@ def generate(
         backend=backend,
         backend_version=version,
         exclusion=record.has_exclusion,
+        even_wall=isinstance(record, RegionRecord) and cuts_even_wall(record, wall.wall_h_nm),
         recipe=recipe,
     )

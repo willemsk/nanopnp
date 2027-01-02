@@ -12,8 +12,11 @@ from nanopnp.core.scaling import debye_length_nm
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from collections.abc import Iterable, Mapping
 
+    import numpy as np
+
     from nanopnp.core.hashing import Canonicalisable
     from nanopnp.core.typing import Shape
+    from nanopnp.geometry.region import RegionRecord
     from nanopnp.io.case import CaseDocument
     from nanopnp.io.resolved import ResolvedCase
 
@@ -344,14 +347,53 @@ EXCLUSION_WALL_RULE = f"ceil(L/({EXCLUSION_WALL_DIVISION:g} wall_h)) equal segme
 
 
 def wall_divisions(length_nm: float, wall_h_nm: float) -> int:
-    """Return how many equal segments a shell's ``wall`` edge is cut into."""
+    """Return how many equal segments a ``wall`` edge is cut into, where the edges are cut."""
     return max(1, math.ceil(length_nm / (EXCLUSION_WALL_DIVISION * wall_h_nm)))
 
 
 def divided_wall_size(length_nm: float, wall_h_nm: float) -> float:
-    """Return the ``maxh`` that cuts a shell's ``wall`` edge into :func:`wall_divisions`."""
+    """Return the ``maxh`` that cuts a ``wall`` edge into :func:`wall_divisions`."""
     count = wall_divisions(length_nm, wall_h_nm)
     return wall_h_nm if count == 1 else length_nm / count
+
+
+EVEN_WALL_MEAN = 1.12
+"""Above this predicted mean, in wall targets, netgen cuts an outline's ``wall`` edges evenly.
+
+Netgen cuts a straight edge ``L`` into about ``floor(L / wall_h + 0.4)`` segments, one at least
+[tested]. The edges of a traced outline differ in length, so the misses average out. Where they
+are all as long as each other, as a spline's samples are, every edge misses alike: on 2WCD's, of
+0.0625 nm, the mean came to 1.22, 1.36 and 1.16 times a target of 0.05, 0.045 and 0.04 nm, and the
+wall-size gate refuses above 1.15. Cut by :func:`divided_wall_size`, as a shell's edges are, every
+target from 0.05 to 0.0225 nm passes. The prediction stays under 1.07 on the outlines traced before
+the spline, so their meshes and keys do not move.
+"""
+
+EVEN_WALL_RULE = f"{EXCLUSION_WALL_RULE}, as a mean over {EVEN_WALL_MEAN:g} wall_h was predicted"
+"""The rule as a netgen recipe records it where it holds, so that a change to it moves the key."""
+
+
+def predicted_wall_mean(lengths_nm: np.ndarray, wall_h_nm: float) -> float:
+    """Return the mean segment netgen leaves on edges of these lengths, in wall targets."""
+    import numpy as np
+
+    counts = np.maximum(1.0, np.floor(lengths_nm / wall_h_nm + 0.4))
+    return float(lengths_nm.sum() / (wall_h_nm * counts.sum()))
+
+
+def cuts_even_wall(record: RegionRecord, wall_h_nm: float) -> bool:
+    """Return whether netgen cuts this region's ``wall`` edges into equal segments.
+
+    It reads the outline's own edges and not how the outline was drawn, which neither a supplied
+    profile nor one edited by hand says. A region with a shell cuts the shell's edges in any case.
+    """
+    import numpy as np
+
+    if record.exclusion is not None:
+        return False
+    points = record.points()
+    lengths = np.linalg.norm(np.roll(points, -1, axis=0) - points, axis=1)
+    return predicted_wall_mean(lengths, wall_h_nm) > EVEN_WALL_MEAN
 
 
 def domain_size(name: str, sizes: SizeTable, *, wall_h_nm: float | None = None) -> float | None:
@@ -378,7 +420,8 @@ def apply_sizes(
     Parameters
     ----------
     divide_wall
-        Whether ``wall`` edges are cut into equal segments; set for ion-exclusion shells.
+        Whether ``wall`` edges are cut into equal segments; set for ion-exclusion shells and for
+        an outline of even edges (:func:`cuts_even_wall`).
     """
     for edge in shape.edges:
         z_mid = 0.5 * (float(edge.start[1]) + float(edge.end[1]))

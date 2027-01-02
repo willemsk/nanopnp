@@ -20,6 +20,7 @@ from nanopnp.mesh.sizing import (
     OPTIMISATION_STEPS,
     SizeTable,
     apply_sizes,
+    cuts_even_wall,
 )
 
 if TYPE_CHECKING:
@@ -87,7 +88,8 @@ class NetgenMesher:
             wall_h_nm=wall_h_nm,
             axis_extent_nm=record.axis_split_nm,
             sizes=sizes,
-            divide_wall=record.exclusion is not None,
+            divide_wall=record.exclusion is not None
+            or (wall_h_nm is not None and cuts_even_wall(record, wall_h_nm)),
         )
         return (
             from_ngsolve(mesh_shape(shape, sizes)),

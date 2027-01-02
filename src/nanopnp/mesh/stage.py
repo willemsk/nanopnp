@@ -16,7 +16,7 @@ from nanopnp.core.stages import (
     describe,
     report,
 )
-from nanopnp.geometry.region import PAYLOAD_NAME, read_region
+from nanopnp.geometry.region import PAYLOAD_NAME, RegionRecord, read_region
 from nanopnp.io.artefact import MESH_ARTEFACT_SCHEMA, MeshArtefact
 from nanopnp.io.defaults import ContributedDeviation
 from nanopnp.io.manifest import ManifestRecord
@@ -30,7 +30,13 @@ from nanopnp.mesh.ingest import (
     exclusion_deviations,
     ingest,
 )
-from nanopnp.mesh.sizing import case_debye_record, case_sizes, resolve_wall_size, run_debye_record
+from nanopnp.mesh.sizing import (
+    case_debye_record,
+    case_sizes,
+    cuts_even_wall,
+    resolve_wall_size,
+    run_debye_record,
+)
 
 if TYPE_CHECKING:  # pragma: no cover - annotations only
     from nanopnp.io.artefact import Artefact, StageInputs
@@ -119,7 +125,10 @@ class MeshStage:
         region = inputs.require("region")
         record = read_region(region.payload[PAYLOAD_NAME])
         sizing = self._sizing(
-            resolved, idealised=record.is_idealised, exclusion=record.has_exclusion
+            resolved,
+            idealised=record.is_idealised,
+            exclusion=record.has_exclusion,
+            outline=record if isinstance(record, RegionRecord) else None,
         )
         return MeshArtefact(
             region=region.hash,
@@ -132,7 +141,12 @@ class MeshStage:
         )
 
     def _sizing(
-        self, resolved: ResolvedCase, *, idealised: bool, exclusion: bool
+        self,
+        resolved: ResolvedCase,
+        *,
+        idealised: bool,
+        exclusion: bool,
+        outline: RegionRecord | None = None,
     ) -> dict[str, Canonicalisable]:
         if idealised:
             return idealised_recipe(resolved)[2]
@@ -144,12 +158,14 @@ class MeshStage:
             case_sizes(resolved.document).scaled(wall.size_scale),
             resolved.document.numerics.mesh.backend,
             exclusion=exclusion,
+            even_wall=outline is not None and cuts_even_wall(outline, wall.wall_h_nm),
         )
 
     def forecast_parameters(self, inputs: StageInputs) -> Mapping[str, Canonicalisable]:
         """Return what a generated mesh keys by: its region's hash and its sizing.
 
-        The region's names follow from its hash, so the key reads nothing else of it.
+        The region's names, and whether its wall is cut evenly, follow from its hash and the
+        sizes, so the key reads nothing else of it.
         """
         resolved = inputs.resolved
         if not resolved.generates_mesh:
