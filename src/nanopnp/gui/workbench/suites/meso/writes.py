@@ -260,7 +260,7 @@ class _MesoWrites:
             model.pair(None if value is None else str(value))
         elif field in _paths():
             if model.held(field):
-                raise InvalidValueError(_held_reason(model, field))
+                raise InvalidValueError(model.spline_held(field) or _held_reason(model, field))
             if value is None and value_in(model.written(), field) is None:
                 return
             write_value(

@@ -18,6 +18,11 @@ residues along with their distance in Gaussian kernel widths.
 
 **Outline** lets you inspect and refine the extracted pore contour before meshing:
 
+- **Spline:** Turn on *Spline* to draw a smooth curve through the smoothed outline in place of the
+  simplification, which gives much gentler corners
+  ([contour extraction](../geometry.md#stage-4-contour-extraction)). It is off by default, and a run
+  with it on records it as a deviation from the validated model. It needs *Smoothing* set to
+  `taubin` and the default *Tolerance*. While it is on, *Tolerance* is disabled.
 - **Direct vertex editing:** Select, drag, insert, or delete vertices with the mouse or keyboard.
   Select a contiguous run of vertices by Shift-clicking a second vertex, extending with `Shift+[` /
   `Shift+]`, or Shift-dragging a box on empty canvas; arrow keys move all selected vertices

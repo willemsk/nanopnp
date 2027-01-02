@@ -276,6 +276,14 @@ GLOSSARY: tuple[Term, ...] = (
         _CONTOUR,
     ),
     Term(
+        "Outline spline",
+        "The simplified outline is made of straight edges, which leave corners where they meet. "
+        "With Spline on, short equal edges along a smooth curve replace them, so the corners are "
+        "much gentler. Off is the default, and the mesh has more elements when it is on.",
+        "§5.2.1; RUL-P12.1-9",
+        _CONTOUR,
+    ),
+    Term(
         "Outline tolerance",
         "The smoothed outline is simplified to fewer vertices. The tolerance is the largest "
         "distance between the simplified outline and the smoothed one. A larger tolerance leaves "

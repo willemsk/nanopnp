@@ -340,7 +340,9 @@ profile file, the ion-exclusion shell and the Gmsh backend each read one. `splin
 `smoothing: none`, which would leave it the grid's own steps to follow, and beside a `simplify_tol_nm` away from
 its default, which it does not read, naming both keys each time. Off, it enters neither the stage-4 key nor the case's
 hash nor a record. The samples' edges are all about as long as each other, which §5.2.2's rule for a wall of even
-edges is for.
+edges is for. Meso draws it as a switch under *Smoothing*, and its form sets nothing that would be refused: the
+tolerance and the `none` smoothing are held while the switch is on, and the switch is held beside `smoothing: none`
+or a tolerance away from its default. A file that already holds both keeps the switch and the tolerance open.
 
 NOTE (the radius band, WP20): the lower bound is geometric. Inside
 the axis-centred sphere every atom is at least its own radius away, so the 25 % contour of the

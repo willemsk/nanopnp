@@ -31,7 +31,15 @@ from nanopnp.gui.web.meso.map import (
     scene,
 )
 from nanopnp.gui.web.meso.model import _READ as _READ
-from nanopnp.gui.web.meso.model import DRAWS_OWN_PORE, VOLUMES, MesoModel, figures, kept
+from nanopnp.gui.web.meso.model import (
+    DRAWS_OWN_PORE,
+    SMOOTHING,
+    SPLINE_OFF_FIRST,
+    VOLUMES,
+    MesoModel,
+    figures,
+    kept,
+)
 from nanopnp.gui.web.meso.overlay import _RENDERS as _RENDERS
 from nanopnp.gui.web.meso.overlay import (
     OVERLAY_TITLES,
@@ -60,6 +68,8 @@ __all__ = [
     "NO_CONTOUR",
     "OVERLAY_TITLES",
     "PROBE_LISTED",
+    "SMOOTHING",
+    "SPLINE_OFF_FIRST",
     "VOLUMES",
     "MesoLook",
     "MesoModel",

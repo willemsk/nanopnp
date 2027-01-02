@@ -8,7 +8,7 @@
  {
   "id": "meso:outline",
   "title": "Outline",
-  "paths": ["geometry.contour.isolevel", "geometry.contour.smoothing", "geometry.contour.simplify_tol_nm", "inputs.profile"],
+  "paths": ["geometry.contour.isolevel", "geometry.contour.smoothing", "geometry.contour.spline", "geometry.contour.simplify_tol_nm", "inputs.profile"],
   "topics": ["continuum:model", "molecular:layers", "frame:queue", "frame:store", "meso:look", "meso:chosen"]
  },
  {

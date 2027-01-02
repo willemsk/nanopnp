@@ -1606,6 +1606,80 @@ def test_ver117_k_an_edit_held_names_the_write_of_each_tool_and_cell_of_the_map_
     assert actions >= {"measure", "discard"}
 
 
+# -- the spline's switch -------------------------------------------------------------------------
+
+SPLINE = "geometry.contour.spline"
+TOLERANCE = "geometry.contour.simplify_tol_nm"
+SMOOTHING = "geometry.contour.smoothing"
+
+
+def _outline_set(bench: Bench, field: str, value: object) -> None:
+    meso = _meso(bench)
+    item = f"continuum/{PORE}"
+    bench.written(
+        lambda c: meso.set(c, str(bench.root), item, "meso:outline", field=field, value=value)
+    )
+
+
+def _outline_field(bench: Bench, identifier: str) -> dict[str, Any]:
+    found: Any = _meso(bench).pane(bench.context(), f"continuum/{PORE}", "meso:outline")
+    return _field(found["sections"], identifier)
+
+
+def _none_held(bench: Bench) -> str | None:
+    choices = _outline_field(bench, SMOOTHING)["choices"]
+    (held,) = [each["held"] for each in choices if each["value"] == "none"]
+    return held
+
+
+def test_ver161_d_the_spline_holds_the_tolerance_and_no_smoothing_while_it_is_on(
+    pore_bench: Bench,
+) -> None:
+    # Either one beside the spline is a case that the library refuses.
+    assert _outline_field(pore_bench, TOLERANCE)["held"] is None
+    assert _none_held(pore_bench) is None
+    _outline_set(pore_bench, SPLINE, True)
+    assert _outline_field(pore_bench, SPLINE)["value"] is True
+    assert _outline_field(pore_bench, TOLERANCE)["held"] == "Not used while Spline is on."
+    assert _none_held(pore_bench) == "Turn Spline off first."
+    before = pore_bench.files()
+    with pytest.raises(InvalidValueError, match="Not used while Spline is on"):
+        _outline_set(pore_bench, TOLERANCE, 0.01)
+    assert pore_bench.files() == before
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "reason"),
+    [
+        (TOLERANCE, 0.01, "Reset Tolerance first."),
+        (SMOOTHING, "none", "Set Smoothing to taubin first."),
+    ],
+)
+def test_ver161_d_the_switch_is_held_beside_what_the_spline_cannot_stand_beside(
+    pore_bench: Bench, field: str, value: object, reason: str
+) -> None:
+    _outline_set(pore_bench, field, value)
+    assert _outline_field(pore_bench, SPLINE)["held"] == reason
+    before = pore_bench.files()
+    with pytest.raises(InvalidValueError, match=reason):
+        _outline_set(pore_bench, SPLINE, True)
+    assert pore_bench.files() == before
+    _outline_set(pore_bench, field, None)
+    assert _outline_field(pore_bench, SPLINE)["held"] is None
+
+
+def test_ver161_d_a_file_that_holds_both_keeps_the_switch_and_the_tolerance_open(
+    pore_bench: Bench,
+) -> None:
+    # Holding either one would leave no way in the form to put the file right.
+    for field, value in ((SPLINE, True), (TOLERANCE, 0.01)):
+        pore_bench.project.models.set_value("continuum", PORE, field, value)
+    assert _outline_field(pore_bench, SPLINE)["held"] is None
+    assert _outline_field(pore_bench, TOLERANCE)["held"] is None
+    _outline_set(pore_bench, TOLERANCE, None)
+    assert _outline_field(pore_bench, TOLERANCE)["held"] == "Not used while Spline is on."
+
+
 # -- (c) what a stage recorded -------------------------------------------------------------------
 
 

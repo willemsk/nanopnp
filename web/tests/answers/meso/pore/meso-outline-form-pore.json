@@ -100,6 +100,7 @@
      "search": false,
      "columns": null
     },
+    {"id": "geometry.contour.spline", "label": "Spline", "kind": "toggle", "value": false, "unit": null, "reads": null, "choices": null, "default": false, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "term": "outline-spline", "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null},
     {"id": "geometry.contour.simplify_tol_nm", "label": "Tolerance", "kind": "number", "value": 0.02, "unit": "nm", "reads": null, "choices": null, "default": 0.02, "changed": null, "refusal": null, "tone": null, "help": null, "terms": null, "term": "outline-tolerance", "hint": null, "held": null, "aside": null, "step": null, "digits": null, "resets": false, "accepts": null, "folder": null, "min": null, "max": null, "lines": null, "search": false, "columns": null}
    ],
    "tables": [],
@@ -343,7 +344,7 @@
       {
        "id": "0",
        "label": "Built",
-       "lines": ["2027-01-02T02:17:41+00:00"],
+       "lines": ["2027-01-02T16:38:53+00:00"],
        "fields": [],
        "pressed": null,
        "actions": [],

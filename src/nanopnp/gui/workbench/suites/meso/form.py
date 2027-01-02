@@ -9,7 +9,14 @@ from nanopnp.gui.web.checks import POINT_GROUP, said
 from nanopnp.gui.web.continuum import SUPPLIED
 from nanopnp.gui.web.fields import plain, term_of
 from nanopnp.gui.web.layers import section
-from nanopnp.gui.web.meso import IMAGE_TITLES, OVERLAY_TITLES, MesoLook, MesoModel
+from nanopnp.gui.web.meso import (
+    IMAGE_TITLES,
+    OVERLAY_TITLES,
+    SMOOTHING,
+    SPLINE_OFF_FIRST,
+    MesoLook,
+    MesoModel,
+)
 from nanopnp.gui.web.plane import IMAGES, STAGE_THREE
 from nanopnp.gui.workbench.forms import (
     Action,
@@ -93,6 +100,21 @@ class _MesoForm(_Form):
         return FormSection(
             fields=[*head.fields], notes=[FormNote(id="supplied", tone="info", lines=[line])]
         )
+
+    def field(self, path: str, *, label: str | None = None, hint: str | None = None) -> FormField:
+        found = super().field(path, label=label, hint=hint)
+        if not (self.loads and self.usable):
+            return found
+        reason = self.meso.spline_held(path)
+        if reason is not None:
+            return found.model_copy(update={"held": reason})
+        if path == SMOOTHING and self.meso.splined():
+            choices = [
+                each.model_copy(update={"held": SPLINE_OFF_FIRST}) if each.value == "none" else each
+                for each in found.choices or ()
+            ]
+            return found.model_copy(update={"choices": choices})
+        return found
 
     def point_group(self) -> list[FormField]:
         case = self.meso.case() if self.usable else None

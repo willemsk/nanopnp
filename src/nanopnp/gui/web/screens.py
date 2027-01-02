@@ -102,6 +102,7 @@ SUITES: tuple[Suite, ...] = (
                 (
                     "geometry.contour.isolevel",
                     "geometry.contour.smoothing",
+                    "geometry.contour.spline",
                     "geometry.contour.simplify_tol_nm",
                 ),
                 conditional=("inputs.profile",),

@@ -19,8 +19,10 @@ from nanopnp.gui.charge import ChargeMap, ConservationView, charge_image
 from nanopnp.gui.render import ELEMENTS_FILENAMES, VIEWER_DIRNAME
 from nanopnp.gui.web.builds import REFUSED, relative
 from nanopnp.gui.web.continuum import ContinuumModel
+from nanopnp.gui.web.fields import value_in
 from nanopnp.gui.web.numbers import science
 from nanopnp.gui.web.study import STAGES, charge_record
+from nanopnp.io.case_paths import schema_default
 from nanopnp.io.project import STORE_FOLDER
 from nanopnp.io.runs import RUN_RECORD_FILENAME, held_record
 from nanopnp.plot.data import (
@@ -54,6 +56,14 @@ DX_DIGITS = 4
 
 DRAWS_OWN_PORE = ("geometry.pore", "inputs.mesh")
 """The values with which a continuum model draws a pore of its own, which no molecule charges."""
+SMOOTHING = "geometry.contour.smoothing"
+SPLINE = "geometry.contour.spline"
+TOLERANCE = "geometry.contour.simplify_tol_nm"
+# Why one of the spline's switch and the two values that it cannot stand beside is not set.
+SPLINE_ON = "Not used while Spline is on."
+SPLINE_OFF_FIRST = "Turn Spline off first."
+TAUBIN_FIRST = "Set Smoothing to taubin first."
+TOLERANCE_FIRST = "Reset Tolerance first."
 
 
 def kept[T](key: tuple[str, ...], read: Callable[[], T]) -> T:
@@ -84,6 +94,33 @@ class MesoModel(ContinuumModel):
     def owns(self, path: str) -> bool:
         """Return True: the walk to the charge pairs the molecular model's values with its own."""
         return True
+
+    def splined(self) -> bool:
+        """Return whether the model draws its outline by the spline."""
+        return value_in(self.written(), SPLINE) is True
+
+    def spline_held(self, path: str) -> str | None:
+        """Return why the spline's switch, or the tolerance beside it, is not set now, else None.
+
+        The two are never set so that the case is refused. A file that already holds both keeps
+        the tolerance and the switch open, so that either one can be put right.
+        """
+        if path not in (SPLINE, TOLERANCE):
+            return None
+        body = self.written()
+        tolerance = value_in(body, TOLERANCE)
+        changed = tolerance is not None and tolerance != schema_default(TOLERANCE)[1]
+        if path == TOLERANCE:
+            return SPLINE_ON if self.splined() and not changed else None
+        if self.splined():
+            return None
+        if value_in(body, SMOOTHING) == "none":
+            return TAUBIN_FIRST
+        return TOLERANCE_FIRST if changed else None
+
+    def held(self, path: str) -> bool:
+        """Return whether a value is shown but not set, as the spline's switch and tolerance."""
+        return super().held(path) or self.spline_held(path) is not None
 
     def _built_case(self) -> Case | Refusal:
         try:
