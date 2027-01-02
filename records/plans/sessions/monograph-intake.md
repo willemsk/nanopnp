@@ -1,8 +1,8 @@
 # Intake of the Monograph bundle (branch `future-directions`)
 
-**Status: intake written 1 January 2027. The author chose violet as the accent, with amber as a choice, and a
-branding package of its own before Phase 16
-(WP0.1299). Nothing else in it is decided.**
+**Status: intake written 1 January 2027, and the vision and the features discussed with the author on 2 January 2027
+(§5 and §6). Decided: violet as the accent, with amber as a choice, in a branding package of its own (WP0.1299); the
+vision of §5. Not decided: where each feature of §6 goes.**
 
 Planning, not requirements: `SPECIFICATION.md` governs.
 
@@ -16,10 +16,14 @@ Keep the branch until each item below is taken up or declined.
 
 - **Branding:** take its direction, but not its light theme as written. The amber accent there becomes nearly the same
   colour as warning and error for a red-green colour-blind reader.
-- **The Monograph:** not ready to plan. It leans on capabilities that Phases 9, 11 and 13 have not built.
+- **The vision:** agreed with the author (§5). nanopnp connects a molecule's structure to the signal that a device
+  measures, for people who are not simulation experts, and stays a complete simulation package.
+- **The Monograph:** not as a separate mode. Most of what makes a comparison of variants useful needs no new physics
+  and fits the present suites (§6). The rest waits for Phases 9, 11, 13 and 14.
 - **The roadmap proposal:** cannot be applied as written. Its identifiers and phase slots are taken, and its order
   reverses a ruling.
-- **Worth taking early:** two possible speed-ups of the solver that need no machine learning.
+- **Quick answers:** on ClyA, a coarse mesh already gives the current within 0.1 % in 5 to 8 seconds from a neighbouring
+  state. A spike tests changes of charge, and the water flow.
 
 ## 1. Branding and design
 
@@ -96,15 +100,15 @@ color should be a setting under appearance."
 
 | Item | Verdict | Where it would go |
 |---|---|---|
-| The Monograph perspective (vision report, design specification) | Not ready to plan. It needs FR-47 (Phase 13), analyte forces (Phase 11) and the mutator (Phase 9), and adds a second way of working against RSK-15 and RSK-16 | Input to the project round after v1.0 |
+| The Monograph perspective (vision report, design specification) | Not as a perspective of its own, which would add a second way of working against RSK-15 and RSK-16. Its features are sorted one by one in §6 | §6 |
 | Labels for preview, open-pore and blocked results | Take the idea | WP12.06's plan |
 | Factual structural descriptions, never a "safe" verdict on a mutation | Take | Phase 9's plan |
 | `.solve_transpose()` and stored charge sensitivities | Take to planning | Phase 13's plan (FR-47) |
 | Clampfit import (its `FR-62`) | Mostly built: WP8.24 reads a CSV with units, error bars and residuals. New are the confirmations of ground convention, leak subtraction and junction offset | A later screen package |
-| Split-wipe comparison of two variants, clipped in world space | Keep the idea | Phase 16's round |
+| Split-wipe comparison of two variants, clipped in world space | Keep the idea | With the comparison of variants (§6) |
 | The assistant behind `⌘K` | Built already, as a column (FR-56, FR-57) | None |
 | Scope-amendment proposal | Cannot apply as written. `FR-61` and `VER-147` to `VER-155` are taken. Phase 15 is closed, and Phase 16 is figures, in a lane that changes no solver code. Its order (3D, then time, then companions, no reverse design) reverses RUL-p1150-10 | Only a `/np-plan project` round can re-rule the order |
-| Adaptive initial damping and coarse-to-fine continuation | Worth a spike. `initial_damping` is 0.2 (`numerics/newton.py`), and QR-07's whole solve is past its bound (REV-15.06-4). The speed-up is a projection, not a measurement | `/np-spike`, possibly for Phase 12's close |
+| Adaptive initial damping and coarse-to-fine continuation | In the spike of §5. `initial_damping` is 0.2 (`numerics/newton.py`), and QR-07's whole solve is past its bound (REV-15.06-4). The bundle's speed-up is a projection, not a measurement | Spike `2027-01-qa-1` |
 | Neural surrogate and its spike | Backlog. Its own first advice is the two non-ML items above | After v1.0, in `nanopnp-spikes` |
 | Prototype and screenshots | Reference only, left on the branch. Its 24 solves are real (0.10.0a6) but carry no run hashes (FR-25). Forces, dwell times, the transient trace and the Clampfit points are estimates or invented. The protein view prints a net charge under the current's label and a Debye length under the reversal potential's | Nowhere |
 
@@ -151,3 +155,79 @@ Found at the intake, on `main` of 1 January 2027. The plan checks each before it
 `nanopnp gui --state solved` and `--state refused` boot demo projects; token values can be laid over the page with a
 Playwright init script; `build_assets()` in `brand.py` returns every logo file without writing it. In a cloud session
 the project's Playwright needs `executable_path="/opt/pw-browsers/chromium"`.
+
+## 5. The vision, as agreed on 2 January 2027
+
+**In one sentence.** nanopnp connects a molecule's structure to the signal that a device measures, in one tool that a
+person who is not a simulation expert can use and that an expert does not outgrow.
+
+The author's words:
+
+> I want to build a tool that is intuitive and useful to use for people that are not simulation experts, but with the
+> flexibility, validity, and completeness of a true simulation package. I work at the interface between biological
+> macromolecules and nanotechnology, and the toolings for both fields are typically completely separate. Hence my
+> reasoning to build something that natively bridges this gap.
+
+Three answers came with it:
+
+- **Who it is for first:** the experimentalist who chooses a mutant, and the modeller second ("Correct").
+- **After v1.0:** "Deeper first", which is the design of nanopores before free proteins and biosensors. This agrees with
+  RUL-p1150-10, which puts reverse design first.
+- **Instant estimates:** "for rapid exploration, be it visual by an Experimentalist, or computationally using sweeps, so
+  determine the impact of certain changes is valuable only if it is sufficiently quick. What that timescale means in
+  practice, we need to determine of course."
+
+**What follows from it.** The session drew these, and the author accepted them as the yardstick for the next steps.
+
+1. **The chain is the core:** residue, charge, field, flow of ions and water, measured current. A user can follow it in
+   both directions, and the protein and the solved field belong in one picture.
+2. **One model, two depths.** The non-expert gets sound defaults and plain answers, and the expert opens the same run
+   and changes anything. No simplified twin can disagree with the real model.
+3. **3D and time** come when a question about a pore needs them.
+
+**How quick is quick.** The middle column is a proposal to test, not a requirement.
+
+| The user is | Should take | Measured |
+|---|---|---|
+| Looking and comparing | Under 1 s | Needs results already solved |
+| Ranking residues | Under 1 s, after one calculation | Three maps cost 0.83 of a solve ([spike `fd-10`](https://github.com/willemsk/nanopnp-spikes/tree/main/spikes/spike-2026-12-fd-10-charge-sensitivity)); Phase 13 builds them |
+| Trying a change of charge, salt or voltage | 10 s, at most 30 s | 74 to 87 s on ClyA's default mesh from a neighbouring state; 5.5 to 8.0 s on a mesh of 6,059 triangles |
+| Changing the structure | About 1 min | About 100 s of preparation before the solve, for 2WCD (`docs/project/speed-up.json`, `walks`) |
+| Getting the result to publish | Minutes, in the background | 337 to 529 s for a cold ClyA point on the default mesh |
+
+**What a coarse mesh already gives.** The explainers solved ClyA (2WCD, pH 7.5, 0.15 M, ±150 mV) on 7,988 and on 44,989
+triangles (`docs/explainers/voltage-and-salt.json`, `mesh_check`). The current agrees within 0.03 %, the cation's
+transport number within 0.00015, and each ion's migration, diffusion, steric flux and advection within 0.25 % of the
+current. At 1 M the current agrees within 0.11 % (the WP0.1127 plan, *Measured in the trial*). Two things are not
+measured on ClyA: a change of charge, and the water flow, which on a simple tube moved by 10 % between a coarse and a
+fine mesh while the conductance moved by 0.06 %. The spike `2027-01-qa-1` asks for both.
+
+## 6. The features, sorted
+
+Checked against `main` at `b6ad2ff7d` by reading the code, not by running the workbench. Which phase or package takes
+the first two groups is the author's to decide.
+
+**The comparison of variants,** the first group to build. None of it needs new physics.
+
+| Feature | Today | Missing |
+|---|---|---|
+| Why the current differs | `post/sections.py:section_currents(by_term=True)` splits it by species and effect | The workbench draws the total alone |
+| A map of variants, one dot a run | A global group plots a quantity against the swept setting (`io/results.py:GlobalGroup`) | One quantity against another |
+| A strip of runs | Study's table of runs, and signed differences of two runs | Stepping through runs, and differences under the pointer |
+| A split view of two variants | Mirrored, side by side and difference maps, with linked cameras | The sliding divider, and any comparison in 3D |
+
+**The picture,** which needs no new physics either and is near Phase 16's work.
+
+| Feature | Today | Missing |
+|---|---|---|
+| The 3D view | The solved field with a quarter cut away (WB-56) | Moving ions and water, and the protein in the same picture |
+| A full-window picture | `app:focus` folds the side panes | The title bar and the tabs hidden |
+| A one-page summary (*Lab Card*) | Figures and data export apart | One page with picture, numbers and origin |
+| Links to a saved view | Nothing | All of it; last |
+
+**Waits for its phase.** The ranking of residues (FR-47, Phase 13); forces and dwell times (Phases 11 and 14); a residue
+replaced in 3D (Phase 9); contacts between residues, which nothing computes today and no phase names (Phase 9 is the
+natural place).
+
+**Left out, as the session proposed.** A separate Monograph mode, and any estimate from a simpler model than the one
+that is validated, unless the spike shows that the validated one cannot answer quickly enough.
