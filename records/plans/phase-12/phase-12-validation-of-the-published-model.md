@@ -143,16 +143,19 @@ change of `src/nanopnp/` outside its shells, or of `data/`, makes the set run ag
 
 ### WP12.04 — ClyA-AS on the program's own outline, and the edges of the range (VAL-16, VAL-17, FR-17, REV-61)
 
-- **Scope:** The histidine first (REV-7.17-1), then the recorded leg on the outline of stages 1 to 5. Example 07 at its
-  default sizes (REV-46). The refused corners at 5 M and the disagreeing routes at 0.005 M on meshes that resolve the
-  wall (REV-7.15-1 to REV-7.15-3): if a resolved solve is still refused, the author rules on FR-17's envelope or
-  PHY-06's gate. The plan-time wall check on generated meshes (REV-64); the outline's settings in a reference case's
-  identity, whose split the author rules (REV-p979-1); HOLE's radius beside ours, with HOLE vetted and used by the check
-  alone (CON-09); the spline, off by default and recorded as a deviation when on.
-- **Proposed tests:** Tier 1, the spline reproduces a circle's arc within a bound and moves no key while off; two
-  outlines give two identities. Tier 2, the wall check at plan time.
-- **It runs partly on the author's computer,** because stages 1 to 5 read the trajectory, which stays in the archive.
-- This is the largest package. Its plan offers the author a stack of two parts: the runs; then the additions.
+*Planned 2 January 2027.* [The plan](wp12.04-clya-as-on-the-programs-own-outline.md) (VER-160 to VER-163; RUL-12.04-1 to
+RUL-12.04-5).
+
+- **Scope, part 1, the runs:** The refused salts solve: a salt step that starts too full is split, and the packing limit
+  stops only a model that gives ions a size (RUL-12.04-1). The full set of the comparison then runs again, with nothing
+  held. Example 07's corners and its own point on finer meshes (REV-46, REV-7.15-1 to REV-7.15-3). The recorded leg on
+  the outline of stages 1 to 5, drawn from the paper's 50 charge frames, with the paper's charge and with the program's
+  own, and its radius beside HOLE's (RUL-12.04-3, RUL-12.04-5, REV-61); the refused histidine is traced on the way (REV-7.17-1).
+- **Scope, part 2, the additions:** The wall check of generated meshes when a sweep is planned (RUL-12.04-4, REV-64), with
+  REV-12.02-1; the settings that move the wall in a reference case's identity (RUL-12.04-2, REV-p979-1); the spline, off
+  by default and recorded as a deviation when on (REV-61), with its switch in Meso.
+- **Proposed tests:** VER-160 to VER-163.
+- It runs in the cloud and on GitHub, and needs nothing from the author's computer. It arrives as a stack of two.
 
 ### WP12.05 — PlyAB, a second pore (VAL-07, VAL-08, OPN-03; RUL-P12.1-4, RUL-P12.1-11)
 
@@ -206,8 +209,8 @@ The interactive pages are computed again here, with `numerics.log_variables: tru
 | 3 | Whether the coupled models gain a quadrature order (NUM-07's NOTE). It moved no compared number by more than 1.7 × 10⁻⁷, so the comparison cannot judge it | **Settled by the author, 30 December 2026:** every model gains it, at WP12.01 (RUL-12.01-2) |
 | 4 | Which continuity the model states | **Settled by the author, 31 December 2026:** mass conservation, by default (RUL-12.02-3) |
 | 5 | How the parts of a mark are added; the mark of VAL-10's *same order*; which points are solved; how a range is drawn around a miss; which points run nightly | **Settled at WP12.03's plan, 1 January 2027,** before any run: the author ruled one mark for each quantity under the fixed ones, VAL-10's mark and the range's rule (RUL-12.03-1 to RUL-12.03-3), and that every salt of the tables is compared (RUL-12.03-4); the plan decided the rest (§7.4's and §7.5's NOTEs) |
-| 6 | Whether a solve that stays refused at 5 M, or the classical model's at 3 and 5 M, narrows FR-17 or changes PHY-06's gate | The author, at WP12.04 |
-| 7 | Which of the outline's settings name a reference case | The author, at WP12.04's plan |
+| 6 | Whether a solve that stays refused at 5 M, or the classical model's at 3 and 5 M, narrows FR-17 or changes PHY-06's gate | **Settled by the author, 2 January 2027:** the gate stops only a model with the steric term, and FR-17 stands (RUL-12.04-1). A solve that the split ladder still refuses goes to the author at WP12.04 |
+| 7 | Which of the outline's settings name a reference case | **Settled by the author, 2 January 2027:** those that move the wall (RUL-12.04-2) |
 | 8 | The sign of E2's voltage | **Settled by the author, 29 December 2026:** as in the simulation and the file beside it |
 | 9 | The two salts of the measurement near zero bias, and the side of each | The author, before WP12.05 |
 | 10 | Whether PlyAB becomes a checked pore, for which salts, and whether one variant can stand for the other | The author, at WP12.05's result |
@@ -222,7 +225,7 @@ The interactive pages are computed again here, with `numerics.log_variables: tru
 | A compressed copy of each of the six potential tables, below 10 MB a file, in the Drive folder that holds the frames (RUL-12.02-4) | WP12.02 | Supplied, 31 December 2026 |
 | The word of whoever else has a say in the measured currents | WP12.02, before its files are pushed | The author agreed to publish them, 31 December 2026 (RUL-12.02-6) |
 | One session on the author's computer, only if the check's two solves do not fit the cloud machine | WP12.02 | Not needed: both solves fitted the cloud machine |
-| A session on the computer that holds the trajectory, for the recorded leg and the refused histidine | WP12.04 | The leg on the program's own outline waits, and with it criterion 9 |
+| A session on the computer that holds the trajectory, for the recorded leg and the refused histidine | WP12.04 | Not needed: the 50 charge frames in the author's Drive hold the same atoms (RUL-12.04-3) |
 | PlyAB's files | WP12.05 | Supplied, 29 December 2026, but for the large files' stored copies, which were still uploading (RUL-P12.1-4) |
 | The two salts of PlyAB's measurement near zero bias, and the side of each | WP12.05 | That measurement is left out |
 | Rulings on a re-pin, the continuity row, the refused solves and the identity's settings | WP12.01, WP12.02, WP12.04 | The package waits |
@@ -242,7 +245,7 @@ uv run just docs
 | WP12.01 | 2 | The water at rest; VER-14, VER-18, VER-22; VER-62 and VER-80 |
 | WP12.02 | 1, 2, 3 | VER-154 to VER-157: the averages against closed forms; a supplied map deposited; the reference files; QR-03 on the charge file. That file against the frames, at Tier 3. VER-62 and VER-80 pinned again |
 | WP12.03 | 3, 4 | VAL-07 to VAL-10, VAL-16, VAL-17 |
-| WP12.04 | 1, 2, 3 | The recorded leg; the spline; the identity (VAL-03); the wall check (NUM-34) |
+| WP12.04 | 1, 2, 3 | VER-160 to VER-163: the split salt step and the limit; the spline; the wall check at planning; the leg's structure and HOLE's radius. The recorded leg of VAL-16 and VAL-17, the full set again, and the identity (VAL-03) |
 | WP12.05 | 4 | VAL-07 and VAL-08 on PlyAB, recorded |
 | WP12.06 | 1 | FR-49's classes and their edges |
 | WP12.07 | 2 | VER-45, VER-46 |

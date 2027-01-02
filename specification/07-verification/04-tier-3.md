@@ -61,9 +61,10 @@ discrepancy of order one that is not a discrepancy at all.
 
 NOTE (VAL-16 and VAL-17; §8.2.4 D6): the gated leg solves on the
 reference inputs in the validated configuration, so a difference there belongs to the solver or to
-the reference's own discretisation (RSK-09). The recorded leg solves the same cases on the geometry
-and charge generated from the ensemble. Its difference from the gated leg is what the pipeline adds,
-and it gates nothing. Every published number compared SHALL be declared with its unit and sign
+the reference's own discretisation (RSK-09). The recorded leg solves some of the same points on the
+outline generated from the ensemble, once with the reference's charge and once with the charge generated
+from the ensemble; the NOTE on the recorded leg below registers the points and the two columns. Its
+difference from the gated leg is what the pipeline adds, and it gates nothing. Every published number compared SHALL be declared with its unit and sign
 convention. A current SHALL also declare the boundary it was evaluated on (`knowledge/04-clya-geometry-and-charge/06-validation-targets.md#66-auxiliary-formulas-needed-to-compute-the-targets`),
 and an average its weight. The published pore averages may omit the `2πr` Jacobian
 (`knowledge/04-clya-geometry-and-charge/08-gaps-and-ambiguities-questions-for-the.md` G6), so the declaration settles G6 and the comparison does not guess it: the author's tables give
@@ -154,6 +155,18 @@ is still a miss wherever a result is read: its point lies outside the range of t
 simulation (§7.5's NOTE). Only a ruling of the author adds to the list. The likely cause is the fixed charge, −72.9 e on
 the reference model's mesh (OPN-06) and −72.0 e on ours. No run has tested it, and wherever the misses are reported that
 SHALL be said beside them (REV-12.03-1).
+
+NOTE (VAL-16 and VAL-17, the recorded leg; RUL-12.04-3; from WP12.04; registered on 2 January 2027, before any of its
+runs): ClyA-AS is solved on the outline that stages 1 to 5 draw from the paper's 50 charge frames, every hydrogen
+included, in two columns. Every key is at its default (§5.3.1) but one: `geometry.density.atoms` is `as_loaded`, a
+recorded deviation, so that the density smears the frames' own atoms, as it did for the outline of VAL-05's ensemble,
+and not those that PDB2PQR places anew. One column takes the committed charge file, so that it differs from the
+gated leg in the outline alone; the other takes the charge that stage 7 makes from the same frames by PDB2PQR and PROPKA.
+Each has 14 points: 0.05 and 3 M at 0, ±150 and ±200 mV, and 0.5 M at 0, +50 and ±150 mV. Each result is shown beside the
+gated leg's, the published value and the measured current at its point, in `docs/project/clya-own-outline.json`, and no
+tolerance applies. The outline's radius by height is shown beside our probe's and that of HOLE
+([Smart et al. (1996)][smart1996]), and is public with the results; no coordinate of an atom and no vertex of the outline
+is.
 
 NOTE: the reference model carries no mesh convergence study, so part of any residual difference may
 originate in the reference (RSK-09). The project's own discretisation error is quantified first
@@ -253,3 +266,7 @@ The measurements on 2WCD and on the ring, both legs (`tests/tier2/density/test_v
 `tests/tier2/charge/test_val06_ring.py`): `knowledge/07-software-stack/03-charge-and-electrostatics.md`, *APBS
 in the VAL-06 driver*. The recorded leg measures the azimuthal averaging of CON-04 together with
 APBS's own charge and surface models, recorded and not gated.
+
+<!-- bibliography-refs:start -->
+[smart1996]: ../../docs/reference/bibliography.md#smart1996
+<!-- bibliography-refs:end -->
