@@ -453,7 +453,7 @@ export function nextButton(
   if (!next) return null;
   rules(
     "next",
-    ".np-views-next { display: inline-flex; margin: var(--gap) var(--pad); } .np-views-next:hover { background: var(--bg); }",
+    ".np-views-next { display: inline-flex; margin: var(--gap) var(--pad); } .np-views-next:hover { background: var(--hover); }",
   );
   const button = document.createElement("button");
   button.type = "button";

@@ -127,6 +127,38 @@ def test_ver159_every_shipped_pair_of_colours_reads_at_wcag_aa(name: str, accent
     assert not short, f"{name}, {accent}: {short}"
 
 
+def on_glass(name: str, accent: Accent, under: str) -> str:
+    """Return the colour of a glass panel over a flat ``under``."""
+    glass = declared(":root {")["--glass"]
+    found = re.fullmatch(r"color-mix\(in srgb, var\(--panel\) (\d+)%, transparent\)", glass)
+    assert found, glass
+    share = int(found[1]) / 100
+    panel = colours(name, accent)["panel"]
+    mixed = (
+        round(share * int(panel[k : k + 2], 16) + (1 - share) * int(under[k : k + 2], 16))
+        for k in (1, 3, 5)
+    )
+    return "#{:02x}{:02x}{:02x}".format(*mixed)
+
+
+@pytest.mark.parametrize("under", ["#000000", "#ffffff"])
+@pytest.mark.parametrize("accent", ACCENTS)
+@pytest.mark.parametrize("name", ["light", "dark"])
+def test_ver159_a_glass_panel_reads_over_black_and_over_white(
+    name: str, accent: Accent, under: str
+) -> None:
+    got = colours(name, accent)
+    ground = on_glass(name, accent, under)
+    pairs = [(text, TEXT) for text in ("ink", "muted", "accent", "ok", "warn", "err", "info")]
+    pairs += [("changed", TEXT), ("control-edge", EDGE)]
+    short = {
+        f"--{ink}": round(contrast(got[ink], ground), 2)
+        for ink, least in pairs
+        if contrast(got[ink], ground) < least
+    }
+    assert not short, f"{name}, {accent}, over {under}: {short}"
+
+
 @pytest.mark.parametrize("name", ["light", "dark"])
 @pytest.mark.parametrize("vision", sorted(VISION))
 def test_ver159_the_accent_stands_apart_from_warning_and_error(name: str, vision: str) -> None:

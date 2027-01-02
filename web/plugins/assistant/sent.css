@@ -11,7 +11,7 @@
   grid-template-columns: 286px minmax(0, 1fr);
   height: 100%;
   color: var(--ink);
-  background: var(--panel);
+  background: var(--bg);
   font-size: var(--text-sm);
 }
 
@@ -151,7 +151,7 @@
   margin: 0 0 var(--pad);
   padding: 7px 9px;
   border-radius: 4px;
-  background: var(--bg);
+  background: var(--panel);
   font-family: var(--font-num);
   font-size: var(--text-xs);
   line-height: 1.5;

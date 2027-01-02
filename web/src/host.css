@@ -16,13 +16,29 @@ body {
 
 #workspace {
   position: absolute;
-  inset: var(--gap);
+  inset: 0;
 }
 
 .lm-DockPanel-widget {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-top: none;
+  background: var(--bg);
+}
+
+/* A thin line parts two areas of a split, down the middle of the gap that their handle sizes by. */
+.lm-DockPanel-handle::before {
+  content: "";
+  position: absolute;
+  background: var(--line);
+  pointer-events: none;
+}
+
+.lm-DockPanel-handle[data-orientation="horizontal"]::before {
+  inset: 0 auto 0 calc(50% - 0.5px);
+  width: 1px;
+}
+
+.lm-DockPanel-handle[data-orientation="vertical"]::before {
+  inset: calc(50% - 0.5px) 0 auto;
+  height: 1px;
 }
 
 .lm-DockPanel-tabBar {
@@ -33,20 +49,17 @@ body {
   align-items: center;
   gap: var(--gap);
   min-height: var(--row);
-  padding: 0 var(--pad);
+  padding: 0 var(--pad) 2px;
   margin-right: 2px;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-bottom: none;
-  border-radius: var(--radius) var(--radius) 0 0;
+  border: 0;
   color: var(--muted);
 }
 
-/* The current tab's marker is its top edge, in the accent, which reaches 3:1 against the bar. */
+/* The current tab's marker is its bottom edge, in the accent, which reaches 3:1 against the bar. */
 .lm-TabBar-tab.lm-mod-current {
-  background: var(--panel);
   color: var(--ink);
-  border-top: 2px solid var(--accent);
+  padding-bottom: 0;
+  border-bottom: 2px solid var(--accent);
 }
 
 .lm-TabBar-tab:focus-visible {
@@ -67,7 +80,7 @@ body {
 }
 
 .lm-TabBar-tabCloseIcon:hover {
-  background: var(--bg);
+  background: var(--hover);
   color: var(--ink);
 }
 
@@ -113,7 +126,7 @@ body {
 
 .np-TabMenu:hover {
   color: var(--ink);
-  background: var(--bg);
+  background: var(--hover);
 }
 
 .np-TabMenu:focus-visible {

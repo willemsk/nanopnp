@@ -56,5 +56,5 @@
 .np-views-plot-table th {
   position: sticky;
   top: 0;
-  background: var(--panel);
+  background: var(--bg);
 }
