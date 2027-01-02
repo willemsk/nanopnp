@@ -29,7 +29,7 @@ export const RULES = `
 .np-views-sheet th, .np-views-sheet td {
   padding: 2px var(--pad); text-align: start; vertical-align: baseline; border-bottom: 1px solid var(--line);
 }
-.np-views-sheet thead th { position: sticky; top: 0; background: var(--panel); color: var(--muted); font-weight: 600; vertical-align: middle; }
+.np-views-sheet thead th { position: sticky; top: 0; background: var(--bg); color: var(--muted); font-weight: 600; vertical-align: middle; }
 .np-views-sheet tbody th { font-weight: 400; white-space: nowrap; }
 /* A row's name breaks after the T of its date and time where the columns beside it need the room, and nowhere else. */
 .np-views-time { white-space: normal; }
@@ -55,7 +55,7 @@ export const RULES = `
 /* A folded group's rows stand hidden under its header, whatever the filter keeps. */
 .np-views-sheet tbody tr[data-folded] { display: none; }
 .np-views-sheet thead th, .np-views-sheet .np-views-one-line { white-space: nowrap; }
-.np-views-sheet tbody tr[data-even] { background: var(--bg); }
+.np-views-sheet tbody tr[data-even] { background: var(--tint); }
 /* A group's header, small and on its rows' left edge; its rows' heads set in under it. */
 .np-views-sheet tr.np-views-group th {
   padding-top: var(--gap); font-size: 0.85em; font-weight: 600; color: var(--muted); white-space: nowrap;
@@ -164,7 +164,7 @@ export const RULES = `
    -12.345678, under WCAG's text spacing (letters 0.12 em apart) as well as without it. */
 .np-views-sheet input.np-views-cell-box {
   width: calc(10ch + 1.2em + 10px); min-height: var(--target-min, 24px); box-sizing: border-box; padding: 0 4px; font: inherit;
-  text-align: end; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--bg);
+  text-align: end; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--panel);
   border: 1px solid var(--control-edge, var(--line)); border-radius: 4px;
 }
 .np-views-sheet input.np-views-cell-box:focus-visible { outline: var(--focus-width, 2px) solid var(--focus); outline-offset: 1px; }
@@ -173,14 +173,13 @@ export const RULES = `
   outline: var(--focus-width, 2px) solid var(--focus); outline-offset: calc(-1 * var(--focus-width, 2px));
 }
 .np-views-sheet tbody tr[data-picked] { background: var(--sel); border-left: 3px solid var(--accent); }
-.np-views-table-top { display: flex; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--line); }
-.np-views-table-top > .np-views-strip { border-bottom: 0; }
+.np-views-table-top { display: flex; flex-wrap: wrap; align-items: center; }
 .np-views-filter { display: flex; align-items: center; gap: var(--gap); padding: 2px var(--pad); }
 /* The display above would show a hidden filter: a table with no row, or none read yet, has none. */
 .np-views-filter[hidden] { display: none; }
 .np-views-filter input {
   min-width: 8em; min-height: var(--target-min, 24px); box-sizing: border-box; flex: 0 1 16em; font: inherit;
-  padding: 2px 6px; color: var(--ink); background: var(--bg);
+  padding: 2px 6px; color: var(--ink); background: var(--panel);
   border: 1px solid var(--line-strong, var(--muted)); border-radius: 4px;
 }
 .np-views-filter input:focus-visible { outline: var(--focus-width, 2px) solid var(--focus); outline-offset: 1px; }

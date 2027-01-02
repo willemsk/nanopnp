@@ -78,7 +78,7 @@ code {
   gap: var(--gap);
   padding: 0 var(--pad) 0 calc(var(--pad) + 4px);
   min-height: calc(var(--row) + 10px);
-  background: var(--panel);
+  background: var(--bg);
   border-bottom: 1px solid var(--line);
 }
 
@@ -192,7 +192,7 @@ code {
 .np-Rail,
 .np-Properties {
   position: relative;
-  background: var(--panel);
+  background: var(--bg);
   overflow: auto;
   min-width: 0;
   padding-bottom: 12px;
@@ -220,7 +220,7 @@ code {
   z-index: 2;
   margin-top: calc(var(--pad) + 4px);
   padding: var(--pad) calc(var(--pad) + 4px);
-  background: var(--panel);
+  background: var(--bg);
   border-top: 1px solid var(--line);
   display: flex;
   flex-direction: column;
@@ -326,8 +326,24 @@ code {
 .np-Separator {
   position: relative;
   z-index: 5;
-  background: var(--line);
   touch-action: none;
+}
+
+.np-Separator::after {
+  content: "";
+  position: absolute;
+  background: var(--line);
+  pointer-events: none;
+}
+
+.np-Separator-v::after {
+  inset: 0 auto 0 calc(50% - 0.5px);
+  width: 1px;
+}
+
+.np-Separator-h::after {
+  inset: calc(50% - 0.5px) 0 auto;
+  height: 1px;
 }
 
 .np-Separator::before {
@@ -364,8 +380,8 @@ code {
   grid-area: bsep;
 }
 
-.np-Separator:hover,
-.np-Separator:focus-visible {
+.np-Separator:hover::after,
+.np-Separator:focus-visible::after {
   background: var(--accent);
 }
 
@@ -385,7 +401,7 @@ code {
 }
 
 .np-Button[data-hovered] {
-  background: var(--bg);
+  background: var(--hover);
 }
 
 .np-Button[data-pressed] {
@@ -527,7 +543,7 @@ code {
 }
 
 .np-Tree [role="row"][data-hovered] {
-  background-color: var(--bg);
+  background-color: var(--hover);
 }
 
 .np-Tree [role="row"][data-selected] {
@@ -824,7 +840,7 @@ code {
   height: 14px;
   border-radius: 7px;
   border: 1px solid var(--control-edge);
-  background: var(--bg);
+  background: var(--tint);
 }
 
 .np-Switch[data-selected] .np-Switch-track {
@@ -835,7 +851,7 @@ code {
 /* The bottom panel */
 .np-Bottom {
   grid-area: bottom;
-  background: var(--panel);
+  background: var(--bg);
   border-top: 1px solid var(--line);
   display: flex;
   flex-direction: column;
@@ -959,7 +975,7 @@ code {
 }
 
 .np-GroupRow {
-  background: var(--bg);
+  background: var(--tint);
 }
 
 /* Dialogs, the palette, popovers */
@@ -993,11 +1009,12 @@ code {
 .np-Palette,
 .np-Sheet,
 .np-Ask {
-  background: var(--panel);
+  background: var(--glass);
+  backdrop-filter: blur(18px);
   color: var(--ink);
-  border: 1px solid var(--control-edge);
-  border-radius: var(--radius);
-  box-shadow: 0 16px 40px rgb(0 0 0 / 0.25);
+  border: 1px solid var(--line-float);
+  border-radius: var(--radius-float);
+  box-shadow: var(--shadow-float);
   max-height: 80vh;
   overflow: auto;
 }
@@ -1201,10 +1218,11 @@ code {
    opened it, and the press's release chose one. */
 .np-Popover {
   overflow: auto;
-  background: var(--panel);
-  border: 1px solid var(--control-edge);
-  border-radius: var(--radius);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+  background: var(--glass);
+  backdrop-filter: blur(18px);
+  border: 1px solid var(--line-float);
+  border-radius: var(--radius-float);
+  box-shadow: var(--shadow-float);
 }
 
 .np-Option {
@@ -1285,7 +1303,7 @@ code {
 /* A menu button shown open or under the pointer draws a control's edge, which reaches 3:1 against the bar. */
 .np-MenuButton[data-hovered],
 .np-MenuButton[aria-expanded="true"] {
-  background: var(--bg);
+  background: var(--hover);
   border-color: var(--control-edge);
 }
 
@@ -2377,9 +2395,9 @@ code {
   left: 0;
   max-width: calc(100% - 48px);
   display: flex;
-  background: var(--panel);
-  border-right: 1px solid var(--control-edge);
-  box-shadow: 16px 0 40px rgb(0 0 0 / 0.25);
+  background: var(--bg);
+  border-right: 1px solid var(--line-float);
+  box-shadow: var(--shadow-float);
 }
 
 .np-Drawer[data-entering] {
@@ -2434,7 +2452,7 @@ code {
   overflow: auto;
   /* A line under the pane's head once rows have scrolled past it, which the panel's colour hides at the top. */
   background:
-    linear-gradient(var(--panel), var(--panel)) top / 100% 1px no-repeat local,
+    linear-gradient(var(--bg), var(--bg)) top / 100% 1px no-repeat local,
     linear-gradient(var(--line), var(--line)) top / 100% 1px no-repeat scroll;
 }
 
@@ -2617,9 +2635,9 @@ code {
   padding: var(--gap) var(--gap) var(--gap) calc(var(--pad) + 4px);
   background: var(--panel);
   color: var(--ink);
-  border: 1px solid var(--control-edge);
-  border-radius: var(--radius);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.2);
+  border: 1px solid var(--line-float);
+  border-radius: var(--radius-float);
+  box-shadow: var(--shadow-float);
   font-size: var(--text-sm);
 }
 
@@ -2804,7 +2822,7 @@ code {
 }
 
 .np-TableFold[data-hovered] {
-  background: var(--bg);
+  background: var(--hover);
 }
 
 .np-TableFold[data-focus-visible] {
@@ -2847,11 +2865,7 @@ code {
 }
 
 .np-TableRow:nth-child(even) {
-  background: var(--bg);
-}
-
-.np-TableRow:nth-child(even) .np-Quiet[data-hovered] {
-  background: var(--panel);
+  background: var(--tint);
 }
 
 /* A group's rows under its header, which folds them; they share the box's columns as the table's own rows do. */
@@ -3536,10 +3550,11 @@ code {
   max-width: min(280px, calc(100vw - 8px));
   margin: 0;
   padding: var(--gap) calc(var(--pad) + 2px);
-  border: 1px solid var(--control-edge);
+  border: 1px solid var(--line-float);
   border-radius: var(--radius);
-  background: var(--panel);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+  background: var(--glass);
+  backdrop-filter: blur(18px);
+  box-shadow: var(--shadow-float);
   color: var(--ink);
   font-size: var(--text-sm);
   overflow-wrap: break-word;
@@ -3604,11 +3619,12 @@ code {
   position: absolute;
   z-index: -1;
   inset: 0;
-  background: var(--panel);
+  background: var(--bg);
 }
 
+/* The row's hover fill over the ground, opaque, so that the name under it stays hidden. */
 [role="row"]:not([data-selected]):is([data-hovered], :hover) .np-RowMenu::before {
-  background: var(--bg);
+  background: color-mix(in srgb, var(--ink) 8%, var(--bg));
 }
 
 @media (hover: hover) {
@@ -3867,9 +3883,9 @@ td > .np-Progress {
   padding: calc(var(--pad) + 4px) calc(var(--pad) + 6px);
   background: var(--panel);
   color: var(--ink);
-  border: 1px solid var(--control-edge);
-  border-radius: var(--radius);
-  box-shadow: 0 6px 24px rgb(0 0 0 / 0.3);
+  border: 1px solid var(--line-float);
+  border-radius: var(--radius-float);
+  box-shadow: var(--shadow-float);
 }
 
 /* What the step says scrolls where the window is short, so that the buttons always show. */

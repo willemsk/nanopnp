@@ -6,7 +6,7 @@
   overflow: auto;
   padding: var(--pad, 12px);
   color: var(--ink);
-  background: var(--panel);
+  background: var(--bg);
 }
 
 .np-library-hint {
@@ -37,7 +37,7 @@
 .np-library-model {
   position: sticky;
   left: 0;
-  background: var(--panel);
+  background: var(--bg);
 }
 
 .np-library-model {

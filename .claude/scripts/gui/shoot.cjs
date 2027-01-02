@@ -61,11 +61,14 @@ const CLIP_END_MS = 1200;
 
 // Run inside the page: WCAG 2.2 1.4.3 (contrast) and 2.5.8 (target size, minimum), measured.
 function checkPage() {
+  // A `color-mix()` computes to `color(srgb r g b / a)`, its channels from 0 to 1.
   const parse = (text) => {
-    const match = text.match(/rgba?\(([^)]+)\)/);
+    const mixed = text.match(/color\(srgb ([^)]+)\)/);
+    const match = mixed || text.match(/rgba?\(([^)]+)\)/);
     if (!match) return null;
     const parts = match[1].split(/[\s,/]+/).filter(Boolean).map(Number);
-    return { r: parts[0], g: parts[1], b: parts[2], a: parts.length > 3 ? parts[3] : 1 };
+    const scale = mixed ? 255 : 1;
+    return { r: parts[0] * scale, g: parts[1] * scale, b: parts[2] * scale, a: parts.length > 3 ? parts[3] : 1 };
   };
   const over = (top, bottom) => ({
     r: top.r * top.a + bottom.r * (1 - top.a),

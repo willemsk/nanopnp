@@ -1215,11 +1215,18 @@ test("test_ver142_n_a_line_over_a_picture_stands_9_to_1_from_its_casing_and_is_k
           return [...data.subarray(from, from + 3)];
         });
       // Down 40 px of the line: whole, or its dashes with the casing between them, as its swatch in the key has them.
-      const down = Array.from({ length: 40 }, (_, step) =>
-        strip(y - 20 + step).some((found) => off(found, colour) <= 2),
-      );
-      const runs = down.map((on) => (on ? "-" : " ")).join("");
+      const rows = (within: number, beside: number): boolean[] =>
+        Array.from({ length: 40 }, (_, step) =>
+          strip(y - 20 + step)
+            .slice(8 - beside, 9 + beside)
+            .some((found) => off(found, colour) <= within),
+        );
+      const down = rows(2, 8);
       const dash = DASHED[role];
+      // A dash's end that falls within a pixel shares it with the casing, so a dash is measured by the pixels that the
+      // line covers by half or more, within its casing, and a solid line by those that hold its colour whole.
+      const covered = dash === undefined ? down : rows(off(colour, ground) / 2, 1);
+      const runs = covered.map((on) => (on ? "-" : " ")).join("");
       expect(swatch.childElementCount > 1, role).toBe(dash !== undefined);
       if (dash === undefined) expect(runs, `${role}, ${theme}`).toBe("-".repeat(40));
       else {

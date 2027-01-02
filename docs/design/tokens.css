@@ -69,13 +69,23 @@
   --row: 1.875rem;          /* 30 px */
   --gap: 0.375rem;
   --pad: 0.5rem;
-  --radius: 6px;
+  --radius: 8px;
+  --radius-float: 12px;     /* what floats over the window: a dialog, a menu, the palette */
   --target-min: 24px;       /* WCAG 2.2 2.5.8 */
   --icon-button: var(--target-min); /* a row's reset or small action, an icon with a tooltip and a name (WB-82) */
 
   /* Trees (WB-83): each level set in under its parent's name, a guide line down from the parent's icon */
   --tree-indent: 0.75rem;   /* 12 px */
   --tree-guide: var(--line);
+
+  /* Surfaces: one ground runs through the window, parted by thin lines. A fill of the ink marks a thing at rest
+     (--tint) or under the pointer (--hover) on the ground and in a dialog alike. What floats over the window is frosted
+     glass with a faint edge and a shadow (VER-159 (b)). */
+  --tint: color-mix(in srgb, var(--ink) 4%, transparent);
+  --hover: color-mix(in srgb, var(--ink) 8%, transparent);
+  --glass: color-mix(in srgb, var(--panel) 92%, transparent);
+  --line-float: color-mix(in srgb, var(--ink) 22%, transparent);
+  --shadow-float: 0 12px 32px rgb(26 25 23 / 0.14);
 
   /* Focus (WB-24) */
   --focus-width: 2px;
@@ -92,7 +102,8 @@
   --row: 1.625rem;          /* 26 px */
   --gap: 0.25rem;
   --pad: 0.375rem;
-  --radius: 3px;
+  --radius: 4px;
+  --radius-float: 8px;
 }
 
 /* Spacing is a user setting beside density (WB-31): tight is two thirds of the gap and the padding */
@@ -133,6 +144,7 @@
     --code-comment: #9aa3ae;  /* 6.8:1 */
     --code-builtin: #6fcbe0;  /* 9.4:1 */
     --code-name: #8fb5ff;     /* 8.5:1 */
+    --shadow-float: 0 16px 44px rgb(0 0 0 / 0.52);
   }
 }
 
@@ -162,6 +174,7 @@
   --code-comment: #9aa3ae;  /* 6.8:1 */
   --code-builtin: #6fcbe0;  /* 9.4:1 */
   --code-name: #8fb5ff;     /* 8.5:1 */
+  --shadow-float: 0 16px 44px rgb(0 0 0 / 0.52);
 }
 
 /* The amber accent, a user setting (WB-20): data-accent on the root lays these over the blocks above. A theme of the
@@ -190,6 +203,13 @@
   --focus: #e2a04f;         /* focus ring, 6.9:1 on --sel */
   --sel: #2a2319;
   --warn: #e8c454;          /* 10.3:1 on --panel */
+}
+
+/* Glass is solid where the system asks for less transparency or draws its own colours. */
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  :root {
+    --glass: var(--panel);
+  }
 }
 
 /* Reduced motion follows the system unless the settings choose; data-motion is set by them. */

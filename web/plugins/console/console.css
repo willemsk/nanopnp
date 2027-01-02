@@ -79,7 +79,7 @@
 
 .np-console-fold:hover {
   color: var(--ink);
-  background: var(--bg);
+  background: var(--hover);
 }
 
 .np-console-folded {
@@ -216,7 +216,7 @@
 
 .np-console-button:where(:enabled):hover {
   color: var(--ink);
-  background: var(--bg);
+  background: var(--hover);
 }
 
 .np-console-button[data-action="interrupt"]:enabled {

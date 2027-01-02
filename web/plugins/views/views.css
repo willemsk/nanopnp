@@ -5,7 +5,7 @@
   height: 100%;
   min-height: 0;
   color: var(--ink);
-  background: var(--panel);
+  background: var(--bg);
 }
 .np-views-top,
 .np-views-bottom {
@@ -25,7 +25,6 @@
   flex-wrap: wrap;
   gap: var(--gap);
   padding: var(--gap) var(--pad);
-  border-bottom: 1px solid var(--line);
 }
 /* In a narrow view the icons close up, so that a map's fifteen stand in one row. */
 @container np-views-top (width < 480px) {
@@ -33,7 +32,7 @@
     gap: 3px;
   }
 }
-/* Each tool is a target of at least 24 px (WCAG 2.2 2.5.8), its edge 3:1 on the panel (1.4.11). */
+/* Each tool is a target of at least 24 px (WCAG 2.2 2.5.8), with no frame: its icon in the ink is what tells it. */
 .np-views-strip button {
   display: inline-flex;
   align-items: center;
@@ -41,11 +40,16 @@
   min-width: var(--target-min, 24px);
   min-height: var(--target-min, 24px);
   padding: 3px;
-  border: 1px solid var(--control-edge);
+  border: 1px solid transparent;
   border-radius: var(--radius);
-  background: var(--panel);
+  background: transparent;
   color: var(--ink);
   font: inherit;
+}
+/* Under the pointer, with the focus or with its menu open, a tool takes an edge of 3:1 (1.4.11) and the hover fill. */
+.np-views-strip button:where(:enabled:not([aria-disabled="true"]):hover, :focus-visible, [aria-expanded="true"]) {
+  border-color: var(--control-edge);
+  background: var(--hover);
 }
 .np-views-strip button[data-worded] {
   padding: 3px 8px;
@@ -74,7 +78,6 @@
   align-items: center;
   gap: var(--gap) calc(2 * var(--gap));
   padding: var(--gap) var(--pad);
-  border-bottom: 1px solid var(--line);
 }
 .np-views-choosers:empty,
 .np-views-choosers[hidden] {
@@ -135,11 +138,11 @@
   font-size: var(--text-xs);
   pointer-events: auto;
 }
-/* A pressed tool is filled and edged below in the accent, 5.6:1 on its fill; the ring is the focus's
-   alone (2.4.7). */
+/* A pressed tool is filled and edged below in the accent, 5.5:1 or more on the ground; the ring is the focus's
+   alone (2.4.7). It comes after the hover's rule, which it wins over. */
 .np-views-strip button[aria-pressed="true"] {
   background: var(--sel);
-  box-shadow: inset 0 -2px 0 var(--accent);
+  border-bottom: 2px solid var(--accent);
 }
 .np-views-strip button:disabled,
 .np-views-strip button[aria-disabled="true"] {
@@ -151,9 +154,6 @@
 }
 /* A tool that opens a menu, and its menu (WB-112), drawn as the frame's own (`np-Menu`): in the top layer, placed under
    its button by the script. */
-.np-views-strip button[aria-expanded="true"] {
-  background: var(--bg);
-}
 .np-views-menu {
   position: fixed;
   inset: auto;
@@ -162,12 +162,13 @@
   margin: 0;
   padding: 4px;
   overflow: auto;
-  border: 1px solid var(--control-edge);
-  border-radius: var(--radius);
-  background: var(--panel);
+  border: 1px solid var(--line-float);
+  border-radius: var(--radius-float);
+  background: var(--glass);
+  backdrop-filter: blur(18px);
   color: var(--ink);
   font-size: var(--text-sm);
-  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+  box-shadow: var(--shadow-float);
 }
 .np-views-strip .np-views-menu button {
   display: flex;
@@ -213,7 +214,7 @@
 .np-views-icon-button:hover,
 .np-views-icon-button:focus-visible {
   color: var(--ink);
-  background: var(--bg);
+  background: var(--hover);
 }
 .np-views-icon-button:focus-visible {
   outline: var(--focus-width, 2px) solid var(--focus);

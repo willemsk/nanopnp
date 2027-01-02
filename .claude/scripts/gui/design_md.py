@@ -79,6 +79,7 @@ def build(css: str) -> str:
     out += ["  number:", f"    fontFamily: '{num_font}'", f'    fontSize: "{sizes["md"]}"']
     out += ["  display:", f"    fontFamily: '{display_font}'", f'    fontSize: "{sizes["lg"]}"']
     out += ["rounded:", f'  md: "{light["--radius"][0]}"', f'  compact: "{compact["--radius"][0]}"']
+    out += [f'  float: "{light["--radius-float"][0]}"']
     out += [
         "spacing:",
         f'  gap: "{px(light["--gap"][0])}"',
@@ -151,7 +152,7 @@ def build(css: str) -> str:
         "| Token | Default | Compact |",
         "|---|---|---|",
     ]
-    for name in ("--row", "--gap", "--pad", "--radius"):
+    for name in ("--row", "--gap", "--pad", "--radius", "--radius-float"):
         out.append(f"| `{name}` | {px(light[name][0])} | {px(compact[name][0])} |")
     out += [
         f"| `--target-min` | {light['--target-min'][0]} | same |",

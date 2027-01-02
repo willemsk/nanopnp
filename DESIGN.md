@@ -39,8 +39,9 @@ typography:
     fontFamily: '"Newsreader", "Iowan Old Style", Georgia, serif'
     fontSize: "16px"
 rounded:
-  md: "6px"
-  compact: "3px"
+  md: "8px"
+  compact: "4px"
+  float: "12px"
 spacing:
   gap: "6px"
   pad: "8px"
@@ -132,15 +133,16 @@ At compact density, the body font size is 12.5px.
 | `--row` | 30px | 26px |
 | `--gap` | 6px | 4px |
 | `--pad` | 8px | 6px |
-| `--radius` | 6px | 3px |
+| `--radius` | 8px | 4px |
+| `--radius-float` | 12px | 8px |
 | `--target-min` | 24px | same |
 
 Spacing is configured independently alongside density as a user setting (WB-31).
 
 ## Shapes
 
-Corner radius is 6px by default and
-3px at compact density.
+Corner radius is 8px by default and
+4px at compact density.
 
 ## Motion
 

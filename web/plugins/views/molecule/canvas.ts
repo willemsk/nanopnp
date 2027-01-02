@@ -35,7 +35,7 @@ export const RULES = `
 /* A scene with no structure says so in place of the canvas. */
 .np-views-molecule-empty {
   position: absolute; inset: 0; display: grid; place-content: center; place-items: center; padding: var(--pad);
-  color: var(--muted); text-align: center; background: var(--panel);
+  color: var(--muted); text-align: center; background: var(--bg);
 }
 .np-views-molecule-empty p { margin: 0; }
 .np-views-molecule-empty[hidden] { display: none; }
@@ -43,7 +43,7 @@ export const RULES = `
   inset: var(--pad); border: 2px dashed var(--line); border-radius: 4px;
 }
 .np-views-molecule-empty[data-over] {
-  border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+  border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--bg));
 }
 `;
 
