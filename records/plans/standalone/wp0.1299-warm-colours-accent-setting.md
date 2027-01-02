@@ -272,17 +272,17 @@ laid over the built workbench in the state `solved`, in both themes. What the re
 - inside the media query for dark, `:root[data-accent="amber"]:not([data-theme="light"]) {`, and after it
   `:root[data-theme="dark"][data-accent="amber"] {`, both with `#e2a04f`, `#18140d`, `#e2a04f`, `#2a2319` and `#e8c454`.
 
-The setting stands after `theme`: `"accent"`, *Accent colour*, "Marks selections, buttons and links. Amber is closer to
-the warning colour.", keywords `accent`, `violet`, `purple`, `amber`, `orange` and `highlight`, scope `user`, default
-`"violet"`, choices *Violet* and *Amber*. `_setting_held(id, settings)` answers "Set by your theme. This choice
-applies to themes without an accent." for `accent` where the chosen theme is the user's and its own `colours` hold
-`accent`. `shipped`, `load` and `duplicate`'s callers take the
+The setting stands after `theme`: `"accent"`, *Accent colour*, "Colour of selections, buttons and links. Amber looks
+more like the warning colour than Violet does.", keywords `accent`, `violet`, `purple`, `amber`, `orange` and
+`highlight`, scope `user`, default `"violet"`, choices *Violet* and *Amber*. `_setting_held(id, settings)` answers "Set
+by your theme. Your choice here is used only with themes that have no accent colour of their own." for `accent` where
+the chosen theme is the user's and its own `colours` hold `accent`. `shipped`, `load` and `duplicate`'s callers take the
 accent, `"violet"` by default. `ThemeView` gains `accent`, the accent that the page draws with the chosen theme:
 `"violet"` where the setting is so held, and the setting's otherwise. `chosen_theme` lays the theme's colours over
-`shipped(<that accent>)`'s. `applySettings` passes it, or the setting's where no theme is chosen, to
-`setTheme(chosen, user, accent)`, which sets `data-accent` for `"amber"`, removes it otherwise, and compares the
-accent before it returns early. Record the answers folder by folder with
-`uv run just web-answers <suite>/<state>`, so that no command runs over 4 minutes.
+`shipped(<that accent>)`'s. `applySettings` passes it, or the setting's where no theme is chosen, to `setTheme(chosen,
+user, accent)`, which sets `data-accent` for `"amber"`, removes it otherwise, and compares the accent before it returns
+early. Record the answers folder by folder with `uv run just web-answers <suite>/<state>`, so that no command runs over
+4 minutes.
 
 **Item 4, the fonts.** `web/vendor/fonts/` holds these files, a `LICENSE.<name>` for each family and a `NOTICE.md` of
 KaTeX's form, which gives each file's whole sha256. Each has its weights from its file.

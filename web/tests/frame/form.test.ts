@@ -228,7 +228,7 @@ test("test_ver102_aa_a_form_read_again_under_a_press_moves_nothing_until_the_rel
     "panes.count",
     "pick:one",
   ]);
-  await eventually(() => line()?.textContent).toBe("Default 1 nm");
+  await eventually(() => line()?.textContent).toBe("Default: 1 nm");
   expect(pick().getBoundingClientRect().top).toBeGreaterThan(before);
 });
 

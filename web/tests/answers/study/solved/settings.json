@@ -22,7 +22,7 @@
   "section": "appearance",
   "section_title": "Appearance and accessibility",
   "title": "Accent colour",
-  "description": "Marks selections, buttons and links. Amber is closer to the warning colour.",
+  "description": "Colour of selections, buttons and links. Amber looks more like the warning colour than Violet does.",
   "scope": "user",
   "applies": "at once",
   "default": "violet",

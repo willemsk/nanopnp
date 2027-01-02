@@ -86,5 +86,13 @@
       "K2": {"met": true, "runs": 1114, "failing": 0},
       "cut": {"met": true, "runs": 1114, "failing": 0}
     }
+  },
+  "third_run": {
+    "about": "The same 280 states again on the source of 7cd246e52, which holds the screen review's fixes, with nothing else running. Each of the nine states files ended exit 0.",
+    "marks": {
+      "K1": {"met": true, "runs": 557, "failing": 0},
+      "K2": {"met": true, "runs": 1114, "failing": 0},
+      "cut": {"met": true, "runs": 1114, "failing": 0}
+    }
   }
 }
