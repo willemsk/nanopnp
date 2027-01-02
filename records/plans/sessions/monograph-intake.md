@@ -2,7 +2,8 @@
 
 **Status: intake written 1 January 2027, and the vision and the features discussed with the author on 2 January 2027
 (§5 and §6). Decided: violet as the accent, with amber as a choice, in a branding package of its own (WP0.1299); the
-vision of §5. Not decided: where each feature of §6 goes.**
+vision of §5; a package of its own for comparing variants, without the split view (§6); and the spike on quick answers
+(§5). Not decided: where the picture's features of §6 go.**
 
 Planning, not requirements: `SPECIFICATION.md` governs.
 
@@ -200,14 +201,17 @@ triangles (`docs/explainers/voltage-and-salt.json`, `mesh_check`). The current a
 transport number within 0.00015, and each ion's migration, diffusion, steric flux and advection within 0.25 % of the
 current. At 1 M the current agrees within 0.11 % (the WP0.1127 plan, *Measured in the trial*). Two things are not
 measured on ClyA: a change of charge, and the water flow, which on a simple tube moved by 10 % between a coarse and a
-fine mesh while the conductance moved by 0.06 %. The spike `2027-01-qa-1` asks for both.
+fine mesh while the conductance moved by 0.06 %. The spike `2027-01-qa-1` asks for both
+([its pull request](https://github.com/willemsk/nanopnp-spikes/pull/12)). The author approved its brief on 2 January 2027.
 
 ## 6. The features, sorted
 
-Checked against `main` at `b6ad2ff7d` by reading the code, not by running the workbench. Which phase or package takes
-the first two groups is the author's to decide.
+Checked against `main` at `b6ad2ff7d` by reading the code, not by running the workbench.
 
-**The comparison of variants,** the first group to build. None of it needs new physics.
+**The comparison of variants,** the first group to build. None of it needs new physics. Asked on 2 January 2027 where it
+should be built, over the first part of Phase 16 (*the recommendation*) and over a phase of its own, the author chose "A
+package of its own now": the first three rows as one standalone package, built after the new colours have merged. The
+split view waits for Phase 16, whose round chooses the library for 3D drawing that it needs.
 
 | Feature | Today | Missing |
 |---|---|---|
