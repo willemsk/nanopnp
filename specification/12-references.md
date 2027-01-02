@@ -87,7 +87,7 @@ Full bibliographic details, DOIs, open-access links, and BibTeX entries live in 
   [EchemFEM](https://github.com/LLNL/echemfem) (MIT) · [Gmsh](https://gmsh.info) (GPLv2+)
 - [MDAnalysis](https://docs.mdanalysis.org/) (LGPLv3; [Michaud-Agrawal et al. (2011)][michaudagrawal2011]) ·
   [GridDataFormats](https://github.com/MDAnalysis/GridDataFormats) ·
-  [mdahole2](https://github.com/MDAnalysis/mdahole2) (HOLE algorithm, [Smart et al. (1996)][smart1996])
+  [HOLE](https://www.holeprogram.org/) (Apache-2.0; [Smart et al. (1996)][smart1996])
 - [PDB2PQR](https://github.com/Electrostatics/pdb2pqr) (BSD; [Dolinsky et al. (2004)][dolinsky2004]) ·
   [PROPKA3](https://github.com/jensengroup/propka) ([Olsson et al. (2011)][olsson2011]) ·
   [APBS](https://github.com/Electrostatics/apbs) (BSD-3; [Baker et al. (2001)][baker2001]; [Jurrus et al. (2018)][jurrus2018]) ·

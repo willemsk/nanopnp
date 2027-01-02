@@ -5,27 +5,45 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
-from collections.abc import Mapping, Sequence
+from collections import Counter
+from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import Literal, NamedTuple, cast
 
 import yaml
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from nanopnp.api.case import Case
 from nanopnp.api.session import Session
 from nanopnp.charge.fields import load_document
 from nanopnp.charge.pqr import PQRFrame
 from nanopnp.cli.export import export_artefact
-from nanopnp.core.errors import InvalidValueError, NanopnpError, listed
+from nanopnp.core.errors import InvalidValueError, NanopnpError, RuledValueError, listed
+from nanopnp.core.hashing import file_hash
+from nanopnp.core.stages import MissingExtraError
+from nanopnp.density.radii import KERNEL_RADII, resolve_radii
 from nanopnp.io.defaults import deviations
 from nanopnp.io.store import Store, atomic_write_bytes
+from nanopnp.structure.ensemble import PAYLOAD_NAME as ENSEMBLE_PAYLOAD
+from nanopnp.structure.ensemble import AlignedEnsemble
 from nanopnp.structure.protonated import parent_residue
 from nanopnp_dev.comparison.cases import CLYA_AS, Pore
-from nanopnp_dev.comparison.sets import Run
+from nanopnp_dev.comparison.quantities import (
+    AVERAGES,
+    FLOWS,
+    MARK_OF,
+    POTENTIALS,
+    RULES,
+    significant,
+)
+from nanopnp_dev.comparison.record import read_record, record_file
+from nanopnp_dev.comparison.sets import Key, Run, millivolts
+from nanopnp_dev.comparison.shapes import Outcome, Point, Shard, read_shards
 from nanopnp_dev.comparison.solve import solve_runs
+from nanopnp_dev.comparison.tables import Tables, read_tables
 from nanopnp_dev.costs import environment_record
 from nanopnp_dev.geometry import LocatedLength
+from nanopnp_dev.hole import mean_radius
 from nanopnp_dev.paper import (
     BUNDLE_FILE,
     FRAMES,
@@ -38,14 +56,27 @@ from nanopnp_dev.reference_files import missing
 
 __all__ = [
     "COLUMNS",
+    "RECORD_PATH",
     "RUNS",
+    "Beside",
     "Column",
+    "HoleRadius",
     "Inputs",
     "Profile",
+    "Radii",
+    "Record",
+    "Solved",
+    "beside",
+    "figure",
     "main",
+    "make_record",
+    "markdown",
     "misnamed",
     "own_case",
     "pore",
+    "read_own_record",
+    "text",
+    "write_hole",
     "write_inputs",
     "write_structure",
 ]
@@ -53,6 +84,7 @@ __all__ = [
 logger = logging.getLogger("nanopnp_dev.own_outline")
 
 Column = Literal["paper", "own"]
+Radius = Literal["outline", "probe", "hole"]
 
 COLUMNS: tuple[Column, ...] = ("paper", "own")
 """Whose fixed charge a column takes: the paper's, as its charge file holds it, or the program's."""
@@ -63,6 +95,10 @@ OWN_STRUCTURE = "clya-as-frames-50-99.pdb"
 PROFILE_FILE = "profile.yaml"
 CHARGE_FILE = "charge.yaml"
 INPUTS_FILE = "inputs.json"
+HOLE_FILE = "hole.json"
+
+RECORD_SCHEMA: Literal["nanopnp/own-outline/v0.11"] = "nanopnp/own-outline/v0.11"
+RECORD_PATH = Path(__file__).resolve().parents[2] / "docs" / "project" / "clya-own-outline.json"
 
 # The outline that stages 1 to 4 drew from the trajectory of the same atoms (knowledge/04, note 01).
 PREDICTED = LocatedLength(value_nm=1.611, z_nm=-1.325)
@@ -373,6 +409,353 @@ def _solves(column: Column) -> str:
     return f"own-outline-{column}"
 
 
+# --- HOLE ------------------------------------------------------------------------------------
+
+
+class HoleRadius(_Strict):
+    """HOLE's radius as a mean of the frames, and how it was made.
+
+    Parameters
+    ----------
+    program_sha256
+        The digest of the program that ran.
+    starts_nm
+        The height that each frame's run started from.
+    """
+
+    program_sha256: str
+    starts_nm: tuple[float, ...]
+    radius: Profile
+
+
+def write_hole(executable: Path, made: Path, store: Store) -> HoleRadius:
+    """Run HOLE on the frames as stage 1 aligned them, and write its mean radius."""
+    import numpy as np
+
+    inputs = Inputs.model_validate_json((made / INPUTS_FILE).read_bytes())
+    case = own_case(made / OWN_STRUCTURE)
+    result = Session(store, write=False).run(case, upto="structure", progress=_progress)
+    artefact = result.artefacts["structure"]
+    if artefact.hash != inputs.hashes["structure"]:
+        raise InvalidValueError(
+            "The aligned frames are not those that the outline was drawn from. Run the leg "
+            "inputs again.",
+            file=str(made / INPUTS_FILE),
+        )
+    atoms = AlignedEnsemble.read(artefact.payload[ENSEMBLE_PAYLOAD])
+    radii = resolve_radii(
+        KERNEL_RADII["gaussian_vdw"],
+        resname=atoms.resname,
+        atom=atoms.name,
+        chain=atoms.chain,
+        resid=atoms.resid,
+        icode=atoms.icode,
+    )
+    z_nm = np.asarray(inputs.probe.z_nm)
+    start = inputs.probe.narrowest().z_nm
+    mean, starts = mean_radius(atoms.positions_nm, radii.radii_nm, z_nm, start, executable)
+    reached = np.isfinite(mean)
+    found = HoleRadius(
+        program_sha256=file_hash(executable),
+        starts_nm=starts,
+        radius=Profile(z_nm=z_nm[reached].tolist(), radius_nm=mean[reached].tolist()),
+    )
+    atomic_write_bytes(made / HOLE_FILE, (found.model_dump_json(indent=1) + "\n").encode())
+    return found
+
+
+# --- the record ------------------------------------------------------------------------------
+
+
+class Solved(_Strict):
+    """A column's result at one point."""
+
+    outcome: Outcome
+    reason: str | None = None
+    elements: int | None = None
+    values: dict[str, float] = Field(default_factory=dict)
+
+
+class Beside(_Strict):
+    """One point: each column beside the gated leg's, the published and the measured values.
+
+    Parameters
+    ----------
+    columns
+        The results on the program's own outline, by whose fixed charge they take.
+    gated
+        The same model's on the reference model's outline, with the paper's charge.
+    """
+
+    concentration_M: float
+    bias_V: float
+    columns: dict[Column, Solved]
+    gated: dict[str, float]
+    published: dict[str, float]
+    measured: dict[str, float]
+
+
+class Radii(_Strict):
+    """The pore's radius at each height, by the outline, by our probe and by HOLE."""
+
+    z_nm: tuple[float, ...]
+    outline_nm: tuple[float, ...]
+    probe_nm: tuple[float, ...]
+    hole_nm: tuple[float | None, ...]
+
+    @model_validator(mode="after")
+    def _as_long(self) -> Radii:
+        if {len(self.outline_nm), len(self.probe_nm), len(self.hole_nm)} != {len(self.z_nm)}:
+            raise RuledValueError("Each radius must have one value at each height.")
+        return self
+
+
+class Record(_Strict):
+    """The record of ClyA-AS on the program's own outline: results and radii alone.
+
+    Parameters
+    ----------
+    commits
+        The commit that each part was made on, and that of the gated leg's record.
+    hashes
+        The content hash of each stage's artefact, from which the columns' inputs were exported.
+    deviations
+        Each switch that the outline's case sets away from the validated default.
+    net_charge_e
+        The fixed charge that the program makes from the frames.
+    starts_nm
+        The height that each frame's run of HOLE started from.
+    """
+
+    schema_id: Literal["nanopnp/own-outline/v0.11"] = Field(alias="schema")
+    commits: dict[str, str]
+    machine: dict[str, object]
+    frames: int
+    hashes: dict[str, str]
+    deviations: dict[str, object]
+    net_charge_e: float
+    seconds: dict[Column, float]
+    hole_sha256: str
+    starts_nm: tuple[float, ...]
+    narrowest: dict[Radius, LocatedLength]
+    radii: Radii
+    points: tuple[Beside, ...]
+
+
+def beside(
+    columns: Mapping[Column, Mapping[Key, Solved]], gated: Mapping[Key, Point], tables: Tables
+) -> tuple[Beside, ...]:
+    """Return each point of the two columns beside the other values that are known there.
+
+    Raises
+    ------
+    InvalidValueError
+        If a column lacks a point, or a solve failed otherwise than by a refusal.
+    """
+    found = []
+    for key in (key for run in RUNS for key in run.solves()):
+        at: dict[Column, Solved] = {}
+        for column in COLUMNS:
+            solved = columns[column].get(key)
+            if solved is None or solved.outcome == "failed":
+                why = "is missing" if solved is None else f"failed: {solved.reason}"
+                raise InvalidValueError(
+                    f"The {key.words()}, with the charge of the column {column}, {why}."
+                )
+            at[column] = solved
+        found.append(
+            Beside(
+                concentration_M=key.concentration_M,
+                bias_V=key.bias_V,
+                columns=at,
+                gated=gated[key].values,
+                published={
+                    **tables.flows["full"].get(key.at, {}),
+                    **tables.averages.get(key.at, {}),
+                },
+                measured=dict(tables.measured.get(key.at, {})),
+            )
+        )
+    return tuple(found)
+
+
+def _column(shard: Shard) -> dict[Key, Solved]:
+    points = [row.point() for row in shard.rows]
+    return {
+        point.key: Solved(
+            outcome=point.outcome,
+            reason=point.reason,
+            elements=point.elements,
+            values={name: significant(value, 8) for name, value in point.values.items()},
+        )
+        for point in points
+    }
+
+
+def _rounded(radius_nm: Iterable[float]) -> tuple[float, ...]:
+    return tuple(round(float(value), 5) for value in radius_nm)
+
+
+def make_record(made: Path) -> Record:
+    """Return the record of what the legs left in a folder."""
+    inputs = Inputs.model_validate_json((made / INPUTS_FILE).read_bytes())
+    hole = HoleRadius.model_validate_json((made / HOLE_FILE).read_bytes())
+    shards = read_shards(made, [_solves(column) for column in COLUMNS])
+    lacking = [column for column in COLUMNS if _solves(column) not in shards]
+    if lacking:
+        raise InvalidValueError(f"The folder holds no solves of the column {listed(lacking)}.")
+    held = {column: shards[_solves(column)] for column in COLUMNS}
+    gated = read_record(record_file(CLYA_AS))
+    at = dict(zip(hole.radius.z_nm, hole.radius.radius_nm, strict=True))
+    radius = {"outline": inputs.outline, "probe": inputs.probe, "hole": hole.radius}
+    return Record(
+        schema=RECORD_SCHEMA,
+        commits={
+            "inputs": inputs.commit,
+            **{_solves(column): shard.commit for column, shard in held.items()},
+            "gated": gated.commit,
+        },
+        machine=held["own"].machine,
+        frames=len(hole.starts_nm),
+        hashes=inputs.hashes,
+        deviations=inputs.deviations,
+        net_charge_e=significant(inputs.net_charge_e, 8),
+        seconds={column: round(shard.seconds, 1) for column, shard in held.items()},
+        hole_sha256=hole.program_sha256,
+        starts_nm=_rounded(hole.starts_nm),
+        narrowest={
+            cast(Radius, name): LocatedLength(
+                value_nm=round(found.value_nm, 5), z_nm=round(found.z_nm, 5)
+            )
+            for name, found in ((name, profile.narrowest()) for name, profile in radius.items())
+        },
+        radii=Radii(
+            z_nm=_rounded(inputs.outline.z_nm),
+            outline_nm=_rounded(inputs.outline.radius_nm),
+            probe_nm=_rounded(inputs.probe.radius_nm),
+            hole_nm=tuple(None if z not in at else round(at[z], 5) for z in inputs.outline.z_nm),
+        ),
+        points=beside(
+            {column: _column(shard) for column, shard in held.items()},
+            gated.points(),
+            read_tables(CLYA_AS.folder),
+        ),
+    )
+
+
+def text(record: Record) -> str:
+    """Return the record's file, one point to a line."""
+    head = record.model_dump_json(by_alias=True, exclude={"points"})
+    points = ",\n".join(point.model_dump_json(exclude_none=True) for point in record.points)
+    return f'{head[:-1]},"points":[\n{points}\n]}}\n'
+
+
+def read_own_record(path: Path = RECORD_PATH) -> Record:
+    """Read the committed record."""
+    return Record.model_validate_json(path.read_bytes())
+
+
+def markdown(record: Record) -> str:
+    """Return each column's and the gated leg's difference to the paper as a Markdown table."""
+    names = {"paper": "own outline, paper's charge", "own": "own outline, own charge"}
+    lines = [
+        f"| c (M) | bias | quantity | paper | gated leg | {names['paper']} | {names['own']} |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for point in record.points:
+        kept = [name for name in (*FLOWS, *AVERAGES, *POTENTIALS) if name in point.published]
+        for name in kept:
+            paper = point.published[name]
+            ours = [point.gated, *(point.columns[column].values for column in COLUMNS)]
+            shown = [
+                "refused" if name not in values else _gap(name, values[name], paper)
+                for values in ours
+            ]
+            lines.append(
+                f"| {point.concentration_M:g} | {millivolts(point.bias_V)} | {name} | "
+                f"{paper:.4g} | {' | '.join(shown)} |"
+            )
+    return "\n".join(lines) + "\n"
+
+
+def _gap(name: str, ours: float, paper: float) -> str:
+    if RULES[MARK_OF[name]].kind == "relative":
+        return f"{100 * (ours / paper - 1):+.2f} %"
+    return f"{ours - paper:+.3g}"
+
+
+_LEGS: tuple[tuple[str, str, str], ...] = (
+    ("reference outline, paper's charge", "o", "0.35"),
+    ("own outline, paper's charge", "s", "C0"),
+    ("own outline, own charge", "^", "C1"),
+)
+
+
+def figure(record: Record, path: Path) -> Path:
+    """Draw each column's current and water flow beside the paper's, and the three radii."""
+    try:
+        from matplotlib import rc_context
+        from matplotlib.figure import Figure
+    except ImportError as error:  # pragma: no cover - the plot extra is installed in development
+        raise MissingExtraError(
+            "The figure needs Matplotlib: install the 'plot' extra.", name="matplotlib"
+        ) from error
+
+    points = [point for point in record.points if point.bias_V != 0.0]
+    ticks = [f"{point.concentration_M:g} M\n{millivolts(point.bias_V)}" for point in points]
+    with rc_context({"svg.hashsalt": RECORD_SCHEMA, "font.size": 8}):
+        drawn = Figure(figsize=(10, 6.5), layout="constrained")
+        grid = drawn.add_gridspec(2, 3)
+        for row, (name, words) in enumerate((("current_A", "current"), ("eof_m3_s", "water flow"))):
+            ax = drawn.add_subplot(grid[row, :2])
+            for label, marker, colour in _LEGS:
+                place = [one[0] for one in _LEGS].index(label)
+                found = []
+                for x, point in enumerate(points):
+                    values = point.gated if not place else point.columns[COLUMNS[place - 1]].values
+                    if name in values:
+                        gap = 100 * (values[name] / point.published[name] - 1)
+                        found.append((x + 0.15 * (place - 1), gap))
+                ax.plot(*zip(*found, strict=True), marker, ms=4, color=colour, label=label)
+            if name == "current_A":
+                for x, point in enumerate(points):
+                    if point.measured:
+                        ours, paper = point.measured["measured_A"], point.published[name]
+                        ax.errorbar(
+                            x + 0.3,
+                            100 * (ours / paper - 1),
+                            abs(100 * point.measured["sd_A"] / paper),
+                            fmt="x",
+                            ms=4,
+                            lw=0.8,
+                            color="C3",
+                            label=None if x else "measured",
+                        )
+                drawn.legend(*ax.get_legend_handles_labels(), loc="outside upper center", ncols=4)
+            ax.axhline(0.0, color="0.5", lw=0.6)
+            ax.set_xticks(range(len(points)), ticks)
+            ax.set_ylabel(f"{words} over the paper's, less one (%)")
+        ax = drawn.add_subplot(grid[:, 2])
+        radii = record.radii
+        curves: tuple[tuple[str, tuple[float | None, ...], str], ...] = (
+            ("the outline", radii.outline_nm, "-"),
+            ("our probe", radii.probe_nm, "--"),
+            ("HOLE", radii.hole_nm, ":"),
+        )
+        for label, radius, style in curves:
+            kept = [(r, z) for r, z in zip(radius, radii.z_nm, strict=True) if r is not None]
+            ax.plot(*zip(*kept, strict=True), style, lw=1.2, label=label)
+        ax.set_xlabel("radius (nm)")
+        ax.set_ylabel("height z (nm)")
+        ax.legend()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        drawn.savefig(path, metadata={"Date": None})
+    return path
+
+
+# --- the command ----------------------------------------------------------------------------
+
+
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog=f"python -m {_MODULE}")
     legs = parser.add_subparsers(dest="leg", required=True)
@@ -380,14 +763,18 @@ def _parser() -> argparse.ArgumentParser:
         ("structure", "check the fetched frames, and write them as one structure"),
         ("register", "register the frames' own charges to that structure"),
         ("inputs", "run stages 1 to 7, and export the outline and the charge"),
+        ("hole", "run HOLE on the frames as stage 1 aligned them"),
         ("solve", "solve a column"),
+        ("record", "write the record and its figure where they are committed"),
     ):
         leg = legs.add_parser(name, help=words)
         leg.add_argument("--made", type=Path, required=True, help="the folder of what is made")
         if name in ("structure", "register"):
             leg.add_argument("--archive", type=Path, required=True)
-        if name in ("register", "inputs"):
+        if name in ("register", "inputs", "hole"):
             leg.add_argument("--store", type=Path, required=True)
+        if name == "hole":
+            leg.add_argument("--executable", type=Path, required=True)
         if name == "solve":
             leg.add_argument("--column", choices=COLUMNS, required=True)
             leg.add_argument("--size-scale", type=float, default=1.0)
@@ -419,6 +806,24 @@ def _inputs(made: Path, store: Path) -> None:
     )
 
 
+def _hole(executable: Path, made: Path, store: Path) -> None:
+    found = write_hole(executable, made, Store(store))
+    theirs = found.radius.narrowest()
+    counts = Counter(found.starts_nm)
+    starts = [f"{count} from z = {start:.3f} nm" for start, count in counts.items()]
+    sys.stdout.write(
+        f"HOLE's mean radius is narrowest at z = {theirs.z_nm:.3f} nm, {theirs.value_nm:.4f} nm. "
+        f"Frames started: {listed(starts)}.\n"
+    )
+
+
+def _record(made: Path) -> None:
+    record = make_record(made)
+    atomic_write_bytes(RECORD_PATH, text(record).encode())
+    sys.stdout.write(markdown(record))
+    sys.stdout.write(f"wrote {RECORD_PATH} and {figure(record, RECORD_PATH.with_suffix('.svg'))}\n")
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Run a leg of ClyA-AS on the program's own outline, and return its exit code."""
     args = _parser().parse_args(argv)
@@ -432,6 +837,10 @@ def main(argv: Sequence[str] | None = None) -> int:
             sys.stdout.write(f"{words}\n")
         elif args.leg == "inputs":
             _inputs(made, args.store)
+        elif args.leg == "hole":
+            _hole(args.executable, made, args.store)
+        elif args.leg == "record":
+            _record(made)
         else:
             path = solve_runs(
                 _solves(args.column),

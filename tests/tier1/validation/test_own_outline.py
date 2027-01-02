@@ -2,16 +2,36 @@
 
 from __future__ import annotations
 
+import json
 import math
 from collections.abc import Sequence
 from pathlib import Path
 
 import numpy as np
 import pytest
+from pydantic import ValidationError
 
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.structure.read import load_universe, select
-from nanopnp_dev.own_outline import RUNS, Renamed, misnamed, write_structure
+from nanopnp_dev import hole
+from nanopnp_dev.comparison.cases import CLYA_AS
+from nanopnp_dev.comparison.record import read_record, record_file
+from nanopnp_dev.comparison.tables import read_tables
+from nanopnp_dev.geometry import LocatedLength
+from nanopnp_dev.own_outline import (
+    COLUMNS,
+    RECORD_SCHEMA,
+    RUNS,
+    Radii,
+    Record,
+    Renamed,
+    Solved,
+    beside,
+    misnamed,
+    read_own_record,
+    text,
+    write_structure,
+)
 
 Atoms = dict[str, tuple[float, float, float]]
 Residues = Sequence[tuple[str, Atoms]]
@@ -125,3 +145,126 @@ def test_val16_a_column_is_solved_at_the_points_that_its_note_registers() -> Non
     ends = [(salt, bias) for salt in (0.05, 3.0) for bias in (-200, -150, 0, 150, 200)]
     assert at == {*ends, *((0.5, bias) for bias in (-150, 0, 50, 150))}
     assert len(at) == 14
+
+
+# HOLE 2.3.2's own text on prepared 2WCD: started in the pore, and where it left it by its wall.
+SPHERE = """
+ highest radius point found:
+  at point   {x:7.3f} {y:7.3f} {z:7.3f}
+  closest atom surface   {radius:6.3f}   R00 ATM A  784
+  2nd closest surface    15.556   R00 ATM A  672
+  found on step  248
+ current point:
+  at point   -0.161   0.164 -11.000
+  closest atom surface   15.555   R00 ATM A  784
+  2nd closest surface    15.557   R00 ATM A  672
+  found on step  932
+  no. of rejections          397
+ stored as     0
+"""
+START = {"x": -0.164, "y": 0.165, "z": -11.0, "radius": 15.556}
+ABOVE = {"x": -0.166, "y": 0.166, "z": -10.5, "radius": 15.558}
+BELOW = {"x": -0.162, "y": 0.164, "z": -11.5, "radius": 15.571}
+OUTSIDE = {"x": -1.620, "y": -37.062, "z": 48.0, "radius": 40.625}
+
+
+def _text(*spheres: dict[str, float], ending: str = " HOLE: normal completion") -> str:
+    return "".join(SPHERE.format(**sphere) for sphere in spheres) + ending
+
+
+def test_ver163_fr08_the_radius_the_height_and_the_centre_are_read_from_holes_text() -> None:
+    # HOLE climbs from its start and then descends, in angstroms, and prints a second point a plane.
+    found = hole.read_spheres(_text(START, ABOVE, BELOW))
+    np.testing.assert_allclose(found.z_nm, [-1.15, -1.10, -1.05], atol=1e-12)
+    np.testing.assert_allclose(found.radius_nm, [1.5571, 1.5556, 1.5558], atol=1e-12)
+    with pytest.raises(hole.HoleError, match=r"At z = 4\.80 nm .* stands 3\.71 nm off the axis"):
+        hole.read_spheres(_text(START, OUTSIDE))
+    with pytest.raises(hole.HoleError, match="did not complete"):
+        hole.read_spheres(_text(START, ending=" ERROR in HOLE setup (s/r HOLSET)"))
+
+
+def test_ver163_a_frame_that_hole_leaves_by_the_wall_starts_again_twice_and_no_more(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # HOLE gives a radius and no error where it has left the pore, and a mean would hide it.
+    heights = np.arange(-30, 200) * hole.SAMPLE_NM
+    started: list[float] = []
+    good: set[float] = {9.0}
+
+    def run(_executable: Path, folder: Path, start_nm: float) -> str:
+        assert (folder / "atoms.pdb").read_text().count("ATOM") == 3
+        assert (folder / "radii.rad").read_text().count("VDWR") == 2
+        started.append(round(start_nm, 9))
+        return _text(START, ABOVE) if started[-1] in good else _text(START, OUTSIDE)
+
+    monkeypatch.setattr(hole, "_run", run)
+    atoms, radii = np.zeros((2, 3, 3)), np.array([0.2, 0.17, 0.2])
+    mean, starts = hole.mean_radius(atoms, radii, heights, -1.1, tmp_path / "hole")
+    assert started == [-1.1, 2.0, 9.0] * 2
+    np.testing.assert_allclose(starts, [9.0, 9.0])
+    reached = np.isfinite(mean)
+    np.testing.assert_allclose(heights[reached], [-1.1, -1.05])
+    np.testing.assert_allclose(mean[reached], [1.5556, 1.5558])
+    started.clear()
+    good.clear()
+    with pytest.raises(hole.HoleError, match="Frame 1 of 2"):
+        hole.mean_radius(atoms, radii, heights, -1.1, tmp_path / "hole")
+    assert started == [-1.1, 2.0, 9.0]
+
+
+@pytest.fixture(scope="module")
+def made() -> Record:
+    """Return a record whose two columns are the gated leg's own results."""
+    gated = read_record(record_file(CLYA_AS))
+    points = gated.points()
+    column = {
+        key: Solved(outcome=points[key].outcome, values=points[key].values)
+        for run in RUNS
+        for key in run.solves()
+    }
+    narrow = LocatedLength(value_nm=1.6, z_nm=-1.3)
+    return Record(
+        schema=RECORD_SCHEMA,
+        commits={"gated": gated.commit},
+        machine={},
+        frames=1,
+        hashes={},
+        deviations={"geometry.density.atoms": "as_loaded"},
+        net_charge_e=-72.0,
+        seconds=dict.fromkeys(COLUMNS, 1.0),
+        hole_sha256="0",
+        starts_nm=(-1.3,),
+        narrowest={"outline": narrow, "probe": narrow, "hole": narrow},
+        radii=Radii(z_nm=(0.0, 1.0), outline_nm=(2, 2), probe_nm=(2, 2), hole_nm=(2, None)),
+        points=beside(dict.fromkeys(COLUMNS, column), points, read_tables(CLYA_AS.folder)),
+    )
+
+
+def test_ver163_val16_each_point_stands_beside_the_values_of_its_own_salt_and_bias(
+    made: Record,
+) -> None:
+    point = next(one for one in made.points if (one.concentration_M, one.bias_V) == (0.5, 0.05))
+    # The paper's row at 0.5 M and +50 mV, and the measured current there.
+    assert point.published["current_A"] == pytest.approx(243.086e-12, rel=1e-5)
+    assert point.measured["measured_A"] == pytest.approx(249.97e-12)
+    assert point.gated["current_A"] == point.columns["own"].values["current_A"]
+    column = {
+        key: Solved(outcome="solved") for run in RUNS[1:] for key in run.solves()
+    }  # one salt short
+    with pytest.raises(InvalidValueError, match=r"0\.05 M .* is missing"):
+        beside(dict.fromkeys(COLUMNS, column), {}, read_tables(CLYA_AS.folder))
+
+
+def test_ver163_the_record_reads_back_and_takes_no_coordinate_and_no_vertex(
+    made: Record, tmp_path: Path
+) -> None:
+    path = tmp_path / "record.json"
+    path.write_text(text(made), encoding="utf-8")
+    assert read_own_record(path) == made
+    for place in ("radii", "points", None):
+        for name in ("vertices", "positions_nm"):
+            document = json.loads(text(made))
+            held = document if place is None else document[place]
+            (held[0] if place == "points" else held)[name] = [[1.0, 2.0]]
+            with pytest.raises(ValidationError, match=name):
+                Record.model_validate(document)
