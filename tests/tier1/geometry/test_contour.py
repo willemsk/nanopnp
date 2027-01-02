@@ -14,6 +14,7 @@ from shapely.geometry import LinearRing, Point, Polygon, box
 
 from nanopnp import Case, Session
 from nanopnp.core.errors import InvalidValueError, refusal_of
+from nanopnp.core.hashing import content_hash
 from nanopnp.core.stages import create
 from nanopnp.geometry import contour
 from nanopnp.geometry.contour import (
@@ -33,6 +34,7 @@ from nanopnp.geometry.contour import (
     simplify,
     smooth_vertices,
     snap_to_lines,
+    splined,
     taubin,
 )
 from nanopnp.geometry.contour import stage as contour_stage
@@ -49,11 +51,12 @@ from nanopnp.geometry.profile import (
 )
 from nanopnp.gui.web.checks import Said, said
 from nanopnp.gui.workbench.interface import Look
-from nanopnp.io.artefact import CASE_SCHEMA, Artefact, StageInputs
-from nanopnp.io.case import CaseValidationError
+from nanopnp.io.artefact import CASE_SCHEMA, Artefact, CaseArtefact, StageInputs
+from nanopnp.io.case import CaseValidationError, Contour, Density
 from nanopnp.io.store import Store
 from nanopnp.pipeline.case import load_case, resolve
 from nanopnp.pipeline.run import selected_stages
+from tests import REPOSITORY
 
 H = 0.05
 
@@ -796,6 +799,11 @@ def test_ver51_artefact_and_key(
         ),
         ("{simplify_tol_nm: 0.05}", r"simplify_tol_nm is 0\.05 nm\. .* h = 0\.05 nm"),
         ("{simplify_tol_nm: .inf}", r"simplify_tol_nm is inf nm"),
+        ("{spline: true, smoothing: none}", r"contour\.spline is true beside .*smoothing: none"),
+        (
+            "{spline: true, simplify_tol_nm: 0.01}",
+            r"simplify_tol_nm is 0\.01 nm beside geometry\.contour\.spline: true",
+        ),
     ],
 )
 def test_ver51_case_value_refusals(
@@ -876,3 +884,72 @@ def test_ver51_gate_failure_aborts_the_walk(tube: Path, tube_store: Store, tmp_p
     with pytest.raises(ContourGateError, match=r"loop topology: the map has no closed contour"):
         Session(tube_store, write=False).run(Case.load(case), upto="contour")
     assert not tube_store.contains(_key_artefact(case))
+
+
+# -- the spline ---------------------------------------------------------------
+
+
+def test_ver161_the_spline_follows_a_circle_and_samples_it_evenly() -> None:
+    # A smoothing spline, or one fitted to fewer points, would draw the pore narrower.
+    angle = 2.0 * math.pi * np.arange(40) / 40.0
+    circle = np.column_stack((2.0 + 0.3 * np.cos(angle), 0.3 * np.sin(angle)))
+    drawn = splined(circle, contour.SPLINE_SPACINGS * H)
+    radius = np.hypot(drawn[:, 0] - 2.0, drawn[:, 1])
+    assert np.abs(radius - 0.3).max() < 1e-6
+    assert len(drawn) == round(2.0 * math.pi * 0.3 / (contour.SPLINE_SPACINGS * H))
+    chords = np.linalg.norm(np.roll(drawn, -1, axis=0) - drawn, axis=1)
+    assert np.ptp(chords) < 1e-6
+    assert min_vertex_spacing(drawn) >= H
+
+
+PINNED = {
+    "stage 4": "83f3a84f8cef32160493c1909098e1ecd531864a3155ef12c8dc8f7eaac852b5",
+    "case": "0486e1c2d9a245235687fde4f38ecfb4735c5ef92a467e985d75c9844f06bf85",
+}
+"""Example 06's default stage-4 parameters and its case, hashed before the spline's key existed."""
+
+
+def test_ver161_the_spline_off_moves_no_key_and_on_it_moves_each(
+    tube: Path, tube_store: Store, tmp_path: Path
+) -> None:
+    # A new key that entered the hashes while off would orphan every stored run and sweep.
+    from nanopnp.sweep.plan import plan_from_document
+
+    def parameters(block: Contour) -> str:
+        return content_hash(
+            "nanopnp/profile/v0.5", contour_stage.contour_parameters(block, Density())
+        )
+
+    assert parameters(Contour()) == PINNED["stage 4"]
+    assert parameters(Contour(spline=True)) != PINNED["stage 4"]
+
+    example = REPOSITORY / "examples" / "06-pdb-to-mesh" / "2wcd.case.yaml"
+    text = example.read_text(encoding="utf-8")
+    (tmp_path / "2wcd-prepared.pdb").write_text("END\n", encoding="utf-8")
+    sweep = tmp_path / "bias.sweep.yaml"
+    sweep.write_text(
+        "schema: nanopnp/sweep/v0.5\nname: bias\nbase: base.case.yaml\naxes:\n"
+        "  - {name: bias, path: boundary_conditions.bias_V, values: [0.05, 0.1]}\n",
+        encoding="utf-8",
+    )
+    for block, moved in (("", False), (", spline: false", False), (", spline: true", True)):
+        path = tmp_path / "base.case.yaml"
+        path.write_text(text.replace("simplify_tol_nm: 0.02", f"simplify_tol_nm: 0.02{block}"))
+        assert block in path.read_text(encoding="utf-8")
+        found = {
+            CaseArtefact(load_case(path)).hash,
+            plan_from_document(sweep, check_meshes=False).base_hash,
+        }
+        assert (found != {PINNED["case"]}) is moved and len(found) == 1, block
+
+    plain, drawn = (
+        Session(tube_store, write=False).run(
+            Case.load(_case(tmp_path, tube, geometry=geometry, name=name)), upto="contour"
+        )
+        for geometry, name in (("", "plain"), ("geometry: {contour: {spline: true}}\n", "drawn"))
+    )
+    recorded = [run.manifest.geometry_and_mesh["contour"] for run in (plain, drawn)]
+    assert "spline" not in recorded[0] and "simplify_tol_nm" in recorded[0]  # type: ignore[operator]
+    assert recorded[1]["spline"] is True and "simplify_tol_nm" not in recorded[1]  # type: ignore[index, operator]
+    deviations = [{each.path for each in run.manifest.deviations} for run in (plain, drawn)]
+    assert deviations[1] - deviations[0] == {"geometry.contour.spline"}

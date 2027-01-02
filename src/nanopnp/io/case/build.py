@@ -301,6 +301,16 @@ class Contour(_Strict):
             "closing of radius 2h that the feature-size gate relies on"
         ),
     )
+    # Section 5.2.1, step 7. Off, it enters no hash, so a case from before the key keeps its own.
+    spline: Annotated[bool, KEYED_WHEN_SET] = Field(
+        default=False,
+        description=(
+            "`true`: draw a closed cubic spline through the smoothed points and sample it evenly "
+            "at 1.25 h, in place of the simplification, for an outline without the corners that "
+            "the simplification leaves. It needs `smoothing: taubin` and the default "
+            "`simplify_tol_nm`, which it does not read"
+        ),
+    )
 
 
 class Membrane(_Strict):

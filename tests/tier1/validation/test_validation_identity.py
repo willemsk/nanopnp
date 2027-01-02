@@ -254,6 +254,7 @@ def test_val03_a_structures_case_names_what_moves_its_outline_and_not_what_refin
         _geometry(density={"grid_spacing_nm": 0.04}),
         _geometry(contour={"smoothing": "none"}),
         _geometry(contour={"simplify_tol_nm": 0.01}),
+        _geometry(contour={"spline": True}),
     ):
         assert identity(refined) == default
 

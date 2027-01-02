@@ -739,6 +739,7 @@ def test_ver71_stage_leaves_move_their_consumers_key(tmp_path: Path) -> None:
         "geometry.contour.isolevel": ("contour", 0.6),
         "geometry.contour.smoothing": ("contour", "none"),
         "geometry.contour.simplify_tol_nm": ("contour", 0.01),
+        "geometry.contour.spline": ("contour", True),
         "geometry.membrane.thickness_nm": ("region", 5.0),
         "geometry.membrane.centre_z_nm": ("region", 0.5),
         "geometry.reservoir.radius_nm": ("region", 12.0),

@@ -61,6 +61,7 @@ SWITCH_PATHS: tuple[str, ...] = (
     "numerics.wall_distance.max_distance_nm",
     "numerics.linear.solver",
     "geometry.density.atoms",
+    "geometry.contour.spline",
 )
 
 MODEL_SWITCH_PATHS: frozenset[str] = frozenset(

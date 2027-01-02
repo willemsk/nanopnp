@@ -7,6 +7,7 @@ from nanopnp.geometry.contour.measured import (
     CLOSING_SPACINGS,
     FEATURE_FACTOR,
     RESAMPLE_SPACINGS,
+    SPLINE_SPACINGS,
     ContourMeasurement,
     condition,
     condition_map,
@@ -32,6 +33,7 @@ from nanopnp.geometry.contour.outline import (
     simplify,
     smooth_vertices,
     snap_to_lines,
+    splined,
     taubin,
 )
 from nanopnp.geometry.contour.stage import (
@@ -49,6 +51,7 @@ __all__ = [
     "PAYLOAD_NAME",
     "QUAD_SEGS",
     "RESAMPLE_SPACINGS",
+    "SPLINE_SPACINGS",
     "TAUBIN_LAMBDA",
     "TAUBIN_MU",
     "TAUBIN_PASSES",
@@ -73,5 +76,6 @@ __all__ = [
     "simplify",
     "smooth_vertices",
     "snap_to_lines",
+    "splined",
     "taubin",
 ]

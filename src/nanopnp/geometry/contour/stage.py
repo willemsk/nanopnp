@@ -22,6 +22,7 @@ from nanopnp.geometry.contour.measured import (
     CLOSING_SPACINGS,
     FEATURE_FACTOR,
     RESAMPLE_SPACINGS,
+    SPLINE_SPACINGS,
     condition_map,
     gate,
     gate_inputs,
@@ -97,15 +98,17 @@ def contour_parameters(
 ) -> dict[str, Canonicalisable]:
     """Return the stage-4 key's parameters: the block, h, the constants and the radius set.
 
-    The radius edits enter only where there are some.
+    The radius edits enter only where there are some, and the spline only where it is on.
     """
     name = KERNEL_RADII[density.kernel]
     parameters: dict[str, Canonicalisable] = {
-        "contour": contour.model_dump(mode="json"),
+        "contour": contour.model_dump(mode="json", exclude=None if contour.spline else {"spline"}),
         "h_nm": density.grid_spacing_nm,
         **KEY_CONSTANTS,
         "radius_set": {"name": name, "sha256": radius_set_digest(name)},
     }
+    if contour.spline:
+        parameters["spline"] = {"curve": "periodic cubic", "sample": f"{SPLINE_SPACINGS:g}h"}
     if radius_edits:
         parameters["radius_edits"] = [list(edit) for edit in radius_edits]
     return parameters
@@ -131,6 +134,7 @@ _RECORDED: tuple[str, ...] = (
     "isolevel",
     "smoothing",
     "simplify_tol_nm",
+    "spline",
     "h_c_nm",
     "vertex_count",
     "min_vertex_spacing_nm",
@@ -252,7 +256,10 @@ class ContourStage:
         summary: dict[str, Canonicalisable] = {
             "isolevel": contour.isolevel,
             "smoothing": contour.smoothing,
-            "simplify_tol_nm": contour.simplify_tol_nm,
+            # The spline replaces the simplification, so a record names one of the two.
+            **(
+                {"spline": True} if contour.spline else {"simplify_tol_nm": contour.simplify_tol_nm}
+            ),
             "h_c_nm": h,
             "vertex_count": len(loop),
             "min_vertex_spacing_nm": profile.provenance.min_vertex_spacing_nm,

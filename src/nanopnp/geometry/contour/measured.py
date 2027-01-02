@@ -27,6 +27,7 @@ from nanopnp.geometry.contour.outline import (
     mid_planes,
     resample,
     simplify,
+    splined,
     taubin,
 )
 from nanopnp.geometry.probe import probe_radius_profile
@@ -42,6 +43,14 @@ if TYPE_CHECKING:  # pragma: no cover - annotations only
 CLOSING_SPACINGS = 2.0
 
 RESAMPLE_SPACINGS = 0.5
+
+SPLINE_SPACINGS = 1.25
+"""A spline's samples, in grid spacings.
+
+The feature-size criterion measures two edges either side of a vertex. On 2WCD, samples at 1.05 and
+1.08 spacings failed it or only just met it; at 1.25 the loop has 0.117 nm against 0.1 nm [measured
+at h = 0.05 nm].
+"""
 
 BAND_HIGH_NM = 1.5
 
@@ -66,8 +75,14 @@ def condition(
     isolevel: float,
     smoothing: str,
     simplify_tol_nm: float,
+    spline: bool = False,
 ) -> ConditionedContour:
     """Run the conditioning steps on a stage-3 mean.
+
+    Parameters
+    ----------
+    spline
+        Sample a spline through the smoothed points, in place of the simplification.
 
     Raises
     ------
@@ -105,8 +120,12 @@ def condition(
         record("resampled", points)
         points = taubin(points)
         record("taubin", points)
-    points = simplify(points, simplify_tol_nm)
-    record("simplified", points)
+    if spline:
+        points = splined(points, SPLINE_SPACINGS * spacing_nm)
+        record("spline", points)
+    else:
+        points = simplify(points, simplify_tol_nm)
+        record("simplified", points)
     points, removed = enforce_spacing(points, spacing_nm)
     record("spacing", points)
     loop = canonical(points)
@@ -374,6 +393,7 @@ def condition_map(reduced: ReducedMap, contour: Contour, density: Density) -> Co
         isolevel=contour.isolevel,
         smoothing=contour.smoothing,
         simplify_tol_nm=contour.simplify_tol_nm,
+        spline=contour.spline,
     )
 
 

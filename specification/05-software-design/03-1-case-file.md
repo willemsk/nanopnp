@@ -609,8 +609,9 @@ NOTE (`geometry.contour`, stage 4, FR-07, FR-08; WP20): `isolevel`
 SHALL be finite and lie in (0, 1). `simplify_tol_nm` SHALL be finite, positive and below the
 density grid spacing h, because a larger tolerance discards resolved geometry and breaks the margin
 of the §5.2.1 NOTE on the contour's size target. Each is refused naming its value, and the second
-names h as well. `smoothing` is `taubin` or `none`. No other contour parameter and no gate
-threshold is a case key: they are the constants of §5.2.1, and they key the stage-4 artefact.
+names h as well. `smoothing` is `taubin` or `none`. `spline`, `false` by default, draws a closed spline through the
+smoothed points in place of the simplification; §5.2.1's NOTE on the spline says what refuses it. No other
+contour parameter and no gate threshold is a case key: they are the constants of §5.2.1, and they key the stage-4 artefact.
 Stage 4 emits a `nanopnp/profile/v0.5` document with `provenance.source: pipeline`, and its `sha256`
 is the digest of the stage-3 payload it was drawn from. The loop runs clockwise from its lowest
 vertex and stays in the stage-1 frame, so stage 5 applies `geometry.membrane.centre_z_nm` to it

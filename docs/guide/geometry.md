@@ -101,6 +101,19 @@ conditions the closed polygon for finite-element meshing:
 3. Polyline simplification ([Douglas & Peucker (1973)][douglas1973]) within `simplify_tol_nm` (which
    must be smaller than `grid_spacing_nm`) and vertex-spacing cleanup produce a clean polygon.
 
+For an outline without the corners that simplification leaves, set `spline: true`. Step 3 is then
+replaced by a closed cubic spline through the smoothed points, sampled evenly at 1.25 times
+`grid_spacing_nm`:
+
+```yaml
+geometry:
+  contour: {isolevel: 0.25, smoothing: taubin, spline: true}
+```
+
+The spline needs `smoothing: taubin`, and `simplify_tol_nm` must stay at its default because the
+spline does not read it. It gives a mesh with about 20 % more elements at the default sizes, and the
+run records it as a deviation from the validated model.
+
 The resulting contour must pass the geometric gates of
 [§5.2.1](../_generated/model/specification/05-software-design/02-pipeline-stages.md#521-contour-conditioning-and-its-gate):
 it must be a simple closed loop, stay clear of the symmetry axis, maintain meshable vertex spacing

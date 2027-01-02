@@ -301,7 +301,9 @@ Pipeline (WP20):
 5. Shapely `simplify` (Douglas–Peucker, topology preserved) runs at `simplify_tol_nm`, default
    0.02 nm, which must be below h.
 6. Vertices are removed until no edge is shorter than `h_c`.
-7. An optional periodic B-spline fit is not implemented.
+7. Where `geometry.contour.spline` is on, a periodic cubic spline through step 4's points takes the
+   place of step 5 and runs before step 6. It passes through every point, and is sampled evenly in arc
+   length at 1.25 h (NOTE below). It is off by default, and a deviation where it is on (FR-25).
 
 The constants are recorded in the WP20 plan, D4–D9. They key the stage-4 artefact and are not case
 keys.
@@ -328,6 +330,17 @@ removes, under 0.2 nm at the default grid, admit no water molecule and are thinn
 atom. Step 3 automates the "manual removal of overlapping and superfluous vertices" that the source
 work records. On the ClyA-AS ensemble, a closing of radius h leaves a groove that fails the
 criterion at 0.058 nm, and 2h passes it at 0.229 nm (WP20 plan, Design §2 and §4).
+
+NOTE (the spline, step 7; FR-07, FR-25; RUL-P12.1-9; VER-161): the spline gives an outline without the corners that
+the simplification leaves. On 2WCD the mean turn at a vertex falls from 29° to 10°, and the sharpest from 65° to
+37°. It interpolates, because a smoothing spline shrinks every small circle: one of 0.3 nm radius by 0.008 to 0.014 nm.
+The samples stand at 1.25 h because the feature-size criterion measures two edges either side of a vertex: at
+1.05 h and 1.08 h 2WCD's loop failed it or only just met it. What stage 4 emits stays a polygon, because its gate, the
+profile file, the ion-exclusion shell and the Gmsh backend each read one. `spline: true` SHALL be refused beside
+`smoothing: none`, which would leave it the grid's own steps to follow, and beside a `simplify_tol_nm` away from
+its default, which it does not read, naming both keys each time. Off, it enters neither the stage-4 key nor the case's
+hash nor a record. The samples' edges are all about as long as each other, which §5.2.2's rule for a wall of even
+edges is for.
 
 NOTE (the radius band, WP20): the lower bound is geometric. Inside
 the axis-centred sphere every atom is at least its own radius away, so the 25 % contour of the

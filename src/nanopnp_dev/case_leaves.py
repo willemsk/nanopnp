@@ -263,6 +263,9 @@ LEAVES: dict[str, Leaf] = {
     "geometry.contour.simplify_tol_nm": Leaf(
         "stage", "contour", "simplification tolerance for contour vertices in stage 4"
     ),
+    "geometry.contour.spline": Leaf(
+        "stage", "contour", "spline through the smoothed contour, sampled evenly, in stage 4"
+    ),
     "geometry.membrane.thickness_nm": Leaf(
         "stage", "region", "bilayer membrane slab thickness in stage 5 CAD assembly"
     ),

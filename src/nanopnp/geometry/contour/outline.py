@@ -29,6 +29,9 @@ TAUBIN_MU = -0.53
 
 TAUBIN_PASSES = 10
 
+ARC_STEPS = 32
+"""Steps per vertex in which a spline's arc length is measured."""
+
 
 class ContourGateError(NanopnpError):
     """Stage 4's contour failed a geometric criterion.
@@ -401,6 +404,28 @@ def simplify(loop: np.ndarray, tolerance_nm: float) -> np.ndarray:
             case_paths=("geometry.contour.isolevel", "geometry.contour.simplify_tol_nm"),
         )
     return exterior(simplified)
+
+
+def splined(loop: np.ndarray, spacing_nm: float) -> np.ndarray:
+    """Return the periodic cubic spline through the loop, sampled evenly near ``spacing_nm``.
+
+    It passes through every vertex. A smoothing spline would shrink the loop instead.
+    """
+    import numpy as np
+    from scipy.interpolate import CubicSpline
+
+    closed = np.vstack((loop, loop[:1]))
+    chords = np.linalg.norm(np.diff(closed, axis=0), axis=1)
+    knots = np.concatenate(([0.0], np.cumsum(chords)))
+    curve = CubicSpline(knots, closed, bc_type="periodic")
+    steps = np.arange(ARC_STEPS) / ARC_STEPS
+    fine = np.append((knots[:-1, None] + chords[:, None] * steps).ravel(), knots[-1])
+    lengths = np.linalg.norm(np.diff(curve(fine), axis=0), axis=1)
+    arc = np.concatenate(([0.0], np.cumsum(lengths)))
+    total = float(arc[-1])
+    count = max(3, round(total / spacing_nm))
+    targets = np.arange(count) * (total / count)
+    return np.asarray(curve(np.interp(targets, arc, fine)), dtype=np.float64)
 
 
 def _removal_cost(points: np.ndarray, vertex: int) -> float:

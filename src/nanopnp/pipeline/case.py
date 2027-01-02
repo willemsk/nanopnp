@@ -342,6 +342,23 @@ def _resolve_contour(document: CaseDocument, density: Density | None) -> Contour
             case_paths=("geometry.contour.simplify_tol_nm",),
             rule=("§5.3.1", "§5.2.1"),
         )
+    if spec.spline and spec.smoothing == "none":
+        raise CaseValidationError(
+            "geometry.contour.spline is true beside geometry.contour.smoothing: none. The spline "
+            "passes through the smoothed points. Without the smoothing it follows each step of "
+            "the grid. Set smoothing: taubin, or leave the spline out.",
+            case_paths=("geometry.contour.spline", "geometry.contour.smoothing"),
+            rule=("§5.2.1",),
+        )
+    default = Contour().simplify_tol_nm
+    if spec.spline and spec.simplify_tol_nm != default:
+        raise CaseValidationError(
+            f"geometry.contour.simplify_tol_nm is {spec.simplify_tol_nm} nm beside "
+            "geometry.contour.spline: true. The spline replaces the simplification, so no step "
+            f"reads the tolerance. Leave it at {default} nm, or leave the spline out.",
+            case_paths=("geometry.contour.spline", "geometry.contour.simplify_tol_nm"),
+            rule=("§5.2.1",),
+        )
     return spec
 
 

@@ -1,4 +1,4 @@
-"""VER-51: the vendored 2WCD through stage 4; its gate passes and its profile loads."""
+"""VER-51, VER-161: the vendored 2WCD through stage 4, and its outline drawn by a spline."""
 
 from __future__ import annotations
 
@@ -7,11 +7,22 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+from shapely.geometry import LinearRing, Point
 
 from nanopnp import Case, Session
-from nanopnp.geometry.contour import PAYLOAD_NAME
+from nanopnp.geometry.contour import (
+    PAYLOAD_NAME,
+    assemble_region,
+    close_and_open,
+    exterior,
+    extract_loops,
+    resample,
+    taubin,
+)
 from nanopnp.geometry.profile import PIPELINE_SOURCE, load_profile, min_feature_size
 from nanopnp.io.store import Store
+from nanopnp.symmetry.reduce import PAYLOAD_NAME as REDUCED_PAYLOAD
+from nanopnp.symmetry.reduce import ReducedMap
 
 pytestmark = pytest.mark.nightly
 
@@ -21,7 +32,9 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-def _case(tmp_path: Path, pdb: Path) -> Path:
+def _case(
+    tmp_path: Path, pdb: Path, *, contour: str = "", mesh: str = "", centre_z_nm: float = 0.0
+) -> Path:
     path = tmp_path / "2wcd.case.yaml"
     path.write_text(
         "schema: nanopnp/case/v0.10\n"
@@ -29,13 +42,15 @@ def _case(tmp_path: Path, pdb: Path) -> Path:
         "structure:\n"
         f"  source: {{path: {pdb}}}\n"
         "  symmetry: {point_group: C12}\n"
-        "geometry: {density: {atoms: as_loaded}}\n"
+        f"geometry: {{density: {{atoms: as_loaded}}, contour: {{{contour}}}, "
+        f"membrane: {{centre_z_nm: {centre_z_nm}}}}}\n"
         "electrolyte:\n"
         "  species: [{name: Na+, z: +1}, {name: Cl-, z: -1}]\n"
         "  concentration_M: 0.15\n"
         "  parameters: willems2020_nacl\n"
         "boundary_conditions: {bias_V: 0.1}\n"
-        "physics: {model: epnp-ns, solid_permittivities: {membrane: 3.2}}\n",
+        "physics: {model: epnp-ns, solid_permittivities: {protein: 20.0, membrane: 3.2}}\n"
+        f"numerics: {{mesh: {{{mesh}}}}}\n",
         encoding="utf-8",
     )
     return path
@@ -89,3 +104,45 @@ def test_ver51_2wcd_contour(
         "symmetry": result.artefacts["symmetry"].hash,
     }
     assert pytest.approx(0.05) == summary["h_c_nm"]
+
+
+def test_ver161_2wcds_spline_outline_keeps_its_wall_and_meshes_at_each_wall_size(
+    prepared_2wcd: Prepared2WCD, seeded_2wcd: Seed2WCD, tmp_path: Path
+) -> None:
+    # The samples are as long as each other, and netgen missed the wall size on each edge alike.
+    store = Store(seeded_2wcd(tmp_path / "store"))
+    for wall_h_nm in (0.05, 0.045, 0.04, 0.035, 0.0272, 0.0225):
+        case = _case(
+            tmp_path,
+            prepared_2wcd.path,
+            contour="spline: true",
+            mesh=f"wall_h_nm: {wall_h_nm}",
+            centre_z_nm=seeded_2wcd.centre_z_nm,
+        )
+        made = Session(store, write=False).run(Case.load(case), upto="mesh").artefacts
+        sizing = made["mesh"].summary["sizing"]
+        logger.info(
+            "2WCD spline at %.4f nm: %s elements, %s, rule %s",
+            wall_h_nm,
+            made["mesh"].summary["elements"],
+            sizing["wall_statistics"],  # type: ignore[index]
+            sizing.get("even_wall"),  # type: ignore[union-attr]
+        )
+        assert sizing["wall_statistics"]["mean_ratio"] <= 1.15  # type: ignore[index]
+
+    summary = made["contour"].summary
+    assert summary["min_feature_size_nm"] > 2 * 0.05
+    outline = load_profile(made["contour"].payload[PAYLOAD_NAME]).as_array()
+    reduced = ReducedMap.read(made["symmetry"].payload[REDUCED_PAYLOAD])
+    body, _ = close_and_open(
+        assemble_region(extract_loops(reduced.mean, reduced.r_nm, reduced.z_nm, 0.25)), 2 * 0.05
+    )
+    smoothed = LinearRing(taubin(resample(exterior(body), 0.05 / 2)))
+    off = max(smoothed.distance(Point(vertex)) for vertex in outline)
+    logger.info(
+        "2WCD spline: %d vertices, feature size %.4f nm, %.5f nm off the smoothed points",
+        len(outline),
+        summary["min_feature_size_nm"],
+        off,
+    )
+    assert off < 0.002
