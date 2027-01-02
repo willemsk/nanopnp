@@ -32,8 +32,10 @@ Each row is read from the file's character map. [verified][^maps]
   of them. A change of that list can so change the width of a number without changing its face. [verified][^lists]
 - A name or a title with a Greek letter is drawn in Iowan Old Style, Georgia or the system's serif, the first that the
   machine has, because `--font-display` names them in that order after Newsreader. [verified][^lists]
+- JetBrains Mono has U+2212, the minus, and draws it with the outline of its hyphen: both are 320 units wide of a figure's
+  600, where its plus is 470. A minus sent as U+2212 so looks like a hyphen in a number. [verified][^maps]
 
 [^maps]: The files in `web/vendor/fonts/`, read on 2 January 2027 with `uv run --with brotli python` and fontTools'
-    `TTFont(file).getBestCmap()`. Brotli is what fontTools needs to open a WOFF2 file, and the project does not depend
-    on it.
+    `TTFont(file).getBestCmap()`, and the outlines' widths with its `BoundsPen` over `getGlyphSet()`. Brotli is what
+    fontTools needs to open a WOFF2 file, and the project does not depend on it.
 [^lists]: `--font-num` and `--font-display` in `docs/design/tokens.css`.

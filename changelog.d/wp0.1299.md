@@ -18,3 +18,4 @@ project file changes. If you made a colour theme of your own, it keeps its old c
   - The logo, the documentation site, its figures and explainers, and the guide's pictures take the same neutral colours.
 - **Fixed**
   - Every placeholder in an empty box has enough contrast to read.
+  - A setting's *Default* line names the choice as its list does.

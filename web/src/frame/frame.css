@@ -177,7 +177,7 @@ code {
 }
 
 .np-Suite[data-hovered] {
-  background: var(--panel);
+  background: var(--hover);
 }
 
 .np-Suite[aria-current="page"] {
@@ -241,10 +241,11 @@ code {
   min-width: 0;
 }
 
-/* A name or a title is set in the serif, at a weight between regular and medium. */
+/* A name or a title is set in the serif, at a weight between regular and medium, and a pane's at 14 px, at which a
+   short name and its tool stand whole in the pane. */
 .np-HeadName {
   font-family: var(--font-display);
-  font-size: var(--text-lg);
+  font-size: 0.875rem;
   font-weight: 450;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -278,8 +279,19 @@ code {
   min-height: 0;
 }
 
-/* The views fill the area, whose neighbours cut a ring drawn outside it. */
+/* The views fill the area and lie over its own outline, and its neighbours cut a ring drawn outside it, so the focus
+   ring is drawn inside it and over the views. */
 .np-Views:focus-visible {
+  outline: none;
+}
+
+.np-Views:focus-visible::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  outline: var(--focus-width) solid var(--focus);
   outline-offset: calc(-1 * var(--focus-width));
 }
 
@@ -289,7 +301,7 @@ code {
 
 .np-PaneHead {
   font-family: var(--font-display);
-  font-size: var(--text-lg);
+  font-size: 0.875rem;
   font-weight: 450;
   margin: 0;
   padding: calc(var(--pad) + 2px) calc(var(--pad) + 4px) var(--gap);
@@ -596,6 +608,7 @@ code {
 .np-Count {
   margin-left: auto;
   color: var(--muted);
+  font-family: var(--font-num);
   font-size: var(--text-xs);
 }
 

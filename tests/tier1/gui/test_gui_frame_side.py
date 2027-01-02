@@ -37,6 +37,7 @@ from nanopnp.gui.workbench.events import Events
 from nanopnp.gui.workbench.follow import TOPICS_OF
 from nanopnp.gui.workbench.frame import FrameSide
 from nanopnp.gui.workbench.frame import shown as frame_shown
+from nanopnp.gui.workbench.frame.views import ACCENT_HELD
 from nanopnp.gui.workbench.history import Holder
 from nanopnp.gui.workbench.interface import Context, Upload
 from nanopnp.gui.workbench.opened import Opened, pump
@@ -431,7 +432,7 @@ def test_ver102_x_a_theme_that_sets_its_accent_holds_the_setting_and_leaves_the_
         each["id"]: each
         for each in cast("list[dict[str, Any]]", configured.listed_settings(context))
     }
-    assert listed["accent"]["held"] == ("Set by your theme." if held else None)
+    assert listed["accent"]["held"] == (ACCENT_HELD if held else None)
     if held:
         with pytest.raises(InvalidValueError, match="Set by your theme"):
             configured.setting(context, "accent", "violet")

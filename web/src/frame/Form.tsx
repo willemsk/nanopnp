@@ -178,8 +178,8 @@ export function FieldRow({
         });
       });
   };
-  // A default in its control's own words: a switch's on or off, a range's two ends, a multiple choice's labels, an
-  // empty text's word.
+  // A default in its control's own words: a switch's on or off, a range's two ends, a choice's label, a multiple
+  // choice's labels, an empty text's word.
   const labelOf = (value: string): string => field.choices?.find((choice) => choice.value === value)?.label ?? value;
   const defaultText =
     field.kind === "toggle" && typeof field.default === "boolean"
@@ -194,7 +194,7 @@ export function FieldRow({
             : field.default.map((value) => labelOf(String(value))).join(", ")
           : field.default === ""
             ? "empty"
-            : String(field.default);
+            : labelOf(String(field.default));
   const shownDefault = field.default === undefined ? null : `${defaultText}${field.unit ? ` ${field.unit}` : ""}`;
   // The words under a control describe it: its hint, why it is held, a value set aside, its help and its refusal.
   const described =

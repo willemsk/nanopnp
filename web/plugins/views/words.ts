@@ -2,6 +2,12 @@
 // A value said in plain words, as a text a user reads says it: a list joined in words, an error by its message,
 // never a value as JavaScript writes it, braces, brackets or `[object Object]` (the words' seventh rule, WB-81).
 
+const NUMBER =
+  /^−?(\d+(\.\d+)?(\u2009×\u200910[⁻⁰¹²³⁴-⁹]+)?|10[⁻⁰¹²³⁴-⁹]+)(°|\u202f[A-Za-zµμΩÅ%°][A-Za-zµμΩÅ°⁻⁰¹²³⁴-⁹/·]*)?$/u;
+
+/** Whether a text is one number with at most its unit, as the server writes a value that stands alone on a line. */
+export const isNumber = (text: string): boolean => NUMBER.test(text);
+
 /** A list joined in words: `a`, `a and b`, `a, b and c`; `none` where it is empty. */
 export function inWords(items: readonly string[], none = "none"): string {
   if (items.length === 0) return none;

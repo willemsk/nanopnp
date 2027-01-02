@@ -274,8 +274,9 @@ laid over the built workbench in the state `solved`, in both themes. What the re
 
 The setting stands after `theme`: `"accent"`, *Accent colour*, "Marks selections, buttons and links. Amber is closer to
 the warning colour.", keywords `accent`, `violet`, `purple`, `amber`, `orange` and `highlight`, scope `user`, default
-`"violet"`, choices *Violet* and *Amber*. `_setting_held(id, settings)` answers "Set by your theme." for `accent` where
-the chosen theme is the user's and its own `colours` hold `accent`. `shipped`, `load` and `duplicate`'s callers take the
+`"violet"`, choices *Violet* and *Amber*. `_setting_held(id, settings)` answers "Set by your theme. This choice
+applies to themes without an accent." for `accent` where the chosen theme is the user's and its own `colours` hold
+`accent`. `shipped`, `load` and `duplicate`'s callers take the
 accent, `"violet"` by default. `ThemeView` gains `accent`, the accent that the page draws with the chosen theme:
 `"violet"` where the setting is so held, and the setting's otherwise. `chosen_theme` lays the theme's colours over
 `shipped(<that accent>)`'s. `applySettings` passes it, or the setting's where no theme is chosen, to
@@ -428,6 +429,10 @@ so it is a helper's `RUN`.
   for every `::placeholder`, which `shoot.cjs:checkPage` measures, and REV-15.03-2 set to `fixed`. Done when
   `design_md.py --check`, `web/tests/frame/{form,layout,dialogs}.test.ts`, `web/tests/views/{table,plot}.test.ts` and
   `web/tests/suites/{study,analysis}.test.ts` pass. **Executor:** main
+
+  > **Outcome — the heads are 14 px, and more takes each face.** The screen review found *charged-tube › Overview* cut at
+  > `--text-lg`, so both head classes take `0.875rem`, at which it stands whole. A table's title takes the heads' serif,
+  > and a count in the tree and a number in a column that also holds words take the monospace, because WB-21 names them.
 - [x] 6. The surfaces, the tools and the glass (D6): `tokens.css`, `DESIGN.md`, `frame.css`, `host.css`,
   `assistant.css`, the style sheets of `web/plugins/`, `views/table/look.ts`, `views/chrome.ts` and
   `.claude/scripts/gui/shoot.cjs`; VER-159 (b); a new WB row. Done when `design_md.py --check`,
@@ -466,7 +471,9 @@ so it is a helper's `RUN`.
   > **Outcome — the pictures.** The four of ClyA come from the pore's project with its prepared model alone, renamed
   > `clya`, as the pictures before named it, with the shipped ePNP-NS preset and one study. Each is a PNG of 256 colours,
   > chosen so that the status marks and the colour bars keep their colours, which a median-cut palette lost. They were taken again from a build that holds the
-  > fixes of part 1's review.
+  > fixes of part 1's review, and once more after the screen review, because each shows a pane's head.
+  > The Mesh picture is zoomed to the pore's wall in the membrane, because in the whole map the edges hide the colour of
+  > the protein, which its alternative texts name.
 - [x] 14. The round's marks, with no `MARKS` hand-back, which would wait for the author. Where the helper's prompt
   carries the round's rows, because the author said that the marks are in, it takes `/np-gui collect` from its step 2:
   each *change* is built in this part or recorded as a review item, and a picture that it alters is taken again. Where
