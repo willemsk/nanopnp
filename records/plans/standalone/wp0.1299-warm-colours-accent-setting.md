@@ -448,7 +448,7 @@ so it is a helper's `RUN`.
   > function, number and special colours measured 4.37:1 to 4.44:1 on `#f3f1ec`. The first three take `--code-keyword`,
   > `--code-name` and `--code-number`, and the special one, which marks an escape in a string, takes `--code-string`.
   > Every code text then measures 4.54:1 or more in the light scheme and 5.42:1 or more in the dark one, over 110 pages.
-- [ ] 12. The figures and the explainers (D7): `plot/style.py`, `explainers.css`, every figure of `docs/assets/figures/`,
+- [x] 12. The figures and the explainers (D7): `plot/style.py`, `explainers.css`, every figure of `docs/assets/figures/`,
   and the two tables of `docs/design/figures.md`. Done when `figures.py --check`, `tests/tier1/plot/test_style.py`,
   `tests/tier1/validation/test_explainer_figure.py` and `web/tests/explainers/` pass. **Executor:** main
 - [ ] 13. The guide's nine pictures. Done when each shows what its alternative text says, and `uv run just docs` passes.

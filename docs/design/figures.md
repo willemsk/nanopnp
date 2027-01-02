@@ -70,16 +70,16 @@ Each figure is drawn twice, for the light and the dark page. The values are thos
 
 | Name | Meaning | Light | Dark |
 |---|---|---|---|
-| `ink` | Data, text, the drawn model | `#16181d` | `#e8eaef` |
-| `muted` | Notes and axis text | `#646a76` | `#a9afbd` |
-| `second` | Axes with their ticks, zero lines and a second curve | `#8b909b` | `#858b98` |
-| `scaffold` | Guides and boxes | `#b3b7bf` | `#5a606c` |
+| `ink` | Data, text, the drawn model | `#1a1917` | `#eceae4` |
+| `muted` | Notes and axis text | `#5c5951` | `#a3a098` |
+| `second` | Axes with their ticks, zero lines and a second curve | `#736e65` | `#6e717a` |
+| `scaffold` | Guides and boxes | `#c8c3b8` | `#4c4e56` |
 | `cis` | The cis side and its boundary | `#2f7ed8` | `#6db1ff` |
 | `trans` | The trans side and its boundary | `#d62728` | `#ff7b72` |
 | `wall` | No-slip walls and the membrane's outline | `#2e8b45` | `#5cc47a` |
 | `cation` | Cations and positive charge | `#1f6fb4` | `#74b3ee` |
 | `anion` | Anions and negative charge | `#c8322b` | `#ff857c` |
-| `protein` | The pore's body | `#c6c8cc` | `#4b505b` |
+| `protein` | The pore's body | `#cbc7bd` | `#464952` |
 | `membrane` | The bilayer | `#cfe8da` | `#24402f` |
 | `fluid` | Electrolyte | `#f1f7f7` | `#232a31` |
 | `flag` | What fails, stops or is not used | `#a85c00` | `#e0a040` |
@@ -93,13 +93,13 @@ The interactive figures' maps have a few colours of their own, set in `docs/java
 
 | Name | Meaning | Light | Dark |
 |---|---|---|---|
-| `paper` | An ion at its bulk concentration, no potential, or water at rest | `#ffffff` | `#14171c` |
+| `paper` | An ion at its bulk concentration, no potential, or water at rest | `#ffffff` | `#101114` |
 | `cation`, `cation-deep` | More Na⁺ than in the bulk; a positive potential | `#4c93cf`, `#0a2c4d` | `#3d83bf`, `#d4e8fb` |
 | `anion`, `anion-deep` | More Cl⁻ than in the bulk; a negative potential | `#e0685f`, `#570f0b` | `#cf5a52`, `#ffdcd8` |
 | `less`, `less-deep` | Less of either ion than in the bulk | `#b9a36a`, `#4d3f16` | `#8a7741`, `#f3e6bd` |
 | `water`, `water-deep` | The water's speed | `#5b9fa8`, `#0f3940` | `#4a8f99`, `#d3f2f5` |
-| `solid` | The pore's body and the membrane | `#c6c8cc` | `#4b505b` |
-| `edge` | The outline of a control or a colour bar, an axis and a zero line | `#7a808c` | `#858c9b` |
+| `solid` | The pore's body and the membrane | `#cbc7bd` | `#464952` |
+| `edge` | The outline of a control or a colour bar, an axis and a zero line | `#736e65` | `#6e717a` |
 
 `edge` stands there in place of `scaffold`, because an outline that a reader operates or reads a value against needs a
 contrast of 3.

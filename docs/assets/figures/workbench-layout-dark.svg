@@ -31,7 +31,7 @@ L 555.984 6.3
 L 5.616 6.3 
 L 5.616 31.5 
 z
-" clip-path="url(#p5f9019beb1)" style="fill: none; stroke: #5a606c; stroke-width: 0.9; stroke-linejoin: miter"/>
+" clip-path="url(#p5f9019beb1)" style="fill: none; stroke: #4c4e56; stroke-width: 0.9; stroke-linejoin: miter"/>
    </g>
    <g id="patch_3">
     <path d="M 5.616 289.8 
@@ -40,7 +40,7 @@ L 78.624 31.5
 L 5.616 31.5 
 L 5.616 289.8 
 z
-" clip-path="url(#p5f9019beb1)" style="fill: none; stroke: #5a606c; stroke-width: 0.9; stroke-linejoin: miter"/>
+" clip-path="url(#p5f9019beb1)" style="fill: none; stroke: #4c4e56; stroke-width: 0.9; stroke-linejoin: miter"/>
    </g>
    <g id="patch_4">
     <path d="M 78.624 214.2 
@@ -49,7 +49,7 @@ L 185.328 31.5
 L 78.624 31.5 
 L 78.624 214.2 
 z
-" clip-path="url(#p5f9019beb1)" style="fill: none; stroke: #5a606c; stroke-width: 0.9; stroke-linejoin: miter"/>
+" clip-path="url(#p5f9019beb1)" style="fill: none; stroke: #4c4e56; stroke-width: 0.9; stroke-linejoin: miter"/>
    </g>
    <g id="patch_5">
     <path d="M 185.328 214.2 
@@ -58,7 +58,7 @@ L 314.496 31.5
 L 185.328 31.5 
 L 185.328 214.2 
 z
-" clip-path="url(#p5f9019beb1)" style="fill: none; stroke: #5a606c; stroke-width: 0.9; stroke-linejoin: miter"/>
+" clip-path="url(#p5f9019beb1)" style="fill: none; stroke: #4c4e56; stroke-width: 0.9; stroke-linejoin: miter"/>
    </g>
    <g id="patch_6">
     <path d="M 314.496 214.2 
@@ -67,7 +67,7 @@ L 555.984 31.5
 L 314.496 31.5 
 L 314.496 214.2 
 z
-" clip-path="url(#p5f9019beb1)" style="fill: none; stroke: #5a606c; stroke-width: 0.9; stroke-linejoin: miter"/>
+" clip-path="url(#p5f9019beb1)" style="fill: none; stroke: #4c4e56; stroke-width: 0.9; stroke-linejoin: miter"/>
    </g>
    <g id="patch_7">
     <path d="M 78.624 289.8 
@@ -76,11 +76,11 @@ L 555.984 214.2
 L 78.624 214.2 
 L 78.624 289.8 
 z
-" clip-path="url(#p5f9019beb1)" style="fill: none; stroke: #5a606c; stroke-width: 0.9; stroke-linejoin: miter"/>
+" clip-path="url(#p5f9019beb1)" style="fill: none; stroke: #4c4e56; stroke-width: 0.9; stroke-linejoin: miter"/>
    </g>
    <g id="text_1">
     <!-- File   Edit   View   Go   Help -->
-    <g style="fill: #e8eaef" transform="translate(11.232 21.992041) scale(0.085 -0.085)">
+    <g style="fill: #eceae4" transform="translate(11.232 21.992041) scale(0.085 -0.085)">
      <defs>
       <path id="Inter-Regular-89" d="M 563 0 
 L 1156 0 
@@ -320,7 +320,7 @@ z
    </g>
    <g id="text_2">
     <!-- project name     ◆ 3 changed -->
-    <g style="fill: #e8eaef" transform="translate(221.518477 21.992041) scale(0.085 -0.085)">
+    <g style="fill: #eceae4" transform="translate(221.518477 21.992041) scale(0.085 -0.085)">
      <defs>
       <path id="Inter-Regular-356" d="M 494 0 
 L 1056 0 
@@ -527,7 +527,7 @@ z
    </g>
    <g id="text_3">
     <!-- Commands  Ctrl+K -->
-    <g style="fill: #e8eaef" transform="translate(474.188078 21.992041) scale(0.085 -0.085)">
+    <g style="fill: #eceae4" transform="translate(474.188078 21.992041) scale(0.085 -0.085)">
      <defs>
       <path id="Inter-Regular-49" d="M 2447 -63 
 C 3400 -63 4163 519 4325 1466 
@@ -614,7 +614,7 @@ z
    </g>
    <g id="text_4">
     <!-- Suites -->
-    <g style="fill: #e8eaef" transform="translate(11.232 47.373926) scale(0.09 -0.09)">
+    <g style="fill: #eceae4" transform="translate(11.232 47.373926) scale(0.09 -0.09)">
      <defs>
       <path id="Inter-Regular-18e" d="M 2053 -81 
 C 3128 -81 3744 506 3744 1269 
@@ -661,7 +661,7 @@ z
    </g>
    <g id="text_5">
     <!-- 0  Library -->
-    <g style="fill: #a9afbd" transform="translate(11.232 75.6) scale(0.08 -0.08)">
+    <g style="fill: #a3a098" transform="translate(11.232 75.6) scale(0.08 -0.08)">
      <defs>
       <path id="Inter-Regular-53f" d="M 2019 -63 
 C 3059 -63 3656 809 3656 2325 
@@ -737,7 +737,7 @@ z
    </g>
    <g id="text_6">
     <!-- 1  Molecular -->
-    <g style="fill: #a9afbd" transform="translate(11.232 94.5) scale(0.08 -0.08)">
+    <g style="fill: #a3a098" transform="translate(11.232 94.5) scale(0.08 -0.08)">
      <defs>
       <path id="Inter-Regular-540" d="M 2041 4656 
 L 1313 4656 
@@ -789,7 +789,7 @@ z
    </g>
    <g id="text_7">
     <!-- 2  Meso -->
-    <g style="fill: #a9afbd" transform="translate(11.232 113.4) scale(0.08 -0.08)">
+    <g style="fill: #a3a098" transform="translate(11.232 113.4) scale(0.08 -0.08)">
      <defs>
       <path id="Inter-Regular-541" d="M 481 0 
 L 3447 0 
@@ -820,7 +820,7 @@ z
    </g>
    <g id="text_8">
     <!-- 3  Continuum -->
-    <g style="fill: #a9afbd" transform="translate(11.232 132.3) scale(0.08 -0.08)">
+    <g style="fill: #a3a098" transform="translate(11.232 132.3) scale(0.08 -0.08)">
      <use xlink:href="#Inter-Regular-543"/>
      <use xlink:href="#Inter-Regular-6eb" transform="translate(61.765625 0)"/>
      <use xlink:href="#Inter-Regular-6eb" transform="translate(89.890625 0)"/>
@@ -837,7 +837,7 @@ z
    </g>
    <g id="text_9">
     <!-- 4  Physics -->
-    <g style="fill: #a9afbd" transform="translate(11.232 151.2) scale(0.08 -0.08)">
+    <g style="fill: #a3a098" transform="translate(11.232 151.2) scale(0.08 -0.08)">
      <defs>
       <path id="Inter-Regular-544" d="M 375 947 
 L 2566 947 
@@ -892,7 +892,7 @@ z
    </g>
    <g id="text_10">
     <!-- 5  Study -->
-    <g style="fill: #a9afbd" transform="translate(11.232 170.1) scale(0.08 -0.08)">
+    <g style="fill: #a3a098" transform="translate(11.232 170.1) scale(0.08 -0.08)">
      <defs>
       <path id="Inter-Regular-545" d="M 1956 -63 
 C 2853 -63 3509 594 3509 1488 
@@ -926,7 +926,7 @@ z
    </g>
    <g id="text_11">
     <!-- 6  Analysis -->
-    <g style="fill: #a9afbd" transform="translate(11.232 189) scale(0.08 -0.08)">
+    <g style="fill: #a3a098" transform="translate(11.232 189) scale(0.08 -0.08)">
      <defs>
       <path id="Inter-Regular-547" d="M 2019 -63 
 C 2969 -63 3588 634 3588 1503 
@@ -981,7 +981,7 @@ z
    </g>
    <g id="text_12">
     <!-- plugin suites -->
-    <g style="fill: #a9afbd" transform="translate(11.232 207.9) scale(0.08 -0.08)">
+    <g style="fill: #a3a098" transform="translate(11.232 207.9) scale(0.08 -0.08)">
      <use xlink:href="#Inter-Regular-34d"/>
      <use xlink:href="#Inter-Regular-2e2" transform="translate(61.234375 0)"/>
      <use xlink:href="#Inter-Regular-395" transform="translate(85.453125 0)"/>
@@ -999,7 +999,7 @@ z
    </g>
    <g id="text_13">
     <!-- Ctrl+Alt+0 … 9 -->
-    <g style="fill: #a9afbd" transform="translate(11.232 245.7) scale(0.08 -0.08)">
+    <g style="fill: #a3a098" transform="translate(11.232 245.7) scale(0.08 -0.08)">
      <defs>
       <path id="Inter-Regular-5e1" d="M 922 -41 
 C 1156 -41 1344 147 1344 381 
@@ -1058,7 +1058,7 @@ z
    </g>
    <g id="text_14">
     <!-- Project tree -->
-    <g style="fill: #e8eaef" transform="translate(84.24 47.373926) scale(0.09 -0.09)">
+    <g style="fill: #eceae4" transform="translate(84.24 47.373926) scale(0.09 -0.09)">
      <use xlink:href="#Inter-Regular-178"/>
      <use xlink:href="#Inter-Regular-356" transform="translate(63.875 0)"/>
      <use xlink:href="#Inter-Regular-318" transform="translate(99.859375 0)"/>
@@ -1075,7 +1075,7 @@ z
    </g>
    <g id="text_15">
     <!-- Ctrl+B -->
-    <g style="fill: #a9afbd" transform="translate(155.6495 47.010156) scale(0.08 -0.08)">
+    <g style="fill: #a3a098" transform="translate(155.6495 47.010156) scale(0.08 -0.08)">
      <defs>
       <path id="Inter-Regular-41" d="M 563 0 
 L 2266 0 
@@ -1113,7 +1113,7 @@ z
    </g>
    <g id="text_16">
     <!-- project map -->
-    <g style="fill: #a9afbd" transform="translate(84.24 75.6) scale(0.08 -0.08)">
+    <g style="fill: #a3a098" transform="translate(84.24 75.6) scale(0.08 -0.08)">
      <use xlink:href="#Inter-Regular-34d"/>
      <use xlink:href="#Inter-Regular-356" transform="translate(61.234375 0)"/>
      <use xlink:href="#Inter-Regular-318" transform="translate(97.21875 0)"/>
@@ -1129,7 +1129,7 @@ z
    </g>
    <g id="text_17">
     <!-- studies and their models -->
-    <g style="fill: #a9afbd" transform="translate(84.24 94.5) scale(0.08 -0.08)">
+    <g style="fill: #a3a098" transform="translate(84.24 94.5) scale(0.08 -0.08)">
      <use xlink:href="#Inter-Regular-369"/>
      <use xlink:href="#Inter-Regular-37b" transform="translate(52.78125 0)"/>
      <use xlink:href="#Inter-Regular-395" transform="translate(85.5 0)"/>
@@ -1158,7 +1158,7 @@ z
    </g>
    <g id="text_18">
     <!-- runs and sweeps -->
-    <g style="fill: #a9afbd" transform="translate(84.24 113.4) scale(0.08 -0.08)">
+    <g style="fill: #a3a098" transform="translate(84.24 113.4) scale(0.08 -0.08)">
      <use xlink:href="#Inter-Regular-356"/>
      <use xlink:href="#Inter-Regular-395" transform="translate(37.640625 0)"/>
      <use xlink:href="#Inter-Regular-307" transform="translate(96.765625 0)"/>
@@ -1178,7 +1178,7 @@ z
    </g>
    <g id="text_19">
     <!-- results -->
-    <g style="fill: #a9afbd" transform="translate(84.24 132.3) scale(0.08 -0.08)">
+    <g style="fill: #a3a098" transform="translate(84.24 132.3) scale(0.08 -0.08)">
      <use xlink:href="#Inter-Regular-356"/>
      <use xlink:href="#Inter-Regular-267" transform="translate(35.984375 0)"/>
      <use xlink:href="#Inter-Regular-369" transform="translate(94.28125 0)"/>
@@ -1190,7 +1190,7 @@ z
    </g>
    <g id="text_20">
     <!-- Properties -->
-    <g style="fill: #e8eaef" transform="translate(190.944 47.373926) scale(0.09 -0.09)">
+    <g style="fill: #eceae4" transform="translate(190.944 47.373926) scale(0.09 -0.09)">
      <use xlink:href="#Inter-Regular-178"/>
      <use xlink:href="#Inter-Regular-356" transform="translate(63.875 0)"/>
      <use xlink:href="#Inter-Regular-318" transform="translate(99.859375 0)"/>
@@ -1205,7 +1205,7 @@ z
    </g>
    <g id="text_21">
     <!-- Ctrl+Alt+B -->
-    <g style="fill: #a9afbd" transform="translate(269.75875 47.010156) scale(0.08 -0.08)">
+    <g style="fill: #a3a098" transform="translate(269.75875 47.010156) scale(0.08 -0.08)">
      <use xlink:href="#Inter-Regular-49"/>
      <use xlink:href="#Inter-Regular-37b" transform="translate(73.046875 0)"/>
      <use xlink:href="#Inter-Regular-356" transform="translate(105.765625 0)"/>
@@ -1220,7 +1220,7 @@ z
    </g>
    <g id="text_22">
     <!-- the chosen tool's settings, -->
-    <g style="fill: #a9afbd" transform="translate(190.944 75.6) scale(0.08 -0.08)">
+    <g style="fill: #a3a098" transform="translate(190.944 75.6) scale(0.08 -0.08)">
      <defs>
       <path id="Inter-Regular-5ce" d="M 725 2884 
 L 1194 2884 
@@ -1268,7 +1268,7 @@ z
    </g>
    <g id="text_23">
     <!-- with units and resets -->
-    <g style="fill: #a9afbd" transform="translate(190.944 94.5) scale(0.08 -0.08)">
+    <g style="fill: #a3a098" transform="translate(190.944 94.5) scale(0.08 -0.08)">
      <use xlink:href="#Inter-Regular-3da"/>
      <use xlink:href="#Inter-Regular-2b2" transform="translate(81.84375 0)"/>
      <use xlink:href="#Inter-Regular-37b" transform="translate(106.0625 0)"/>
@@ -1294,7 +1294,7 @@ z
    </g>
    <g id="text_24">
     <!-- ◆ marks a changed value -->
-    <g style="fill: #a9afbd" transform="translate(190.944 113.4) scale(0.08 -0.08)">
+    <g style="fill: #a3a098" transform="translate(190.944 113.4) scale(0.08 -0.08)">
      <defs>
       <path id="Inter-Regular-2d9" d="M 494 0 
 L 1056 0 
@@ -1352,7 +1352,7 @@ z
    </g>
    <g id="text_25">
     <!-- View area -->
-    <g style="fill: #e8eaef" transform="translate(320.112 47.373926) scale(0.09 -0.09)">
+    <g style="fill: #eceae4" transform="translate(320.112 47.373926) scale(0.09 -0.09)">
      <use xlink:href="#Inter-Regular-1c9"/>
      <use xlink:href="#Inter-Regular-2b2" transform="translate(69 0)"/>
      <use xlink:href="#Inter-Regular-267" transform="translate(93.21875 0)"/>
@@ -1366,7 +1366,7 @@ z
    </g>
    <g id="text_26">
     <!-- Ctrl+\ splits -->
-    <g style="fill: #a9afbd" transform="translate(507.0555 47.010156) scale(0.08 -0.08)">
+    <g style="fill: #a3a098" transform="translate(507.0555 47.010156) scale(0.08 -0.08)">
      <defs>
       <path id="Inter-Regular-5b4" d="M 1644 -700 
 L 2163 -700 
@@ -1393,7 +1393,7 @@ z
    </g>
    <g id="text_27">
     <!-- maps, plots, tables, 3D views, -->
-    <g style="fill: #a9afbd" transform="translate(320.112 75.6) scale(0.08 -0.08)">
+    <g style="fill: #a3a098" transform="translate(320.112 75.6) scale(0.08 -0.08)">
      <defs>
       <path id="Inter-Regular-54" d="M 2016 0 
 C 3434 0 4238 881 4238 2338 
@@ -1445,7 +1445,7 @@ z
    </g>
    <g id="text_28">
     <!-- in tabs that can be split -->
-    <g style="fill: #a9afbd" transform="translate(320.112 94.5) scale(0.08 -0.08)">
+    <g style="fill: #a3a098" transform="translate(320.112 94.5) scale(0.08 -0.08)">
      <use xlink:href="#Inter-Regular-2b2"/>
      <use xlink:href="#Inter-Regular-307" transform="translate(24.21875 0)"/>
      <use xlink:href="#Inter-Regular-6eb" transform="translate(83.296875 0)"/>
@@ -1475,7 +1475,7 @@ z
    </g>
    <g id="text_29">
     <!-- Bottom panel -->
-    <g style="fill: #e8eaef" transform="translate(84.24 230.073926) scale(0.09 -0.09)">
+    <g style="fill: #eceae4" transform="translate(84.24 230.073926) scale(0.09 -0.09)">
      <use xlink:href="#Inter-Regular-41"/>
      <use xlink:href="#Inter-Regular-318" transform="translate(65.4375 0)"/>
      <use xlink:href="#Inter-Regular-37b" transform="translate(125.40625 0)"/>
@@ -1492,7 +1492,7 @@ z
    </g>
    <g id="text_30">
     <!-- Ctrl+J -->
-    <g style="fill: #a9afbd" transform="translate(527.338 229.710156) scale(0.08 -0.08)">
+    <g style="fill: #a3a098" transform="translate(527.338 229.710156) scale(0.08 -0.08)">
      <defs>
       <path id="Inter-Regular-10b" d="M 1703 -63 
 C 2525 -63 3091 438 3091 1331 
@@ -1518,7 +1518,7 @@ z
    </g>
    <g id="text_31">
     <!-- Queue     Requests     Log     Problems     Changed values     Console     + suite and plugin tabs -->
-    <g style="fill: #a9afbd" transform="translate(84.24 261.45) scale(0.08 -0.08)">
+    <g style="fill: #a3a098" transform="translate(84.24 261.45) scale(0.08 -0.08)">
      <defs>
       <path id="Inter-Regular-17f" d="M 2450 -63 
 C 2750 -63 3028 -6 3278 103 
@@ -1685,7 +1685,7 @@ z
    </g>
    <g id="text_32">
     <!-- Every shortcut can be rebound in Settings (Ctrl+Alt+S). -->
-    <g style="fill: #a9afbd" transform="translate(355.355109 299.88) scale(0.075 -0.075)">
+    <g style="fill: #a3a098" transform="translate(355.355109 299.88) scale(0.075 -0.075)">
      <defs>
       <path id="Inter-Regular-5a8" d="M 681 2191 
 C 681 1278 956 325 1488 -578 

@@ -303,7 +303,7 @@ L 197.370667 224.828571
 L 195.653333 225.688571 
 L 192.832 226.524 
 z
-" clip-path="url(#p1fb0bdeb7c)" style="fill: #c6c8cc; stroke: #2e8b45; stroke-width: 1.1"/>
+" clip-path="url(#p1fb0bdeb7c)" style="fill: #cbc7bd; stroke: #2e8b45; stroke-width: 1.1"/>
    </g>
    <g id="patch_6">
     <path d="M 139.226667 226.671429 
@@ -492,7 +492,7 @@ L 133.829333 224.828571
 L 135.546667 225.688571 
 L 138.368 226.524 
 z
-" clip-path="url(#p1fb0bdeb7c)" style="fill: #c6c8cc; stroke: #2e8b45; stroke-width: 1.1"/>
+" clip-path="url(#p1fb0bdeb7c)" style="fill: #cbc7bd; stroke: #2e8b45; stroke-width: 1.1"/>
    </g>
    <g id="text_1">
     <!-- Na⁺ -->
@@ -697,7 +697,7 @@ z
    </g>
    <g id="text_4">
     <!-- grounded, 0 mV -->
-    <g style="fill: #16181d" transform="translate(11.04 39.084382) scale(0.095 -0.095)">
+    <g style="fill: #1a1917" transform="translate(11.04 39.084382) scale(0.095 -0.095)">
      <defs>
       <path id="Inter-Regular-293" d="M 1909 -1381 
 C 2759 -1381 3431 -994 3431 -91 
@@ -980,7 +980,7 @@ z
    </g>
    <g id="text_6">
     <!-- voltage applied -->
-    <g style="fill: #16181d" transform="translate(11.04 299.541525) scale(0.095 -0.095)">
+    <g style="fill: #1a1917" transform="translate(11.04 299.541525) scale(0.095 -0.095)">
      <defs>
       <path id="Inter-Regular-3d6" d="M 1503 0 
 L 2094 0 
@@ -1067,11 +1067,11 @@ z
    <g id="patch_7">
     <path d="M 250.971445 154.206735 
 Q 236.499056 148.360511 222.026667 142.514286 
-" style="fill: none; stroke: #16181d; stroke-width: 0.7; stroke-linecap: round"/>
+" style="fill: none; stroke: #1a1917; stroke-width: 0.7; stroke-linecap: round"/>
    </g>
    <g id="text_7">
     <!-- pore (ClyA) -->
-    <g style="fill: #16181d" transform="translate(251.466667 167.525329) scale(0.095 -0.095)">
+    <g style="fill: #1a1917" transform="translate(251.466667 167.525329) scale(0.095 -0.095)">
      <defs>
       <path id="Inter-Regular-5a8" d="M 681 2191 
 C 681 1278 956 325 1488 -578 
@@ -1143,16 +1143,16 @@ z
    <g id="patch_8">
     <path d="M 165.6 297.314286 
 Q 165.6 159.714286 165.6 24.126747 
-" clip-path="url(#p1fb0bdeb7c)" style="fill: none; stroke: #16181d; stroke-width: 1.8; stroke-linecap: round"/>
+" clip-path="url(#p1fb0bdeb7c)" style="fill: none; stroke: #1a1917; stroke-width: 1.8; stroke-linecap: round"/>
     <path d="M 162.8 29.726747 
 L 165.6 24.126747 
 L 168.4 29.726747 
 z
-" clip-path="url(#p1fb0bdeb7c)" style="fill: #16181d; stroke: #16181d; stroke-width: 1.8; stroke-linecap: round"/>
+" clip-path="url(#p1fb0bdeb7c)" style="fill: #1a1917; stroke: #1a1917; stroke-width: 1.8; stroke-linecap: round"/>
    </g>
    <g id="text_8">
     <!-- positive current: -->
-    <g style="fill: #16181d" transform="translate(176.64 22.279925) scale(0.095 -0.095)">
+    <g style="fill: #1a1917" transform="translate(176.64 22.279925) scale(0.095 -0.095)">
      <defs>
       <path id="Inter-Regular-369" d="M 1681 -75 
 C 2500 -75 3059 372 3059 984 
@@ -1219,7 +1219,7 @@ z
      <use xlink:href="#Inter-Regular-5e3" transform="translate(737.34375 0)"/>
     </g>
     <!-- from trans to cis -->
-    <g style="fill: #16181d" transform="translate(176.64 33.774554) scale(0.095 -0.095)">
+    <g style="fill: #1a1917" transform="translate(176.64 33.774554) scale(0.095 -0.095)">
      <defs>
       <path id="Inter-Regular-288" d="M 2119 3494 
 L 1313 3494 
@@ -1262,7 +1262,7 @@ z
    </g>
    <g id="text_9">
     <!-- ions not to scale -->
-    <g style="fill: #646a76" transform="translate(261.64875 301) scale(0.08 -0.08)">
+    <g style="fill: #5c5951" transform="translate(261.64875 301) scale(0.08 -0.08)">
      <defs>
       <path id="Inter-Italic-293" d="M 206 0 
 L 769 0 
@@ -1469,7 +1469,7 @@ z
    </g>
    <g id="text_10">
     <!-- membrane -->
-    <g style="fill: #16181d" transform="translate(256.876862 207.398668) scale(0.095 -0.095)">
+    <g style="fill: #1a1917" transform="translate(256.876862 207.398668) scale(0.095 -0.095)">
      <defs>
       <path id="Inter-Regular-243" d="M 2116 -75 
 C 2988 -75 3594 625 3594 1738 
