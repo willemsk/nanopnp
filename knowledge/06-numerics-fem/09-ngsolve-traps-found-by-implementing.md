@@ -519,6 +519,15 @@ leaves every 2WCD ring edge whole, so that mesh is the one measured before (51,5
 3 M, 2WCD's shelled mesh has 68,477 triangles, min SICN 0.695, wall mean 0.748 and max 0.941.
 Gmsh cuts each edge into `⌈L/h⌉` unaided, so it gets no rule.
 
+**The same happens without a shell where an outline's own edges are even**
+**[tested: tests/tier2/geometry/test_contour_2wcd.py::test_ver161_2wcds_spline_outline_keeps_its_wall_and_meshes_at_each_wall_size]**
+(WP12.04). The spline of `geometry.contour.spline` samples 2WCD's outline every 0.0625 nm, and netgen left
+segments of 1.22, 1.36 and 1.16 times a target of 0.05, 0.045 and 0.04 nm. Stage 6 predicts the mean from the
+edges alone, `Σ L / (h Σ max(1, ⌊L/h + 0.4⌋))`, and cuts the wall as a shell's where it passes 1.12
+(`mesh/sizing.py` `cuts_even_wall`). On 2WCD's simplified outline it gives at most 1.06 and on the ClyA reference
+table at most 1.04, so neither mesh moves. Cut so, 2WCD's spline outline meshes at 0.05 nm with 53,575 triangles
+and a wall mean of 0.617, and passes at every target above from 0.05 to 0.0225 nm.
+
 Two other routes were measured and set aside. One periodic OCC spline through the ring
 (`SplineInterpolation`) leaves netgen no forced vertices and passed every target at means of
 1.04–1.10, with as many elements as a plain profile. But it bulges past the offset between
