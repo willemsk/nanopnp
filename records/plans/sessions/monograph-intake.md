@@ -3,7 +3,8 @@
 **Status: intake written 1 January 2027, and the vision and the features discussed with the author on 2 January 2027
 (§5 and §6). Decided: violet as the accent, with amber as a choice, in a branding package of its own (WP0.1299), which
 is built; the vision of §5; a package of its own for comparing variants, without the split view (§6); and the spike on
-quick answers (§5). Every other item that was taken is placed where its planner reads it (§2, §6).**
+quick answers (§5). Every other item that was taken is placed where its planner reads it
+(§2, §6). §7 gathers what makes a change quick.**
 
 Planning, not requirements: `SPECIFICATION.md` governs.
 
@@ -235,3 +236,41 @@ replaced in 3D (Phase 9); contacts between residues, which nothing computes toda
 
 **Left out, as the session proposed.** A separate Monograph mode, and any estimate from a simpler model than the one
 that is validated, unless the spike shows that the validated one cannot answer quickly enough.
+
+## 7. Making a change quick
+
+The spike `2027-01-qa-1` scored *Not live*, and its pull request waits for the author's confirmation. The author then said
+(2 January 2027): "I think these speed-up trials are quite informative, and likely we will have to combine many
+techniques/tricks to obtain the required latency. So even a smaller gain can be worth it, given that it doesn't have any
+serieus side-effects." So each technique is judged by its gain and its side effects, and not by the brief's bar of
+halving the time.
+
+**The step rule is the first technique, tried by this session.** NUM-16 cuts a Newton step that changes the potential by
+more than `V_T` anywhere. Its NOTE argues the cap from the ions' Boltzmann factor, but `physics/coupled_model.py:gates`
+samples it on the whole mesh, so inside the protein too, where there are no ions and a changed charge moves the potential
+most (9.7 `V_T` against 4.4 in the fluid, for Glu11 to neutral at −150 mV). A cut also divides the step by five, and the
+next step only doubles it. The trial checks the cap in the fluid alone and takes the largest step that it allows. It
+patched nanopnp `v0.11.0-alpha.1` in memory, on the spike's quick mesh, one run each, with four runs at once:
+
+| Change from the base state, at −150 / +150 mV | Newton steps, today | In the trial | Time, today (s) | In the trial (s) |
+|---|---|---|---|---|
+| Voltage to ±100 mV | 6 / 6 | 5 / 5 | 15 / 15 | 12 / 12 |
+| Salt to 0.05 M | 6 / 7 | 7 / 6 | 15 / 17 | 16 / 14 |
+| Salt to 0.5 M | 8 / 8 | 7 / 7 | 20 / 19 | 16 / 16 |
+| Salt to 1 M, which starts again from nothing | 27 / 38 | 10 / 12 | 60 / 78 | 22 / 26 |
+| Glu11 to neutral | 20 / 22 | 8 / 8 | 48 / 54 | 23 / 22 |
+| Glu18 to neutral | 24 / 25 | 8 / 10 | 57 / 61 | 23 / 27 |
+| Lys8 to neutral | 24 / 24 | 7 / 7 | 60 / 61 | 21 / 21 |
+| Glu18 to +1 | 46 / 52 | 13 / 17 | 104 / 115 | 36 / 42 |
+
+Current and flow equal the spike's within 10⁻¹² relative. For Glu11 to neutral at −150 mV, the longest allowed step alone
+gives 13 steps, the fluid alone 11, and both 8. A cap of 3 `V_T` in the fluid gives 10 steps in place of 13 for Glu18 to +1
+at −150 mV, and the same 17 at +150 mV.
+
+**Not tried:** the other meshes, the ladder of NUM-18 and its corners (FR-17), other pores, and a solve of a case that is
+close to refusal, where a longer step could break what today's short one reaches. The change amends NUM-16, and its
+package measures these first.
+
+**What else costs time,** in the spike's records for a change of charge on the quick mesh: about 2 s for each Newton step,
+3.7 to 5.2 s to place the charges on the mesh again, 1.4 to 1.6 s for the quantities and about 1 s to repeat the
+protonation, which a charge edit does not change.
