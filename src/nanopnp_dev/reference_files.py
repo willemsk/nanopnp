@@ -26,7 +26,6 @@ from nanopnp.api.session import Session
 from nanopnp.charge.fields import FIELD_SCHEMA, default_planes, load_field
 from nanopnp.charge.fields.balance import PLANE_SMOOTHING_NM, _mesh_charge_C, _smooth_mesh_C
 from nanopnp.charge.kernel import SourceAtoms, sum_kernel
-from nanopnp.charge.pqr import parse_pqr
 from nanopnp.core.constants import ELEMENTARY_CHARGE
 from nanopnp.core.errors import (
     ComputedValueError,
@@ -46,7 +45,7 @@ from nanopnp.numerics.measures import AXISYMMETRIC
 from nanopnp.post.pore import innermost
 from nanopnp.validation.runs import reopen
 from nanopnp_dev.costs import environment_record, peak_rss_mb
-from nanopnp_dev.paper import FRAMES, bundle_frames, reference_case, relabel_frame
+from nanopnp_dev.paper import FRAMES, bundle_frames, read_frame, reference_case
 from nanopnp_dev.reference_index import (
     CURRENT_COLUMNS,
     MEASURED_COLUMNS,
@@ -586,12 +585,7 @@ def _source_atoms(paths: Sequence[Path]) -> SourceAtoms:
 
     rows: dict[str, list[np.ndarray]] = {key: [] for key in ("r", "z", "w", "q", "frame", "atom")}
     for number, path in enumerate(paths):
-        atoms = [
-            line
-            for line in path.read_text(encoding="utf-8").splitlines()
-            if line.startswith(("ATOM", "HETATM"))
-        ]
-        (frame,) = parse_pqr("\n".join(relabel_frame(atoms)), source=path.name)
+        frame = read_frame(path)
         charged = np.flatnonzero(frame.charge_e != 0.0)
         positions = frame.positions_A[charged] / 10.0
         rows["r"].append(np.hypot(positions[:, 0], positions[:, 1]))

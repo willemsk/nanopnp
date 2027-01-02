@@ -15,6 +15,7 @@ import yaml
 
 from nanopnp.api.case import Case
 from nanopnp.api.session import Session
+from nanopnp.charge.pqr import PQRFrame, parse_pqr
 from nanopnp.core.errors import InvalidValueError, MissingFileError
 from nanopnp.core.hashing import JSONValue, decode_floats, file_hash
 from nanopnp.core.paths import REFERENCE_DATA_VARIABLE, profile_file, reference_file
@@ -48,6 +49,7 @@ __all__ = [
     "figure",
     "main",
     "markdown",
+    "read_frame",
     "reference_case",
     "relabel_frame",
     "write_cases",
@@ -147,17 +149,28 @@ def relabel_frame(lines: Sequence[str]) -> list[str]:
     return relabelled
 
 
+def _frame_atoms(path: Path) -> list[str]:
+    return relabel_frame(
+        [
+            line
+            for line in path.read_text(encoding="utf-8").splitlines()
+            if line.startswith(("ATOM", "HETATM"))
+        ]
+    )
+
+
+def read_frame(path: Path) -> PQRFrame:
+    """Read one of the charge frames, its protomers named A to L."""
+    (frame,) = parse_pqr("\n".join(_frame_atoms(path)), source=path.name)
+    return frame
+
+
 def bundle_frames(frames: Sequence[Path], target: Path) -> Path:
     """Write the frames of a charge as one PQR file, each relabelled; return its path."""
     with target.open("w", encoding="utf-8") as handle:
         for model, path in enumerate(frames, start=1):
-            atoms = [
-                line
-                for line in path.read_text(encoding="utf-8").splitlines()
-                if line.startswith(("ATOM", "HETATM"))
-            ]
             handle.write(f"MODEL     {model:>4}\n")
-            handle.writelines(f"{line}\n" for line in relabel_frame(atoms))
+            handle.writelines(f"{line}\n" for line in _frame_atoms(path))
             handle.write("ENDMDL\n")
     return target
 
