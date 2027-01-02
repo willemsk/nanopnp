@@ -15,11 +15,11 @@
 
 [data-md-color-scheme="default"] {
   --np-x-paper: #ffffff;
-  --np-x-box: #f6f7f9;
+  --np-x-box: #f7f5f0;
   --np-x-accent: #5b3fd6;
   --np-x-tint: #ece7ff;
-  --np-x-edge: #7a808c;
-  --np-x-solid: #c6c8cc;
+  --np-x-edge: #736e65;
+  --np-x-solid: #cbc7bd;
   --np-x-cation: #4c93cf;
   --np-x-cation-deep: #0a2c4d;
   --np-x-anion: #e0685f;
@@ -31,12 +31,12 @@
 }
 
 [data-md-color-scheme="slate"] {
-  --np-x-paper: #14171c;
-  --np-x-box: #1c2027;
+  --np-x-paper: #101114;
+  --np-x-box: #181a1f;
   --np-x-accent: #b4a2ff;
   --np-x-tint: #2e2752;
-  --np-x-edge: #858c9b;
-  --np-x-solid: #4b505b;
+  --np-x-edge: #6e717a;
+  --np-x-solid: #464952;
   --np-x-cation: #3d83bf;
   --np-x-cation-deep: #d4e8fb;
   --np-x-anion: #cf5a52;

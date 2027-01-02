@@ -27,12 +27,12 @@ z
    <g id="line2d_1">
     <path d="M 33.696 88.2 
 L 529.0272 88.2 
-" clip-path="url(#p0b2b9ee51f)" style="fill: none; stroke: #5a606c; stroke-width: 1.4; stroke-linecap: round"/>
+" clip-path="url(#p0b2b9ee51f)" style="fill: none; stroke: #4c4e56; stroke-width: 1.4; stroke-linecap: round"/>
    </g>
    <g id="line2d_2">
     <path d="M 33.696 182.7 
 L 316.7424 182.7 
-" clip-path="url(#p0b2b9ee51f)" style="fill: none; stroke: #5a606c; stroke-width: 1.4; stroke-linecap: round"/>
+" clip-path="url(#p0b2b9ee51f)" style="fill: none; stroke: #4c4e56; stroke-width: 1.4; stroke-linecap: round"/>
    </g>
    <g id="line2d_3">
     <path d="M 529.0272 88.2 
@@ -41,7 +41,7 @@ L 551.4912 132.3
 L 8.424 132.3 
 L 8.424 182.7 
 L 33.696 182.7 
-" clip-path="url(#p0b2b9ee51f)" style="fill: none; stroke: #5a606c; stroke-width: 1.4; stroke-linecap: round"/>
+" clip-path="url(#p0b2b9ee51f)" style="fill: none; stroke: #4c4e56; stroke-width: 1.4; stroke-linecap: round"/>
    </g>
    <g id="line2d_4">
     <defs>
@@ -58,7 +58,7 @@ z
    </g>
    <g id="line2d_5">
     <defs>
-     <path id="mc021bb4893" d="M 0 4 
+     <path id="md0dad90f2d" d="M 0 4 
 C 1.060812 4 2.078319 3.578535 2.828427 2.828427 
 C 3.578535 2.078319 4 1.060812 4 0 
 C 4 -1.060812 3.578535 -2.078319 2.828427 -2.828427 
@@ -71,12 +71,12 @@ z
 "/>
     </defs>
     <g clip-path="url(#p0b2b9ee51f)">
-     <use xlink:href="#mc021bb4893" x="33.696" y="88.2" style="fill: #e8eaef"/>
+     <use xlink:href="#md0dad90f2d" x="33.696" y="88.2" style="fill: #eceae4"/>
     </g>
    </g>
    <g id="text_1">
     <!-- 9  case -->
-    <g style="fill: #e8eaef" transform="translate(18.577188 108.695) scale(0.088 -0.088)">
+    <g style="fill: #eceae4" transform="translate(18.577188 108.695) scale(0.088 -0.088)">
      <defs>
       <path id="Inter-Regular-54a" d="M 1884 -63 
 C 2938 -63 3588 866 3588 2513 
@@ -183,7 +183,7 @@ z
    </g>
    <g id="text_2">
     <!-- read first -->
-    <g style="fill: #a9afbd" transform="translate(17.752641 123.997544) scale(0.075 -0.075)">
+    <g style="fill: #a3a098" transform="translate(17.752641 123.997544) scale(0.075 -0.075)">
      <defs>
       <path id="Inter-Regular-356" d="M 494 0 
 L 1056 0 
@@ -298,7 +298,7 @@ z
    </g>
    <g id="text_3">
     <!-- 1  structure -->
-    <g style="fill: #e8eaef" transform="translate(81.47035 108.695) scale(0.088 -0.088)">
+    <g style="fill: #eceae4" transform="translate(81.47035 108.695) scale(0.088 -0.088)">
      <defs>
       <path id="Inter-Regular-540" d="M 2041 4656 
 L 1313 4656 
@@ -343,7 +343,7 @@ z
    </g>
    <g id="text_4">
     <!-- align the axis -->
-    <g style="fill: #a9afbd" transform="translate(81.239827 123.197153) scale(0.075 -0.075)">
+    <g style="fill: #a3a098" transform="translate(81.239827 123.197153) scale(0.075 -0.075)">
      <defs>
       <path id="Inter-Regular-2e2" d="M 1056 4656 
 L 494 4656 
@@ -449,7 +449,7 @@ z
    </g>
    <g id="text_5">
     <!-- 7a  protonation -->
-    <g style="fill: #e8eaef" transform="translate(144.217762 108.695) scale(0.088 -0.088)">
+    <g style="fill: #eceae4" transform="translate(144.217762 108.695) scale(0.088 -0.088)">
      <defs>
       <path id="Inter-Regular-548" d="M 625 0 
 L 1250 0 
@@ -515,7 +515,7 @@ z
    </g>
    <g id="text_6">
     <!-- charges, radii -->
-    <g style="fill: #a9afbd" transform="translate(151.174083 123.197153) scale(0.075 -0.075)">
+    <g style="fill: #a3a098" transform="translate(151.174083 123.197153) scale(0.075 -0.075)">
      <defs>
       <path id="Inter-Regular-5df" d="M 400 -1122 
 L 831 -1122 
@@ -548,7 +548,7 @@ z
    </g>
    <g id="text_7">
     <!-- 2  density -->
-    <g style="fill: #e8eaef" transform="translate(225.577175 108.695) scale(0.088 -0.088)">
+    <g style="fill: #eceae4" transform="translate(225.577175 108.695) scale(0.088 -0.088)">
      <defs>
       <path id="Inter-Regular-541" d="M 481 0 
 L 3447 0 
@@ -599,7 +599,7 @@ z
    </g>
    <g id="text_8">
     <!-- 3D Gaussians -->
-    <g style="fill: #a9afbd" transform="translate(221.615175 123.958872) scale(0.075 -0.075)">
+    <g style="fill: #a3a098" transform="translate(221.615175 123.958872) scale(0.075 -0.075)">
      <defs>
       <path id="Inter-Regular-543" d="M 1984 -63 
 C 2897 -63 3572 503 3572 1266 
@@ -670,12 +670,12 @@ z
    </g>
    <g id="line2d_9">
     <g clip-path="url(#p0b2b9ee51f)">
-     <use xlink:href="#mc021bb4893" x="316.7424" y="88.2" style="fill: #e8eaef"/>
+     <use xlink:href="#md0dad90f2d" x="316.7424" y="88.2" style="fill: #eceae4"/>
     </g>
    </g>
    <g id="text_9">
     <!-- 3  symmetry -->
-    <g style="fill: #e8eaef" transform="translate(290.843588 108.695) scale(0.088 -0.088)">
+    <g style="fill: #eceae4" transform="translate(290.843588 108.695) scale(0.088 -0.088)">
      <defs>
       <path id="Inter-Regular-300" d="M 494 0 
 L 1056 0 
@@ -715,7 +715,7 @@ z
    </g>
    <g id="text_10">
     <!-- (r, z) mean -->
-    <g style="fill: #a9afbd" transform="translate(297.740447 123.426255) scale(0.075 -0.075)">
+    <g style="fill: #a3a098" transform="translate(297.740447 123.426255) scale(0.075 -0.075)">
      <defs>
       <path id="Inter-Regular-59f" d="M 681 1897 
 C 681 984 956 31 1488 -872 
@@ -771,7 +771,7 @@ z
    </g>
    <g id="text_11">
     <!-- 4  contour -->
-    <g style="fill: #e8eaef" transform="translate(366.142 108.695) scale(0.088 -0.088)">
+    <g style="fill: #eceae4" transform="translate(366.142 108.695) scale(0.088 -0.088)">
      <defs>
       <path id="Inter-Regular-544" d="M 375 947 
 L 2566 947 
@@ -809,7 +809,7 @@ z
    </g>
    <g id="text_12">
     <!-- pore outline -->
-    <g style="fill: #a9afbd" transform="translate(366.457711 123.241099) scale(0.075 -0.075)">
+    <g style="fill: #a3a098" transform="translate(366.457711 123.241099) scale(0.075 -0.075)">
      <use xlink:href="#Inter-Regular-34d"/>
      <use xlink:href="#Inter-Regular-318" transform="translate(61.234375 0)"/>
      <use xlink:href="#Inter-Regular-356" transform="translate(121.203125 0)"/>
@@ -831,7 +831,7 @@ z
    </g>
    <g id="text_13">
     <!-- 5  region -->
-    <g style="fill: #e8eaef" transform="translate(439.965037 108.695) scale(0.088 -0.088)">
+    <g style="fill: #eceae4" transform="translate(439.965037 108.695) scale(0.088 -0.088)">
      <defs>
       <path id="Inter-Regular-545" d="M 1956 -63 
 C 2853 -63 3509 594 3509 1488 
@@ -866,7 +866,7 @@ z
    </g>
    <g id="text_14">
     <!-- + membrane -->
-    <g style="fill: #a9afbd" transform="translate(435.759155 123.869224) scale(0.075 -0.075)">
+    <g style="fill: #a3a098" transform="translate(435.759155 123.869224) scale(0.075 -0.075)">
      <defs>
       <path id="Inter-Regular-5f4" d="M 1853 313 
 L 2381 313 
@@ -923,7 +923,7 @@ z
    </g>
    <g id="text_15">
     <!-- 6  mesh -->
-    <g style="fill: #e8eaef" transform="translate(512.48045 108.695) scale(0.088 -0.088)">
+    <g style="fill: #eceae4" transform="translate(512.48045 108.695) scale(0.088 -0.088)">
      <defs>
       <path id="Inter-Regular-547" d="M 2019 -63 
 C 2969 -63 3588 634 3588 1503 
@@ -956,7 +956,7 @@ z
    </g>
    <g id="text_16">
     <!-- triangles -->
-    <g style="fill: #a9afbd" transform="translate(513.7272 123.197153) scale(0.075 -0.075)">
+    <g style="fill: #a3a098" transform="translate(513.7272 123.197153) scale(0.075 -0.075)">
      <use xlink:href="#Inter-Regular-37b"/>
      <use xlink:href="#Inter-Regular-356" transform="translate(32.71875 0)"/>
      <use xlink:href="#Inter-Regular-2b2" transform="translate(71.921875 0)"/>
@@ -975,7 +975,7 @@ z
    </g>
    <g id="text_17">
     <!-- 7b  charge -->
-    <g style="fill: #e8eaef" transform="translate(11.603875 203.195) scale(0.088 -0.088)">
+    <g style="fill: #eceae4" transform="translate(11.603875 203.195) scale(0.088 -0.088)">
      <use xlink:href="#Inter-Regular-548"/>
      <use xlink:href="#Inter-Regular-243" transform="translate(56.59375 0)"/>
      <use xlink:href="#Inter-Regular-6eb" transform="translate(117.828125 0)"/>
@@ -990,7 +990,7 @@ z
    </g>
    <g id="text_18">
     <!-- deposit -->
-    <g style="fill: #a9afbd" transform="translate(20.554008 217.741099) scale(0.075 -0.075)">
+    <g style="fill: #a3a098" transform="translate(20.554008 217.741099) scale(0.075 -0.075)">
      <use xlink:href="#Inter-Regular-256"/>
      <use xlink:href="#Inter-Regular-267" transform="translate(61.234375 0)"/>
      <use xlink:href="#Inter-Regular-34d" transform="translate(119.53125 0)"/>
@@ -1002,12 +1002,12 @@ z
    </g>
    <g id="line2d_14">
     <g clip-path="url(#p0b2b9ee51f)">
-     <use xlink:href="#mc021bb4893" x="104.4576" y="182.7" style="fill: #e8eaef"/>
+     <use xlink:href="#md0dad90f2d" x="104.4576" y="182.7" style="fill: #eceae4"/>
     </g>
    </g>
    <g id="text_19">
     <!-- 8  materials -->
-    <g style="fill: #e8eaef" transform="translate(80.324288 203.195) scale(0.088 -0.088)">
+    <g style="fill: #eceae4" transform="translate(80.324288 203.195) scale(0.088 -0.088)">
      <defs>
       <path id="Inter-Regular-549" d="M 1978 -63 
 C 2916 -63 3578 478 3578 1238 
@@ -1051,7 +1051,7 @@ z
    </g>
    <g id="text_20">
     <!-- correction fits -->
-    <g style="fill: #a9afbd" transform="translate(79.79842 218.50106) scale(0.075 -0.075)">
+    <g style="fill: #a3a098" transform="translate(79.79842 218.50106) scale(0.075 -0.075)">
      <use xlink:href="#Inter-Regular-24b"/>
      <use xlink:href="#Inter-Regular-318" transform="translate(57.125 0)"/>
      <use xlink:href="#Inter-Regular-356" transform="translate(117.09375 0)"/>
@@ -1076,7 +1076,7 @@ z
    </g>
    <g id="text_21">
     <!-- 10  solve -->
-    <g style="fill: #e8eaef" transform="translate(157.178513 203.195) scale(0.088 -0.088)">
+    <g style="fill: #eceae4" transform="translate(157.178513 203.195) scale(0.088 -0.088)">
      <defs>
       <path id="Inter-Regular-53f" d="M 2019 -63 
 C 3059 -63 3656 809 3656 2325 
@@ -1117,7 +1117,7 @@ z
    </g>
    <g id="text_22">
     <!-- continuation -->
-    <g style="fill: #a9afbd" transform="translate(153.339708 218.458872) scale(0.075 -0.075)">
+    <g style="fill: #a3a098" transform="translate(153.339708 218.458872) scale(0.075 -0.075)">
      <use xlink:href="#Inter-Regular-24b"/>
      <use xlink:href="#Inter-Regular-318" transform="translate(57.125 0)"/>
      <use xlink:href="#Inter-Regular-307" transform="translate(117.09375 0)"/>
@@ -1139,7 +1139,7 @@ z
    </g>
    <g id="text_23">
     <!-- 11  qoi -->
-    <g style="fill: #e8eaef" transform="translate(233.528113 203.195) scale(0.088 -0.088)">
+    <g style="fill: #eceae4" transform="translate(233.528113 203.195) scale(0.088 -0.088)">
      <defs>
       <path id="Inter-Regular-353" d="M 3425 -1306 
 L 3425 3494 
@@ -1173,7 +1173,7 @@ z
    </g>
    <g id="text_24">
     <!-- I, G, t₊, EOF -->
-    <g style="fill: #a9afbd" transform="translate(225.600136 217.796177) scale(0.075 -0.075)">
+    <g style="fill: #a3a098" transform="translate(225.600136 217.796177) scale(0.075 -0.075)">
      <defs>
       <path id="Inter-Regular-c5" d="M 1156 4656 
 L 563 4656 
@@ -1256,12 +1256,12 @@ z
    </g>
    <g id="line2d_17">
     <g clip-path="url(#p0b2b9ee51f)">
-     <use xlink:href="#mc021bb4893" x="316.7424" y="182.7" style="fill: #e8eaef"/>
+     <use xlink:href="#md0dad90f2d" x="316.7424" y="182.7" style="fill: #eceae4"/>
     </g>
    </g>
    <g id="text_25">
     <!-- 12  report -->
-    <g style="fill: #e8eaef" transform="translate(297.14865 203.195) scale(0.088 -0.088)">
+    <g style="fill: #eceae4" transform="translate(297.14865 203.195) scale(0.088 -0.088)">
      <use xlink:href="#Inter-Regular-540"/>
      <use xlink:href="#Inter-Regular-541" transform="translate(40.671875 0)"/>
      <use xlink:href="#Inter-Regular-6eb" transform="translate(101.65625 0)"/>
@@ -1276,7 +1276,7 @@ z
    </g>
    <g id="text_26">
     <!-- XDMF, VTU -->
-    <g style="fill: #a9afbd" transform="translate(296.091033 217.759263) scale(0.075 -0.075)">
+    <g style="fill: #a3a098" transform="translate(296.091033 217.759263) scale(0.075 -0.075)">
      <defs>
       <path id="Inter-Regular-1d3" d="M 178 0 
 L 853 0 
@@ -1369,7 +1369,7 @@ z
    </g>
    <g id="text_27">
     <!-- structure: -->
-    <g style="fill: #e8eaef" transform="translate(85.148655 10.975813) scale(0.085 -0.085)">
+    <g style="fill: #eceae4" transform="translate(85.148655 10.975813) scale(0.085 -0.085)">
      <defs>
       <path id="Inter-Regular-5e3" d="M 922 -41 
 C 1156 -41 1344 147 1344 381 
@@ -1397,7 +1397,7 @@ z
      <use xlink:href="#Inter-Regular-5e3" transform="translate(425.515625 0)"/>
     </g>
     <!-- PDB, mmCIF, MD -->
-    <g style="fill: #e8eaef" transform="translate(70.116272 24.426482) scale(0.085 -0.085)">
+    <g style="fill: #eceae4" transform="translate(70.116272 24.426482) scale(0.085 -0.085)">
      <defs>
       <path id="Inter-Regular-178" d="M 563 0 
 L 1156 0 
@@ -1474,16 +1474,16 @@ z
    <g id="patch_2">
     <path d="M 104.4576 32.76 
 Q 104.4576 54.18 104.4576 74.593769 
-" clip-path="url(#p0b2b9ee51f)" style="fill: none; stroke: #e8eaef; stroke-width: 0.9; stroke-linecap: round"/>
+" clip-path="url(#p0b2b9ee51f)" style="fill: none; stroke: #eceae4; stroke-width: 0.9; stroke-linecap: round"/>
     <path d="M 105.8576 71.793769 
 L 104.4576 74.593769 
 L 103.0576 71.793769 
 z
-" clip-path="url(#p0b2b9ee51f)" style="fill: #e8eaef; stroke: #e8eaef; stroke-width: 0.9; stroke-linecap: round"/>
+" clip-path="url(#p0b2b9ee51f)" style="fill: #eceae4; stroke: #eceae4; stroke-width: 0.9; stroke-linecap: round"/>
    </g>
    <g id="text_28">
     <!-- inputs.profile or -->
-    <g style="fill: #e8eaef" transform="translate(426.659545 10.523586) scale(0.085 -0.085)">
+    <g style="fill: #eceae4" transform="translate(426.659545 10.523586) scale(0.085 -0.085)">
      <defs>
       <path id="Inter-Regular-5e0" d="M 922 -41 
 C 1156 -41 1344 147 1344 381 
@@ -1512,7 +1512,7 @@ z
      <use xlink:href="#Inter-Regular-356" transform="translate(706.03125 0)"/>
     </g>
     <!-- geometry.pore -->
-    <g style="fill: #e8eaef" transform="translate(428.791186 23.992849) scale(0.085 -0.085)">
+    <g style="fill: #eceae4" transform="translate(428.791186 23.992849) scale(0.085 -0.085)">
      <use xlink:href="#Inter-Regular-293"/>
      <use xlink:href="#Inter-Regular-267" transform="translate(61.328125 0)"/>
      <use xlink:href="#Inter-Regular-318" transform="translate(119.625 0)"/>
@@ -1531,16 +1531,16 @@ z
    <g id="patch_3">
     <path d="M 458.2656 32.76 
 Q 458.2656 54.18 458.2656 74.593769 
-" clip-path="url(#p0b2b9ee51f)" style="fill: none; stroke: #e8eaef; stroke-width: 0.9; stroke-linecap: round"/>
+" clip-path="url(#p0b2b9ee51f)" style="fill: none; stroke: #eceae4; stroke-width: 0.9; stroke-linecap: round"/>
     <path d="M 459.6656 71.793769 
 L 458.2656 74.593769 
 L 456.8656 71.793769 
 z
-" clip-path="url(#p0b2b9ee51f)" style="fill: #e8eaef; stroke: #e8eaef; stroke-width: 0.9; stroke-linecap: round"/>
+" clip-path="url(#p0b2b9ee51f)" style="fill: #eceae4; stroke: #eceae4; stroke-width: 0.9; stroke-linecap: round"/>
    </g>
    <g id="text_29">
     <!-- inputs.mesh -->
-    <g style="fill: #e8eaef" transform="translate(504.598333 24.36406) scale(0.085 -0.085)">
+    <g style="fill: #eceae4" transform="translate(504.598333 24.36406) scale(0.085 -0.085)">
      <use xlink:href="#Inter-Regular-2b2"/>
      <use xlink:href="#Inter-Regular-307" transform="translate(24.21875 0)"/>
      <use xlink:href="#Inter-Regular-34d" transform="translate(83.296875 0)"/>
@@ -1557,16 +1557,16 @@ z
    <g id="patch_4">
     <path d="M 529.0272 32.76 
 Q 529.0272 54.18 529.0272 74.593769 
-" clip-path="url(#p0b2b9ee51f)" style="fill: none; stroke: #e8eaef; stroke-width: 0.9; stroke-linecap: round"/>
+" clip-path="url(#p0b2b9ee51f)" style="fill: none; stroke: #eceae4; stroke-width: 0.9; stroke-linecap: round"/>
     <path d="M 530.4272 71.793769 
 L 529.0272 74.593769 
 L 527.6272 71.793769 
 z
-" clip-path="url(#p0b2b9ee51f)" style="fill: #e8eaef; stroke: #e8eaef; stroke-width: 0.9; stroke-linecap: round"/>
+" clip-path="url(#p0b2b9ee51f)" style="fill: #eceae4; stroke: #eceae4; stroke-width: 0.9; stroke-linecap: round"/>
    </g>
    <g id="text_30">
     <!-- gate: the run stops with exit code 4 -->
-    <g style="fill: #e8eaef" transform="translate(356.616 242.492041) scale(0.085 -0.085)">
+    <g style="fill: #eceae4" transform="translate(356.616 242.492041) scale(0.085 -0.085)">
      <defs>
       <path id="Inter-Regular-3da" d="M 1278 0 
 L 1838 0 
@@ -1631,7 +1631,7 @@ z
    </g>
    <g id="text_31">
     <!-- Each result is stored by content hash and reused when its inputs are unchanged. -->
-    <g style="fill: #a9afbd" transform="translate(8.424 242.492041) scale(0.085 -0.085)">
+    <g style="fill: #a3a098" transform="translate(8.424 242.492041) scale(0.085 -0.085)">
      <use xlink:href="#Inter-Regular-5f"/>
      <use xlink:href="#Inter-Regular-1fc" transform="translate(60.109375 0)"/>
      <use xlink:href="#Inter-Regular-24b" transform="translate(116.265625 0)"/>
