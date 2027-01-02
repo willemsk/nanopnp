@@ -32,6 +32,8 @@ const ARGS = [...DRAWING, "--disable-smooth-scrolling"];
 const FILES = [
   ["/plugins/views/molstar/", join(web, "vendor", "molstar")],
   ["/katex/", join(web, "vendor", "katex")],
+  ["/fonts.css", join(web, "fonts.css")],
+  ["/fonts/", join(web, "vendor", "fonts")],
   ["/tests/answers/", join(web, "tests", "answers")],
   // The explainers of the documentation, at the places that they have on the site beside one another.
   ["/javascripts/explainers/", resolve(web, "..", "docs", "javascripts", "explainers")],

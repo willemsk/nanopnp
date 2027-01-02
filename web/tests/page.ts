@@ -17,7 +17,7 @@ import {
   unadmitted,
   type Write,
 } from "./answers";
-import { frames, lettered } from "./browser";
+import { frames, lettered, linked } from "./browser";
 import { PATIENCE_MS } from "./patience";
 
 export interface OpenPage {
@@ -286,10 +286,8 @@ export async function openPage(folder: string, change?: (answers: Answers) => vo
   // The built page's head and body, `index.html`.
   const base = document.createElement("base");
   base.href = "/";
-  const tokens = document.createElement("link");
-  tokens.rel = "stylesheet";
-  tokens.href = "/tokens.css";
-  document.head.prepend(base, tokens);
+  document.head.prepend(base);
+  await Promise.all([linked("/fonts.css", base.nextSibling), linked("/tokens.css", base.nextSibling)]);
   const root = document.createElement("div");
   root.id = "workbench";
   document.body.append(root);

@@ -1,0 +1,32 @@
+/* The faces that the workbench draws in, shipped beside the page so that it draws alike on every machine and with no
+   network (web/vendor/fonts/NOTICE.md). The names are the ones that docs/design/tokens.css's font tokens give first.
+   `block` keeps a text invisible for its few milliseconds of loading, so that no text is drawn in another face and
+   then moves. */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: block;
+  src: url("fonts/InterVariable.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("fonts/JetBrainsMono-Regular.woff2") format("woff2");
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 500;
+  font-display: block;
+  src: url("fonts/JetBrainsMono-Medium.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Newsreader";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: block;
+  src: url("fonts/newsreader-latin-wght-normal.woff2") format("woff2");
+}

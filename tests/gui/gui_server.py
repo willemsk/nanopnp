@@ -331,7 +331,7 @@ def checkout_site(folder: Path) -> Path:
     web.mkdir()
     for name in ("src", "plugins", "licences"):
         shutil.copytree(WEB / name, web / name)
-    for name in ("index.html", "build.mjs", "package.json"):
+    for name in ("index.html", "fonts.css", "build.mjs", "package.json"):
         shutil.copyfile(WEB / name, web / name)
     for name in ("node_modules", "vendor"):
         (web / name).symlink_to(WEB / name, target_is_directory=True)

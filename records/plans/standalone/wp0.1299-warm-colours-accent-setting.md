@@ -408,7 +408,7 @@ so it is a helper's `RUN`.
   `test_gui_answers.py`, `web/tests/frame/{settings,route}.test.ts` and `tests/gui/frame/test_gui_frame.py` pass.
   **Executor:** main
 - [x] 3. Compaction checkpoint. **Executor:** main
-- [ ] 4. The fonts (D8): `web/vendor/fonts/`, `web/fonts.css`, `index.html`, `build.mjs`, `vitest.config.mjs`,
+- [x] 4. The fonts (D8): `web/vendor/fonts/`, `web/fonts.css`, `index.html`, `build.mjs`, `vitest.config.mjs`,
   `mount.ts`, `page.ts`, `main.tsx`, `.gitattributes`, the two font tokens and `DESIGN.md`;
   `src/nanopnp/THIRD-PARTY-LICENSES.md`; `"fonts"` in the CON-09 test of `tests/tier1/gui/test_gui_server.py`;
   VER-159 (e) in the new `web/tests/frame/fonts.test.ts`; §2.6's NOTE on the front end names the three. Done when

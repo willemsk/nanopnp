@@ -52,9 +52,11 @@
   --map-sequential-cvd: cividis;
   --map-diverging: RdBu;    /* centred on zero, positive blue, for charge and differences (VER-60; WB-39) */
 
-  /* Type (WB-21): one sans shipped with the application, a monospace with tabular figures for numbers */
+  /* Type (WB-21): a sans for text, a serif for names and titles and a monospace with tabular figures for numbers, each
+     shipped with the application. Inter stands second for numbers, as JetBrains Mono has no raised minus. */
   --font-ui: "Inter", system-ui, "Segoe UI", Roboto, sans-serif;
-  --font-num: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+  --font-num: "JetBrains Mono", "Inter", ui-monospace, Menlo, Consolas, monospace;
+  --font-display: "Newsreader", "Iowan Old Style", Georgia, serif;
   --text-xs: 0.75rem;       /* 12 px, the floor for secondary text */
   --text-sm: 0.8125rem;     /* 13 px */
   --text-md: 0.84375rem;    /* 13.5 px, body */

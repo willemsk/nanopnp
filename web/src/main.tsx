@@ -14,6 +14,7 @@ import { takeKept, takeValues, trackPlaces } from "./frame/places";
 import { FRAME_DEFAULTS, type FrameSizes, Stale, store } from "./frame/store";
 import { commands } from "./platform/commands";
 import type { SavedArea } from "./platform/dock";
+import { loadFonts } from "./platform/fonts";
 import { keys } from "./platform/keys";
 import { load, loaded } from "./platform/loader";
 import { notices } from "./platform/notices";
@@ -150,7 +151,8 @@ async function start(): Promise<void> {
   if (root === null) throw new Error("the page has no #workbench");
   const host = await new Promise<HTMLElement>((resolve) => createRoot(root).render(<App onWorkspace={resolve} />));
   workspace.attach(host);
-  await Promise.all([store.start(), startAssistant()]);
+  // The fonts come with the state, so that no view is drawn before its faces are there.
+  await Promise.all([store.start(), startAssistant(), loadFonts()]);
   applySettings();
   // The look and the keys are set again only as the settings change, not at every change of the frame's state.
   let applied = [store.get().settings, store.get().theme];

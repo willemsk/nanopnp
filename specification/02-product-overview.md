@@ -108,6 +108,8 @@ is prebuilt from React (MIT), React Aria Components (Apache-2.0), Lumino's `@lum
 the wheel with its licence text (CON-07; CON-09; ADR-004's NOTE on the front end rebuilt). Plotly comes
 from its own release, keeping every plot of y against x, while vtk.js draws the (r, z) views and the 3D views
 (WB-57; RUL-8.02-3). Each package is vetted and its release pinned by the package that first ships it.
+It ships its fonts too, Inter for text, JetBrains Mono for numbers and labels and Newsreader for names and
+titles, each under the OFL-1.1, as CON-09's NOTE on a font says (WB-21).
 
 NOTE (§2.6, the documentation's scripts; RUL-0.1127-2, RUL-0.1127-4). The scripts that the documentation site serves
 to a reader SHALL take only what CON-09 admits for the workbench's front end, each vetted, pinned and kept in the
