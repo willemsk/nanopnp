@@ -3,8 +3,8 @@ id: REV-61
 title: No B-spline fit or HOLE cross-check of the contour
 area: interface
 severity: low
-status: deferred
-ruling: '§8.2.9 I3; §8.2.46 AV5; §8.2.49 AY2; §8.2.51 BA5: Phase 12, the validation runs: WP12.04 builds both (RUL-P12.1-9)'
+status: fixed
+ruling: 'RUL-P12.1-9; fixed in WP12.04; §8.2.9 I3; §8.2.46 AV5; §8.2.49 AY2; §8.2.51 BA5: Phase 12, the validation runs'
 ---
 
 # REV-61 — No B-spline fit or HOLE cross-check of the contour
@@ -27,3 +27,6 @@ left out of WP20, and nothing in `src/` or the specification owns them.
 **Built in part** (WP12.04, 2 January 2027): the HOLE cross-check. HOLE's radius by height stands beside our probe's, on
 2WCD in `tests/tier3/test_hole_radius.py` and on ClyA-AS's 50 frames in `docs/project/clya-own-outline.json` (VER-163). The
 spline is left, for the package's second part.
+
+**Fixed** (WP12.04, 2 January 2027): the spline. `geometry.contour.spline`, off by default and a deviation when on, draws
+a closed cubic spline through the smoothed points, and Meso has a switch for it (VER-161; §5.2.1 step 7).
