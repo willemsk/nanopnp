@@ -36,6 +36,7 @@ from nanopnp_dev.comparison.quantities import (
     RULES,
     significant,
 )
+from nanopnp_dev.comparison.record import Record as GatedRecord
 from nanopnp_dev.comparison.record import read_record, record_file
 from nanopnp_dev.comparison.sets import Key, Run, millivolts
 from nanopnp_dev.comparison.shapes import Outcome, Point, Shard, read_shards
@@ -75,6 +76,8 @@ __all__ = [
     "own_case",
     "pore",
     "read_own_record",
+    "set_beside",
+    "solve_column",
     "text",
     "write_hole",
     "write_inputs",
@@ -409,6 +412,46 @@ def _solves(column: Column) -> str:
     return f"own-outline-{column}"
 
 
+class MadeFrom(_Strict):
+    """The hash of each stage's artefact that a leg took its inputs from."""
+
+    hashes: dict[str, str]
+
+
+_TAKES: Mapping[Column, tuple[str, ...]] = {"paper": ("contour",), "own": ("contour", "charge")}
+
+
+def _made_from_file(column: Column, made: Path) -> Path:
+    return made / f"{_solves(column)}-inputs.json"
+
+
+def _read_inputs(made: Path) -> Inputs:
+    return Inputs.model_validate_json((made / INPUTS_FILE).read_bytes())
+
+
+def solve_column(column: Column, made: Path, *, size_scale: float = 1.0) -> Path:
+    """Solve a column's 14 points, and say beside their file which inputs they took."""
+    # Read before the solves, so that inputs made again while they run are seen.
+    hashes = _read_inputs(made).hashes
+    took = MadeFrom(hashes={stage: hashes[stage] for stage in _TAKES[column]})
+    path = solve_runs(_solves(column), RUNS, made, pore=pore(column, made), size_scale=size_scale)
+    atomic_write_bytes(
+        _made_from_file(column, made), (took.model_dump_json(indent=1) + "\n").encode()
+    )
+    return path
+
+
+def _check_made_from(hashes: Mapping[str, str], inputs: Inputs, leg: str, made: Path) -> None:
+    other = [stage for stage, found in hashes.items() if inputs.hashes.get(stage) != found]
+    if other or not hashes:
+        why = f"took another {listed(other)}" if other else "does not say which inputs it took"
+        raise InvalidValueError(
+            f"The leg {leg} {why}, so its results do not belong to the inputs in this folder. Run "
+            "it again.",
+            file=str(made / INPUTS_FILE),
+        )
+
+
 # --- HOLE ------------------------------------------------------------------------------------
 
 
@@ -417,12 +460,16 @@ class HoleRadius(_Strict):
 
     Parameters
     ----------
+    hashes
+        The hash of each stage's artefact that gave the atoms, or the heights.
     program_sha256
         The digest of the program that ran.
     starts_nm
         The height that each frame's run started from.
     """
 
+    commit: str
+    hashes: dict[str, str]
     program_sha256: str
     starts_nm: tuple[float, ...]
     radius: Profile
@@ -432,7 +479,7 @@ def write_hole(executable: Path, made: Path, store: Store) -> HoleRadius:
     """Run HOLE on the frames as stage 1 aligned them, and write its mean radius."""
     import numpy as np
 
-    inputs = Inputs.model_validate_json((made / INPUTS_FILE).read_bytes())
+    inputs = _read_inputs(made)
     case = own_case(made / OWN_STRUCTURE)
     result = Session(store, write=False).run(case, upto="structure", progress=_progress)
     artefact = result.artefacts["structure"]
@@ -456,6 +503,8 @@ def write_hole(executable: Path, made: Path, store: Store) -> HoleRadius:
     mean, starts = mean_radius(atoms.positions_nm, radii.radii_nm, z_nm, start, executable)
     reached = np.isfinite(mean)
     found = HoleRadius(
+        commit=str(environment_record()["commit"]),
+        hashes={stage: inputs.hashes[stage] for stage in ("structure", "contour")},
         program_sha256=file_hash(executable),
         starts_nm=starts,
         radius=Profile(z_nm=z_nm[reached].tolist(), radius_nm=mean[reached].tolist()),
@@ -516,7 +565,8 @@ class Record(_Strict):
     Parameters
     ----------
     commits
-        The commit that each part was made on, and that of the gated leg's record.
+        The commit that each part was made on, and that of the gated leg's record. The record of
+        2 January 2027 names none for HOLE, whose file did not hold it yet.
     hashes
         The content hash of each stage's artefact, from which the columns' inputs were exported.
     deviations
@@ -597,13 +647,24 @@ def _rounded(radius_nm: Iterable[float]) -> tuple[float, ...]:
 
 
 def make_record(made: Path) -> Record:
-    """Return the record of what the legs left in a folder."""
-    inputs = Inputs.model_validate_json((made / INPUTS_FILE).read_bytes())
+    """Return the record of what the legs left in a folder.
+
+    Raises
+    ------
+    InvalidValueError
+        If a column was not solved, or if a leg took other inputs than the folder holds.
+    """
+    inputs = _read_inputs(made)
     hole = HoleRadius.model_validate_json((made / HOLE_FILE).read_bytes())
+    _check_made_from(hole.hashes, inputs, "hole", made)
     shards = read_shards(made, [_solves(column) for column in COLUMNS])
     lacking = [column for column in COLUMNS if _solves(column) not in shards]
     if lacking:
         raise InvalidValueError(f"The folder holds no solves of the column {listed(lacking)}.")
+    for column in COLUMNS:
+        path = _made_from_file(column, made)
+        took = MadeFrom.model_validate_json(path.read_bytes()).hashes if path.is_file() else {}
+        _check_made_from(took, inputs, f"solve of the column {column}", made)
     held = {column: shards[_solves(column)] for column in COLUMNS}
     gated = read_record(record_file(CLYA_AS))
     at = dict(zip(hole.radius.z_nm, hole.radius.radius_nm, strict=True))
@@ -612,6 +673,7 @@ def make_record(made: Path) -> Record:
         schema=RECORD_SCHEMA,
         commits={
             "inputs": inputs.commit,
+            "hole": hole.commit,
             **{_solves(column): shard.commit for column, shard in held.items()},
             "gated": gated.commit,
         },
@@ -641,6 +703,18 @@ def make_record(made: Path) -> Record:
             read_tables(CLYA_AS.folder),
         ),
     )
+
+
+def set_beside(record: Record, gated: GatedRecord) -> Record:
+    """Return the record with its columns beside another record of the gated leg."""
+    keys = [key for run in RUNS for key in run.solves()]
+    columns = {
+        column: dict(zip(keys, (one.columns[column] for one in record.points), strict=True))
+        for column in COLUMNS
+    }
+    points = beside(columns, gated.points(), read_tables(CLYA_AS.folder))
+    commits = {**record.commits, "gated": gated.commit}
+    return record.model_copy(update={"points": points, "commits": commits})
 
 
 def text(record: Record) -> str:
@@ -766,9 +840,11 @@ def _parser() -> argparse.ArgumentParser:
         ("hole", "run HOLE on the frames as stage 1 aligned them"),
         ("solve", "solve a column"),
         ("record", "write the record and its figure where they are committed"),
+        ("gated", "set the committed record beside the gated leg's present one"),
     ):
         leg = legs.add_parser(name, help=words)
-        leg.add_argument("--made", type=Path, required=True, help="the folder of what is made")
+        if name != "gated":
+            leg.add_argument("--made", type=Path, required=True, help="the folder of what is made")
         if name in ("structure", "register"):
             leg.add_argument("--archive", type=Path, required=True)
         if name in ("register", "inputs", "hole"):
@@ -817,8 +893,7 @@ def _hole(executable: Path, made: Path, store: Path) -> None:
     )
 
 
-def _record(made: Path) -> None:
-    record = make_record(made)
+def _write_record(record: Record) -> None:
     atomic_write_bytes(RECORD_PATH, text(record).encode())
     sys.stdout.write(markdown(record))
     sys.stdout.write(f"wrote {RECORD_PATH} and {figure(record, RECORD_PATH.with_suffix('.svg'))}\n")
@@ -827,8 +902,11 @@ def _record(made: Path) -> None:
 def main(argv: Sequence[str] | None = None) -> int:
     """Run a leg of ClyA-AS on the program's own outline, and return its exit code."""
     args = _parser().parse_args(argv)
-    made: Path = args.made
     try:
+        if args.leg == "gated":
+            _write_record(set_beside(read_own_record(), read_record(record_file(CLYA_AS))))
+            return 0
+        made: Path = args.made
         if args.leg == "structure":
             return _structure(args.archive, made)
         if args.leg == "register":
@@ -840,15 +918,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif args.leg == "hole":
             _hole(args.executable, made, args.store)
         elif args.leg == "record":
-            _record(made)
+            _write_record(make_record(made))
         else:
-            path = solve_runs(
-                _solves(args.column),
-                RUNS,
-                made,
-                pore=pore(args.column, made),
-                size_scale=args.size_scale,
-            )
+            path = solve_column(args.column, made, size_scale=args.size_scale)
             sys.stdout.write(f"wrote {path}\n")
     except NanopnpError as error:
         logger.error("%s", error)

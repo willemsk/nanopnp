@@ -348,7 +348,8 @@ _RECORDS = re.compile(r"\s*\((?:REV|RUL)-[^)]*\)")
 
 def _cause(words: str) -> str:
     words = re.sub(r"-(?=\d)", "\u2212", _RECORDS.sub("", words))
-    return words[0].lower() + words[1:]
+    label = "Cause" if words.startswith("Not known") else "Likely cause"
+    return f"{label}: {words[0].lower()}{words[1:]}"
 
 
 def _accepted(found: Sequence[Row], causes: Mapping[str, str]) -> list[str]:
@@ -362,7 +363,7 @@ def _accepted(found: Sequence[Row], causes: Mapping[str, str]) -> list[str]:
         at = " and ".join(f"{salt:g}" for salt in salts)
         where = f"at {at} M" if len(salts) < 3 else f"from {salts[0]:g} to {salts[-1]:g} M"
         lines += [
-            f"**{len(own)} misses {where}.** Likely cause: {_cause(causes[ruling])}",
+            f"**{len(own)} misses {where}.** {_cause(causes[ruling])}",
             "",
             f'??? note "The {len(own)} misses {where}, largest first"',
             "",
@@ -416,19 +417,17 @@ def _misses(judged: Sequence[Row]) -> str:
     )
 
 
-def _unsolved(verdicts: Iterable[Verdict]) -> list[str]:
-    at = {
-        (one.model, one.concentration_M, one.bias_V)
-        for one in verdicts
-        if one.verdict in ("refused", "held", "missing")
-    }
-    if not at:
-        return []
-    places = "; ".join(
-        f"{_MODELS[model]} at {salt:g} M and {_millivolts(bias)} mV"
-        for model, salt, bias in sorted(at)
-    )
-    return [f"These solves gave no result to compare: {places}.", ""]
+def _unsolved(record: Record) -> list[str]:
+    places = []
+    for solve in record.solves:
+        if solve.outcome == "solved":
+            continue
+        trans = "" if solve.trans_M is None else f" cis and {solve.trans_M:g} M trans"
+        places.append(
+            f"{_MODELS[solve.model]} at {solve.concentration_M:g} M{trans} and "
+            f"{_millivolts(solve.bias_V)} mV"
+        )
+    return [f"These solves gave no result to compare: {'; '.join(places)}.", ""] if places else []
 
 
 def render_page(
@@ -478,7 +477,7 @@ def render_page(
         f"and 95% of them by at most {_percent(_below(errors, 0.95))}.",
         f"{_count(judged, 'pass'):,} of {len(judged):,} lie within their limit. {_misses(judged)}",
         "",
-        *_unsolved(verdicts),
+        *_unsolved(record),
         "Each quantity has one limit for every salt and voltage, set before any of these results",
         f"was compared. The flows at {len(KNOWN)} points were compared earlier, so they are shown "
         "and not judged.",

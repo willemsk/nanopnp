@@ -226,7 +226,10 @@ def moved(made: Record, earlier: Record) -> list[str]:
     points, found = made.points(), []
     for key, before in earlier.points().items():
         now = points.get(key)
-        if now is None or before.outcome != "solved":
+        if before.outcome != "solved":
+            continue
+        if now is None:
+            found.append(f"{key.words()}: no such solve now")
             continue
         if now.outcome != "solved":
             found.append(f"{key.words()}: {now.outcome} now, {now.reason}")
@@ -235,7 +238,9 @@ def moved(made: Record, earlier: Record) -> list[str]:
             if name == "current_A" and key.bias_V == 0.0 and key.trans_M is None:
                 continue
             new = now.values.get(name)
-            if new is not None and _units_apart(new, value) > 1:
+            if new is None:
+                found.append(f"{key.words()}: {name} {value:.{_DIGITS}g} before, none now")
+            elif _units_apart(new, value) > 1:
                 found.append(f"{key.words()}: {name} {value:.{_DIGITS}g} before, {new:.{_DIGITS}g}")
     return found
 

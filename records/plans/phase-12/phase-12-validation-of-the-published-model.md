@@ -202,7 +202,8 @@ RUL-12.04-8).
 
 The interactive pages are computed again here, with `numerics.log_variables: true` written into
 `docs/explainers/clya.case.yaml` first (RUL-12.01-8; WP12.01's D14). The 36 states of `docs/explainers/equations.json`
-that the packing gate refused all lack the steric flux, so that gate no longer stops them (WP12.04, RUL-12.04-1).
+that the packing gate refused all lack the steric flux, so that gate no longer stops them (WP12.04, RUL-12.04-1). A note
+in `docs/explore/equations.md` says so, and goes once the page is computed again.
 
 - **Scope:** Each open decision resolved or carried, the full set and the numbers below on the package's own tree, the
   end-of-phase report, the `CHANGELOG.md` section and `CITATION.cff` with the DOI.

@@ -92,6 +92,27 @@ test("a verdict, a comparison and the limit choose what is shown", async () => {
   expect(found.querySelectorAll("tbody tr")).toHaveLength(1);
 });
 
+test("the table ends with the numbers that have no share of a limit", async () => {
+  const found = await drawn();
+  const measure = found.querySelectorAll("select")[1];
+  measure.value = "1";
+  measure.dispatchEvent(new Event("change"));
+  for (const more of found.querySelectorAll("button")) if (more.textContent?.startsWith("Show ")) more.click();
+  const shares = Array.from(found.querySelectorAll("tbody tr"), (row) => row.lastElementChild?.textContent);
+  expect(shares).toEqual(["2", "1.25*", ...Array.from({ length: 50 }, () => "0.5"), ""]);
+});
+
+test("the quantities offered are those of the chosen comparison", async () => {
+  const found = await drawn();
+  const [group, , quantity] = found.querySelectorAll("select");
+  expect(Array.from(quantity.options, (each) => each.text)).toEqual(["Current", "Charge", "Ratio"]);
+  group.value = "measured";
+  group.dispatchEvent(new Event("change"));
+  expect(Array.from(quantity.options, (each) => each.text)).toEqual(["Ratio"]);
+  // The plot against the salt draws the one number of that quantity.
+  expect(marks(found, 1, ".np-c-shown")).toHaveLength(1);
+});
+
 test("data of another version are not drawn", async () => {
   const found = await drawn({ ...DATA, columns: COLUMNS.toReversed() });
   expect(text(found, ".np-x-failed")).toContain("a different version");

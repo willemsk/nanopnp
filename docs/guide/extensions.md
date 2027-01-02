@@ -141,7 +141,9 @@ numerics:
   Flux terms work in every coupled model; body-force terms require fluid flow (rejected on `pnp`
   and inactive when `physics.flow: false`—build force-adding variants from `pnp-ns` or `epnp-ns`).
 - **Whole models:** A package that declares a model of its own with a `ModelDeclaration` states the
-  accepted values of every switch, `migration` included.
+  accepted values of every switch, `migration` included. If the model solves ionic transport, it must
+  also provide the method `packing(mesh, state, measures)`, which returns the gate on how densely the
+  ions pack. Otherwise `nanopnp` refuses to build it.
 - **Displaying custom forces:** For a body-force term, set `joins="Body force"` on its `Term` and
   write the additive expression (e.g. `r"+ \varrho\, \mathbf{g}"`). The workbench's **Equations**
   screen renders your term into the force equation (even if *Body force* is omitted) and lists all

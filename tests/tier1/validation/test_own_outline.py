@@ -23,13 +23,18 @@ from nanopnp_dev.own_outline import (
     RECORD_PATH,
     RECORD_SCHEMA,
     RUNS,
+    HoleRadius,
+    Inputs,
+    Profile,
     Radii,
     Record,
     Renamed,
     Solved,
     beside,
+    make_record,
     misnamed,
     read_own_record,
+    set_beside,
     text,
     write_structure,
 )
@@ -288,8 +293,64 @@ def test_ver163_the_record_reads_back_and_takes_no_coordinate_and_no_vertex(
                 Record.model_validate(document)
 
 
+def test_ver163_results_made_from_another_outline_are_not_recorded(tmp_path: Path) -> None:
+    # Inputs made again on a later commit would stand beside the currents of the outline before.
+    line = Profile(z_nm=(0.0, 1.0), radius_nm=(2.0, 2.0))
+    hashes = {"structure": "s", "contour": "c", "charge": "q"}
+    inputs = Inputs(
+        commit="abc", hashes=hashes, deviations={}, net_charge_e=-72.0, outline=line, probe=line
+    )
+    (tmp_path / "inputs.json").write_text(inputs.model_dump_json(), encoding="utf-8")
+
+    def measured(contour: str) -> None:
+        found = HoleRadius(
+            commit="abc",
+            hashes={"structure": "s", "contour": contour},
+            program_sha256="0",
+            starts_nm=(0.0,),
+            radius=line,
+        )
+        (tmp_path / "hole.json").write_text(found.model_dump_json(), encoding="utf-8")
+
+    def solved(column: str, held: dict[str, str] | None) -> None:
+        shard = {
+            "schema": "nanopnp/comparison-shard/v0.11",
+            "shard": f"own-outline-{column}",
+            "commit": "abc",
+            "machine": {},
+            "size_scale": 1.0,
+            "rtol": 1e-6,
+            "element_order": 2,
+            "seconds": 1.0,
+            "rows": [],
+        }
+        (tmp_path / f"own-outline-{column}.json").write_text(json.dumps(shard), encoding="utf-8")
+        if held is not None:
+            path = tmp_path / f"own-outline-{column}-inputs.json"
+            path.write_text(json.dumps({"hashes": held}), encoding="utf-8")
+
+    measured("before")
+    with pytest.raises(InvalidValueError, match="leg hole took another contour"):
+        make_record(tmp_path)
+    measured("c")
+    solved("paper", {"contour": "c"})
+    solved("own", None)
+    with pytest.raises(InvalidValueError, match="column own does not say which inputs"):
+        make_record(tmp_path)
+    solved("own", {"contour": "c", "charge": "before"})
+    with pytest.raises(InvalidValueError, match="column own took another charge"):
+        make_record(tmp_path)
+    # What belongs together is taken, and then found to hold no point.
+    solved("own", {"contour": "c", "charge": "q"})
+    with pytest.raises(InvalidValueError, match="is missing"):
+        make_record(tmp_path)
+
+
 def test_ver163_val16_the_committed_record_stands_beside_the_committed_values() -> None:
-    """A record left behind by a new run of the gated leg, or edited by hand, is found here."""
+    """A record left behind by a new run of the gated leg, or edited by hand, is found here.
+
+    The leg ``gated`` of the tool sets it beside the new run again.
+    """
     record = read_own_record()
     assert text(record).encode() == RECORD_PATH.read_bytes()
     gated = read_record(record_file(CLYA_AS))
@@ -300,3 +361,12 @@ def test_ver163_val16_the_committed_record_stands_beside_the_committed_values() 
     }
     assert record.points == beside(columns, gated.points(), read_tables(CLYA_AS.folder))
     assert record.commits["gated"] == gated.commit
+
+    first = record.points[0]
+    behind = record.model_copy(
+        update={
+            "points": (first.model_copy(update={"gated": {}}), *record.points[1:]),
+            "commits": {**record.commits, "gated": "before"},
+        }
+    )
+    assert text(set_beside(behind, gated)) == text(record)

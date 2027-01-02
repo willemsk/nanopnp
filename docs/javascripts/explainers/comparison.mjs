@@ -129,6 +129,7 @@ export default function comparison(data, figure) {
   const group = select("Comparison", /** @type {[string, string][]} */ (every), "", (value) => {
     choice.group = value;
     choice.count = FIRST;
+    offer();
     draw();
   });
   const measures = select(
@@ -141,15 +142,20 @@ export default function comparison(data, figure) {
       draw();
     },
   );
-  const quantity = select(
-    "Quantity",
-    data.quantities.map(({ name }, at) => [String(at), name]),
-    String(choice.quantity),
-    (value) => {
-      choice.quantity = Number(value);
-      draw();
-    },
-  );
+  const quantity = select("Quantity", [], "", (value) => {
+    choice.quantity = Number(value);
+    draw();
+  });
+  /** Offer the quantities of the chosen comparison, and keep the chosen one where it is among them. */
+  const offer = () => {
+    const own = data.quantities
+      .map(({ name, group }, at) => ({ name, group, at }))
+      .filter((each) => choice.group === "" || each.group === choice.group);
+    if (own.length > 0 && !own.some(({ at }) => at === choice.quantity)) choice.quantity = own[0].at;
+    quantity.box.replaceChildren(...own.map(({ name, at }) => el("option", { value: String(at) }, name)));
+    quantity.box.value = String(choice.quantity);
+  };
+  offer();
   // The choice of a verdict is the key of the marks too.
   const verdicts = [{ key: "", name: "All results" }, ...data.verdicts].map(({ key, name }, at) => {
     const sign = key === "" ? null : svg("svg", { width: 12, height: 12, "aria-hidden": "true" }, shape(key, 6, 6));
@@ -175,7 +181,11 @@ export default function comparison(data, figure) {
 
   /** The numbers as a table, the largest first. @param {Row[]} found */
   const numbers = (found) => {
-    const size = (/** @type {Row} */ row) => Math.abs(measure().of(row) ?? -1);
+    // A number without the measure comes after every number that has it.
+    const size = (/** @type {Row} */ row) => {
+      const value = measure().of(row);
+      return value === null ? -1 : Math.abs(value);
+    };
     const listed = found.toSorted((a, b) => size(b) - size(a)).slice(0, choice.count);
     const names = ["Quantity", "Model", "Result", "Salt, M", "Voltage, mV", "nanopnp", "Reference", "Error, %"];
     head.replaceChildren(...[...names, "Of its limit"].map((each) => el("th", { scope: "col" }, each)));

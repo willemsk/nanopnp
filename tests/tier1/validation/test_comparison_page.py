@@ -64,6 +64,7 @@ def test_ver158_the_page_follows_the_record_and_hides_no_miss() -> None:
     lines = [line for line in page.splitlines() if line.startswith("    | ")]
     assert len(lines) == misses + 2 * len(read_accepted().rulings)
     assert page.count("no run has tested") == 2
+    assert page.count("Likely cause: the fixed charge") == page.count(" Cause: not known.") == 1
     assert "RUL-" not in page and "REV-" not in page and "are not accepted" not in page
 
     at = next(
@@ -83,3 +84,23 @@ def test_ver158_the_page_follows_the_record_and_hides_no_miss() -> None:
     words = [row[8] for row in json.loads(page_data(later, marks))["rows"]]
     before = [row[8] for row in json.loads(page_data(record, marks))["rows"]]
     assert words.count(2) > before.count(2)
+
+
+def test_ver158_the_page_names_the_solve_that_gave_no_result_and_no_other() -> None:
+    # A rectification or an excess falls with either of its two solves, and the other one solved.
+    record, marks = read_record(record_file(CLYA_AS)), read_marks(marks_file(CLYA_AS))
+    assert "gave no result" not in render_page(record, marks)
+    lost = [("full", 0.5, -0.15, None), ("full", 1.0, 0.0, 0.15)]
+    solves = tuple(
+        solve.model_copy(update={"outcome": "refused", "reason": "a gate", "values": {}})
+        if (solve.model, solve.concentration_M, solve.bias_V, solve.trans_M) in lost
+        else solve
+        for solve in record.solves
+    )
+    page = render_page(record.model_copy(update={"solves": solves}), marks)
+    (line,) = (line for line in page.splitlines() if "gave no result" in line)
+    named = line.removeprefix("These solves gave no result to compare: ").rstrip(".").split("; ")
+    assert sorted(named) == [
+        "Full (ePNP-NS) at 0.5 M and \u2212150 mV",
+        "Full (ePNP-NS) at 1 M cis and 0.15 M trans and 0 mV",
+    ]

@@ -1186,6 +1186,12 @@ def test_ver158_a_result_that_moves_between_two_records_is_named_and_rounding_is
     assert [unequal.words() in words for words in named] == [True]
     named = moved(_record_of(_refused(points, lost)), earlier)
     assert named == [f"{lost.words()}: refused now, packing"]
+    without = {one: point for one, point in points.items() if one != lost}
+    assert moved(_record_of(without), earlier) == [f"{lost.words()}: no such solve now"]
+    values = {name: value for name, value in points[key].values.items() if name != "current_A"}
+    emptied = points | {key: points[key].model_copy(update={"values": values})}
+    named = moved(_record_of(emptied), earlier)
+    assert named == [f"{key.words()}: current_A 1.2345678e-10 before, none now"]
 
 
 def test_ver158_the_command_names_what_moved_since_the_committed_record(
@@ -1203,6 +1209,13 @@ def test_ver158_the_command_names_what_moved_since_the_committed_record(
     said = capsys.readouterr().out
     assert f"moved: {key.words()}: transport_number" in said
     assert "results moved since the last record: 1\n" in said
+
+    # A record of an earlier schema is replaced, and nothing is said to have stayed.
+    path = record_file(CLYA_AS)
+    path.write_text('{"schema": "nanopnp/comparison-record/v0.10"}', encoding="utf-8")
+    assert main(["record", "--from", str(shards)]) == 0
+    assert "moved" not in capsys.readouterr().out
+    assert read_record(path).points()[key].values["transport_number"] == 0.5
 
 
 def test_ver158_no_record_is_written_where_a_solve_is_missing(
