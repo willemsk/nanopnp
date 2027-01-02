@@ -204,8 +204,44 @@ def _region_recipe(
     if resolved.profile is not None:
         recipe["profile"] = _upstream(resolved, recorded, "region", {}).inputs["profile"]
     elif resolved.structure is not None:
-        recipe["structure"] = dict(_upstream(resolved, recorded, "structure", {}).parameters)
+        structure = _upstream(resolved, recorded, "structure", {})
+        recipe["structure"] = dict(structure.parameters)
+        recipe["outline"] = _outline_recipe(resolved, recorded, {"structure": structure})
     return recipe
+
+
+def _outline_recipe(
+    resolved: ResolvedCase,
+    recorded: Mapping[str, Artefact] | None,
+    upstream: Mapping[str, Artefact],
+) -> dict[str, Canonicalisable]:
+    # What says where the wall is. The grid spacing, the smoothing and the simplification's
+    # tolerance refine the outline and are left out, as the mesh is (VAL-03, RUL-12.04-2).
+    density, contour = resolved.density, resolved.contour
+    assert density is not None and contour is not None  # resolution sets both for a structure
+    recipe: dict[str, Canonicalisable] = {
+        "isolevel": contour.isolevel,
+        "atoms": density.atoms,
+        "kernel": density.kernel,
+        "sharpness": density.sharpness,
+    }
+    if resolved.density_protonated:
+        recipe |= _protonation_recipe(_upstream(resolved, recorded, "protonation", upstream))
+    return recipe
+
+
+def _protonation_recipe(protonation: Artefact) -> dict[str, Canonicalisable]:
+    return {
+        "protonation": {
+            key: value
+            for key, value in sorted(protonation.parameters.items())
+            if key not in PROTONATION_VERDICT_KEYS
+        },
+        # The PQR's digest; the structure is represented by its key's parameters.
+        "inputs": {
+            key: value for key, value in sorted(protonation.inputs.items()) if key != "structure"
+        },
+    }
 
 
 def _stage7_recipe(
@@ -224,17 +260,7 @@ def _stage7_recipe(
         kernel = charge_grid_key(resolved, protonation).parameters
         recipe["deposited_charge"] = {
             "structure": described,
-            "protonation": {
-                key: value
-                for key, value in sorted(protonation.parameters.items())
-                if key not in PROTONATION_VERDICT_KEYS
-            },
-            # The PQR's digest; the structure is represented by its key's parameters.
-            "inputs": {
-                key: value
-                for key, value in sorted(protonation.inputs.items())
-                if key != "structure"
-            },
+            **_protonation_recipe(protonation),
             "kernel": {
                 key: value
                 for key, value in sorted(kernel.items())

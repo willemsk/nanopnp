@@ -37,6 +37,7 @@ pytest.importorskip("MDAnalysis", reason="stage 1's key needs the structure extr
 ROOT = REPOSITORY
 DEPOSITED_2WCD = ROOT / "tests" / "data" / "structures" / "2wcd.pdb.gz"
 EXAMPLE_06 = ROOT / "examples" / "06-pdb-to-mesh" / "2wcd.case.yaml"
+CLYA_CHARGE = ROOT / "data" / "reference" / "clya-as" / "clya-charge.yaml"
 
 Edit = Callable[[dict[str, Any]], None]
 
@@ -213,7 +214,7 @@ def test_val03_two_idealised_pores_of_other_sizes_are_two_cases(tmp_path: Path) 
     assert of(text.replace("maxh_nm: 4", "maxh_nm: 2")) in found, "a refinement is no other case"
 
 
-def _geometry(**blocks: dict[str, float]) -> Edit:
+def _geometry(**blocks: dict[str, float | str]) -> Edit:
 
     def edit(document: dict[str, Any]) -> None:
         for name, values in blocks.items():
@@ -235,6 +236,60 @@ def test_val03_a_structures_membrane_and_reservoir_are_part_of_its_case(
         )
     ]
     assert len(set(sizes)) == len(sizes)
+
+
+def test_val03_a_structures_case_names_what_moves_its_outline_and_not_what_refines_it(
+    identity: Callable[..., str],
+) -> None:
+    # A reference set made for a pore of one radius was accepted for one of another.
+    default = identity()
+    moved = [
+        default,
+        identity(_geometry(contour={"isolevel": 0.5})),
+        identity(_geometry(density={"sharpness": 0.8})),
+        identity(_geometry(density={"atoms": "as_loaded"})),
+    ]
+    assert len(set(moved)) == len(moved)
+    for refined in (
+        _geometry(density={"grid_spacing_nm": 0.04}),
+        _geometry(contour={"smoothing": "none"}),
+        _geometry(contour={"simplify_tol_nm": 0.01}),
+    ):
+        assert identity(refined) == default
+
+
+def _supplied_charge(*, atoms: str = "protonated", ph: float | None = None) -> Edit:
+    # The committed charge beside the structure, so that stage 7 deposits none: what the
+    # protonation still moves is the outline.
+    def edit(document: dict[str, Any]) -> None:
+        document["inputs"] = {"charge": {"path": str(CLYA_CHARGE), "format": "field1"}}
+        document["geometry"]["density"]["atoms"] = atoms
+        if ph is not None:
+            document["charge"] = {"ph": ph}
+
+    return edit
+
+
+def test_val03_an_outline_of_protonated_atoms_is_named_beside_a_supplied_charge(
+    example_06: Callable[..., ResolvedCase], tmp_path: Path
+) -> None:
+    cases = [example_06(_supplied_charge(ph=ph)) for ph in (5.0, 7.5)]
+    assert not any(case.deposits_charge for case in cases)
+    assert len({case_identity(case) for case in cases}) == 2
+
+    store = Store(tmp_path / "store")
+    for resolved, read in (
+        (cases[0], ["protonation", "structure"]),
+        (example_06(_supplied_charge(atoms="as_loaded")), ["structure"]),
+    ):
+        # A finished run's identity, read from what it recorded, is the one of its case.
+        held = {
+            name: ArtefactRef(schema=artefact.schema, hash=store.put(artefact).hash)
+            for name, artefact in _recorded(resolved).items()
+        }
+        upstream = runs._upstream(tmp_path, held, store, resolved)
+        assert sorted(upstream) == read
+        assert case_identity(resolved, recorded=upstream) == case_identity(resolved)
 
 
 def test_val03_a_profiles_case_names_its_sizes_and_what_the_file_holds(tmp_path: Path) -> None:
@@ -321,11 +376,13 @@ def test_val03_case_identity_names_the_exclusion_shell(identity: Callable[..., s
 
 
 def _recorded(resolved: ResolvedCase) -> dict[str, Artefact]:
-    structure = create("structure").key(StageInputs(resolved=resolve(resolved.document)))
-    protonation = create("protonation").key(
-        StageInputs(resolved=resolve(resolved.document), upstream={"structure": structure})
-    )
-    return {"structure": structure, "protonation": protonation}
+    case = StageInputs(resolved=resolve(resolved.document))
+    made = {"structure": create("structure").key(case)}
+    if resolved.deposits_charge or resolved.density_protonated:
+        made["protonation"] = create("protonation").key(
+            StageInputs(resolved=case.resolved, upstream=dict(made))
+        )
+    return made
 
 
 def test_val03_run_identity_is_read_from_the_recorded_artefacts(

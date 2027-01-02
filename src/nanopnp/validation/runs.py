@@ -160,12 +160,16 @@ def _upstream(
 ) -> dict[str, Artefact]:
     # What `case_identity` reads of a run: it keys the region a case builds and the charge or chi
     # stage 7 makes by the run's own inputs, and a supplied mesh by neither.
+    draws = resolved.structure is not None and resolved.profile is None and resolved.generates_mesh
     makes = resolved.generates_mesh or resolved.deposits_charge or resolved.derives_eps_r
     names = [
         name
         for name, read in (
             ("structure", resolved.structure is not None and makes),
-            ("protonation", resolved.deposits_charge),
+            (
+                "protonation",
+                resolved.deposits_charge or (draws and resolved.density_protonated),
+            ),
             ("region", resolved.profile is not None and resolved.generates_mesh),
         )
         if read

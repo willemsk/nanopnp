@@ -178,8 +178,12 @@ A case with an idealised pore, `geometry.pore`, hashes the pore's numbers, the m
 and the reservoir's radius, so pores of different size are different cases. A case that builds its
 mesh from `inputs.profile` or `structure:` hashes the membrane, the reservoir, and the contents of
 the profile or of the structure (RUL-p979-2). `validate case-hash` needs that file on disk, and
-`validate compare` and `validate export-golden` read what the run recorded of it. The settings that
-draw an outline from a structure, such as `geometry.contour.isolevel`, are not part of the hash yet.
+`validate compare` and `validate export-golden` read what the run recorded of it. An outline drawn from
+a structure is hashed by the settings that say where the wall is: `geometry.contour.isolevel`, and the
+atoms, the kernel and the sharpness of `geometry.density`. Where protonated atoms are smeared, which is
+the default, the protonation is hashed too, with the contents of a PQR file. The grid spacing, the
+smoothing and the simplification's tolerance only refine the outline, so they leave the hash unchanged
+(RUL-12.04-2).
 A case that supplies its mesh, as the five frozen cases do, hashes none of these. A correction file that
 the case names by its path is hashed by its contents. The revision number of this program's own
 solver is not part of the hash, so a reference set stays valid when the solver changes. Leaving it
