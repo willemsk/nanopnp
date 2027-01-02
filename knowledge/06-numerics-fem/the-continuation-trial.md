@@ -72,7 +72,8 @@ The protein pore fails at three of its corners on NUM-18's ladder, each a review
 the packing gate refuses its last rung with the corrections on, Φ = 1.28 and 1.20 at r = 2.366 nm, z = −1.734 nm.
 At 0.005 M, +200 mV both paths return, but the two current routes differ by 2.175 × 10⁻³ against NUM-24's 10⁻³,
 and the cell Péclet number reaches 2.45 for Cl⁻ (NUM-12). This mesh's wall layer at 5 M is 0.109 nm, coarser than
-λ_D/5 = 0.027 nm (NUM-30).[^plan]
+λ_D/5 = 0.027 nm (NUM-30).[^plan] Since WP12.04 both 5 M corners converge, because a salt step too large is split, and
+the routes at 0.005 M, +200 mV agree on finer meshes ([the finer meshes](the-worked-protein-pore-on-finer-meshes.md)).
 
 ### The log branch
 
