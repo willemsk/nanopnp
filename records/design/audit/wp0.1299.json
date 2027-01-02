@@ -1,0 +1,82 @@
+{
+  "about": "WP0.1299's screens in the warm colours, measured on 2 January 2027 against the plan's item 8, at 1440 x 900 but where a state names another size, in Playwright's Chromium 159.0.8154.112 on SwiftShader, four cores with nothing else running, on the source of a0ec6695e. It walks every state of the nine states files, the eight of .claude/scripts/gui/ and gallery/views.states.json, 280 states in all. Each state is drawn under the theme and the accent that it names, violet where it names none. words, K3 and K11 were not measured.",
+  "marks": {
+    "K1": {
+      "met": true,
+      "runs": 557,
+      "failing": 0
+    },
+    "K2": {
+      "met": true,
+      "runs": 1114,
+      "failing": 0,
+      "note": "gallery/views.states.json's scales-log failed in 2 runs and was measured again after the fix, with K1 and cut."
+    },
+    "cut": {
+      "met": true,
+      "runs": 1114,
+      "failing": 0,
+      "listed": 0
+    }
+  },
+  "states_files": {
+    "analysis.states.json": {
+      "states": 26,
+      "K1": 52,
+      "K2": 104,
+      "cut": 104
+    },
+    "continuum.states.json": {
+      "states": 14,
+      "K1": 28,
+      "K2": 56,
+      "cut": 56
+    },
+    "frame.states.json": {
+      "states": 105,
+      "K1": 207,
+      "K2": 414,
+      "cut": 414
+    },
+    "library.states.json": {
+      "states": 11,
+      "K1": 22,
+      "K2": 44,
+      "cut": 44
+    },
+    "meso.states.json": {
+      "states": 22,
+      "K1": 44,
+      "K2": 88,
+      "cut": 88
+    },
+    "molecular.states.json": {
+      "states": 20,
+      "K1": 40,
+      "K2": 80,
+      "cut": 80
+    },
+    "physics.states.json": {
+      "states": 25,
+      "K1": 50,
+      "K2": 100,
+      "cut": 100
+    },
+    "study.states.json": {
+      "states": 36,
+      "K1": 72,
+      "K2": 144,
+      "cut": 144
+    },
+    "gallery/views.states.json": {
+      "states": 21,
+      "K1": 42,
+      "K2": 84,
+      "cut": 84
+    }
+  },
+  "page_errors": 0,
+  "faults_fixed": [
+    "In compact, the pointer rested on the reset button of a changed Colour scale, whose hover fill had no edge and stood 1.17:1 from a light ground and 1.19:1 from a dark one. A quiet button under the pointer now draws a control's edge."
+  ]
+}

@@ -1,6 +1,6 @@
 # WP0.1299 — Warm colours and an accent setting
 
-**Status: being built, 2 January 2027; items 1 to 7 are done, and the next step is item 8 (`/np-implement wp
+**Status: being built, 2 January 2027; items 1 to 8 are done, and the next step is item 9 (`/np-implement wp
 0.1299`).** Drafted and completed by one helper on Opus 5.6 at `xhigh`, as recommended. The findings of
 [its review](../../code_reviews/wp0.1299.md) were fixed by a helper on Fable 5.2 at high. It inherits
 [the intake of the Monograph bundle](../sessions/monograph-intake.md).
@@ -425,7 +425,7 @@ so it is a helper's `RUN`.
   `test_gui_theme_colours.py`, `web/tests/frame/{layout,stacking,route,dialogs}.test.ts`,
   `web/tests/views/{map,linked}.test.ts` and `tests/gui/frame/test_gui_tree.py` pass. **Executor:** main
 - [x] 7. Compaction checkpoint. **Executor:** main
-- [ ] 8. The measures (D9): `render_workbench.py --kit <r> --states <file> --only k1,k2,cut --json` over the nine states
+- [x] 8. The measures (D9): `render_workbench.py --kit <r> --states <file> --only k1,k2,cut --json` over the nine states
   files, the eight `.claude/scripts/gui/*.states.json` and `gallery/views.states.json`, each a `RUN`; each fault fixed
   where it stands; `records/design/audit/wp0.1299.json`. Done when it records K1, K2 and `cut` met in every state of
   the nine. **Executor:** main
