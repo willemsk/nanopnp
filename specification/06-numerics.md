@@ -462,6 +462,16 @@ and ends at the case's two. The reservoirs are boundary data, not a switch recor
 than refusing them. A single rung (`numerics.continuation: none`), a member warm-started from a neighbour and the
 rung a stored state is restored on each hold the case's two.
 
+NOTE (NUM-18, the salt step that is split; PHY-06, FR-17; VER-160; WP12.04): a rung of stage 9 starts from the scaled
+concentrations of the rung below it, unchanged, so its start holds that rung's `Φ` times the ratio of the two salts. The
+start can therefore break PHY-06 where neither rung's solution does: ClyA-AS at 5 M converges at `Φ` = 0.79, and its
+start from 1.58 M stands at 1.22. Where a start breaks the limit, the ladder SHALL first solve a rung at the geometric
+mean of the two salts, by the same rule, and then start the rung again from that state. Once the two salts stand closer
+than a ratio of 1.05 it SHALL solve the rung as it stands, so that the gate refuses it naming the value and the place.
+Only a step between two rungs of stage 9, or from stage 8 or 6 to the first of them, is split, and never the single rung
+of a member warm-started from a neighbour, which climbs from the foot instead (below). The record lists an added rung
+as it lists the others, by its salt. A climb whose starts all pass keeps its rungs, so no stored number moves.
+
 NOTE (NUM-18, FR-24, a member warm-started from a neighbour): a sweep member that starts from the converged
 state of a neighbouring operating point SHALL solve the target rung alone rather than re-climbing the
 ladder. That is not a departure from the fixed path above but stage 9 of it — the salt sweep, whose

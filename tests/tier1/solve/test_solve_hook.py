@@ -22,7 +22,7 @@ from nanopnp.numerics.newton import DEFAULT_SETTINGS
 from nanopnp.physics.interface import ModelSolution
 from nanopnp.physics.registry import create as create_model
 from nanopnp.pipeline.run import RunResult
-from nanopnp.solve.continuation import Rung, electrode_potential, run_ladder
+from nanopnp.solve.continuation import Rung, default_ladder, electrode_potential, run_ladder
 
 # A cylinder at 5 M, where a charged wall crowds the ions towards the packing limit.
 CROWDED_CASE = (
@@ -265,6 +265,28 @@ def test_ver160_point_ions_past_the_packing_limit_are_recorded_and_warned_of_onc
     assert silent == []
 
 
+# NUM-18, PHY-06
+def test_ver160_an_added_rung_reports_as_the_others_do(tmp_path: Path) -> None:
+    # A rung that the ladder adds and no one announces would put its steps in the band below it.
+    hook = Recorder()
+    result = _crowded(tmp_path, wall_charge_C_m2=-0.1, steric="borukhov", hook=hook)
+    recorded = _recorded(result)
+    assert "packing_fraction" not in recorded
+
+    bands = hook.banded()
+    names = [str(rung[0]) for rung, _ in bands]
+    assert names[-3:] == ["9-salt-1.581M", "9-salt-2.812M", "9-salt-5M"]
+    assert [rung[2] for rung, _ in bands] == list(range(len(bands)))
+    totals = [rung[3] for rung, _ in bands]
+    assert totals == [len(bands) - 1] * (len(bands) - 2) + [len(bands)] * 2
+
+    assert names == [entry["rung"] for entry in recorded["rungs"]]
+    for (rung, steps), entry in zip(bands, recorded["rungs"], strict=True):
+        if rung[4]:
+            assert len(steps) == entry["newton"]["iterations"], rung[0]
+    assert all(steps for _, steps in bands[-3:])
+
+
 # PHY-06
 def test_ver160_a_model_the_limit_holds_and_one_without_ions_record_no_packing(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
@@ -313,3 +335,20 @@ def test_num18_a_rungs_solution_is_released_before_the_next_rung_solves(
     ]
     run_ladder(rungs)
     assert alive == [0, 0, 0]
+
+    # A rung that is split carries one state to the rung added before it, and no solution.
+    solutions.clear()
+    alive.clear()
+    split = run_ladder(
+        default_ladder(
+            mesh,
+            concentration_M=3.0,
+            bias_V=0.01,
+            surface_charge_C_m2=-0.02,
+            solid_permittivities={"membrane": 3.2},
+            charge_steps=1,
+            concentration_steps=1,
+        )
+    )
+    assert [record.name for record in split.rungs[-2:]] == ["9-salt-0.3873M", "9-salt-3M"]
+    assert alive == [0] * sum(record.stage >= 3 for record in split.rungs)

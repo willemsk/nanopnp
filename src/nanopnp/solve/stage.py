@@ -481,10 +481,14 @@ class SolveStage:
         settings = resolved.newton
         hook = self._solve_hook
         span = 1.0 - LOAD_FRACTION
-        total = max(len(rungs), 1)
+        # Grows with each rung the ladder adds.
+        total = [max(len(rungs), 1)]
         iterations = max(settings.max_iterations, 1)
+
         # One decision for both the hook and the injection, so they cannot disagree.
-        reporting = tuple(declaration(rung.model.name).reports_newton for rung in rungs)
+        def reports(rung: Rung) -> bool:
+            return declaration(rung.model.name).reports_newton
+
         # A cell: ``solve`` knows nothing of the ladder.
         current = [0]
 
@@ -494,20 +498,22 @@ class SolveStage:
                 {
                     "name": rung.name,
                     "stage": rung.stage,
-                    "reporting": reporting[index],
+                    "reporting": reports(rung),
                     "tolerance": settings.relative_tolerance,
                     "steps": [],
                 }
             )
             check_cancelled(cancel, f"continuation step {rung.name!r}")
-            report(progress, LOAD_FRACTION + span * index / total, f"continuation step {rung.name}")
+            report(
+                progress, LOAD_FRACTION + span * index / total[0], f"continuation step {rung.name}"
+            )
             if hook is not None:
                 hook.rung(
                     rung.name,
                     rung.stage,
                     index,
-                    len(rungs),
-                    reporting[index],
+                    total[0],
+                    reports(rung),
                     settings.relative_tolerance,
                 )
 
@@ -530,7 +536,7 @@ class SolveStage:
             within = min(1.0, step.iteration / iterations)
             report(
                 progress,
-                LOAD_FRACTION + span * (current[0] + within) / total,
+                LOAD_FRACTION + span * (current[0] + within) / total[0],
                 f"iteration {step.iteration}, residual {step.residual:.3e}",
             )
             if hook is not None:
@@ -543,19 +549,26 @@ class SolveStage:
                     step.forced,
                 )
 
-        prepared = tuple(
-            replace(
+        def counted(build: Callable[[float], Rung]) -> Callable[[float], Rung]:
+            def added(salt_M: float) -> Rung:
+                total[0] += 1
+                return prepared(build(salt_M))
+
+            return added
+
+        def prepared(rung: Rung) -> Rung:
+            return replace(
                 rung,
                 solve_kwargs={
                     **dict(rung.solve_kwargs),
                     "settings": settings,
                     "solver": resolved.linear_solver,
-                    **({"callback": on_step} if takes_callback else {}),
+                    **({"callback": on_step} if reports(rung) else {}),
                 },
+                between=None if rung.between is None else counted(rung.between),
             )
-            for rung, takes_callback in zip(rungs, reporting, strict=True)
-        )
-        return prepared, on_rung, on_solved
+
+        return tuple(prepared(rung) for rung in rungs), on_rung, on_solved
 
     def _write(
         self,

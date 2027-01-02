@@ -8,6 +8,7 @@ import pytest
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.geometry.pore import CylinderPore
 from nanopnp.mesh.primitives import mesh_cylinder_pore
+from nanopnp.numerics.gates import GateViolationError
 from nanopnp.numerics.measures import AXISYMMETRIC
 from nanopnp.physics.interface import ModelSolution
 from nanopnp.physics.registry import create
@@ -151,6 +152,70 @@ def test_num18_no_sweep_is_built_when_the_ladder_starts_at_the_target(mesh: obje
     )
     assert not [rung for rung in rungs if rung.stage == 9]
     assert all(rung.model.concentration_M == 1.0 for rung in rungs if rung.stage >= 3)
+
+
+@pytest.mark.parametrize(
+    ("concentration_M", "salts"),
+    [
+        (0.5, ["0.08891", "0.1581", "0.2812", "0.5"]),
+        (3.0, ["0.1392", "0.3873", "1.078", "3"]),
+        (5.0, ["0.1581", "0.5", "1.581", "5"]),
+    ],
+)
+def test_ver160_a_ladder_keeps_its_rungs_and_offers_only_the_salt_steps_to_be_split(
+    mesh: object, concentration_M: float, salts: list[str]
+) -> None:
+    # A finer fixed ladder, or a charge or bias step that could be split, would move every stored
+    # climb that passes today.
+    rungs = default_ladder(
+        mesh,
+        concentration_M=concentration_M,
+        bias_V=0.02,
+        surface_charge_C_m2=-0.02,
+        solid_permittivities=MEMBRANE_PERMITTIVITY,
+    )
+    assert [rung.name for rung in rungs] == [
+        "1-pb-linear",
+        "2-pb",
+        "3-equilibrium-pnp",
+        "4-ramp-charge-0.25",
+        "4-ramp-charge-0.50",
+        "4-ramp-charge-0.75",
+        "4-ramp-charge-1.00",
+        "5-ramp-bias-+10mV",
+        "5-ramp-bias-+20mV",
+        "6-flow",
+        "7-corrections",
+        "8-steric",
+        *(f"9-salt-{salt}M" for salt in salts),
+    ]
+    assert {rung.stage for rung in rungs if rung.between is not None} == {9}
+    assert all((rung.salt_M is None) == (rung.stage < 3) for rung in rungs)
+
+    top = rungs[-1]
+    assert top.between is not None
+    added = top.between(0.4)
+    assert added.name == "9-salt-0.4M"
+    assert added.model.concentration_M == added.salt_M == 0.4
+    assert (added.stage, added.boundaries) == (top.stage, top.boundaries)
+    assert set(added.solve_kwargs) == set(top.solve_kwargs)
+
+
+# PHY-06
+def test_ver160_a_single_rung_from_a_neighbours_state_is_refused_and_never_split(
+    mesh: object,
+) -> None:
+    # A split here would climb salts that no record of the sweep's point names.
+    rungs = default_ladder(
+        mesh, concentration_M=14.0, bias_V=0.02, solid_permittivities=MEMBRANE_PERMITTIVITY
+    )
+    below, top = rungs[-2], rungs[-1]
+    state = below.model.cold_state(mesh, below.boundaries)
+    neighbour = ModelSolution(model=below.model, space=state.space, state=state)
+    ran: list[str] = []
+    with pytest.raises(GateViolationError, match="packing fraction"):
+        run_ladder((top,), initial=neighbour, on_rung=lambda _, rung: ran.append(rung.name))
+    assert ran == ["9-salt-14M"]
 
 
 def test_num18_stage_four_is_omitted_when_there_is_no_charge_to_ramp(mesh: object) -> None:

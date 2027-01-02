@@ -26,6 +26,7 @@ electrolyte:
   species: [{{name: Na+, z: +1}}, {{name: Cl-, z: -1}}]
   concentration_M: {concentration_M}
   parameters: willems2020_nacl
+  corrections: {{steric: {{model: borukhov}}}}
 boundary_conditions: {{bias_V: 0.05, wall_charge_C_m2: -0.05}}
 physics: {{model: epnp-ns, solid_permittivities: {{membrane: 3.2}}}}
 numerics:
