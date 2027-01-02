@@ -596,6 +596,17 @@ test("test_ver103_x_a_plots_save_png_is_white_at_twice_its_pixels", async () => 
   expect([...image.data.subarray(-4, -1)]).toEqual([255, 255, 255]);
 });
 
+test("test_ver103_x_a_plots_save_png_is_lettered_in_the_font_that_the_page_serves", async () => {
+  // A picture drawn from an SVG takes the system's font in silence. With another font served in its place, the same
+  // plot's letters differ, also where the system has the page's font installed.
+  const served = await pixels((await picture("save-png")).blob);
+  const other = await fetch("/fonts/newsreader-latin-wght-normal.woff2");
+  answers["fonts/InterVariable.woff2"] = await other.blob();
+  const swapped = await pixels((await picture("save-png")).blob);
+  expect([swapped.width, swapped.height]).toEqual([served.width, served.height]);
+  expect(swapped.data.some((channel, at) => Math.abs(channel - served.data[at]) > 100)).toBe(true);
+});
+
 test("test_ver103_x_a_plots_save_svg_is_white_at_twice_its_pixels", async () => {
   const { blob, width, height } = await picture("save-svg");
   const root = new DOMParser().parseFromString(await blob.text(), "image/svg+xml").documentElement;

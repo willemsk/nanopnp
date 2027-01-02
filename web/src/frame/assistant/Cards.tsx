@@ -5,6 +5,7 @@ import { type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { Button } from "react-aria-components";
 import { endedWords, titleOf } from "../asked";
 import { Icon } from "../icons";
+import { Value } from "../Math";
 import { PendingButton } from "../PendingButton";
 import { Buttons, leftOf, Over, Refusal, timeOf, useAnswer, usesOf } from "../Requests";
 import { store, useFrame } from "../store";
@@ -231,9 +232,12 @@ export function EditCard({ entry }: { entry: Of<"edit"> }) {
               {values.map((value) => (
                 <div key={value.path}>
                   <dt className={values.length === 1 ? "sr-only" : undefined}>{value.label}</dt>
-                  <dd className="np-Num">
-                    <span className="np-Muted">{value.before ?? "not set"}</span> <span aria-hidden="true">→</span>
-                    <span className="sr-only"> is now </span> {value.after ?? "not set"}
+                  <dd>
+                    <span className="np-Muted">
+                      <Value text={value.before ?? "not set"} />
+                    </span>{" "}
+                    <span aria-hidden="true">→</span>
+                    <span className="sr-only"> is now </span> <Value text={value.after ?? "not set"} />
                   </dd>
                 </div>
               ))}

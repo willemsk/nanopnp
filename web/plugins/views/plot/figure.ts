@@ -385,6 +385,45 @@ export function blobOf(address: string): Blob {
   return new Blob([bytes], { type });
 }
 
+// The page's text font as a rule that an SVG carries: a picture drawn from an SVG reaches no font of the page. Where
+// the font cannot be read, the picture takes the next face of its text's list.
+async function fontRule(): Promise<string> {
+  try {
+    const answer = await fetch(new URL("fonts/InterVariable.woff2", document.baseURI), { credentials: "same-origin" });
+    if (!answer.ok) return "";
+    const bytes = await answer.blob();
+    const address = await new Promise<string>((done, failed) => {
+      const reader = new FileReader();
+      reader.onload = () => done(String(reader.result));
+      reader.onerror = () => failed(reader.error);
+      reader.readAsDataURL(bytes);
+    });
+    return `<style>@font-face{font-family:"Inter";font-weight:100 900;src:url("${address}") format("woff2");}</style>`;
+  } catch {
+    return "";
+  }
+}
+
+/** An SVG picture drawn as a PNG of its own size, its text in the page's font. */
+export async function pngOf(svg: Blob): Promise<Blob> {
+  const text = await svg.text();
+  const inside = text.indexOf(">", text.indexOf("<svg")) + 1;
+  const own = new Blob([text.slice(0, inside), await fontRule(), text.slice(inside)], { type: "image/svg+xml" });
+  const address = URL.createObjectURL(own);
+  try {
+    const image = new Image();
+    image.src = address;
+    await image.decode();
+    const canvas = new OffscreenCanvas(image.naturalWidth, image.naturalHeight);
+    const painter = canvas.getContext("2d");
+    if (painter === null) throw new Error("The browser could not draw the picture.");
+    painter.drawImage(image, 0, 0);
+    return await canvas.convertToBlob({ type: "image/png" });
+  } finally {
+    URL.revokeObjectURL(address);
+  }
+}
+
 /** A typed number: the text the user committed, refused in words where it is not a finite number. */
 export function plainNumber(value: unknown): number {
   if (typeof value === "number" && Number.isFinite(value)) return value;

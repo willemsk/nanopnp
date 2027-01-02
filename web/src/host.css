@@ -62,6 +62,18 @@ body {
   border-bottom: 2px solid var(--accent);
 }
 
+/* A tab dragged slides over its neighbours, then floats over the window as a copy of itself, so it has a ground. */
+.lm-TabBar.lm-mod-dragging .lm-TabBar-tab.lm-mod-dragging,
+.lm-TabBar-tab.lm-mod-drag-image {
+  background: var(--panel);
+}
+
+.lm-TabBar-tab.lm-mod-drag-image {
+  box-shadow:
+    0 0 0 1px var(--line-float),
+    var(--shadow-float);
+}
+
 .lm-TabBar-tab:focus-visible {
   outline: var(--focus-width) solid var(--focus);
   outline-offset: calc(-1 * var(--focus-width));

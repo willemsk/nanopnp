@@ -823,6 +823,9 @@ test("test_ver102_q_next_group_activates_the_next_areas_view_and_comes_round", a
   const other = groups().find((each) => !each.views.includes(start));
   await userEvent.keyboard("{Control>}{Alt>}g{/Alt}{/Control}");
   await eventually(active).toBe(other?.active);
+  // The active area's front tab alone is marked in the accent: marked alike, no area shows that it is active.
+  const marker = (area: string) => getComputedStyle(all(`${area} .lm-TabBar-tab.lm-mod-current`)[0]).borderBottomColor;
+  expect(marker(".lm-DockPanel-tabBar:not([data-active-area])")).not.toBe(marker("[data-active-area]"));
   await userEvent.keyboard("{Control>}{Alt>}g{/Alt}{/Control}");
   await eventually(active).toBe(start);
 });
