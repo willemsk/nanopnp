@@ -75,13 +75,13 @@ def pipeline_overview(p: Palette) -> Figure:
         for i, stage in enumerate(stages):
             where[stage] = (6.0 + i * 12.6, y)
         ax.plot(
-            [where[stages[0]][0], where[stages[-1]][0]], [y, y], color=p.scaffold, lw=1.4, zorder=1
+            [where[stages[0]][0], where[stages[-1]][0]], [y, y], color=p.second, lw=1.4, zorder=1
         )
     turn = (where["mesh"][0] + 4.0, 19.0)
     ax.plot(
         [where["mesh"][0], turn[0], turn[0], 1.5, 1.5, where["charge"][0]],
         [heights[0], heights[0], 19.0, 19.0, heights[1], heights[1]],
-        color=p.scaffold,
+        color=p.second,
         lw=1.4,
         zorder=1,
     )
@@ -158,7 +158,7 @@ def entry_points(p: Palette) -> Figure:
     for x, title, note in files:
         ax.text(x, 4.3, title, ha="center", va="bottom", fontsize=SMALL + 0.5)
         ax.text(x, 3.7, note, ha="center", va="top", fontsize=NOTE, color=p.muted)
-        glyphs.arrow(ax, (50.0 + (x - 50.0) * 0.35, 9.6), (x, 6.9), p.scaffold, linewidth=0.9)
+        glyphs.arrow(ax, (50.0 + (x - 50.0) * 0.35, 9.6), (x, 6.9), p.second, linewidth=0.9)
     return fig
 
 

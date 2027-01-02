@@ -19,18 +19,21 @@ generated:
 
 ## The characters that the shipped fonts lack
 
-Read on 2 January 2027 from the character maps of the files in `web/vendor/fonts/`, with
-`uv run --with brotli python` and fontTools' `TTFont(file).getBestCmap()`. Brotli is what fontTools needs to open a WOFF2
-file, and the project does not depend on it.
-
 | File | Version | Lacks, of the characters that the workbench writes |
 |---|---|---|
 | `InterVariable.woff2` | 4.001 | None of those tried: the four in the next row, the other raised figures and signs, Greek, the arrow and the comparison signs |
 | `JetBrainsMono-Regular.woff2`, `-Medium.woff2` | 2.304 | U+2009, the thin space; U+202F, the narrow no-break space; U+207B, the raised minus; U+2126, the ohm sign |
-| `newsreader-latin-wght-normal.woff2` | 1.003 | All Greek, among it U+03A9, U+03BC and U+03C6; U+2009, U+202F, U+207B, U+2126, the raised figures, the arrow and the comparison signs |
+| `newsreader-latin-wght-normal.woff2` | 1.003 | All Greek, among it U+03A9, U+03BC and U+03C6; U+2009, U+202F, U+207B, U+2126, the raised figures but ¹, ² and ³, the arrow and the comparison signs |
+
+Each row is read from the file's character map. [verified][^maps]
 
 - A number such as `1.02 × 10⁻¹⁶` or `5.000 pm` holds U+2009, U+202F or U+207B, which the monospaced face cannot draw.
   The browser takes each such character from the next face of the list, so `--font-num` names Inter second, which has all
-  of them. A change of that list can so change the width of a number without changing its face.
-- A name or a title with a Greek letter is drawn in Georgia or the system's serif, which `--font-display` names after
-  Newsreader.
+  of them. A change of that list can so change the width of a number without changing its face. [verified][^lists]
+- A name or a title with a Greek letter is drawn in Iowan Old Style, Georgia or the system's serif, the first that the
+  machine has, because `--font-display` names them in that order after Newsreader. [verified][^lists]
+
+[^maps]: The files in `web/vendor/fonts/`, read on 2 January 2027 with `uv run --with brotli python` and fontTools'
+    `TTFont(file).getBestCmap()`. Brotli is what fontTools needs to open a WOFF2 file, and the project does not depend
+    on it.
+[^lists]: `--font-num` and `--font-display` in `docs/design/tokens.css`.

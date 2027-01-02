@@ -105,7 +105,7 @@ def mesh(
     drawn = PolyCollection(
         list(corners[seen]),
         facecolors=faces,
-        edgecolors=palette.second,
+        edgecolors=palette.protein_edge,
         linewidths=linewidth,
         rasterized=True,
     )

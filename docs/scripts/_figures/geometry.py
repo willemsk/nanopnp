@@ -26,7 +26,7 @@ def _between(fig: Figure, x0: float, x1: float, y: float, p: Palette) -> None:
             arrowstyle="-|>",
             mutation_scale=8,
             lw=0.9,
-            color=p.scaffold,
+            color=p.second,
             transform=fig.transFigure,
         )
     )
@@ -68,7 +68,7 @@ def structure_to_mesh(p: Palette) -> Figure:
     ca, chain = data["ca_nm"], data["ca_chain"]
     for number in range(int(chain.max()) + 1):
         points = ca[chain == number]
-        shade = p.protein_edge if number % 2 == 0 else p.second
+        shade = p.protein_edge if number % 2 == 0 else p.protein
         structure.plot(points[:, 0], points[:, 1], ".", ms=1.0, color=shade, rasterized=True)
     structure.plot(0, 0, "+", color=p.ink, ms=7, mew=0.9)
     common.window(structure, (-7.4, 7.4), (-7.4, 7.4))

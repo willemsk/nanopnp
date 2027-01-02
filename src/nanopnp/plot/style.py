@@ -110,7 +110,7 @@ LIGHT = Palette(
     term_5="#085209",
     term_6="#1b3283",
 )
-"""The light theme, for a page with a white ground."""
+"""The light theme, for a page with a white or a cream ground."""
 
 DARK = Palette(
     name="dark",

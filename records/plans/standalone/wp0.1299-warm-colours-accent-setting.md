@@ -7,7 +7,7 @@ findings of [its review](../../code_reviews/wp0.1299.md) were fixed by a helper 
 **Delivered**, in two linked pull requests. Warm neutral colours in both themes of the workbench, the setting *Accent
 colour*, three shipped fonts, and the mockup's surfaces, tools and dialogs (QR-16, WB-20, WB-21, WB-27, WB-171, WB-172;
 VER-159, new; VER-102 and VER-103, amended; REV-15.03-2 closed). The logo, the documentation site, its figures and
-explainers and the guide's nine pictures take the same neutrals. No result or saved file changes.
+explainers and the guide's nine pictures take the same neutrals. No result or project file changes.
 
 Later packages inherit these constraints. A colour that a screen draws is a token of `docs/design/tokens.css`, and
 VER-159 holds its pairs. Amber is held to contrast alone. A number that holds a thin space or a raised minus takes it from
@@ -22,7 +22,7 @@ identifier here is a pointer into it, and where they disagree the plan is wrong.
 **What changes.** Warm neutral colours replace the workbench's cool greys in both themes. One surface runs through the
 window, parted by thin lines, and dialogs look like frosted glass. Names are in a book typeface, and labels and numbers
 in a typewriter-like one. A new setting changes the violet accent to amber. The logo, the documentation and its figures
-take the same neutrals. No result or saved file changes. A map saved as a picture is always in the light colours.
+take the same neutrals. No result or project file changes. A map saved as a picture is always in the light colours.
 
 **Cost.** About 4 sessions, 18 to 27 agent hours and 12 times you act, from Phase 8's means of 1.7 sessions, 8.1 hours
 and 11.6 touches a package. The program grows by about 0.6 MB of fonts. It arrives as two linked pull requests.

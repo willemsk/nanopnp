@@ -288,22 +288,22 @@ L 435.818182 34.56
   <g id="patch_2">
    <path d="M 173.287055 132.48 
 Q 182.517764 132.48 190.742243 132.48 
-" style="fill: none; stroke: #c8c3b8; stroke-width: 0.9; stroke-linecap: round"/>
+" style="fill: none; stroke: #736e65; stroke-width: 0.9; stroke-linecap: round"/>
    <path d="M 187.542243 130.88 
 L 190.742243 132.48 
 L 187.542243 134.08 
 z
-" style="fill: #c8c3b8; stroke: #c8c3b8; stroke-width: 0.9; stroke-linecap: round"/>
+" style="fill: #736e65; stroke: #736e65; stroke-width: 0.9; stroke-linecap: round"/>
   </g>
   <g id="patch_3">
    <path d="M 369.847055 132.48 
 Q 379.077764 132.48 387.302243 132.48 
-" style="fill: none; stroke: #c8c3b8; stroke-width: 0.9; stroke-linecap: round"/>
+" style="fill: none; stroke: #736e65; stroke-width: 0.9; stroke-linecap: round"/>
    <path d="M 384.102243 130.88 
 L 387.302243 132.48 
 L 384.102243 134.08 
 z
-" style="fill: #c8c3b8; stroke: #c8c3b8; stroke-width: 0.9; stroke-linecap: round"/>
+" style="fill: #736e65; stroke: #736e65; stroke-width: 0.9; stroke-linecap: round"/>
   </g>
   <g id="text_3">
    <!-- Atoms at (r, z); those with -->
