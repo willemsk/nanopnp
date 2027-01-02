@@ -4,8 +4,8 @@
  "table": {
   "columns": ["bias (mV)", "charged-tube, bias −50 to +50 mV"],
   "rows": [
-   [{"value": -50.0, "text": "−50.00"}, {"value": -1.7088600400526028, "text": "−1.709"}],
-   [{"value": 50.0, "text": "50.00"}, {"value": 1.7115038140192693, "text": "1.712"}]
+   [{"value": -50.0, "text": "−50.00"}, {"value": -1.708860040052603, "text": "−1.709"}],
+   [{"value": 50.0, "text": "50.00"}, {"value": 1.7115038140192689, "text": "1.712"}]
   ]
  },
  "picks": {"sweep-0-0": ["runs/charged-tube-000000000003/000000000004", "runs/charged-tube-000000000005/000000000006"]},
@@ -17,7 +17,7 @@
    "label": "Data",
    "value": "",
    "choices": [
-    {"value": "data:shown", "label": "charged-tube, +50 mV, 2026-12-31T22:21:53+00:00"},
+    {"value": "data:shown", "label": "charged-tube, +50 mV, 2027-01-02T02:17:06+00:00"},
     {"value": "data:charged-tube-000000000002", "label": "charged-tube, bias −50 to +50 mV"}
    ],
    "write": "analysis/set",
@@ -58,7 +58,7 @@
    "id": "sweep-0-0",
    "label": "charged-tube, bias −50 to +50 mV",
    "x": [-50.0, 50.0],
-   "y": [-1.7088600400526028, 1.7115038140192693],
+   "y": [-1.708860040052603, 1.7115038140192689],
    "colour": "#2a78d6",
    "dash": [],
    "marks": true,

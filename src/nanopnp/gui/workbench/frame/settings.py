@@ -53,7 +53,7 @@ class _FrameSettings:
         declared = settings.SETTINGS.get(id)
         if declared is None:
             raise UnknownNameError(f"No setting {id} is declared.")
-        reason = _setting_held(id)
+        reason = _setting_held(id, self.opened.reload_settings())
         if reason is not None:
             raise InvalidValueError(reason)
         if isinstance(value, str) and _numeric(declared.default):
@@ -94,7 +94,7 @@ class _FrameSettings:
 
     def duplicate_theme(self, context: Context, name: str) -> object:
         """Save a copy of a theme as the user's own and choose it; answer the copy's name."""
-        source = theme.load(name)
+        source = theme.load(name, self.opened.reload_settings().accent)
         if source is None:
             raise InvalidValueError(f"No theme is named {name}.")
         copy = theme.duplicate(source)

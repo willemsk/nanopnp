@@ -274,23 +274,26 @@ class _FrameShown:
                 keywords=list(each.keywords),
                 unit=each.unit,
                 hint=each.hint,
-                held=_setting_held(each.id),
+                held=_setting_held(each.id, held),
             ).model_dump(mode="json")
             for each in settings.SETTINGS.values()
         ]
 
     def chosen_theme(self, context: Context) -> object:
         """Return the theme chosen, or None where the system's is followed or the theme is gone."""
-        name = self.opened.reload_settings().theme
-        chosen = None if name == "system" else theme.load(name)
+        held = self.opened.reload_settings()
+        # A theme that sets an accent of its own leaves the rest of its colours to violet.
+        accent = "violet" if _setting_held("accent", held) else held.accent
+        chosen = None if held.theme == "system" else theme.load(held.theme, accent)
         if chosen is None:
             return None
-        shipped = theme.shipped()
+        shipped = theme.shipped(accent)
         editable = chosen.name not in shipped
         colours = {**shipped[chosen.base].colours, **chosen.colours}
         return ThemeView(
             name=chosen.name,
             base=chosen.base,
+            accent=accent,
             editable=editable,
             css=theme.css(chosen) if editable else "",
             colours=[

@@ -14,7 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import InvalidValueError
 from nanopnp.core.paths import config_root
-from nanopnp.gui.web.settings import write_atomically
+from nanopnp.gui.web.settings import Accent, write_atomically
 
 __all__ = [
     "COLOUR_TITLES",
@@ -24,6 +24,7 @@ __all__ = [
     "css",
     "duplicate",
     "load",
+    "own_accent",
     "save",
     "shipped",
     "user_themes",
@@ -45,7 +46,7 @@ TOKENS = (
     if _BESIDE.is_file()
     else Path(__file__).resolve().parents[4] / "docs" / "design" / "tokens.css"
 )
-"""The design's tokens, whose light and dark blocks are the two shipped themes."""
+"""The design's tokens, whose light and dark blocks, with each accent's, are the shipped themes."""
 
 COLOUR_TITLES = {
     "bg": "Background",
@@ -94,16 +95,21 @@ def _block(text: str, opener: str) -> str:
     return text[start : text.index("}", start)]
 
 
-def shipped() -> dict[str, Theme]:
-    """Return the light and dark themes, read from the tokens the pages load."""
-    return {name: theme.model_copy(deep=True) for name, theme in _shipped().items()}
+def shipped(accent: Accent = "violet") -> dict[str, Theme]:
+    """Return the light and dark themes with this accent, read from the tokens the pages load."""
+    return {name: theme.model_copy(deep=True) for name, theme in _shipped(accent).items()}
 
 
 @functools.cache
-def _shipped() -> dict[str, Theme]:
+def _shipped(accent: Accent) -> dict[str, Theme]:
     text = TOKENS.read_text(encoding="utf-8")
     light = dict(_TOKEN.findall(_block(text, ":root {")))
-    dark = {**light, **dict(_TOKEN.findall(_block(text, ':root[data-theme="dark"]')))}
+    dark = {**light, **dict(_TOKEN.findall(_block(text, ':root[data-theme="dark"] {')))}
+    # The default accent's colours stand in the two blocks above; any other is laid over them.
+    if accent != "violet":
+        light |= dict(_TOKEN.findall(_block(text, f':root[data-accent="{accent}"] {{')))
+        opener = f':root[data-theme="dark"][data-accent="{accent}"] {{'
+        dark |= dict(_TOKEN.findall(_block(text, opener)))
     return {
         "light": Theme(name="light", base="light", colours=light),
         "dark": Theme(name="dark", base="dark", colours=dark),
@@ -152,9 +158,17 @@ def _read_user_themes(folder: Path) -> dict[str, Theme]:
     return found
 
 
-def load(name: str) -> Theme | None:
-    """Return the theme of this name, a user's or a shipped one, or None."""
-    return {**shipped(), **user_themes()}.get(name)
+def load(name: str, accent: Accent = "violet") -> Theme | None:
+    """Return the theme of this name, a user's or a shipped one with this accent, or None."""
+    return {**shipped(accent), **user_themes()}.get(name)
+
+
+def own_accent(name: str) -> bool:
+    """Whether the theme of this name is the user's and sets an accent that the page draws."""
+    if name in shipped():
+        return False
+    own = user_themes().get(name)
+    return own is not None and HEX.match(own.colours.get("accent", "")) is not None
 
 
 def save(theme: Theme) -> Path:

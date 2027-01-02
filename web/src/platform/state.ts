@@ -4,6 +4,8 @@
 // theme is the user's, from the settings.
 
 export type Theme = "light" | "dark";
+/** The accent of the shipped themes. */
+export type Accent = "violet" | "amber";
 /** A user's own theme: its base, light or dark, and the rule that sets its colours on the root. */
 export interface UserTheme {
   base: Theme;
@@ -57,6 +59,7 @@ const prefersDark = (): boolean =>
   typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches;
 let theme: Theme = prefersDark() ? "dark" : "light";
 let userCss = "";
+let userAccent: Accent = "violet";
 const listeners = new Map<Topic, Set<() => void>>();
 
 function persist(): void {
@@ -94,13 +97,16 @@ export const state = {
   theme: (): Theme => theme,
   /**
    * Show the theme chosen: light or dark; a user's own, `user` its base and colours; or, for `system` and a theme
-   * that does not load, the system's light or dark. Emits `theme` when the colours drawn change.
+   * that does not load, the system's light or dark. `accent` is the shipped themes' accent, drawn under a user's
+   * own too where that sets none. Emits `theme` when the colours drawn change.
    */
-  setTheme(chosen: string, user: UserTheme | null = null): void {
+  setTheme(chosen: string, user: UserTheme | null = null, accent: Accent = "violet"): void {
     const root = document.documentElement;
     const base: Theme | null = user !== null ? user.base : chosen === "light" || chosen === "dark" ? chosen : null;
     if (base !== null) root.dataset.theme = base;
     else delete root.dataset.theme;
+    if (accent === "violet") delete root.dataset.accent;
+    else root.dataset.accent = accent;
     const css = user?.css ?? "";
     let style = document.getElementById("np-user-theme");
     if (user !== null) {
@@ -116,9 +122,10 @@ export const state = {
       style?.remove();
     }
     const now: Theme = base ?? (prefersDark() ? "dark" : "light");
-    if (now === theme && css === userCss) return;
+    if (now === theme && css === userCss && accent === userAccent) return;
     theme = now;
     userCss = css;
+    userAccent = accent;
     emit("theme");
   },
   /** The workspace this tab keeps where no project is open. */

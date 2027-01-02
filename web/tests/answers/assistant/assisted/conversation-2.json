@@ -5,9 +5,9 @@
  "model": "large-chat",
  "sent": 2,
  "entries": [
-  {"at": "2027-01-01T04:34:38.967688Z", "kind": "words", "text": "Which studies have no run?"},
+  {"at": "2027-01-02T02:17:19.129043Z", "kind": "words", "text": "Which studies have no run?"},
   {
-   "at": "2027-01-01T04:34:39.028222Z",
+   "at": "2027-01-02T02:17:19.176102Z",
    "action": "list_project",
    "answer": "a1",
    "kind": "step",
@@ -17,7 +17,7 @@
    "runs": null
   },
   {
-   "at": "2027-01-01T04:34:39.035879Z",
+   "at": "2027-01-02T02:17:19.182906Z",
    "kind": "spoken",
    "parts": [
     {"kind": "text", "text": "Every study of the project has a run.", "value": null, "unit": null, "of": null, "changed": false}

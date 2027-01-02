@@ -8,6 +8,7 @@ import re
 import pytest
 
 from nanopnp.gui.web import theme
+from nanopnp.gui.web.settings import Accent
 from nanopnp.gui.workbench.suites.molecular.read import BACKGROUNDS
 
 TEXT = 4.5  # WCAG 2.2 AA, 1.4.3
@@ -95,8 +96,11 @@ def oklab(colour: str, vision: str) -> tuple[float, float, float]:
     )
 
 
-def colours(name: str) -> dict[str, str]:
-    return theme.shipped()[name].colours
+ACCENTS: tuple[Accent, ...] = ("violet", "amber")
+
+
+def colours(name: str, accent: Accent = "violet") -> dict[str, str]:
+    return theme.shipped(accent)[name].colours
 
 
 def declared(opener: str) -> dict[str, str]:
@@ -107,9 +111,10 @@ def declared(opener: str) -> dict[str, str]:
     return dict(re.findall(r"([a-z-]+):\s*([^;]+);", block))
 
 
+@pytest.mark.parametrize("accent", ACCENTS)
 @pytest.mark.parametrize("name", ["light", "dark"])
-def test_ver159_every_shipped_pair_of_colours_reads_at_wcag_aa(name: str) -> None:
-    got = colours(name)
+def test_ver159_every_shipped_pair_of_colours_reads_at_wcag_aa(name: str, accent: Accent) -> None:
+    got = colours(name, accent)
     pairs = [(text, ground, TEXT) for text in TEXTS for ground in GROUNDS]
     pairs += [(edge, ground, EDGE) for edge in EDGES for ground in GROUNDS]
     pairs.append(("accent-ink", "accent", TEXT))
@@ -119,7 +124,7 @@ def test_ver159_every_shipped_pair_of_colours_reads_at_wcag_aa(name: str) -> Non
         for ink, ground, least in pairs
         if contrast(got[ink], got[ground]) < least
     }
-    assert not short, f"{name}: {short}"
+    assert not short, f"{name}, {accent}: {short}"
 
 
 @pytest.mark.parametrize("name", ["light", "dark"])
@@ -132,10 +137,18 @@ def test_ver159_the_accent_stands_apart_from_warning_and_error(name: str, vision
         assert apart >= APART, f"{name}, {vision}: the accent is {apart:.1f} from --{status}"
 
 
-def test_ver159_the_followed_dark_theme_is_the_chosen_one() -> None:
-    followed = declared(':root:not([data-theme="light"]) {')
-    chosen = declared(':root[data-theme="dark"] {')
+@pytest.mark.parametrize("accent", ACCENTS)
+def test_ver159_the_followed_dark_theme_is_the_chosen_one(accent: Accent) -> None:
+    mark = "" if accent == "violet" else f'[data-accent="{accent}"]'
+    followed = declared(f':root{mark}:not([data-theme="light"]) {{')
+    chosen = declared(f':root[data-theme="dark"]{mark} {{')
     assert followed == chosen
+
+
+def test_ver159_each_accents_blocks_set_the_same_colours() -> None:
+    light = declared(':root[data-accent="amber"] {')
+    dark = declared(':root[data-theme="dark"][data-accent="amber"] {')
+    assert light.keys() == dark.keys() == {"--accent", "--accent-ink", "--focus", "--sel", "--warn"}
 
 
 def test_ver159_the_near_black_of_a_3d_view_is_the_tokens() -> None:

@@ -18,6 +18,24 @@
   "hint": null
  },
  {
+  "id": "accent",
+  "section": "appearance",
+  "section_title": "Appearance and accessibility",
+  "title": "Accent colour",
+  "description": "Marks selections, buttons and links. Amber is closer to the warning colour.",
+  "scope": "user",
+  "applies": "at once",
+  "default": "violet",
+  "value": "violet",
+  "source": "default",
+  "choices": {"violet": "Violet", "amber": "Amber"},
+  "terms": [],
+  "keywords": ["accent", "violet", "purple", "amber", "orange", "highlight"],
+  "unit": null,
+  "held": null,
+  "hint": null
+ },
+ {
   "id": "density",
   "section": "appearance",
   "section_title": "Appearance and accessibility",

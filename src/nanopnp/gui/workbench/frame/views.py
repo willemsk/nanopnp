@@ -15,12 +15,14 @@ from nanopnp.core.documents import load_yaml
 from nanopnp.core.errors import InvalidValueError, UnknownNameError
 from nanopnp.core.paths import LIBRARY_SETTING, LIBRARY_VARIABLE
 from nanopnp.core.plugins import plugin_kinds
+from nanopnp.gui.web import theme
 from nanopnp.gui.web.blocked import setup_tool
 from nanopnp.gui.web.builds import refusals
 from nanopnp.gui.web.fields import label_of, plain
 from nanopnp.gui.web.misread import misread_at
 from nanopnp.gui.web.numbers import Style, Units
 from nanopnp.gui.web.queue import Entry
+from nanopnp.gui.web.settings import Accent, Settings
 from nanopnp.gui.web.study import StudyModel, named_model
 from nanopnp.gui.workbench.follow import TOPICS_OF
 from nanopnp.gui.workbench.history import TOPIC as HISTORY
@@ -89,6 +91,9 @@ conversation and its key, which is kept nowhere, while each edit that it makes i
 
 LIBRARY_HELD = f"Set by the environment variable {LIBRARY_VARIABLE}."
 """Why the setting of the library's folder cannot be changed while the variable is set."""
+
+ACCENT_HELD = "Set by your theme."
+"""Why the accent's setting cannot be changed while a theme of the user's own sets one."""
 
 LIBRARY_KINDS: tuple[ItemKind, ...] = ("molecular", "continuum", "physics", "study")
 """The library's kinds of item the project tree lists, in its order; a comparison is a result."""
@@ -283,10 +288,12 @@ class ThemeView(BaseModel):
     """The theme chosen: its base, whether it is the user's to edit, the user's rule and colours.
 
     ``css`` is the rule that sets a user's theme's colours on the root, empty for a shipped theme.
+    ``accent`` is the accent the page draws with the theme.
     """
 
     name: str
     base: Literal["light", "dark"]
+    accent: Accent
     editable: bool
     css: str
     colours: list[ColourView]
@@ -334,9 +341,12 @@ class Folders(BaseModel):
 
 
 # Why a setting cannot be changed from the page now, or None.
-def _setting_held(id: str) -> str | None:
-    named = id == LIBRARY_SETTING and os.environ.get(LIBRARY_VARIABLE)
-    return LIBRARY_HELD if named else None
+def _setting_held(id: str, held: Settings) -> str | None:
+    if id == LIBRARY_SETTING and os.environ.get(LIBRARY_VARIABLE):
+        return LIBRARY_HELD
+    if id == "accent" and theme.own_accent(held.theme):
+        return ACCENT_HELD
+    return None
 
 
 def _numeric(value: object) -> bool:

@@ -246,6 +246,25 @@ def test_ver102_e_a_theme_chosen_in_the_settings_holds_after_a_reload_and_is_wri
 ACCENT = "() => getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()"
 
 
+def test_ver102_e_an_accent_chosen_holds_after_a_reload_and_is_written(
+    servers: Servers, page: Page
+) -> None:
+    served = shared(servers, "empty")
+    page.goto(served.url)
+    ready(page)
+    _open_settings_section(page, "Appearance and accessibility")
+    page.locator("[data-field='accent'] .np-SelectButton").first.click()
+    _written(page, page.get_by_role("option", name="Amber", exact=True).click)
+    page.wait_for_function("() => document.documentElement.dataset.accent === 'amber'")
+    chosen = page.evaluate(ACCENT)
+    page.reload()
+    ready(page)
+    page.wait_for_function("() => document.documentElement.dataset.accent === 'amber'")
+    kept = page.evaluate(ACCENT)
+    written = yaml.safe_load((served.config / SETTINGS_FILENAME).read_text(encoding="utf-8"))
+    assert (chosen, kept, written["accent"]) == ("#9e4808", "#9e4808", "amber")
+
+
 def test_ver102_x_a_duplicated_themes_colour_typed_colours_the_root_after_a_reload(
     servers: Servers, page: Page
 ) -> None:

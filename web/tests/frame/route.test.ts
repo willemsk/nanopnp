@@ -421,10 +421,12 @@ test("test_ver126_l_the_dimmed_page_keeps_the_contrast_of_its_text_and_its_contr
   expect([red, green, blue]).toEqual([0, 0, 0]);
   expect(alpha).toBeGreaterThan(0);
   const root = document.documentElement;
-  const before = root.dataset.theme;
+  const { theme: before, accent: accented } = root.dataset;
   onTestFinished(() => {
     if (before === undefined) delete root.dataset.theme;
     else root.dataset.theme = before;
+    if (accented === undefined) delete root.dataset.accent;
+    else root.dataset.accent = accented;
   });
   const dimmed = (token: string): number => {
     const hex = getComputedStyle(root).getPropertyValue(`--${token}`).trim();
@@ -438,13 +440,21 @@ test("test_ver126_l_the_dimmed_page_keeps_the_contrast_of_its_text_and_its_contr
     const [low, high] = [dimmed(one), dimmed(other)].sort((a, b) => a - b);
     return (high + 0.05) / (low + 0.05);
   };
-  for (const theme of ["light", "dark"]) {
+  for (const [theme, accent] of [
+    ["light", "violet"],
+    ["dark", "violet"],
+    ["light", "amber"],
+    ["dark", "amber"],
+  ]) {
     root.dataset.theme = theme;
+    if (accent === "violet") delete root.dataset.accent;
+    else root.dataset.accent = accent;
+    const where = `${theme}, ${accent}`;
     for (const ground of ["panel", "bg", "sel"])
       for (const text of ["ink", "muted", "accent", "ok", "warn", "err", "info", "changed"])
-        expect(ratio(text, ground), `${text} on ${ground}, ${theme}`).toBeGreaterThanOrEqual(4.5);
-    expect(ratio("accent-ink", "accent"), theme).toBeGreaterThanOrEqual(4.5);
-    for (const ground of ["panel", "bg"]) expect(ratio("control-edge", ground), theme).toBeGreaterThanOrEqual(3);
+        expect(ratio(text, ground), `${text} on ${ground}, ${where}`).toBeGreaterThanOrEqual(4.5);
+    expect(ratio("accent-ink", "accent"), where).toBeGreaterThanOrEqual(4.5);
+    for (const ground of ["panel", "bg"]) expect(ratio("control-edge", ground), where).toBeGreaterThanOrEqual(3);
   }
 });
 
