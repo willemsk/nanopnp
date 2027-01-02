@@ -184,7 +184,7 @@
   --accent-ink: #ffffff;    /* text on --accent, 6.2:1 */
   --focus: #9e4808;         /* focus ring, 5.3:1 on --sel */
   --sel: #f5ebda;
-  --warn: #7a5400;          /* 6.4:1 on --panel */
+  --warn: #5f5200;          /* 7.4:1 on --panel */
 }
 
 @media (prefers-color-scheme: dark) {
