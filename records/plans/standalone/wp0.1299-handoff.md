@@ -1,23 +1,23 @@
-# WP0.1299 hand-off: item 8, its measures running
+# WP0.1299 hand-off: item 9, the round built and awaiting publication
 
-- **Step:** Implement, stretch 3 (items 8 to 10, Sonnet 5.6 at high, D10). Item 8 is under way: the measure over the
-  nine states files is handed back as one `RUN`.
-- **Done:** This note alone. Stretches 1 and 2 (items 1 to 7) are on the branch.
-- **Measured:** At `a0ec6695e`, K1, K2 and `cut` are met over `library.states.json` (11 states, 22 and 44 runs) and
-  over the state `map` of `gallery/views.states.json`.
-- **Decided:** Item 8's nine runs are one command that skips a file whose log already ends `exit 0`, so that a run cut
-  off by a time limit resumes. By the plan, under the author's instruction.
+- **Step:** Implement, stretch 3 (items 8 to 10, Sonnet 5.6 at high, D10). Items 1 to 8 are done. Item 9's digest is
+  built and handed back as `PUBLISH`; its tick waits for the page.
+- **Done:** `fix: measure every screen in the warm colours` (item 8), and `docs: WP0.1299 round 1 of pictures` with this
+  note.
+- **Measured:** K1 in 557 runs, and K2 and `cut` in 1114 runs each, over 280 states, all met after one fix (a hovered
+  quiet button at 1.17:1 light and 1.19:1 dark). Round 1 has 4 *feel* cards and 9 *detail* cards, and its 12 pictures are
+  stored as `warm-colours/round-1/shots` on `design-rounds`.
+- **Decided:** By the plan, under the author's instruction. A quiet button under the pointer draws a control's edge
+  (WB-172's row). The two warning cards take their own verdicts, *keep*, *drop* or *change* for the ochre and *prefer* or
+  *reject* for the olive. The picks are the plan's list, so no describer grouped the shots, and the crops were checked by
+  eye.
 - **Open:** Nothing.
-- **Where things are:** Each states file's log is `<git common dir>/np-wp0.1299-measure/<name>.log`, and its folder
-  beside it. `<git common dir>/np-wp0.1299-measure/sum.py <log>...` prints each mark and each fault. The *before* shots
-  for item 9's cards are in `<git common dir>/np-wp0.1299-before/all/`, named
-  `<states file>-frame-<state>-<theme>.png`, and item 9's `earlier.render` is that folder. Item 9's ochre and olive
-  cards are as the plan's *Implementation details* says.
+- **Where things are:** `<s>` is the session's scratchpad. The built page is `<s>/gallery/warm-colours/`, and its URL goes
+  in `<s>/gallery/warm-colours/url`. Should a later change alter a card's screen, its states files and `run.sh` are in
+  `<s>/round/`.
 - **This machine:** `nproc` gives 4. Browser tests need `NANOPNP_CHROMIUM=/opt/pw-browsers/chromium`. A fresh worktree
-  needs `uv run just web` and `npm ci --prefix .claude/scripts/gui` before a render. No state of the nine uses the
-  trial's fixture. One shared view's state takes 35 s with its server.
-- **Next:** Run `python3 <git common dir>/np-wp0.1299-measure/sum.py <git common dir>/np-wp0.1299-measure/*.log`, after
-  checking that each of the nine logs ends `exit 0` (`smoke.log` is not one of them). Fix each fault where it stands.
-  Where `cut` lists a pane's head, both `.np-PaneHead` and `.np-HeadName` take `0.875rem` (item 5's text). Rebuild with
-  `uv run just web`, measure the faulty states again with `render_workbench.py --kit <r> --states <file> --state-ids
-  <ids> --only k1,k2,cut --json`, and write `records/design/audit/wp0.1299.json` in the form of `wp15.05.json`.
+  needs `uv run just web` and `npm ci --prefix .claude/scripts/gui` before a render.
+- **Next:** Where the page is published, tick item 9 in the plan. Then item 10: read `.claude/workflow/stack.md` and
+  `.claude/workflow/pr.md`, bring the plan's status line up to date, write part 1's `np-pr-title`, `np-pr.md` and
+  `np-pr-base` in `$(git rev-parse --git-common-dir)`, with the round's URL under **Verification**, and hand back `DONE`
+  with `land: yes`. The pull request is a draft, and states that its review awaits `/np-ship`.
