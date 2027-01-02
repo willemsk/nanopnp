@@ -23,3 +23,7 @@ left out of WP20, and nothing in `src/` or the specification owns them.
 **Placed** (§8.2.51 BA5, 23 November 2026): Phase 12, the validation runs.
 
 **Placed** (RUL-P12.1-9, 29 December 2026): WP12.04. The author chose both parts: the radius set beside HOLE's, and an optional spline, off by default (RUL-P12.1-9).
+
+**Built in part** (WP12.04, 2 January 2027): the HOLE cross-check. HOLE's radius by height stands beside our probe's, on
+2WCD in `tests/tier3/test_hole_radius.py` and on ClyA-AS's 50 frames in `docs/project/clya-own-outline.json` (VER-163). The
+spline is left, for the package's second part.

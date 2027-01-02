@@ -186,6 +186,18 @@ tolerance applies. The outline's radius by height is shown beside our probe's an
 ([Smart et al. (1996)][smart1996]), and is public with the results; no coordinate of an atom and no vertex of the outline
 is.
 
+NOTE (VAL-16 and VAL-17, the recorded leg, as measured; from WP12.04; 2 January 2027): every one of the 28 solves
+converged. With the paper's charge, which leaves the outline as the only difference, the current is 0.5 to 2.1 % below
+the gated leg's at 0.05 M and 4.3 to 4.9 % below it at 0.5 and 3 M, and the water flow 4.3 to 6.7 % below it. With the
+program's own charge on the same outline the water flow is a further 15 to 20 % lower, except at 0.05 M and a negative
+bias, where it is at most 1.6 % lower. The current is 22 to 26 % lower at 0.05 M and a positive bias, and within 6.3 %
+elsewhere, and the cation transport number is 0.008 to 0.060 lower at every point. The columns do not differ by the
+two versions of PDB2PQR alone: the paper's frames charge the start of one chain of twelve and the end of one, and the
+program charges all 24 ends, both for −72 e in all. The ends are where the two charges differ most, and the likely
+cause, which no run has tested apart from the rest (REV-12.04-2). HOLE's mean radius is 0.030 to 0.256 nm wider than
+our probe's, because the constriction of the simulated pore is not centred on the axis, on which our probe stands. The
+numbers and their reasons are in `knowledge/08-validation-benchmarks/clya-as-on-the-programs-own-outline.md`.
+
 NOTE: the reference model carries no mesh convergence study, so part of any residual difference may
 originate in the reference (RSK-09). The project's own discretisation error is quantified first
 (§7.3), and the residual is then attributed.

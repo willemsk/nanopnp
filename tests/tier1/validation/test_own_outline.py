@@ -20,6 +20,7 @@ from nanopnp_dev.comparison.tables import read_tables
 from nanopnp_dev.geometry import LocatedLength
 from nanopnp_dev.own_outline import (
     COLUMNS,
+    RECORD_PATH,
     RECORD_SCHEMA,
     RUNS,
     Radii,
@@ -285,3 +286,17 @@ def test_ver163_the_record_reads_back_and_takes_no_coordinate_and_no_vertex(
             (held[0] if place == "points" else held)[name] = [[1.0, 2.0]]
             with pytest.raises(ValidationError, match=name):
                 Record.model_validate(document)
+
+
+def test_ver163_val16_the_committed_record_stands_beside_the_committed_values() -> None:
+    """A record left behind by a new run of the gated leg, or edited by hand, is found here."""
+    record = read_own_record()
+    assert text(record).encode() == RECORD_PATH.read_bytes()
+    gated = read_record(record_file(CLYA_AS))
+    keys = [key for run in RUNS for key in run.solves()]
+    columns = {
+        column: dict(zip(keys, (one.columns[column] for one in record.points), strict=True))
+        for column in COLUMNS
+    }
+    assert record.points == beside(columns, gated.points(), read_tables(CLYA_AS.folder))
+    assert record.commits["gated"] == gated.commit
