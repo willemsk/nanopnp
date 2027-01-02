@@ -216,9 +216,9 @@ setting or a project override is active, with a button to reset it.
   automatically for contrast, so ensure text remains legible. If a chosen theme file is missing,
   the workbench falls back to system light/dark.
 - **Accent colour (*Accent colour*):** Choose *Violet* (the default) or *Amber* for selections,
-  buttons and links. Amber is closer to the warning colour, and each warning keeps its symbol and
-  word. A custom theme that sets its own accent decides it: the setting then reads *Set by your
-  theme.* A copy of the light or dark theme takes the accent that you see.
+  buttons and links. Amber looks more like the warning colour than violet does, and each warning
+  keeps its symbol and word. A custom theme that sets its own accent decides it: the setting then
+  reads *Set by your theme.* A copy of the light or dark theme takes the accent that you see.
 - **Stored results (*Runs and storage*):** Displays total disk usage alongside space actively
   referenced by project runs and open views. *Delete unused results…* deletes the stored results
   that no run, sweep, model build, or open window uses; *Delete every result…* deletes them all, and

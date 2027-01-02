@@ -231,7 +231,8 @@ register(
         "accent",
         "appearance",
         "Accent colour",
-        "Marks selections, buttons and links. Amber is closer to the warning colour.",
+        "Colour of selections, buttons and links. Amber looks more like the warning colour than "
+        "Violet does.",
         ("accent", "violet", "purple", "amber", "orange", "highlight"),
         "user",
         "violet",

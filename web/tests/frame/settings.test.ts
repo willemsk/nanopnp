@@ -126,7 +126,7 @@ test("test_ver102_e_a_theme_of_the_users_own_keeps_the_colours_it_sets_over_ambe
   Object.assign(setting("theme"), { value: "mine", source: "user" });
   Object.assign(setting("accent"), { value: "amber", source: "user" });
   // As the server answers: a theme that sets an accent holds the setting and is drawn in violet otherwise.
-  const held = "Set by your theme. This choice applies to themes without an accent.";
+  const held = "Set by your theme. Your choice here is used only with themes that have no accent colour of their own.";
   const chosen = async (base: "light" | "dark", accent: "violet" | "amber", rule: string): Promise<void> => {
     setting("accent").held = accent === "violet" ? held : null;
     page.answers["frame/theme"] = {

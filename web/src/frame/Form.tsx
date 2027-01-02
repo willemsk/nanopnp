@@ -311,7 +311,7 @@ export function FieldRow({
         </p>
       )}
       {/* In a table's cell the row's line says the default, across the row. */}
-      {shownDefault !== null && field.changed && !compact && <p className="np-Default">Default {shownDefault}</p>}
+      {shownDefault !== null && field.changed && !compact && <p className="np-Default">Default: {shownDefault}</p>}
     </>
   );
   return (
