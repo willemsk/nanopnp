@@ -1057,18 +1057,11 @@ def test_ver158_val16_val17_the_committed_record_passes_and_a_moved_current_fail
 ) -> None:
     marks, record = read_marks(marks_module.marks_file(CLYA_AS)), read_record(record_file(CLYA_AS))
     assert set(record.points()) == {key for keys in expected("full").values() for key in keys}
-    # Until the full set is solved again, the record holds the solves that these two items held.
-    items = {"full": "REV-12.03-2", "classical": "REV-12.03-3"}
-    held = {
-        solve.key: items[solve.model]
-        for solve in record.solves
-        if any(word == "held" for found in solve.verdicts.values() for word, _ in found.values())
-    }
-    assert rejudged(record, marks, tables, held=held) == []
+    assert rejudged(record, marks, tables) == []
     points = record.points()
 
     def compared(points: Mapping[Key, Point]) -> Comparison:
-        verdicts = judge("full", points, marks, tables, held=held)
+        verdicts = judge("full", points, marks, tables)
         return Comparison(
             set="full",
             commit=record.commit,

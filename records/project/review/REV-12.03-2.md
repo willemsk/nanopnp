@@ -3,8 +3,8 @@ id: REV-12.03-2
 title: "The packing gate refuses the full model at 5 M, and at four of five biases at 4 M"
 area: numerics
 severity: medium
-status: open
-ruling: 'none; WP12.04 solves these points again, and the author rules on what stays refused (the Phase 12 plan, open decision 6)'
+status: fixed
+ruling: 'fixed in WP12.04, which splits a salt step that starts past the limit (NUM-18)'
 ---
 
 # REV-12.03-2: the full model is refused at 4 and 5 M
@@ -24,3 +24,9 @@ these solves, so that the comparison reports them and passes. They stay outside 
 
 *Recommendation:* solve them in WP12.04 on a mesh that resolves the wall there. Where the gate still refuses one, the
 author rules on FR-17's envelope or on the gate. Take each solve that then passes off `HELD`.
+
+**Fixed** (WP12.04, 2 January 2027). The cause was a salt step too large, and not the wall's mesh: the ladder's last step,
+to 4 or 5 M, scaled the ions at the wall past the packing limit before its first iteration. NUM-18's ladder now splits
+such a step. The full set solved again refuses none of the 17, on the meshes that it had, and `HELD` is empty. Neither
+FR-17's range nor the gate changes for this model. Each of the 17 misses one comparison with the paper (§7.4's NOTE on the
+salts that were refused).

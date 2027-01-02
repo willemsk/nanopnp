@@ -153,3 +153,26 @@ rulings:
   - {model: full, concentration_M: 0.5, bias_V: 0.175, quantity: transport_number, difference: -0.0009057}
   - {model: full, concentration_M: 0.75, bias_V: -0.2, quantity: transport_number, difference: -0.0008069}
   - {model: full, concentration_M: 4, bias_V: -0.2, quantity: transport_number, difference: -0.001018}
+- ruling: RUL-12.04-8
+  cause: >-
+    Not known. At 5 M the fixed charge, which no run has tested, explains at most a third of the
+    transport number's gap, and the mesh and the elements less than a tenth (REV-12.04-1). The
+    author expects differences this small from the change of the whole solving stack.
+  misses:
+  - {model: full, concentration_M: 4, bias_V: -0.1, quantity: transport_number, difference: -0.0009571}
+  - {model: full, concentration_M: 4, bias_V: 0, quantity: potential_below_V, difference: -0.0006822}
+  - {model: full, concentration_M: 4, bias_V: 0.1, quantity: transport_number, difference: -0.0009195}
+  - {model: full, concentration_M: 4, bias_V: 0.2, quantity: transport_number, difference: -0.0008619}
+  - {model: full, concentration_M: 5, bias_V: -0.2, quantity: transport_number, difference: -0.001493}
+  - {model: full, concentration_M: 5, bias_V: -0.175, quantity: transport_number, difference: -0.001481}
+  - {model: full, concentration_M: 5, bias_V: -0.15, quantity: transport_number, difference: -0.001467}
+  - {model: full, concentration_M: 5, bias_V: -0.125, quantity: transport_number, difference: -0.001452}
+  - {model: full, concentration_M: 5, bias_V: -0.1, quantity: transport_number, difference: -0.001435}
+  - {model: full, concentration_M: 5, bias_V: -0.05, quantity: transport_number, difference: -0.001384}
+  - {model: full, concentration_M: 5, bias_V: 0, quantity: potential_below_V, difference: -0.0006187}
+  - {model: full, concentration_M: 5, bias_V: 0.05, quantity: transport_number, difference: -0.001467}
+  - {model: full, concentration_M: 5, bias_V: 0.1, quantity: transport_number, difference: -0.001416}
+  - {model: full, concentration_M: 5, bias_V: 0.125, quantity: transport_number, difference: -0.001399}
+  - {model: full, concentration_M: 5, bias_V: 0.15, quantity: transport_number, difference: -0.001385}
+  - {model: full, concentration_M: 5, bias_V: 0.175, quantity: transport_number, difference: -0.001374}
+  - {model: full, concentration_M: 5, bias_V: 0.2, quantity: transport_number, difference: -0.001361}

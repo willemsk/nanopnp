@@ -2,7 +2,7 @@ schema: nanopnp/validated-range/v0.11
 pore: clya-as
 species: [Na+, Cl-]
 temperature_K: 298.15
-commit: bdfd0428a4e4e0e738ebcaa74f06d80fecca8ed1
+commit: 678d312e1b0d9faba8eb378de1047cd1e0c8b5c6
 measured:
   lines:
   - concentration_M: 0.05
@@ -308,15 +308,16 @@ published:
     items: []
   - concentration_M: 4.0
     biases_V: [-0.2, -0.1, 0.0, 0.1, 0.2]
-    verdicts: [miss, refused, refused, refused, refused]
-    quantities: [transport_number, null, null, null, null]
-    differences: [-0.001018, null, null, null, null]
-    items: [null, REV-12.03-2, REV-12.03-2, REV-12.03-2, REV-12.03-2]
+    verdicts: [miss, miss, miss, miss, miss]
+    quantities: [transport_number, transport_number, potential_below_V, transport_number, transport_number]
+    differences: [-0.001018, -0.0009571, -0.0006822, -0.0009195, -0.0008619]
+    items: []
   - concentration_M: 5.0
     biases_V: [-0.2, -0.175, -0.15, -0.125, -0.1, -0.05, 0.0, 0.05, 0.1, 0.125, 0.15, 0.175, 0.2]
-    verdicts: [refused, refused, refused, refused, refused, refused, refused, refused, refused, refused,
-      refused, refused, refused]
-    quantities: [null, null, null, null, null, null, null, null, null, null, null, null, null]
-    differences: [null, null, null, null, null, null, null, null, null, null, null, null, null]
-    items: [REV-12.03-2, REV-12.03-2, REV-12.03-2, REV-12.03-2, REV-12.03-2, REV-12.03-2, REV-12.03-2,
-      REV-12.03-2, REV-12.03-2, REV-12.03-2, REV-12.03-2, REV-12.03-2, REV-12.03-2]
+    verdicts: [miss, miss, miss, miss, miss, miss, miss, miss, miss, miss, miss, miss, miss]
+    quantities: [transport_number, transport_number, transport_number, transport_number, transport_number,
+      transport_number, potential_below_V, transport_number, transport_number, transport_number, transport_number,
+      transport_number, transport_number]
+    differences: [-0.001493, -0.001481, -0.001467, -0.001452, -0.001435, -0.001384, -0.0006187, -0.001467,
+      -0.001416, -0.001399, -0.001385, -0.001374, -0.001361]
+    items: []

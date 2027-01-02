@@ -3,8 +3,8 @@ id: REV-12.03-3
 title: "The packing gate refuses the classical model at 1, 3 and 5 M, and at five of eight biases at 0.5 M"
 area: numerics
 severity: medium
-status: open
-ruling: 'none; WP12.04 takes these points, and the author rules on what stays refused (the Phase 12 plan, open decision 6)'
+status: fixed
+ruling: 'RUL-12.04-1: the limit stops only a model with the steric term; fixed in WP12.04'
 ---
 
 # REV-12.03-3: the classical model is refused from 0.5 M up
@@ -28,3 +28,7 @@ the comparison reports them and passes.
 *Recommendation:* decide in WP12.04 whether the gate should hold for a model that has no steric term, where point ions
 may pass the packing limit by construction; a finer mesh is unlikely to remove it at 3 and 5 M. Take each solve that
 then passes off `HELD`.
+
+**Fixed** (WP12.04, 2 January 2027). The author ruled that the limit stops only a model that gives ions a size (RUL-12.04-1,
+PHY-06). The classical model now solves at all 56 points, `HELD` is empty, and its excess current passes VAL-10 at each,
+within 3.5 percentage points of the paper's.
