@@ -128,6 +128,32 @@ def _pinned(pins: Sequence[ResolvedEdit]) -> Iterator[None]:
         Biomolecule.apply_pka_values = original
 
 
+@contextlib.contextmanager
+def _whole_carboxylates() -> Iterator[None]:
+    # PDB2PQR takes two heavy atoms under 2.0 Å apart for a clash unless they are bonded, and its
+    # template lays a terminal oxygen it adds 2.013 Å from the other one. A carbonyl a few
+    # hundredths of an Å off the template then clashes with its own carboxylate, and PDB2PQR turns
+    # the side chain, which cannot clear it and takes the oxygen out of place.
+    from pdb2pqr.debump import Debump
+
+    original = Debump.find_nearby_atoms
+
+    def find_nearby_atoms(self: Any, atom: Any) -> dict[Any, float]:  # noqa: ANN401
+        near: dict[Any, float] = original(self, atom)
+        other = {"O": "OXT", "OXT": "O"}.get(atom.name)
+        return {
+            close: overlap
+            for close, overlap in near.items()
+            if close.name != other or close.residue is not atom.residue
+        }
+
+    Debump.find_nearby_atoms = find_nearby_atoms
+    try:
+        yield
+    finally:
+        Debump.find_nearby_atoms = original
+
+
 def run_pdb2pqr(
     pdb: Path,
     pqr: Path,
@@ -149,7 +175,8 @@ def run_pdb2pqr(
     source = pdb.resolve()
     if not source.is_file():
         raise MissingFileError(f"The frame PDB {source} is not a file.")
-    with _quiet_libraries() as warnings, _pinned(pins) if pins else contextlib.nullcontext():
+    pinned = _pinned(pins) if pins else contextlib.nullcontext()
+    with _quiet_libraries() as warnings, _whole_carboxylates(), pinned:
         missing, pka_rows, _ = pdb2pqr_main(
             [*pdb2pqr_arguments(settings), str(source), str(pqr.resolve())]
         )

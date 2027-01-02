@@ -275,6 +275,16 @@ places it by the structure's own backbone, whose geometry need not be ideal. A t
 carboxylate is whole is accepted. The record holds each turned residue with its frames, the count of
 atoms moved and the farthest, and the stage warns.
 
+NOTE (stage 7, a terminal oxygen that PDB2PQR adds; PHY-16 step 3): where a structure's chain ends without its
+second carboxyl oxygen, PDB2PQR 3.8 adds it, by its template 2.013 Å from the other one, and its debumping calls
+two atoms that are not bonded to each other a clash under 2.0 Å. A carbonyl a few hundredths of an Å off the
+template, as molecular dynamics gives it, therefore clashes with its own carboxylate. The Cα–Cβ turn that answers
+this takes the added oxygen out of place, which the NOTE above refuses. The stage SHALL have PDB2PQR count no clash
+between the two oxygens of one carboxylate. Every other clash counts as before. A result that the stage accepted
+without this rule is the same with it, because a turn of 5°, PDB2PQR's smallest, already drags the oxygen
+far enough to be refused
+(`knowledge/07-software-stack/03-charge-and-electrostatics.md`).
+
 #### 5.2.1 Contour conditioning and its gate
 
 Pipeline (WP20):

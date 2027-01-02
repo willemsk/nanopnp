@@ -36,6 +36,8 @@ verified:
   at: '2026-12-31T00:00:00Z'
 - by: process:tests/tier1/charge/test_protonation.py::test_ver57_an_added_oxygen_is_not_judged_where_no_side_chain_turned
   at: '2026-12-31T00:00:00Z'
+- by: process:tests/tier1/charge/test_protonation.py::test_ver57_a_terminal_oxygen_that_pdb2pqr_adds_is_no_clash_with_its_own_carboxylate
+  at: '2027-01-02T00:00:00Z'
 - by: process:tests/tier2/pipeline/test_protonation_2wcd.py::test_ver57_q_net_of_the_prepared_dodecamer_is_its_golden
   at: '2026-10-16T00:00:00Z'
 - by: process:arithmetic
@@ -50,6 +52,9 @@ sources:
 - id: wp27-plan
   resource: records/plans/phase-3/wp27-protonation.md
   title: WP27 protonation stage plan, Design §1 (PDB2PQR 3.7.1 source)
+- id: wp1204-ends
+  resource: records/plans/phase-12/wp12.04-clya-as-on-the-programs-own-outline.md
+  title: WP12.04 plan, item 8's Outcome (the added terminal oxygens of the ClyA-AS charge frames)
 - id: case-identity-record
   resource: git:1761f15c:src/nanopnp/validation/comsol.py
   title: Case identity hashing measurements in case_identity before WP45's prose strip
@@ -167,6 +172,13 @@ frame).
   The γ atoms must be compared by name: in a valine or an isoleucine that holds only one of them, a turn
   by about 120° lays the rebuilt one near that place
   **[tested: tests/tier1/charge/test_protonation.py::test_ver57_an_oxygen_dragged_as_one_gamma_atom_takes_the_others_place_is_refused]**.
+- **PDB2PQR takes the two oxygens of one carboxylate for a clash** (3.8.0, 2 January 2027). Its template `CHIS` puts
+  the oxygen that it adds 2.013 Å from the other one, and `Debump.find_nearby_atoms` passes over bonded atoms alone, so
+  any two others under 2.0 Å clash. An oxygen that the structure holds starts no turn, because only added atoms do. In
+  the 50 charge frames of ClyA-AS, the 11 chains that end without the second oxygen put 104 of their 550 added oxygens
+  under the limit, at 1.980 Å and more, in 47 frames. Each of the 15 turns that were followed, in 8 frames, was of 45°
+  or more **[verified][^wp1204-ends]**. The stage takes the pair out of the clashes
+  **[tested: tests/tier1/charge/test_protonation.py::test_ver57_a_terminal_oxygen_that_pdb2pqr_adds_is_no_clash_with_its_own_carboxylate]**.
 - **An added terminal oxygen need not make an ideal carboxylate.** PDB2PQR places a missing `OXT` by the
   atoms that the structure holds, so where the last residue's C–O bond is stretched, the two bonds differ
   though nothing turned
@@ -352,4 +364,5 @@ cores, on `apbs-binary` 3.4.1.1 from the `apbs` dependency group.
 [^rev175]: `records/project/review/REV-175.md` (pdb2pqr 3.8.0's `CHARMM.DAT` compared byte for byte with 3.7.1's).
 [^run-apbs]: `src/nanopnp_dev/apbs.py`, `run_apbs` (each map unlinked once APBS has read it); the size measured while planning WP29, `records/plans/phase-3/wp29-val06-apbs.md`.
 [^pdb2pqr-debump]: PDB2PQR 3.8.0's source, `debump.py`, `residue.py`, `biomolecule.py` (`set_reference_distance`), `config.py`, `main.py` and `dat/AA.xml`, and its run on the prepared 2WCD at pH 4.5 (`records/code_reviews/pr1255.md`).
+[^wp1204-ends]: `records/plans/phase-12/wp12.04-clya-as-on-the-programs-own-outline.md`, the Outcome under item 8 (PDB2PQR 3.8.0's own placement run on each last residue, and its debumping followed on eight frames).
 [^wp29-plan]: `records/plans/phase-3/wp29-val06-apbs.md`, Design and Outcomes (APBS 3.4.1 driven by maps, measured while planning and implementing WP29).

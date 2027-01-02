@@ -3,8 +3,8 @@ id: REV-7.17-1
 title: The paper's charge frames do not register to the prod5 trajectory at one histidine, so the generated outline's five points are refused
 area: charge
 severity: medium
-status: accepted
-ruling: 'found at WP7.17''s item 2, where RUL-7.17-2 reports a refusal of the generated outline''s route and keeps the 27 rows; accepted for Phase 12, the validation, by the author at the ship: WP12.04 (RUL-P12.1-8)'
+status: fixed
+ruling: 'RUL-12.04-6, closed at WP12.04: the trajectory names the atoms out of order; found at WP7.17''s item 2, where RUL-7.17-2 reports a refusal of the generated outline''s route and keeps the 27 rows; accepted for Phase 12, the validation, by the author at the ship: WP12.04 (RUL-P12.1-8)'
 ---
 
 # REV-7.17-1: The paper's charge frames do not register to the prod5 trajectory at one histidine, so the generated outline's five points are refused
@@ -60,3 +60,8 @@ atoms had another atom's radius there.
 validation, whose VAL-16 reads the trajectory's bonds.
 
 **Placed** (RUL-P12.1-8, 29 December 2026): WP12.04, which solves the recorded leg of VAL-16 and VAL-17 on the program's own outline.
+
+**Closed** (RUL-12.04-6, 2 January 2027), as the author chose. Both conditions of the plan's D7 hold, and one cause
+explains all 302 residues. No tolerance moved. The leg's structure is written from the frames, each atom under its own
+frame's name. The misnamed atoms and what they reach are in
+`knowledge/04-clya-geometry-and-charge/the-atoms-and-chain-ends-of-the-charge-frames.md`.

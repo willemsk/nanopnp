@@ -332,7 +332,8 @@ class ProtonationStage:
         )
         chains = chain_characters(ensemble.chain.tolist())
         keys = {letter: chain for chain, letter in chains.items()}
-        parameters = _frame_parameters(settings)
+        # Names what the driver changes in PDB2PQR, so that a frame stored without it is made again.
+        parameters = {**_frame_parameters(settings), "carboxylate_oxygens_clash": False}
         produced_by: list[Canonicalisable] = []
         frames: list[PQRFrame] = []
         pka: list[list[dict[str, Canonicalisable]]] = []
