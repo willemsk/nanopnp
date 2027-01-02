@@ -184,6 +184,13 @@ def create(name: str, **kwargs: Option) -> PhysicsModel:
             "assembled.",
             rule=("§5.4.4",),
         )
+    # Read after the solve, whose result a model without it would lose.
+    if registration.declaration.transport and not hasattr(model, "packing"):
+        raise InvalidValueError(
+            f"The builder registered as {name!r} built a model without the method packing. A model "
+            "that solves ionic transport must measure how densely its ions pack.",
+            rule=("PHY-06",),
+        )
     return model
 
 

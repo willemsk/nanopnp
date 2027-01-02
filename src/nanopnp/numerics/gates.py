@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import itertools
 import logging
+import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Protocol
@@ -240,6 +241,8 @@ class PackingFractionGate:
     ----------
     diameters_nm
         Steric cubic diameter per species; defaults to the ion diameter for every species.
+    limit
+        What ``Phi`` stays below; ``math.inf`` refuses a value that is not finite alone.
     """
 
     sampler: FieldSampler
@@ -274,15 +277,19 @@ class PackingFractionGate:
             total = total + term
         return total
 
+    def measure(self) -> tuple[float, tuple[float, ...]]:
+        """Return the largest ``Phi`` in the sample set and its place."""
+        return self.sampler.maximum(self.packing_fraction)
+
     def check(self) -> None:
         """Raise if ``Phi`` reaches the limit anywhere in the sample set."""
-        value, location = self.sampler.maximum(self.packing_fraction)
+        value, location = self.measure()
         # ``not <`` so that NaN fails: the sampler's argmax lands on a NaN.
         if not value < self.limit:
             raise GateViolationError(
                 self.name, "packing fraction Phi", value, location, self.sampler.coordinates
             )
-        if value >= PACKING_WARNING:
+        if math.isfinite(self.limit) and value >= PACKING_WARNING:
             logger.warning(
                 "The packing fraction Phi = %.4g at %s is approaching the "
                 "singularity of the steric flux at Phi = 1.",

@@ -129,14 +129,15 @@ run on Linux alone, so the full run after the merge is the first of both.
 ### WP12.03 — delivered
 
 *Delivered 1 January 2027.* [The plan](wp12.03-clya-as-against-the-paper-and-the-measurements.md) (VER-158; VAL-07 to
-VAL-10, VAL-16, VAL-17; RUL-12.03-1 to RUL-12.03-6). Live: 143 of 1,676 comparisons with the paper miss, and the author
-accepted them at their sizes, listed in `src/nanopnp_dev/comparison/accepted.yaml`. Only the author's ruling adds to that
+VAL-10, VAL-16, VAL-17; RUL-12.03-1 to RUL-12.03-6). Live: 160 of 1,835 comparisons with the paper miss, 17 of them from
+WP12.04's run of the full set, and the author accepted them at their sizes, listed in
+`src/nanopnp_dev/comparison/accepted.yaml` (RUL-12.03-5, RUL-12.04-8). Only the author's ruling adds to that
 list, and a change that moves a result by more than 1 % of a mark past its listed size fails the night. `HELD` of
-`comparison/sets.py` names the 46 refused solves, the full model's at 4 and 5 M (REV-12.03-2) and the classical model's
-from 0.5 M up (REV-12.03-3). WP12.04 solves them again and takes each one that passes off it. WP12.05 gives the same
+`comparison/sets.py`, which names a refused solve that a review item holds, is empty since WP12.04. WP12.05 gives the same
 tool PlyAB. WP12.06 reads the range from `data/validation/clya-as.yaml` with `validated_range.load_range`, and its
-`Grid.covers` holds RUL-12.03-2's rule, over a range that RUL-12.03-6 narrows. WP12.07's page states each accepted miss
-with its size, and that no run has tested the likely cause, the fixed charge (REV-12.03-1). No full set has passed on
+`Grid.covers` holds RUL-12.03-2's rule, over a range that RUL-12.03-6 narrows. The validation page, since WP12.04, states each accepted miss
+with its size; that no run has tested the likely cause of 143 of them, the fixed charge (REV-12.03-1); and that the cause
+of the 17 at 4 and 5 M is not known (REV-12.04-1). No full set has passed on
 GitHub yet: the one run failed on what was then neither accepted nor held, and passes when it is judged again. WP12.08
 dispatches the full set on its own tree, about 24 machine hours, and `release.yml` refuses v0.11.0 without it. A later
 change of `src/nanopnp/` outside its shells, or of `data/`, makes the set run again.
@@ -144,7 +145,7 @@ change of `src/nanopnp/` outside its shells, or of `data/`, makes the set run ag
 ### WP12.04 — ClyA-AS on the program's own outline, and the edges of the range (VAL-16, VAL-17, FR-17, REV-61)
 
 *Planned 2 January 2027.* [The plan](wp12.04-clya-as-on-the-programs-own-outline.md) (VER-160 to VER-163; RUL-12.04-1 to
-RUL-12.04-5).
+RUL-12.04-8).
 
 - **Scope, part 1, the runs:** The refused salts solve: a salt step that starts too full is split, and the packing limit
   stops only a model that gives ions a size (RUL-12.04-1). The full set of the comparison then runs again, with nothing
@@ -189,8 +190,10 @@ RUL-12.04-5).
 ### WP12.07 — The tutorials, PyPI and the DOI (QR-15; RUL-P12.1-5)
 
 - **Scope:** Two tutorials: ClyA-AS's current–voltage curve from the committed files, and a user's own structure from
-  the entry to a classed run. The validation page, generated from the records, with each accepted miss beside its size
-  and the likely cause marked as untested (RUL-12.03-5); the release workflow's upload to PyPI and
+  the entry to a classed run. The validation page, which WP12.04 started at the author's request (RUL-12.04-9):
+  `src/nanopnp_dev/comparison_page.py` writes it from ClyA-AS's record at each build, with each accepted miss beside its
+  size and the likely cause marked as untested (RUL-12.03-5). Extend that page, and make no second one: the recorded leg
+  on the program's own outline, PlyAB, and the range that a run's class is read from. The release workflow's upload to PyPI and
   the DOI's archive, each tried on the services' test sites first; the install pages. The first tutorial's files stand
   where GitHub's download keeps them, which leaves out `tests/` (`.gitattributes`).
 - **Verified by** VER-45, VER-46 on the first tutorial, and a trial upload installed on the three platforms.
@@ -198,7 +201,9 @@ RUL-12.04-5).
 ### WP12.08 — The close
 
 The interactive pages are computed again here, with `numerics.log_variables: true` written into
-`docs/explainers/clya.case.yaml` first (RUL-12.01-8; WP12.01's D14).
+`docs/explainers/clya.case.yaml` first (RUL-12.01-8; WP12.01's D14). The 36 states of `docs/explainers/equations.json`
+that the packing gate refused all lack the steric flux, so that gate no longer stops them (WP12.04, RUL-12.04-1). A note
+in `docs/explore/equations.md` says so, and goes once the page is computed again.
 
 - **Scope:** Each open decision resolved or carried, the full set and the numbers below on the package's own tree, the
   end-of-phase report, the `CHANGELOG.md` section and `CITATION.cff` with the DOI.

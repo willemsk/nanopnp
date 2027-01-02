@@ -3,8 +3,8 @@ id: REV-7.15-1
 title: NUM-18's ladder is refused on the worked protein pore at 5 M and +200 mV
 area: numerics
 severity: medium
-status: accepted
-ruling: 'found by WP7.15''s trial, item 4''s Outcome; FR-17, NUM-18, PHY-06, NUM-30; RUL-7.17-4: accepted for Phase 12, the validation: WP12.04 (RUL-P12.1-8)'
+status: fixed
+ruling: 'found by WP7.15''s trial, item 4''s Outcome; FR-17, NUM-18, PHY-06, NUM-30; RUL-7.17-4: accepted for Phase 12, the validation: WP12.04 (RUL-P12.1-8); fixed in WP12.04'
 ---
 
 # REV-7.15-1: NUM-18's ladder is refused on the worked protein pore at 5 M and +200 mV
@@ -25,3 +25,8 @@ author's ruling. It needs runs and possibly a ruling, so it is more than a small
 **Accepted** at WP7.17's item 6 (RUL-7.17-4): placed in Phase 12, the validation, as its reviewer recommends.
 
 **Placed** (RUL-P12.1-8, 29 December 2026): WP12.04, with REV-7.15-2.
+
+**Fixed** (WP12.04, 2 January 2027). The cause was a salt step too large, not the mesh and not the pore: the start of the
+step from 1.58 to 5 M scales the ions at the wall past the packing limit. NUM-18's ladder now splits such a step, at
+2.81 M here. The corner converges at `size_scale` 4, 2 and 1, its two routes within 2.8 × 10⁻⁵, 4.4 × 10⁻⁶ and
+6.2 × 10⁻⁷. FR-17's range does not change ([the measured points](../../../knowledge/06-numerics-fem/the-worked-protein-pore-on-finer-meshes.md)).

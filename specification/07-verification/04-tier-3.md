@@ -142,19 +142,37 @@ beyond ±200 mV, the end of FR-17's range, though the tables reach ±500 mV. The
 published bias up to there; 0.005 and 5 M at 0, ±50, ±100, ±125, ±150, ±175 and ±200 mV; and the other 14 at 0, ±100 and
 ±200 mV. The averaged potential is compared at 0 mV, the one bias of its table.
 
-NOTE (VAL-16 and VAL-17, the accepted misses; RUL-12.03-5; from WP12.03; ruled on 1 January 2027, after the full set had
-run): of the 1,676 comparisons judged on new points, 143 miss their tolerance, at 123 of the 241 points that were solved
-and judged. They are 72 transport numbers, at most 0.0019 out; 40 mean cation concentrations, at most 2.7 % out; 26 parts
-of the averaged potential, at most 2.0 mV out; and, at 0.005 M with 175 or 200 mV, two currents with their conductances,
-at most 2.4 % out, and one rectification, 2.1 % out. No tolerance moved. Each is listed with its signed size and the
-ruling in `src/nanopnp_dev/comparison/accepted.yaml`. A listed miss is reported as *accepted* and fails neither the night
+NOTE (VAL-16 and VAL-17, the accepted misses; RUL-12.03-5, RUL-12.04-8; from WP12.03 and WP12.04; ruled on 1 and 2 January
+2027, each time after the full set had run): of the 1,835 comparisons judged on new points, 160 miss their tolerance, at
+140 of the 258 points that were solved and judged. They are 87 transport numbers, at most 0.0019 out; 40 mean cation
+concentrations, at most 2.7 % out; 28 parts of the averaged potential, at most 2.0 mV out; and, at 0.005 M with 175 or
+200 mV, two currents with their conductances, at most 2.4 % out, and one rectification, 2.1 % out. RUL-12.03-5 accepts
+143 of them, and RUL-12.04-8 the 17 at 4 and 5 M that the first full set had refused to solve. No tolerance moved. Each is
+listed with its signed size and the ruling in `src/nanopnp_dev/comparison/accepted.yaml`. A listed miss is reported as *accepted* and fails neither the night
 nor a release. A miss that is not on the list, one on the other side of the published value, and one past its listed size
 by more than 1 % of the quantity's tolerance each SHALL fail. The 1 % covers the sizes' four digits and the solver's
 scatter: two runs of six points on GitHub's machines gave the same differences to 10⁻¹⁰ of the tolerance. An accepted miss
 is still a miss wherever a result is read: its point lies outside the range of the solves that match the published
-simulation (§7.5's NOTE). Only a ruling of the author adds to the list. The likely cause is the fixed charge, −72.9 e on
-the reference model's mesh (OPN-06) and −72.0 e on ours. No run has tested it, and wherever the misses are reported that
-SHALL be said beside them (REV-12.03-1).
+simulation (§7.5's NOTE). Only a ruling of the author adds to the list. The likely cause of the 143 is the fixed charge,
+−72.9 e on the reference model's mesh (OPN-06) and −72.0 e on ours, which no run has tested (REV-12.03-1). The cause of
+the 17 is not known (REV-12.04-1). Wherever the misses are reported, that SHALL be said beside them. The documentation's page
+*Validation against published results* reports them, with every other compared number. Each build of the documentation
+SHALL write that page and the data of its plots from the committed record, judged again with the committed tolerances,
+tables and list, and no copy of either is committed (RUL-12.04-9; `src/nanopnp_dev/comparison_page.py`).
+
+NOTE (VAL-16 and VAL-17, the salts that were refused; from WP12.04; 2 January 2027, after the full set had run again):
+the set refuses no solve, and no result that the first run held has moved. Its 54 refused solves now converge: 17 of
+the full model at 4 and 5 M, 29 of the classical model, and 8 of the models without one correction. The full model's 17
+points add 159 comparisons, which makes 1,835 on 258 points. 17 of them miss: the transport number at each of the 15
+that has a bias, 0.0009 to 0.0010 low at 4 M and 0.0014 to 0.0015 at 5 M against a tolerance of 0.00074, and the
+averaged potential below 1.6 nm at 0 mV, 0.68 and 0.62 mV low against 0.5 mV. The fixed charge does not explain the
+transport number's gap there. From 0.5 M up the gap is smallest near 2 M, and it grows from there to 5 M, while an
+estimate of what 0.9 e of fixed charge does falls, from 0.0009 at 3 M to 0.0005 at 5 M. Nor do the mesh and the
+elements: in the reference's settings at 5 M and ±150 mV the gap is 0.0013 to 0.0014. Without either the
+concentration's or the wall's corrections about half of it is left, against the published table of each, and in the
+classical model a sixth. So the larger part has no known cause (REV-12.04-1). The author accepted the 17 on record (RUL-12.04-8). No tolerance moves. None is made again,
+and the 5 M points, which gave the tolerances no part, would raise none: there the two settings differ by at most
+0.00012 in the transport number, 0.10 % in the current and 0.25 % in the water flow.
 
 NOTE (VAL-16 and VAL-17, the recorded leg; RUL-12.04-3; from WP12.04; registered on 2 January 2027, before any of its
 runs): ClyA-AS is solved on the outline that stages 1 to 5 draw from the paper's 50 charge frames, every hydrogen
@@ -167,6 +185,18 @@ gated leg's, the published value and the measured current at its point, in `docs
 tolerance applies. The outline's radius by height is shown beside our probe's and that of HOLE
 ([Smart et al. (1996)][smart1996]), and is public with the results; no coordinate of an atom and no vertex of the outline
 is.
+
+NOTE (VAL-16 and VAL-17, the recorded leg, as measured; from WP12.04; 2 January 2027): every one of the 28 solves
+converged. With the paper's charge, which leaves the outline as the only difference, the current is 0.5 to 2.1 % below
+the gated leg's at 0.05 M and 4.3 to 4.9 % below it at 0.5 and 3 M, and the water flow 4.3 to 6.7 % below it. With the
+program's own charge on the same outline the water flow is a further 15 to 20 % lower, except at 0.05 M and a negative
+bias, where it is at most 1.6 % lower. The current is 22 to 26 % lower at 0.05 M and a positive bias, and within 6.3 %
+elsewhere, and the cation transport number is 0.008 to 0.060 lower at every point. The columns do not differ by the
+two versions of PDB2PQR alone: the paper's frames charge the start of one chain of twelve and the end of one, and the
+program charges all 24 ends, both for −72 e in all. The ends are where the two charges differ most, and the likely
+cause, which no run has tested apart from the rest (REV-12.04-2). HOLE's mean radius is 0.030 to 0.256 nm wider than
+our probe's, because the constriction of the simulated pore is not centred on the axis, on which our probe stands. The
+numbers and their reasons are in `knowledge/08-validation-benchmarks/clya-as-on-the-programs-own-outline.md`.
 
 NOTE: the reference model carries no mesh convergence study, so part of any residual difference may
 originate in the reference (RSK-09). The project's own discretisation error is quantified first

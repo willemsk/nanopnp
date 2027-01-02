@@ -3,8 +3,8 @@ id: REV-7.15-3
 title: The worked protein pore's two current routes disagree at 0.005 M and +200 mV
 area: numerics
 severity: medium
-status: accepted
-ruling: 'found by WP7.15''s trial, item 4''s Outcome; FR-17, NUM-24, NUM-25, NUM-12; RUL-7.17-4: accepted for Phase 12, the validation: WP12.04 (RUL-P12.1-8)'
+status: fixed
+ruling: 'found by WP7.15''s trial, item 4''s Outcome; FR-17, NUM-24, NUM-25, NUM-12; RUL-7.17-4: accepted for Phase 12, the validation: WP12.04 (RUL-P12.1-8); fixed in WP12.04'
 ---
 
 # REV-7.15-3: The worked protein pore's two current routes disagree at 0.005 M and +200 mV
@@ -26,3 +26,8 @@ small edit.
 **Accepted** at WP7.17's item 6 (RUL-7.17-4): placed in Phase 12, the validation, as its reviewer recommends.
 
 **Placed** (RUL-P12.1-8, 29 December 2026): WP12.04.
+
+**Fixed** (WP12.04, 2 January 2027). The refusal measures the example's coarse mesh. At `size_scale` 2 and 1 the routes
+agree to 1.8 × 10⁻⁴ and 9.2 × 10⁻⁶, and the current at −200 mV stays 29 times this one in magnitude, so the
+rectification is real. At `size_scale` 4 the point is still refused, now at 1.4 × 10⁻³, and the example's README says so
+([the measured points](../../../knowledge/06-numerics-fem/the-worked-protein-pore-on-finer-meshes.md)).

@@ -405,7 +405,7 @@ solve with a diagnostic naming the field and the spatial location:
 | Assertion | Condition |
 |---|---|
 | Concentration positivity | `min_i c_i > 0` |
-| Packing fraction | PHY-06 |
+| Packing fraction | `Φ < 1` where the model has the steric flux, and `Φ` finite in every model (PHY-06) |
 
 Rationale: a silently negative concentration produces a plausible but wrong current. The potential
 increment cap is NUM-16's damping cut.
@@ -449,7 +449,8 @@ envelope, 0.005 and 5 M at −200 and +200 mV, every correction on, is that the 
 corners of an idealised tube of 2 nm radius through a 13 nm membrane at wall charges of −0.02 and −0.05 C/m², and on
 worked example 07's protein pore at each corner where the ladder above converges. The path is refused at the tube's
 two 5 M corners at −0.05 C/m², where the ladder above converges: its last classical salt rung passes the packing
-limit on the pore wall near its mouths, Φ = 1.0006 at r = 2 nm, z = −5.725 and +5.726 nm (PHY-05, PHY-06). At every
+limit on the pore wall near its mouths, Φ = 1.0006 at r = 2 nm, z = −5.725 and +5.726 nm (PHY-05, PHY-06). The
+limit stopped every model when the trial ran; since RUL-12.04-1 it stops a model with the steric flux alone. At every
 other corner where both return quantities, the path's lie within 2.0 × 10⁻¹² relative of the ladder's. The
 second mark, VER-62's seven walks within 10⁻⁶ of their pins (NUM-16), is therefore not run, and no pin moves.
 
@@ -460,6 +461,16 @@ electrodes' term at the same `r^f`. Every later rung holds `r`, so stage 9's swe
 and ends at the case's two. The reservoirs are boundary data, not a switch record: the ladder carries them rather
 than refusing them. A single rung (`numerics.continuation: none`), a member warm-started from a neighbour and the
 rung a stored state is restored on each hold the case's two.
+
+NOTE (NUM-18, the salt step that is split; PHY-06, FR-17; VER-160; WP12.04): a rung of stage 9 starts from the scaled
+concentrations of the rung below it, unchanged, so its start holds that rung's `Φ` times the ratio of the two salts. The
+start can therefore break PHY-06 where neither rung's solution does: ClyA-AS at 5 M converges at `Φ` = 0.79, and its
+start from 1.58 M stands at 1.22. Where a start breaks the limit, the ladder SHALL first solve a rung at the geometric
+mean of the two salts, by the same rule, and then start the rung again from that state. Once the two salts stand closer
+than a ratio of 1.05 it SHALL solve the rung as it stands, so that the gate refuses it naming the value and the place.
+Only a step between two rungs of stage 9, or from stage 8 or 6 to the first of them, is split, and never the single rung
+of a member warm-started from a neighbour, which climbs from the foot instead (below). The record lists an added rung
+as it lists the others, by its salt. A climb whose starts all pass keeps its rungs, so no stored number moves.
 
 NOTE (NUM-18, FR-24, a member warm-started from a neighbour): a sweep member that starts from the converged
 state of a neighbouring operating point SHALL solve the target rung alone rather than re-climbing the

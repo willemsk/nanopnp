@@ -37,7 +37,9 @@ protein pore. The path missed its first mark, so NUM-18's ladder stands and the 
 
 The classical model has no steric term, so at 5 M against a wall of −0.05 C/m² its counter-ions crowd past the packing
 limit. The path's last classical rung, `7-salt-5M`, reached Φ = 1.0006 on the tube's wall near its mouths, r = 2 nm,
-z = −5.725 and +5.726 nm (the mouths at ±6.5 nm), and the packing gate refused it (PHY-05, PHY-06). NUM-18's ladder,
+z = −5.725 and +5.726 nm (the mouths at ±6.5 nm), and the packing gate refused it (PHY-05, PHY-06). That gate then
+stopped every model; since RUL-12.04-1 it stops only a model with the steric term, and the trial has not been run again
+under the new rule. NUM-18's ladder,
 whose sweep carries the steric term, converges at both corners. At −0.02 C/m² the classical state stays below the limit
 and both paths return.[^plan]
 
@@ -70,7 +72,8 @@ The protein pore fails at three of its corners on NUM-18's ladder, each a review
 the packing gate refuses its last rung with the corrections on, Φ = 1.28 and 1.20 at r = 2.366 nm, z = −1.734 nm.
 At 0.005 M, +200 mV both paths return, but the two current routes differ by 2.175 × 10⁻³ against NUM-24's 10⁻³,
 and the cell Péclet number reaches 2.45 for Cl⁻ (NUM-12). This mesh's wall layer at 5 M is 0.109 nm, coarser than
-λ_D/5 = 0.027 nm (NUM-30).[^plan]
+λ_D/5 = 0.027 nm (NUM-30).[^plan] Since WP12.04 both 5 M corners converge, because a salt step too large is split, and
+the routes at 0.005 M, +200 mV agree on finer meshes ([the finer meshes](the-worked-protein-pore-on-finer-meshes.md)).
 
 ### The log branch
 

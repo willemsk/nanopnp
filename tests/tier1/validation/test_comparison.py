@@ -48,7 +48,16 @@ from nanopnp_dev.comparison.quantities import (
     RECTIFICATION,
     RULES,
 )
-from nanopnp_dev.comparison.record import gaps, markdown, read_record, record_file, rejudged
+from nanopnp_dev.comparison.record import (
+    Record,
+    Solve,
+    gaps,
+    markdown,
+    moved,
+    read_record,
+    record_file,
+    rejudged,
+)
 from nanopnp_dev.comparison.sets import (
     HELD,
     KNOWN,
@@ -1136,6 +1145,77 @@ def test_ver158_the_record_judged_again_gives_its_own_verdicts_and_range(
     names = ("clya-as-comparison.json", "clya-as-comparison.svg", "clya-as.yaml")
     sizes = {name: len(zlib.compress((committed / name).read_bytes(), 6)) for name in names}
     assert sum(sizes.values()) < 90_000, sizes
+
+
+def _record_of(points: Mapping[Key, Point]) -> Record:
+    return Record(
+        schema="nanopnp/comparison-record/v0.11",
+        pore=CLYA_AS.name,
+        commit="abc",
+        machine={},
+        inputs={},
+        seconds={},
+        solves=tuple(Solve(**point.model_dump(), verdicts={}) for point in points.values()),
+    )
+
+
+def test_ver158_a_result_that_moves_between_two_records_is_named_and_rounding_is_not(
+    published: dict[Key, Point],
+) -> None:
+    # A change to the solver that moved a result within its mark would pass the comparison.
+    key, lost, never = _full(0.5, 0.15), _full(1.0, 0.1), _full(5.0, 0.2)
+    rest, unequal = _full(1.0, 0.0), Key("full", "default", 1.0, 0.0, 0.15)
+    points = _moved(published, key, "current_A", 1.2345678e-10)
+    points = _moved(points, key, "transport_number", 0.99999999)
+    points = _moved(points, rest, "current_A", 1e-17)
+    points = _moved(points, unequal, "current_A", 1e-12)
+    earlier = _record_of(_refused(points, never))
+    assert moved(earlier, earlier) == []
+
+    # One unit of the eighth digit, across a power of ten too; the current at rest; and a solve
+    # that the earlier record refused.
+    still = _moved(points, key, "current_A", 1.2345679e-10)
+    still = _moved(still, key, "transport_number", 1.0)
+    still = _moved(still, rest, "current_A", -4e-16)
+    assert moved(_record_of(still), earlier) == []
+    assert moved(_record_of(_refused(points, never)), earlier) == []
+
+    named = moved(_record_of(_moved(points, key, "current_A", 1.2345680e-10)), earlier)
+    assert named == [f"{key.words()}: current_A 1.2345678e-10 before, 1.234568e-10"]
+    named = moved(_record_of(_moved(points, unequal, "current_A", 1.1e-12)), earlier)
+    assert [unequal.words() in words for words in named] == [True]
+    named = moved(_record_of(_refused(points, lost)), earlier)
+    assert named == [f"{lost.words()}: refused now, packing"]
+    without = {one: point for one, point in points.items() if one != lost}
+    assert moved(_record_of(without), earlier) == [f"{lost.words()}: no such solve now"]
+    values = {name: value for name, value in points[key].values.items() if name != "current_A"}
+    emptied = points | {key: points[key].model_copy(update={"values": values})}
+    named = moved(_record_of(emptied), earlier)
+    assert named == [f"{key.words()}: current_A 1.2345678e-10 before, none now"]
+
+
+def test_ver158_the_command_names_what_moved_since_the_committed_record(
+    committed: Path, published: dict[Key, Point], capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Read after it is written, the committed record would be compared with itself.
+    key = _full(0.5, 0.15)
+    shards = committed / "shards"
+    shards.mkdir()
+    _write(shards, "full", published)
+    assert main(["record", "--from", str(shards)]) == 0
+    assert "moved" not in capsys.readouterr().out
+    _write(shards, "full", _moved(published, key, "transport_number", 0.5))
+    assert main(["record", "--from", str(shards)]) == 0
+    said = capsys.readouterr().out
+    assert f"moved: {key.words()}: transport_number" in said
+    assert "results moved since the last record: 1\n" in said
+
+    # A record of an earlier schema is replaced, and nothing is said to have stayed.
+    path = record_file(CLYA_AS)
+    path.write_text('{"schema": "nanopnp/comparison-record/v0.10"}', encoding="utf-8")
+    assert main(["record", "--from", str(shards)]) == 0
+    assert "moved" not in capsys.readouterr().out
+    assert read_record(path).points()[key].values["transport_number"] == 0.5
 
 
 def test_ver158_no_record_is_written_where_a_solve_is_missing(

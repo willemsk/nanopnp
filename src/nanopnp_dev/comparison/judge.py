@@ -69,6 +69,8 @@ class Verdict(_Strict):
 
     Parameters
     ----------
+    reference
+        The published or the measured value, in the unit of ours.
     difference, allowed
         Ours less the reference and how far it may be: relative to the reference, or in the
         quantity's unit for a transport number, an excess, a potential and a charge.
@@ -85,6 +87,7 @@ class Verdict(_Strict):
     quantity: str
     verdict: Word
     ours: float | None = None
+    reference: float | None = None
     difference: float | None = None
     allowed: float | None = None
     sd: float | None = None
@@ -207,7 +210,9 @@ class _Judge:
         mark = self.marks.marks[MARK_OF[name]]
         gap = ours - published
         relative = mark.kind == "relative"
-        return _Compared(ours, gap / published if relative else gap, mark.allowed(published))
+        return _Compared(
+            ours, published, gap / published if relative else gap, mark.allowed(published)
+        )
 
     # --- the full model --------------------------------------------------------------------
 
@@ -243,9 +248,9 @@ class _Judge:
         def compare() -> _Compared:
             ours = self.value(key, "current_A")
             if key.bias_V == 0.0:
-                return _Compared(ours, None, None)
+                return _Compared(ours, value, None, None)
             allowed = max(2.0 * sd, _WALL_SHARE * abs(value)) / abs(value)
-            return _Compared(ours, (ours - value) / value, allowed)
+            return _Compared(ours, value, (ours - value) / value, allowed)
 
         return self.verdict("measured", key, "current_A", state, compare)
 
@@ -281,7 +286,7 @@ class _Judge:
                 key,
                 RECTIFICATION,
                 state,
-                lambda: _Compared(ours(), (ours() - ratio) / ratio, None, sd),
+                lambda: _Compared(ours(), ratio, (ours() - ratio) / ratio, None, sd),
             )
 
     # --- the other models ------------------------------------------------------------------
@@ -294,7 +299,7 @@ class _Judge:
 
         def compare() -> _Compared:
             ours = self.value(key, "current_A") / self.value(full, "current_A") - 1.0
-            return _Compared(ours, ours - excess, 2.0 * mark * (1.0 + excess))
+            return _Compared(ours, excess, ours - excess, 2.0 * mark * (1.0 + excess))
 
         found = self.verdict("VAL-10", key, "excess", self.state(key, full), compare)
         if found.verdict == "pass" and cast(float, found.ours) * excess <= 0.0:
@@ -331,14 +336,18 @@ class _Judge:
             key,
             "junction_potential_V",
             state,
-            lambda: _Compared(junction(), junction() - potential, None, MEASURED_JUNCTION_V[1]),
+            lambda: _Compared(
+                junction(), potential, junction() - potential, None, MEASURED_JUNCTION_V[1]
+            ),
         )
         yield self.verdict(
             "reversal",
             key,
             "permeability_ratio",
             state,
-            lambda: _Compared(ratio(), ratio() - MEASURED_PERMEABILITY_RATIO, None),
+            lambda: _Compared(
+                ratio(), MEASURED_PERMEABILITY_RATIO, ratio() - MEASURED_PERMEABILITY_RATIO, None
+            ),
         )
 
 
@@ -346,6 +355,7 @@ class _Compared(NamedTuple):
     """A result beside its reference; with no ``allowed`` it is shown and not judged."""
 
     ours: float
+    reference: float
     difference: float | None
     allowed: float | None
     sd: float | None = None

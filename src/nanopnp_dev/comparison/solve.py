@@ -6,7 +6,7 @@ import json
 import logging
 import tempfile
 import time
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterator, Mapping, Sequence
 from pathlib import Path
 from typing import cast
 
@@ -30,7 +30,7 @@ from nanopnp_dev.comparison.shapes import SHARD_SCHEMA, Row, Shard
 from nanopnp_dev.costs import environment_record
 from nanopnp_dev.reference_files import MARGIN_NM
 
-__all__ = ["solve"]
+__all__ = ["solve", "solve_runs"]
 
 logger = logging.getLogger(__name__)
 
@@ -155,11 +155,26 @@ def solve(name: str, out: Path, *, pore: Pore = CLYA_AS, size_scale: float = 1.0
     size_scale
         The factor on the default mesh's element sizes, for a trial that is not compared.
     """
+    return solve_runs(name, SHARDS[name], out, pore=pore, size_scale=size_scale)
+
+
+def solve_runs(
+    name: str, runs: Sequence[Run], out: Path, *, pore: Pore, size_scale: float = 1.0
+) -> Path:
+    """Solve these runs, and write their file into a folder once every solve has ended.
+
+    Parameters
+    ----------
+    name
+        What the file is named, and the shard that it says it holds.
+    size_scale
+        As for :func:`solve`.
+    """
     started = time.perf_counter()
     rows: list[Row] = []
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         session = Session(Store(Path(folder)))
-        for run in SHARDS[name]:
+        for run in runs:
             document = case(run, pore, size_scale=size_scale)
             ended: dict[Key, Row] = {}
             try:

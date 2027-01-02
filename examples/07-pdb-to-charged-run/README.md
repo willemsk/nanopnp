@@ -56,7 +56,34 @@ $ nanopnp inspect run-switches
 
 *(For fast runtime, these case files set `numerics.mesh.size_scale: 4`, making elements four times
 coarser than the default preset. This is a discretisation choice suitable for testing and
-exploration rather than a mesh-converged prediction; full resolution takes tens of minutes.)*
+exploration rather than a mesh-converged prediction; full resolution takes tens of minutes. The next
+section gives the difference it makes.)*
+
+## Results on finer meshes
+
+`corners.sweep.yaml` solves the same pore on two finer meshes, at `size_scale` 2 and at the default
+size, 1. It covers the case's own point and the weakest and strongest salt at −200 and +200 mV. To
+run it, plan it with `nanopnp sweep plan corners.sweep.yaml` and pass the plan to `nanopnp sweep run`.
+The ten solves take about two hours on one core.
+
+The table gives the difference of each coarser mesh from the default one: of the current as a
+percentage, and of the cation transport number `t+` as it stands.
+
+| Salt and voltage | Current, `size_scale` 4 | Current, `size_scale` 2 | `t+`, `size_scale` 4 | `t+`, `size_scale` 2 |
+|---|---|---|---|---|
+| 0.15 M, +50 mV (this case) | 0.05 % | 0.002 % | 0.0001 | 0.0001 |
+| 0.005 M, −200 mV | 0.004 % | 0.003 % | 0.0003 | 0.0002 |
+| 0.005 M, +200 mV | rejected | 0.01 % | rejected | < 0.0001 |
+| 5 M, −200 mV | 0.04 % | 0.008 % | 0.0002 | 0.0001 |
+| 5 M, +200 mV | 0.08 % | 0.001 % | 0.0002 | < 0.0001 |
+
+At 0.005 M and +200 mV the shipped mesh is too coarse. `nanopnp` computes the current in two ways and
+rejects a result where they differ by more than 0.1 %. Here they differ by 0.14 %, because the current
+is small. On the two finer meshes they agree within 0.02 %. Set `size_scale` to 2 or less for a
+salt this weak.
+
+These differences measure the mesh alone. They say nothing about how close the model is to an
+experiment.
 
 ## Rejection of the exported charge lattice
 

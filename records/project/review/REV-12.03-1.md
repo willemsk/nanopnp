@@ -11,7 +11,8 @@ ruling: 'RUL-12.03-5 accepts the misses on record; the cause stays untested'
 
 *Area:* physics. *Severity:* medium. *Found:* WP12.03's item 8, 1 January 2027, by the full set of the comparison.
 
-The full model misses 143 of 1,676 comparisons with the paper (§7.4's NOTE on the accepted misses). The likely main cause
+The full model missed 143 of 1,676 comparisons with the paper when this was found (§7.4's NOTE on the accepted misses). The
+17 that the full set added at 4 and 5 M, 160 of 1,835 in all, have another cause and an item of their own (REV-12.04-1). The likely main cause
 is the fixed charge: the reference model holds −72.9 e on its mesh (OPN-06), and ours −72.0 e. Our mobile charge in the
 pore is 0.72 to 0.89 e below the paper's at every point compared, and neither our mesh nor the reference's settings
 close the gaps. An estimate from the paper's own tables explains only part of them, and has the wrong sign for the

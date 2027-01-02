@@ -96,8 +96,13 @@ version are refused rather than silently migrated; re-run the case to generate a
 Whenever a numerical or physical issue could silently corrupt a result, `nanopnp` enforces a hard
 **gate** and aborts the run rather than returning suspect numbers. Built-in gates check element
 quality, non-negative radial coordinates, fixed-charge conservation, ion concentration positivity
-at every Newton step, steric packing limits, and agreement between the two ionic-current extraction
-routes.
+at every Newton step, the packing limit of ions that have a size, and agreement between the two
+ionic-current extraction routes.
+
+The packing limit applies only to a model with the steric flux. A model without it, such as the
+classical `pnp-ns`, treats ions as points and can crowd them more densely than real ions allow. Such a
+run continues. Its manifest records the largest packing fraction and where it occurs, and `nanopnp`
+warns you if the fraction reaches 1.
 
 When a gate fails, `nanopnp` exits with code `4` and reports the gate name, the offending value,
 and its spatial location (see [Running and exit codes](running.md)).

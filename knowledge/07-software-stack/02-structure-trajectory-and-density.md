@@ -45,6 +45,10 @@ verified:
   at: '2026-10-18T00:00:00Z'
 - by: process:tests/tier1/structure/test_structure_stage.py::test_ver48_a_damaged_structure_is_refused_by_name_and_not_by_its_readers_own_error
   at: '2026-12-25T00:00:00Z'
+- by: process:tests/tier1/validation/test_own_outline.py::test_ver163_fr08_the_radius_the_height_and_the_centre_are_read_from_holes_text
+  at: '2027-01-02T00:00:00Z'
+- by: process:tests/tier1/validation/test_own_outline.py::test_ver163_a_sphere_off_the_axis_is_refused_inside_the_pore_and_not_below_or_above_it
+  at: '2027-01-02T00:00:00Z'
 sources:
 - id: wp17-plan
   resource: records/plans/phase-2/wp17-case-schema-v2.md
@@ -74,7 +78,8 @@ Versions are in `uv.lock`, and the role and licence of each dependency in `SPECI
 | **gemmi** | MPL-2.0 | mmCIF (and PDB) reader, and the reader of CCP4/MRC maps; wheels cp312–cp314 on manylinux, musllinux, macOS and win_amd64 **[tested: tests/tier1/charge/test_library_behaviour.py::test_mdanalysis_and_gemmi_wheel_and_format_facts]**, 25 Sep 2026 |
 | MDTraj, not used | LGPLv2.1+ | Faster I/O, leaner; no density-on-grid |
 | **GridDataFormats** | LGPL-3.0-or-later | OpenDX I/O and the CCP4 writer; `Density` subclasses `gridData.core.Grid` |
-| mdahole2 (MDAKit), not used | GPL and the HOLE binary's academic licence, from its project pages (unverified) | Pore-radius profile — use to *validate* the contour |
+| HOLE 2.3.2, started by a development tool alone | Apache-2.0, read in the conda-forge package on 2 January 2027 | Pore radius by height, set beside our probe's; no dependency, no extra and no part of CI (RUL-12.04-5) |
+| mdahole2 (MDAKit), not used | GPL, from its project page (unverified) | A wrapper of HOLE, whose text `nanopnp_dev/hole.py` reads itself |
 | PDBFixer / Modeller, not used | MIT / academic (unverified) | Fill missing loops **before** anything else |
 
 **`DensityAnalysis` is histogram-only** (`np.histogramdd`), no kernel option **[tested: tests/tier1/charge/test_library_behaviour.py::test_mdanalysis_density_analysis_is_histogram_only]**. The
@@ -313,6 +318,21 @@ with scratch prototypes while planning WP19. They are not the implementation, an
   `structure/read.py:opened_universe` closes a file that was read, `load_universe` closes one that it refuses, and a TRR
   file's first header is checked before MDAnalysis opens the file
   **[tested: tests/tier1/structure/test_structure_stage.py::test_ver48_a_structure_read_or_refused_is_not_held_open]**.
+- **HOLE gives a radius even where it has left the pore.** Seen on 2 January 2027 with HOLE 2.3.2 and 2WCD's 54,084
+  protonated atoms: started on the axis at z = 5.3 nm, its sphere passes the wall below 4.9 nm, and it ends with
+  *normal completion* and a sphere of 4.06 nm whose centre stands 3.71 nm off the axis. Started at −1.1, 2 or 9 nm it
+  stays within 0.07 nm of the axis. `nanopnp_dev/hole.py` therefore refuses a run with a centre more than 0.5 nm off it
+  at a height of the pore
+  **[tested: tests/tier1/validation/test_own_outline.py::test_ver163_fr08_the_radius_the_height_and_the_centre_are_read_from_holes_text]**.
+- **Past the pore's opening HOLE's sphere drifts in open water.** On the paper's 50 charge frames of ClyA-AS, whose
+  outline ends at z = −1.925 nm, HOLE goes on to z = −5.675 nm, and in 43 of them its centre comes to stand more than
+  0.5 nm off the axis there, and up to 1.06 nm. Inside the pore it stands at most 0.4985 nm off, at z = −1.775 nm. The
+  limit therefore holds between the pore's two ends alone (VER-163 (b); RUL-12.04-7)
+  **[tested: tests/tier1/validation/test_own_outline.py::test_ver163_a_sphere_off_the_axis_is_refused_inside_the_pore_and_not_below_or_above_it]**.
+- **HOLE beside our probe on 2WCD.** On its 26,844 heavy atoms at the contour's radii, from one end of the protein to the
+  other, HOLE's radius lies between 0.00003 nm below our probe's and 0.0121 nm above it, and both are narrowest at one
+  height, 1.5556 nm against 1.5446 nm. HOLE's may be larger, because its sphere leaves the axis and ours does not
+  (`tests/tier3/test_hole_radius.py`, which skips where HOLE is absent).
 - **The CHARMM radius set against 2WCD.** All 26,844 atoms resolve, with radii of 0.170 to
   0.2275 nm. Its 216 `ILE CD1` resolve through the alias to `CD`, and its 120 `HIS` atoms because
   HSD, HSE and HSP agree on every heavy atom. `CHARMM.DAT` in PDB2PQR 3.7.1 holds 2,587 entry

@@ -22,6 +22,7 @@ from nanopnp.io.vocabulary import POTENTIAL, PRESSURE, VELOCITY, concentration_f
 from nanopnp.materials.electrolyte import Electrolyte
 from nanopnp.materials.fields import SolidBlend
 from nanopnp.mesh.primitives import CoupledBoundaries
+from nanopnp.numerics.gates import PackingFractionGate
 from nanopnp.numerics.measures import FixedCharge, Measures
 from nanopnp.numerics.newton import NewtonResult
 from nanopnp.physics.coefficients import SATURATED_WALL_DISTANCE_NM, NondimensionalCoefficients
@@ -439,6 +440,10 @@ class TransportModel(PhysicsModel, Protocol):
         solid_fraction_gradient: Expression | None = None,
     ) -> dict[str, Expression]:
         """Return ``Pe_K`` per species (NUM-12)."""
+        ...
+
+    def packing(self, mesh: Mesh, state: GridFunction, measures: Measures) -> PackingFractionGate:
+        """Return the gate on how densely a state packs its ions, its limit the model's own."""
         ...
 
     def permittivity(

@@ -3,8 +3,8 @@ id: REV-46
 title: Example 07 is not run at default sizes or on the ensemble
 area: verification
 severity: low
-status: deferred
-ruling: '§8.2.9 I3; §8.2.46 AV5; §8.2.49 AY2; §8.2.51 BA5: Phase 12, the validation runs: WP12.04 (RUL-P12.1-8)'
+status: fixed
+ruling: 'RUL-P12.1-8; fixed in WP12.04, which solved both'
 ---
 
 # REV-46 — Example 07 is not run at default sizes or on the ensemble
@@ -23,3 +23,7 @@ ruling: '§8.2.9 I3; §8.2.46 AV5; §8.2.49 AY2; §8.2.51 BA5: Phase 12, the val
 **Placed** (§8.2.51 BA5, 23 November 2026): Phase 12, the validation runs.
 
 **Placed** (RUL-P12.1-8, 29 December 2026): WP12.04, ClyA on the program's own outline.
+
+**Fixed** (WP12.04, 2 January 2027). Example 07's own point and its four corners were solved at the default mesh sizes, and
+its README gives the differences. The 50-frame ensemble was solved at the default sizes as the recorded leg of VAL-16 and
+VAL-17, at 14 points and with both charges (`docs/project/clya-own-outline.json`).

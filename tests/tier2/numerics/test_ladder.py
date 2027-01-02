@@ -13,6 +13,7 @@ from nanopnp.io.vocabulary import (
     VELOCITY,
 )
 from nanopnp.mesh.primitives import mesh_cylinder_pore
+from nanopnp.numerics.gates import GateViolationError
 from nanopnp.numerics.measures import AXISYMMETRIC
 from nanopnp.numerics.newton import DEFAULT_SETTINGS, NewtonSettings
 from nanopnp.physics.distance import wall_distance
@@ -20,6 +21,7 @@ from nanopnp.physics.interface import ModelSolution
 from nanopnp.post.indicator import axial_indicator
 from nanopnp.post.qoi import indicator_eof, reaction_flux_currents, total_current
 from nanopnp.solve.continuation import (
+    CLOSEST_SALT_RATIO,
     LadderResult,
     Rung,
     default_ladder,
@@ -409,6 +411,59 @@ def test_num18_a_ladder_to_unequal_reservoirs_ends_where_a_cold_solve_of_its_top
     equal_A = current(equal.solution)
     logger.info("equal reservoirs: I %.10e A", equal_A)
     assert abs(climbed_A - equal_A) > 0.1 * abs(equal_A)
+
+
+def _salt_climb(
+    concentration_M: float, *, steps: int, surface_charge_C_m2: float
+) -> tuple[list[str], LadderResult | GateViolationError]:
+    mesh = mesh_cylinder_pore(PORE, maxh_nm=3.0, wall_h_nm=0.5)
+    ran: list[str] = []
+    try:
+        result = run_ladder(
+            default_ladder(
+                mesh,
+                concentration_M=concentration_M,
+                bias_V=0.05,
+                surface_charge_C_m2=surface_charge_C_m2,
+                solid_permittivities=MEMBRANE_PERMITTIVITY,
+                wall_distance_nm=wall_distance(mesh, "wall", order=AXISYMMETRIC.element_order),
+                concentration_steps=steps,
+            ),
+            on_rung=lambda _, rung: ran.append(rung.name),
+        )
+    except GateViolationError as refused:
+        return [name for name in ran if name.startswith("9-")], refused
+    assert [record.name for record in result.rungs] == ran
+    return [name for name in ran if name.startswith("9-")], result
+
+
+# NUM-18, PHY-06
+def test_ver160_a_salt_step_past_the_packing_limit_is_split_and_moves_no_number() -> None:
+    # The state at a salt does not depend on the salts below it, so the split climb ends where a
+    # climb of eight steps, none of them split, does.
+    split, one = _salt_climb(3.0, steps=1, surface_charge_C_m2=SURFACE_CHARGE_C_M2)
+    whole, eight = _salt_climb(3.0, steps=8, surface_charge_C_m2=SURFACE_CHARGE_C_M2)
+    assert split == ["9-salt-0.3873M", "9-salt-3M"]
+    assert len(whole) == 8
+    assert isinstance(one, LadderResult) and isinstance(eight, LadderResult)
+    split_A, whole_A = (
+        total_current(reaction_flux_currents(each.solution, measures=AXISYMMETRIC))
+        for each in (one, eight)
+    )
+    logger.info("3 M split once: I %.15e A; in eight steps: %.15e A", split_A, whole_A)
+    assert split_A == pytest.approx(whole_A, rel=1e-8)
+
+
+# NUM-18, PHY-06, QR-12
+def test_ver160_a_salt_whose_own_bulk_passes_the_limit_is_refused_and_not_split_for_ever() -> None:
+    ran, refused = _salt_climb(14.0, steps=4, surface_charge_C_m2=0.0)
+    assert isinstance(refused, GateViolationError)
+    assert refused.gate == "packing fraction"
+    salts = [float(name.removeprefix("9-salt-").removesuffix("M")) for name in ran]
+    logger.info("14 M: refused at %.4g M after %s", salts[-1], salts[:-1])
+    assert salts == sorted(salts)
+    assert 1.0 < salts[-1] / salts[-2] < CLOSEST_SALT_RATIO
+    assert len(salts) == 8
 
 
 # NUM-18, NUM-02

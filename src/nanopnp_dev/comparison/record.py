@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Iterable, Mapping, Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, NamedTuple
@@ -52,6 +53,7 @@ __all__ = [
     "make_record",
     "markdown",
     "marks_markdown",
+    "moved",
     "read_record",
     "record_file",
     "rejudged",
@@ -59,6 +61,9 @@ __all__ = [
 ]
 
 RECORD_SCHEMA: Literal["nanopnp/comparison-record/v0.11"] = "nanopnp/comparison-record/v0.11"
+
+# The significant digits of a value of the record.
+_DIGITS = 8
 
 _FOLDER = Path(__file__).resolve().parents[3] / "docs" / "project"
 _COLUMNS: tuple[tuple[str, Model, Settings], ...] = (
@@ -150,7 +155,11 @@ def make_record(
         )
     points = {
         point.key: point.model_copy(
-            update={"values": {name: significant(value, 8) for name, value in point.values.items()}}
+            update={
+                "values": {
+                    name: significant(value, _DIGITS) for name, value in point.values.items()
+                }
+            }
         )
         for point in whole.points
     }
@@ -197,6 +206,43 @@ def rejudged(
         for solve in record.solves
         if again[(solve.model, *solve.key.at, solve.trans_M is not None)] != solve.verdicts
     ]
+
+
+def _units_apart(value: float, other: float) -> int:
+    # In units of the last digit that a record holds of the larger one.
+    largest = max(abs(value), abs(other))
+    if largest == 0.0:
+        return 0
+    return round(abs(value - other) / 10.0 ** (math.floor(math.log10(largest)) + 1 - _DIGITS))
+
+
+def moved(made: Record, earlier: Record) -> list[str]:
+    """Return in words each result of an earlier record that a new one no longer gives.
+
+    A value counts where it moves by more than one unit of its last digit, which two machines may
+    round apart. The current at 0 mV between equal reservoirs is rounding alone, and a solve that
+    the earlier record holds as refused has no value to move.
+    """
+    points, found = made.points(), []
+    for key, before in earlier.points().items():
+        now = points.get(key)
+        if before.outcome != "solved":
+            continue
+        if now is None:
+            found.append(f"{key.words()}: no such solve now")
+            continue
+        if now.outcome != "solved":
+            found.append(f"{key.words()}: {now.outcome} now, {now.reason}")
+            continue
+        for name, value in before.values.items():
+            if name == "current_A" and key.bias_V == 0.0 and key.trans_M is None:
+                continue
+            new = now.values.get(name)
+            if new is None:
+                found.append(f"{key.words()}: {name} {value:.{_DIGITS}g} before, none now")
+            elif _units_apart(new, value) > 1:
+                found.append(f"{key.words()}: {name} {value:.{_DIGITS}g} before, {new:.{_DIGITS}g}")
+    return found
 
 
 def record_file(pore: Pore) -> Path:

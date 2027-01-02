@@ -685,6 +685,32 @@ def test_ver57_a_terminal_oxygen_turned_with_a_rebuilt_side_chain_is_refused(
         _run(tmp_path, cut)
 
 
+def test_ver57_a_terminal_oxygen_that_pdb2pqr_adds_is_no_clash_with_its_own_carboxylate(
+    tmp_path: Path, fragment_2wcd: Fragment
+) -> None:
+    # PDB2PQR lays the oxygen it adds 2.013 A from the other one and calls 2.0 A a clash, so a
+    # carbonyl 0.05 A short, as molecular dynamics gives it, had its side chain turned for nothing.
+    ensemble = fragment_2wcd(*HISTIDINE)
+    last = ensemble.resid == HISTIDINE[1]
+    carbon, oxygen = (np.flatnonzero(last & (ensemble.name == name))[0] for name in ("C", "O"))
+    positions = ensemble.positions_nm.copy()
+    bond = positions[:, oxygen] - positions[:, carbon]
+    positions[:, oxygen] -= 0.005 * bond / np.linalg.norm(bond)
+    table, summary = _run(tmp_path, dataclasses.replace(ensemble, positions_nm=positions))
+    registration = summary["registration"]
+    assert registration["turned_residues"] == []
+    assert registration["added_heavy_atoms"] == 1
+    (frame,) = pqr_frames(table)
+    at = {
+        str(name): place
+        for name, place, resid in zip(frame.name, frame.positions_A, frame.resid, strict=True)
+        if resid == HISTIDINE[1]
+    }
+    # Under the limit, or the case would not test it.
+    assert 1.9 < np.linalg.norm(at["OT1"] - at["OT2"]) < 2.0
+    assert np.linalg.norm(at["OT2"] - at["C"]) == pytest.approx(1.23, abs=0.03)
+
+
 def test_ver57_an_oxygen_dragged_as_one_gamma_atom_takes_the_others_place_is_refused(
     tmp_path: Path, fragment_2wcd: Fragment
 ) -> None:

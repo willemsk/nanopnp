@@ -16,6 +16,11 @@ The pore is ClyA, embedded in a membrane that separates two reservoirs of 0.15&n
 voltage is applied to the trans side, below the membrane, and the cis side above it is grounded. A
 negative current means that positive charge flows towards the trans side.
 
+The figure marks some states without the steric flux as rejected, because their ions would fill more
+than all the space at one place. The version of `nanopnp` that computed this page stopped such a run.
+The present version continues it, and records
+[how densely the ions pack](../guide/concepts.md#verification-gates).
+
 <figure class="np-explainer" markdown="1">
 
 ![The current at both voltages with each part of the model switched off in turn, as dots joined to a line at the full model's current](../assets/figures/explainer-equations-light.svg#only-light){ .np-wide }

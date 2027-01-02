@@ -3,8 +3,8 @@ id: REV-7.17-1
 title: The paper's charge frames do not register to the prod5 trajectory at one histidine, so the generated outline's five points are refused
 area: charge
 severity: medium
-status: accepted
-ruling: 'found at WP7.17''s item 2, where RUL-7.17-2 reports a refusal of the generated outline''s route and keeps the 27 rows; accepted for Phase 12, the validation, by the author at the ship: WP12.04 (RUL-P12.1-8)'
+status: fixed
+ruling: 'RUL-12.04-6, closed at WP12.04: the trajectory names the atoms out of order; found at WP7.17''s item 2, where RUL-7.17-2 reports a refusal of the generated outline''s route and keeps the 27 rows; accepted for Phase 12, the validation, by the author at the ship: WP12.04 (RUL-P12.1-8)'
 ---
 
 # REV-7.17-1: The paper's charge frames do not register to the prod5 trajectory at one histidine, so the generated outline's five points are refused
@@ -34,7 +34,34 @@ of chain C at frame 48. If the trajectory's ring is misnamed, the comparison ren
 relabels chains, and solves the five points; if PDB2PQR rebuilt it, VAL-16 states which ring the charge takes and
 whether the registration's tolerance holds a rebuilt ring as it holds a flip. No tolerance is widened to pass it.
 
+**Measured at WP12.04's item 8** (2 January 2027), from the 50 files and `prod5_clya_as.pdb`, before the author's
+answer. The trajectory names its atoms out of order: PDB2PQR 2.1.1 laid nothing wrongly. The trajectory took each
+atom's name from one file and its coordinates by position, and PDB2PQR does not write every residue's atoms in the same
+order in each frame.
+
+- HSE 292 of chain C differs in order in 33 of the 50 frames and agrees in the other 17. In the 33, the trajectory's
+  CG stands on the frame's HE1, a hydrogen, which is the 1.06 Å from CE1 above.
+- Each atom written under the name that its own frame gives it, all 50 frames register, the worst atom 9 × 10⁻⁴ Å off.
+- It is not one residue. 302 residues differ in order in at least one frame: 173 glutamines, 10 histidines and 119
+  asparagines. In an asparagine only the two equal hydrogens of the amide change places. In a glutamine and a
+  histidine heavy atoms do, 1,719 times over the 50 frames, and about 108 of a frame's 54,075 atoms then stand under
+  the name of another kind of atom.
+- The bonds say which names are right. Under the frames' own names, every glutamine's CD–OE1 is 1.16 to 1.30 Å and
+  NE2–HE21 0.90 to 1.11 Å. Under the trajectory's, the renamed ones have CD–OE1 up to 2.19 Å and NE2–HE21 from 1.57 Å,
+  and the renamed histidines CG–CB from 2.33 Å.
+- The registration named one residue alone because it holds no flippable atom to its tolerance (`FLIPPABLE`), and
+  accepts an atom that stands on any heavy atom of its residue. The CG of the other nine histidines stands on ND1.
+
+The paper's charge was made from the frames themselves, so this does not reach it. The outline of
+`knowledge/04-clya-geometry-and-charge/01-geometry-pipeline-as-executed.md` §1.5 was drawn from the trajectory, so those
+atoms had another atom's radius there.
+
 **Accepted** at the ship of Phase 7 (the author's answer, as its reviewer recommends): placed in Phase 12, the
 validation, whose VAL-16 reads the trajectory's bonds.
 
 **Placed** (RUL-P12.1-8, 29 December 2026): WP12.04, which solves the recorded leg of VAL-16 and VAL-17 on the program's own outline.
+
+**Closed** (RUL-12.04-6, 2 January 2027), as the author chose. Both conditions of the plan's D7 hold, and one cause
+explains all 302 residues. No tolerance moved. The leg's structure is written from the frames, each atom under its own
+frame's name. The misnamed atoms and what they reach are in
+`knowledge/04-clya-geometry-and-charge/the-atoms-and-chain-ends-of-the-charge-frames.md`.

@@ -1,0 +1,154 @@
+/* The validation page's figure (comparison.mjs), beside explainers.css and in the same palette. */
+
+.np-c {
+  gap: 0.75rem;
+}
+
+.np-c > h4:not(:first-child) {
+  margin-top: 1rem;
+}
+
+.np-c-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.5rem;
+}
+
+.np-c-controls label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  max-width: 100%;
+}
+
+.np-c-controls label > span {
+  color: var(--np-muted);
+}
+
+.np-c-controls select {
+  max-width: 100%;
+  min-height: 28px;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid var(--np-x-edge);
+  border-radius: 6px;
+  background: var(--np-x-paper);
+  color: var(--np-ink);
+  font: inherit;
+}
+
+.np-c > button {
+  justify-self: start;
+}
+
+.np-c-plot {
+  position: relative;
+  min-width: 0;
+}
+
+.np-c-plot svg {
+  display: block;
+  max-width: 100%;
+  overflow: visible;
+}
+
+.np-c .np-x-choice svg {
+  margin-right: 0.4rem;
+  vertical-align: -1px;
+}
+
+.np-c-plot text {
+  fill: var(--np-ink);
+  font-size: var(--np-c-letters, 14px);
+}
+
+.np-c-plot text.np-c-quiet {
+  fill: var(--np-muted);
+}
+
+.np-c-spine,
+.np-c-rule,
+.np-c-guide {
+  fill: none;
+  stroke: var(--np-second);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+
+.np-c-rule {
+  stroke-dasharray: 4 3;
+}
+
+.np-c-guide {
+  stroke: var(--np-scaffold);
+  stroke-opacity: 0.45;
+}
+
+.np-c-pass {
+  fill: var(--np-ink);
+  fill-opacity: 0.45;
+}
+
+.np-c-shown {
+  fill: none;
+  stroke: var(--np-second);
+  stroke-width: 1.2;
+}
+
+.np-c-accepted {
+  fill: var(--np-flag);
+  fill-opacity: 0.85;
+}
+
+.np-c-miss {
+  fill: none;
+  stroke: var(--np-flag);
+  stroke-width: 1.8;
+}
+
+/* On the filled button of the present choice the sign takes the button's own lettering. */
+.np-c button[aria-pressed="true"] :is(.np-c-pass, .np-c-accepted) {
+  fill: currentcolor;
+  fill-opacity: 1;
+}
+
+.np-c button[aria-pressed="true"] :is(.np-c-shown, .np-c-miss) {
+  stroke: currentcolor;
+}
+
+.np-c-tip {
+  position: absolute;
+  z-index: 2;
+  display: grid;
+  width: max-content;
+  max-width: 18rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--np-x-edge);
+  border-radius: 6px;
+  background: var(--np-x-paper);
+  color: var(--np-ink);
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.np-c-scroll {
+  max-height: 32rem;
+  overflow: auto;
+}
+
+.np-c-scroll table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.np-c-scroll :is(th, td) {
+  padding: 0.3rem 0.6rem;
+  border-bottom: 1px solid var(--np-scaffold);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.np-c-scroll :is(th, td):nth-child(-n + 3) {
+  text-align: left;
+}

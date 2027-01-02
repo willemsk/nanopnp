@@ -38,7 +38,7 @@ from nanopnp.io.vocabulary import PRESSURE, concentration_field_name
 from nanopnp.io.workspace import require_workspace, scratch_directory
 from nanopnp.mesh.ingest import IngestedMesh, deployed_mesh
 from nanopnp.mesh.primitives import CoupledBoundaries
-from nanopnp.numerics.gates import GateViolationError
+from nanopnp.numerics.gates import PACKING_LIMIT, GateViolationError
 from nanopnp.numerics.iterative import IterativeSolveError
 from nanopnp.numerics.measures import AXISYMMETRIC
 from nanopnp.numerics.newton import NewtonDivergenceError
@@ -46,6 +46,7 @@ from nanopnp.physics.registry import (
     TERMS_PATH,
     composition,
     declaration,
+    solves_transport,
     splits_pressure,
     transport_model,
 )
@@ -185,6 +186,30 @@ def _field_summary(fields: ResolvedFields) -> dict[str, object]:
 
 def _wall_distance_summary(measured: WallDistanceMeasurement | None) -> dict[str, object]:
     return {} if measured is None else {"wall_distance": measured.summary()}
+
+
+def _packing_summary(solution: ModelSolution, measures: Measures) -> dict[str, object]:
+    # The gate holds a model with the steric term below the limit at every iterate. A model of
+    # point ions passes it by construction, so its result says how far it did.
+    if not solves_transport(solution.model):
+        return {}
+    model = transport_model(solution)
+    if model.steric_form is not None:
+        return {}
+    value, (r_nm, z_nm) = model.packing(solution.space.mesh, solution.state, measures).measure()
+    if value >= PACKING_LIMIT:
+        logger.warning(
+            "The packing fraction of the ions is %.4g at r = %.6g nm, z = %.6g nm. Ions with a "
+            "size cannot pack this densely: packing fraction < 1. This model leaves out the size "
+            "of the ions, so the result stands.",
+            value,
+            r_nm,
+            z_nm,
+            extra={"rule": ("PHY-06",)},
+        )
+    return {
+        "packing_fraction": {"maximum": value, "r_nm": r_nm, "z_nm": z_nm, "limit": None},
+    }
 
 
 class SolveStage:
@@ -396,6 +421,7 @@ class SolveStage:
                 **result.summary(),
                 **_field_summary(fields),
                 **_wall_distance_summary(wall_distance),
+                **_packing_summary(result.solution, measures),
                 FIELD_NORMS: _field_norms(result.solution, measures),
                 "warm_start": cold_start(cold_reason) if warm is None else warm.summary(),
                 # A record, not a parameter: no key reads it.
@@ -455,10 +481,14 @@ class SolveStage:
         settings = resolved.newton
         hook = self._solve_hook
         span = 1.0 - LOAD_FRACTION
-        total = max(len(rungs), 1)
+        # Grows with each rung the ladder adds.
+        total = [max(len(rungs), 1)]
         iterations = max(settings.max_iterations, 1)
+
         # One decision for both the hook and the injection, so they cannot disagree.
-        reporting = tuple(declaration(rung.model.name).reports_newton for rung in rungs)
+        def reports(rung: Rung) -> bool:
+            return declaration(rung.model.name).reports_newton
+
         # A cell: ``solve`` knows nothing of the ladder.
         current = [0]
 
@@ -468,20 +498,22 @@ class SolveStage:
                 {
                     "name": rung.name,
                     "stage": rung.stage,
-                    "reporting": reporting[index],
+                    "reporting": reports(rung),
                     "tolerance": settings.relative_tolerance,
                     "steps": [],
                 }
             )
             check_cancelled(cancel, f"continuation step {rung.name!r}")
-            report(progress, LOAD_FRACTION + span * index / total, f"continuation step {rung.name}")
+            report(
+                progress, LOAD_FRACTION + span * index / total[0], f"continuation step {rung.name}"
+            )
             if hook is not None:
                 hook.rung(
                     rung.name,
                     rung.stage,
                     index,
-                    len(rungs),
-                    reporting[index],
+                    total[0],
+                    reports(rung),
                     settings.relative_tolerance,
                 )
 
@@ -504,7 +536,7 @@ class SolveStage:
             within = min(1.0, step.iteration / iterations)
             report(
                 progress,
-                LOAD_FRACTION + span * (current[0] + within) / total,
+                LOAD_FRACTION + span * (current[0] + within) / total[0],
                 f"iteration {step.iteration}, residual {step.residual:.3e}",
             )
             if hook is not None:
@@ -517,19 +549,26 @@ class SolveStage:
                     step.forced,
                 )
 
-        prepared = tuple(
-            replace(
+        def counted(build: Callable[[float], Rung]) -> Callable[[float], Rung]:
+            def added(salt_M: float) -> Rung:
+                total[0] += 1
+                return prepared(build(salt_M))
+
+            return added
+
+        def prepared(rung: Rung) -> Rung:
+            return replace(
                 rung,
                 solve_kwargs={
                     **dict(rung.solve_kwargs),
                     "settings": settings,
                     "solver": resolved.linear_solver,
-                    **({"callback": on_step} if takes_callback else {}),
+                    **({"callback": on_step} if reports(rung) else {}),
                 },
+                between=None if rung.between is None else counted(rung.between),
             )
-            for rung, takes_callback in zip(rungs, reporting, strict=True)
-        )
-        return prepared, on_rung, on_solved
+
+        return tuple(prepared(rung) for rung in rungs), on_rung, on_solved
 
     def _write(
         self,

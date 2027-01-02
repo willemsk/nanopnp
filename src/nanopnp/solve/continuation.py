@@ -58,6 +58,9 @@ ELECTRODES: frozenset[str] = frozenset({"cis", "trans"})
 
 LADDER_START_CONCENTRATION_M = 0.05
 
+# Two salts closer than this ratio are split no further: SPECIFICATION.md NUM-18's NOTE.
+CLOSEST_SALT_RATIO = 1.05
+
 
 class TransferError(NanopnpError):
     """A solution cannot be carried onto the next rung's space; raised rather than guessed at."""
@@ -73,6 +76,11 @@ class Rung:
     ----------
     stage
         Which stage the rung belongs to.
+    salt_M
+        The salt the rung solves its ions at; None where it solves none.
+    between
+        Builds the same rung at another salt. Where it is given, the ladder solves a salt
+        between first if the rung's start would pack its ions past the limit.
     """
 
     name: str
@@ -82,6 +90,8 @@ class Rung:
     boundaries: CoupledBoundaries = DEFAULT_BOUNDARIES
     measures: Measures = AXISYMMETRIC
     solve_kwargs: Mapping[str, Option] = field(default_factory=dict)
+    salt_M: float | None = None
+    between: Callable[[float], Rung] | None = None
 
 
 def _read_stabilisation_entry(model: object, key: str, *, expect_mapping: bool = False) -> object:
@@ -424,6 +434,28 @@ def transfer(
     return ModelSolution(model=model, space=state.space, state=state)
 
 
+def _halfway(rung: Rung, below_M: float | None, start: ModelSolution | None) -> Rung | None:
+    # The scaled concentrations are carried over unchanged, so a start holds the packing of the
+    # state below times the ratio of the two salts, and can pass the limit where its solution does
+    # not. None where the rung can start, and where the salts stand too close to split again.
+    if rung.between is None or rung.salt_M is None or below_M is None or start is None:
+        return None
+    gate = transport_model(rung.model).packing(rung.mesh, start.state, rung.measures)
+    packed, _ = gate.measure()
+    if packed < gate.limit:
+        return None
+    if max(rung.salt_M / below_M, below_M / rung.salt_M) < CLOSEST_SALT_RATIO:
+        return None
+    added = rung.between(math.sqrt(below_M * rung.salt_M))
+    logger.info(
+        "step %r would start at a packing fraction of %.4g, so step %r comes first",
+        rung.name,
+        packed,
+        added.name,
+    )
+    return added
+
+
 def run_ladder(
     rungs: Sequence[Rung],
     *,
@@ -433,10 +465,14 @@ def run_ladder(
 ) -> LadderResult:
     """Solve every rung in order, each warm-started from the one before.
 
+    Between two rungs at two salts, the ladder adds a rung at their geometric mean where the upper
+    one's start would pack its ions past the limit.
+
     Parameters
     ----------
     on_rung
-        Called with the 0-based index and the rung; an exception from it cancels the ladder.
+        Called with the 0-based index and the rung before it is solved; an exception from it
+        cancels the ladder. An added rung takes the next index.
     on_solved
         Called with the 0-based index and the rung's record once the rung is solved.
 
@@ -450,9 +486,10 @@ def run_ladder(
 
     previous: ModelSolution | None = initial
     records: list[RungResult] = []
-    for index, rung in enumerate(rungs):
-        if on_rung is not None:
-            on_rung(index, rung)
+    below_M: float | None = None
+    waiting = list(reversed(rungs))
+    while waiting:
+        rung = waiting[-1]
         declared = tuple(_fields_of(rung.model))
         transferred_fields: tuple[str, ...] = ()
         cold_fields = declared
@@ -472,6 +509,17 @@ def run_ladder(
             # Released before the next solve: the residual form keeps a system matrix alive, and one
             # factorisation of the five-field system is 6.2 GB at the reference mesh (section 6.6).
             previous = None
+
+        added = _halfway(rung, below_M, carried)
+        if added is not None:
+            waiting.append(added)
+            # The copy holds no form, so it is the one state carried to the added rung.
+            previous = carried
+            continue
+        waiting.pop()
+        index = len(records)
+        if on_rung is not None:
+            on_rung(index, rung)
 
         # Read before the solve so a model recording no mode is refused before its rung is paid for.
         stabilisation = str(_read_stabilisation_entry(rung.model, "stabilisation"))
@@ -522,6 +570,7 @@ def run_ladder(
             record.minimum_damping_used,
         )
         previous = solution
+        below_M = rung.salt_M
         # The loop's own name would keep the released solution alive through the next solve.
         del solution
 
@@ -757,6 +806,7 @@ def default_ladder(  # noqa: C901, PLR0913
             boundaries=boundaries,
             measures=measures,
             solve_kwargs={"potential_values": zero_bias, **_dielectric()},
+            salt_M=build_M,
         )
     )
 
@@ -797,6 +847,7 @@ def default_ladder(  # noqa: C901, PLR0913
                     **_charges(fraction),
                     **_dielectric(),
                 },
+                salt_M=build_M,
             )
             for fraction in ramp_schedule(charge_steps)
         )
@@ -815,6 +866,7 @@ def default_ladder(  # noqa: C901, PLR0913
                 **_charges(),
                 **_dielectric(),
             },
+            salt_M=build_M,
         )
         for bias in bias_schedule(bias_V)
     )
@@ -838,6 +890,7 @@ def default_ladder(  # noqa: C901, PLR0913
                         **_charges(),
                         **_dielectric(),
                     },
+                    salt_M=build_M,
                 )
             )
 
@@ -873,33 +926,37 @@ def default_ladder(  # noqa: C901, PLR0913
                     **_dielectric(),
                     **_wall(model),
                 },
+                salt_M=build_M,
             )
         )
 
     # -- stage 9: sweep the salt ------------------------------------------
+    def _at(salt: float) -> Rung:
+        model = _coupled(target_name, target_switches, flow=True, salt=salt)
+        return Rung(
+            name=f"9-salt-{salt:.4g}M",
+            stage=9,
+            model=model,
+            mesh=mesh,
+            boundaries=boundaries,
+            measures=measures,
+            solve_kwargs={
+                "potential_values": _potential(bias_V, reservoir_ratio),
+                **_reservoirs(),
+                **_charges(),
+                **_dielectric(),
+                **_wall(model),
+            },
+            salt_M=salt,
+            between=_at,
+        )
+
     if start_concentration_M is not None and not math.isclose(build_M, concentration_M):
         # Geometric: the Debye length goes as c^(-1/2), so the ratio measures how far the
         # double layer moved.
         ratio = concentration_M / build_M
-        for fraction in ramp_schedule(concentration_steps):
-            salt = build_M * ratio**fraction
-            target_model = _coupled(target_name, target_switches, flow=True, salt=salt)
-            rungs.append(
-                Rung(
-                    name=f"9-salt-{salt:.4g}M",
-                    stage=9,
-                    model=target_model,
-                    mesh=mesh,
-                    boundaries=boundaries,
-                    measures=measures,
-                    solve_kwargs={
-                        "potential_values": _potential(bias_V, reservoir_ratio),
-                        **_reservoirs(),
-                        **_charges(),
-                        **_dielectric(),
-                        **_wall(target_model),
-                    },
-                )
-            )
+        rungs.extend(
+            _at(build_M * ratio**fraction) for fraction in ramp_schedule(concentration_steps)
+        )
 
     return tuple(rungs)

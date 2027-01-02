@@ -9,7 +9,7 @@ knowledge base's and the specification's navigation read from each folder's full
 every build reads. ``mkdocs.yml`` is not written: a phase's close brings it up to date
 (``.github/scripts/fold_notes.py``; ``SPECIFICATION.md`` section 8.2.67 BQ9).
 
-Eight kinds of file, all derived:
+Eleven kinds of file, all derived:
 
 - **The model.** ``SPECIFICATION.md``, the ``specification/`` bundle and the ``knowledge/``
   bundle, copied verbatim, but that each folder's ``index.md`` gains a line for each file it does
@@ -28,6 +28,9 @@ Eight kinds of file, all derived:
   pages, rendered from the live objects by :mod:`nanopnp_dev.reference`.
 - **The case schema and bibliography.** ``reference/case.schema.json``, the case document's JSON
   Schema (VER-76), and ``reference/references.bib``, copied from ``bibliography/references.bib``.
+- **The validation page.** ``model/validation.md`` and the data of its figure, judged on this tree
+  from the comparison's committed record by :mod:`nanopnp_dev.comparison_page`, so that neither is
+  kept a second time.
 - **The modularity measurements.** The numbers the modularity report quotes, measured
   on this tree by :func:`nanopnp_dev.modularity.render_measurements` (WP35 D1).
 - **The architecture.** ``project/architecture.md``, each subpackage's modules, stages and
@@ -63,6 +66,7 @@ from architecture import render as render_architecture
 from nanopnp.api.case import case_schema
 from nanopnp.gui.web.glossary import MARKER, markdown_table
 from nanopnp.plot.style import PALETTES
+from nanopnp_dev.comparison_page import page_data, render_page
 from nanopnp_dev.ledger import read_ledger
 from nanopnp_dev.modularity import render_measurements
 from nanopnp_dev.okf import complete_index, listed_folders, site_navigation
@@ -361,6 +365,7 @@ def main() -> int:
         "reference/cli.md": render_cli_reference(),
         "reference/exit-codes.md": render_exit_codes(),
         "reference/api.md": render_api_reference(),
+        "model/validation.md": render_page(),
         "reference/terms.md": render_terms_reference(
             read_ledger(ROOT / "tests" / "data" / "ledger.json")
         ),
@@ -378,13 +383,14 @@ def main() -> int:
         path.write_text(rewrite_links(text, path, path, targets), encoding="utf-8")
     schema = OUTPUT / "reference" / "case.schema.json"
     schema.write_text(json.dumps(case_schema(), indent=2) + "\n", encoding="utf-8")
+    (OUTPUT / "model" / "validation.json").write_text(page_data(), encoding="utf-8")
     bibtex = OUTPUT / "reference" / "references.bib"
     shutil.copyfile(ROOT / "bibliography" / "references.bib", bibtex)
     _explainer_assets(OUTPUT / "explainers")
     config = (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
     generated = ROOT / "mkdocs.generated.yml"
     generated.write_text(site_navigation(config, ROOT), encoding="utf-8")
-    written = len(pages) + len(rendered) + len(records) + 2
+    written = len(pages) + len(rendered) + len(records) + 3
     logger.info("wrote %d pages to %s", written, OUTPUT.relative_to(ROOT))
     return 0
 
