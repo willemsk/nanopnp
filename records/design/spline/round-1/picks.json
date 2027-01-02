@@ -1,0 +1,34 @@
+{
+  "title": "Meso, the Spline switch",
+  "lede": "Outline's form in Meso has a new switch, Spline. With it on, the pore's outline follows a smooth curve instead of straight edges with corners. Each card shows it off and on. Write a note first if you have one, then mark each card.",
+  "round": 1,
+  "label": "Round 1, the Spline switch",
+  "verdicts": ["keep", "drop", "change"],
+  "earlier": {"render": "spline/round-1/shots", "label": "Spline off"},
+  "unjudged": {"patterns": ["*-dark"], "why": "Dark is not this round's question: the dark screens passed the accessibility checks."},
+  "picks": [
+    {
+      "id": "spline-switch",
+      "kind": "detail",
+      "shot": "frame-outline-on-light",
+      "region": [246, 140, 228, 285],
+      "before": {"shot": "frame-outline-off-light", "region": [246, 140, 228, 285]},
+      "title": "The switch in Outline's form",
+      "question": "Do the Spline switch and the line under Tolerance read well?",
+      "hint": "While the switch is on, Tolerance cannot be changed and the line under it says why.",
+      "stands_for": ["frame-outline-on-light", "frame-outline-off-light"],
+      "record": "D11; RUL-P12.1-9."
+    },
+    {
+      "id": "spline-outline",
+      "kind": "detail",
+      "shot": "frame-outline-on-light",
+      "region": [975, 155, 445, 665],
+      "before": {"shot": "frame-outline-off-light", "region": [975, 155, 445, 665]},
+      "title": "The outline on the map",
+      "question": "Does the outline drawn with Spline on look as you expect?",
+      "hint": "The map is zoomed to the narrowest part of the pore. Off, the outline has 156 vertices. On, it has 606.",
+      "record": "D11; RUL-P12.1-9."
+    }
+  ]
+}

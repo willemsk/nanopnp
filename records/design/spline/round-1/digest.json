@@ -1,0 +1,127 @@
+{
+ "title": "Meso, the Spline switch",
+ "lede": "Outline's form in Meso has a new switch, Spline. With it on, the pore's outline follows a smooth curve instead of straight edges with corners. Each card shows it off and on. Write a note first if you have one, then mark each card.",
+ "round": 1,
+ "label": "Round 1, the Spline switch",
+ "verdicts": [
+  "keep",
+  "drop",
+  "change"
+ ],
+ "earlier": {
+  "render": "/tmp/claude-0/s/475017952825/scratchpad/gui-render/spline-1/shots/index.json",
+  "label": "Spline off"
+ },
+ "unjudged": {
+  "patterns": [
+   "*-dark"
+  ],
+  "why": "Dark is not this round's question: the dark screens passed the accessibility checks.",
+  "members": [
+   "frame-outline-off-dark",
+   "frame-outline-on-dark"
+  ]
+ },
+ "picks": [
+  {
+   "id": "spline-switch",
+   "kind": "detail",
+   "shot": "frame-outline-on-light",
+   "region": [
+    246,
+    140,
+    228,
+    285
+   ],
+   "before": {
+    "shot": "frame-outline-off-light",
+    "region": [
+     246,
+     140,
+     228,
+     285
+    ],
+    "crop": [
+     234,
+     128,
+     252,
+     309
+    ],
+    "file": "cards/spline-switch-before.png"
+   },
+   "title": "The switch in Outline's form",
+   "question": "Do the Spline switch and the line under Tolerance read well?",
+   "hint": "While the switch is on, Tolerance cannot be changed and the line under it says why.",
+   "stands_for": [
+    "frame-outline-on-light",
+    "frame-outline-off-light"
+   ],
+   "record": "D11; RUL-P12.1-9.",
+   "file": "shots/frame-outline-on-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    234,
+    128,
+    252,
+    309
+   ],
+   "after": "cards/spline-switch-after.png",
+   "where": "cards/spline-switch-where.png",
+   "members": [
+    "frame-outline-off-light",
+    "frame-outline-on-light"
+   ]
+  },
+  {
+   "id": "spline-outline",
+   "kind": "detail",
+   "shot": "frame-outline-on-light",
+   "region": [
+    975,
+    155,
+    445,
+    665
+   ],
+   "before": {
+    "shot": "frame-outline-off-light",
+    "region": [
+     975,
+     155,
+     445,
+     665
+    ],
+    "crop": [
+     963,
+     143,
+     469,
+     689
+    ],
+    "file": "cards/spline-outline-before.png"
+   },
+   "title": "The outline on the map",
+   "question": "Does the outline drawn with Spline on look as you expect?",
+   "hint": "The map is zoomed to the narrowest part of the pore. Off, the outline has 156 vertices. On, it has 606.",
+   "record": "D11; RUL-P12.1-9.",
+   "file": "shots/frame-outline-on-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    963,
+    143,
+    469,
+    689
+   ],
+   "after": "cards/spline-outline-after.png",
+   "where": "cards/spline-outline-where.png",
+   "members": [
+    "frame-outline-on-light"
+   ]
+  }
+ ],
+ "total": 4
+}
