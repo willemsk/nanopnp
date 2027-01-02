@@ -3,7 +3,7 @@
 **Status: intake written 1 January 2027, and the vision and the features discussed with the author on 2 January 2027
 (§5 and §6). Decided: violet as the accent, with amber as a choice, in a branding package of its own (WP0.1299), which
 is built; the vision of §5; a package of its own for comparing variants, without the split view (§6); and the spike on
-quick answers (§5). Not decided: where the picture's features of §6 go.**
+quick answers (§5). Every other item that was taken is placed where its planner reads it (§2, §6).**
 
 Planning, not requirements: `SPECIFICATION.md` governs.
 
@@ -102,10 +102,10 @@ color should be a setting under appearance."
 | Item | Verdict | Where it would go |
 |---|---|---|
 | The Monograph perspective (vision report, design specification) | Not as a perspective of its own, which would add a second way of working against RSK-15 and RSK-16. Its features are sorted one by one in §6 | §6 |
-| Labels for preview, open-pore and blocked results | Take the idea | WP12.06's plan |
-| Factual structural descriptions, never a "safe" verdict on a mutation | Take | Phase 9's plan |
-| `.solve_transpose()` and stored charge sensitivities | Take to planning | Phase 13's plan (FR-47) |
-| Clampfit import (its `FR-62`) | Mostly built: WP8.24 reads a CSV with units, error bars and residuals. New are the confirmations of ground convention, leak subtraction and junction offset | A later screen package |
+| Labels for preview, open-pore and blocked results | Take the idea | Placed: WP12.06's entry in [Phase 12's plan](../phase-12/phase-12-validation-of-the-published-model.md) |
+| Factual structural descriptions, never a "safe" verdict on a mutation | Take | Placed: Phase 9's row in [the phases' input](phases-6-to-11.md) |
+| `.solve_transpose()` and stored charge sensitivities | Take to planning | Placed: Phase 13's first row there (FR-47) |
+| Clampfit import (its `FR-62`) | Mostly built: WP8.24 reads a CSV with units, error bars and residuals. New are the confirmations of ground convention, leak subtraction and junction offset | Placed: *After v1.0, and outside the phases* there, for a later screen package |
 | Split-wipe comparison of two variants, clipped in world space | Keep the idea | With the comparison of variants (§6) |
 | The assistant behind `⌘K` | Built already, as a column (FR-56, FR-57) | None |
 | Scope-amendment proposal | Cannot apply as written. `FR-61` and `VER-147` to `VER-155` are taken. Phase 15 is closed, and Phase 16 is figures, in a lane that changes no solver code. Its order (3D, then time, then companions, no reverse design) reverses RUL-p1150-10 | Only a `/np-plan project` round can re-rule the order |
@@ -220,7 +220,8 @@ split view waits for Phase 16, whose round chooses the library for 3D drawing th
 | A strip of runs | Study's table of runs, and signed differences of two runs | Stepping through runs, and differences under the pointer |
 | A split view of two variants | Mirrored, side by side and difference maps, with linked cameras | The sliding divider, and any comparison in 3D |
 
-**The picture,** which needs no new physics either and is near Phase 16's work.
+**The picture,** which needs no new physics either and is near Phase 16's work. Its round takes or declines these, with
+the split view above ([its section](phases-6-to-11.md)).
 
 | Feature | Today | Missing |
 |---|---|---|
@@ -230,8 +231,7 @@ split view waits for Phase 16, whose round chooses the library for 3D drawing th
 | Links to a saved view | Nothing | All of it; last |
 
 **Waits for its phase.** The ranking of residues (FR-47, Phase 13); forces and dwell times (Phases 11 and 14); a residue
-replaced in 3D (Phase 9); contacts between residues, which nothing computes today and no phase names (Phase 9 is the
-natural place).
+replaced in 3D (Phase 9); contacts between residues, which nothing computes today (placed in Phase 9's row).
 
 **Left out, as the session proposed.** A separate Monograph mode, and any estimate from a simpler model than the one
 that is validated, unless the spike shows that the validated one cannot answer quickly enough.

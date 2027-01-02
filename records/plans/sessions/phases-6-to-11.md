@@ -122,7 +122,7 @@ with the author's answers A1 to A15, which its round promotes to rulings.
 
 | Package | Its items |
 |---|---|
-| Fractional protonation and the sensitivity map, moved from Phase 9 (RUL-p1150-3) | FR-43 as the project's own implementation, the customised PDB2PQR a cross-check that gates nothing, which amends BA9's condition at this round (REV-183); FR-47 by one adjoint solve, about 0.8 of a solve for three quantities (`fd-10`), with the decision whether a user can check a map against a finite difference |
+| Fractional protonation and the sensitivity map, moved from Phase 9 (RUL-p1150-3) | FR-43 as the project's own implementation, the customised PDB2PQR a cross-check that gates nothing, which amends BA9's condition at this round (REV-183); FR-47 by one adjoint solve, about 0.8 of a solve for three quantities (`fd-10`), with the decision whether a user can check a map against a finite difference. From [the Monograph intake](monograph-intake.md#2-the-rest-of-the-bundle): a transposed solve on the linear solver's interface, which has none today, that uses the converged factors again; and the map stored with the run, so that ranking the residues needs no further solve |
 | The species and the reservoirs (FR-53) | Each reservoir's composition; correction files of several salts, each with its own fits; the driver of a mixture's properties, which the author rules here (`fd-9` advises the ionic strength, and PHY-01's mean is wrong for a mixture); the chloride rule kept |
 | The two models (FR-54) | The model of one free energy, then the friction between the ions, which ship together (Spikes 5a and 5b); the cost item on assembly; measured friction and viscosity where they exist (answer A5); the frame of reference under `density_continuity` |
 | The reactions (FR-51) | The kernel gains a term that adds an unknown; dissolved species and fixed sites; mass action, a typed rate law (REV-8.18-1) and a registered one; water and the buffers; the equilibrium reduction with its guard, whose thresholds are found again (`fd-7`); a site that exchanges with two partners is not at equilibrium |
@@ -158,7 +158,7 @@ before the workbench surfaces it (§8.2.17 S4, S5). Its round sets its gate and 
 
 | Phase | Its items |
 |---|---|
-| 9, the structural mutator | FR-41, with a dependency vetted at its round; REV-149, REV-238; the structure pipeline's loose ends (AY6): REV-151, REV-180, REV-181, REV-186, and from the re-plan REV-8.19-2, REV-8.19-4 and REV-8.19-14 (RUL-p1150-18). About six packages. Fractional protonation and the sensitivity map are Phase 13's |
+| 9, the structural mutator | FR-41, with a dependency vetted at its round; REV-149, REV-238; the structure pipeline's loose ends (AY6): REV-151, REV-180, REV-181, REV-186, and from the re-plan REV-8.19-2, REV-8.19-4 and REV-8.19-14 (RUL-p1150-18). About six packages. Fractional protonation and the sensitivity map are Phase 13's. From [the Monograph intake](monograph-intake.md#2-the-rest-of-the-bundle): the contacts of a residue with its neighbours, which nothing computes today, counted from the structure file; and a mutation described by such facts, with what was not computed named (folding, assembly), and never by a verdict such as *safe*, for which a continuum model has no basis |
 | 10, the 2D sketcher | FR-42; REV-244; REV-8.05-2. Its round first puts to the author whether registered parametric shapes (a cone, an hourglass, a given surface charge) come before the sketcher, take its place until version 1, or are not added (BC14; GU-11). From the re-plan, a pore that no structure defines, with a wall charge that varies along the wall (FR-59; RUL-p1150-20), which the backlog's reverse design needs. About seven packages |
 
 ## Phase 17 — the last validation (`v0.18`), and v1.0
@@ -189,12 +189,27 @@ kept movable; REV-p1142-1 and REV-0.1127-2. Its round chooses one drawing librar
 WebGL or the vtk.js the workbench ships. Pages computed before Phase 13 show today's models, and Phase 13 draws again
 what it changes.
 
+Its round also takes or declines what [the Monograph intake](monograph-intake.md#6-the-features-sorted) left to it. None
+of it needs new physics, and none of it is in the estimate above:
+
+- moving ions and water, and the protein, in the 3D view of the solved field;
+- a split view of two variants with a sliding divider, in 3D too, which needs the drawing library that the round chooses
+  and builds on the package that compares variants, which the author starts;
+- a picture that fills the window, with the title bar and the tabs hidden;
+- a one-page summary of a run, with its picture, its numbers and its origin;
+- links to a saved view, last.
+
 ## After v1.0, and outside the phases
 
 Reverse design, the companion packages and 3D in production follow v1.0 in that order, unnumbered (RUL-p1150-10); the
 notes under [future-directions](future-directions/00-overview.md) stay their input. Three standalone packages are the
 author's to start: the screen items (RUL-p1150-18), the development records (RUL-p1150-19) and the trial of Dockview
-(RUL-p1150-22).
+(RUL-p1150-22). A fourth follows from [the Monograph intake](monograph-intake.md#6-the-features-sorted): the comparison
+of variants.
+
+A later package on the screens also takes one item of that intake. The import of measured currents (WP8.24) should ask
+the user to confirm which side was grounded, whether the leak was subtracted and which junction offset was applied, and
+keep the answers with the data.
 
 ## What the author supplies
 
