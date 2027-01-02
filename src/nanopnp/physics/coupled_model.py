@@ -25,6 +25,7 @@ from nanopnp.materials.fields import SolidBlend
 from nanopnp.materials.models import applies_any
 from nanopnp.mesh.primitives import DEFAULT_BOUNDARIES, ELECTROLYTE_DOMAINS, CoupledBoundaries
 from nanopnp.numerics.gates import (
+    PACKING_LIMIT,
     FieldSampler,
     Gate,
     PackingFractionGate,
@@ -710,6 +711,21 @@ class CoupledModel:
             terms=self.terms_in_force(),
         )
 
+    def packing(self, mesh: Mesh, state: GridFunction, measures: Measures) -> PackingFractionGate:
+        """Return the gate on how densely a state packs its ions.
+
+        Its limit is infinite where ``beta_i``, which alone is singular at ``Phi = 1``, is off.
+        """
+        variables = self.concentration_variables(self._split(list(state.components)))
+        return PackingFractionGate(
+            FieldSampler.shared(mesh, coordinates=measures.coordinate_names, materials=self.fluid),
+            species_concentrations_SI(self.scales, variables.values),
+            diameters_nm={
+                ion.name: ion.steric_diameter * NM_PER_M for ion in self.electrolyte.species
+            },
+            limit=math.inf if self.steric_form is None else PACKING_LIMIT,
+        )
+
     def gates(
         self,
         mesh: Mesh,
@@ -731,10 +747,9 @@ class CoupledModel:
         )
         variables = self.concentration_variables(fields)
         concentrations_SI = species_concentrations_SI(self.scales, variables.values)
-        diameters = {ion.name: ion.steric_diameter * NM_PER_M for ion in self.electrolyte.species}
         state_gates: list[Gate] = [
             PositivityGate(fluid_sampler, concentrations_SI),
-            PackingFractionGate(fluid_sampler, concentrations_SI, diameters_nm=diameters),
+            self.packing(mesh, state, measures),
         ]
         if increment is None:
             return state_gates, []

@@ -78,7 +78,7 @@ generated:
 * **Debye length**. The characteristic screening distance of the electrical double layer. It is denoted by lambda_D. It scales inversely with the square root of ionic strength.
 
 
-* **steric flux (PHY-05)**. The ion-crowding term beta_i added to the Nernst-Planck flux bracket. It is species-dependent, through the prefactor a_i^3 / a_0^3 (4.16 for the reference NaCl parameters), and sums the concentration gradients of all species. It is singular as the packing fraction Phi approaches 1, which NUM-17 asserts against at every Newton step. It is not the single-species Bikerman form. **[verified][^spec]**
+* **steric flux (PHY-05)**. The ion-crowding term beta_i added to the Nernst-Planck flux bracket. It is species-dependent, through the prefactor a_i^3 / a_0^3 (4.16 for the reference NaCl parameters), and sums the concentration gradients of all species. It is singular as the packing fraction Phi approaches 1, which NUM-17 asserts against at every Newton step of a model that has this term; a model without it only records its largest Phi (PHY-06). It is not the single-species Bikerman form. **[verified][^spec]**
 
 * **concentration-dependent permittivity (PHY-11)**. The fall of the solvent relative permittivity with local salt concentration, in the Langevin form fitted by Gavish. It is a function of the concentration alone, not of the electric field, so it is not a field-driven (Booth) saturation. **[verified][^spec]**
 

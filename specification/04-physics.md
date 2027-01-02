@@ -130,9 +130,14 @@ Rationale: the `a_i³/a_0³` prefactor makes the steric drive species-dependent
 [Kilic et al. (2007)][kilic2007]; [Lu & Zhou (2011)][lu2011]); it evaluates to 4.16 for the
 reference NaCl parameters and is therefore not a normalisation that can be dropped.
 
-**PHY-06.** The solver SHALL assert `Φ = Σ_j N_A a_j³ c_j < 1` at every nonlinear iteration and
-SHALL fail with the offending coordinate if the assertion is violated. `β_i` is singular at
-`Φ = 1`.
+**PHY-06.** Where the model has the steric flux `β_i` (PHY-05), the solver SHALL assert
+`Φ = Σ_j N_A a_j³ c_j < 1` at every nonlinear iteration and SHALL fail with the offending coordinate
+if the assertion is violated. `β_i` alone is singular at `Φ = 1`.
+
+NOTE (PHY-06, a model without the steric flux; RUL-12.04-1): the ions of such a model are points, so
+their `Φ` may pass 1 and no term of the model is singular there. The solve SHALL refuse only a `Φ` that
+is not finite. Of its result it SHALL record the largest `Φ` and its place in the manifest, as
+`packing_fraction` in the solver's record, and SHALL warn once, naming both, where that `Φ` is 1 or more.
 
 **PHY-07.** The flow SHALL be solved on `Ω_w` in the steady variable-density, variable-viscosity
 Navier–Stokes formulation for a diffusive electrolyte mixture

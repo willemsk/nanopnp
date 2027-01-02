@@ -38,7 +38,8 @@ paths:
 ## Numerics rules
 
 - **Assert rather than hope.** Gate every numerical invariant explicitly: charge conservation,
-  packing fraction `< 1`, concentration positivity at every Newton iterate, and mesh quality
+  packing fraction `< 1` where the model has the steric flux (PHY-06), concentration positivity at
+  every Newton iterate, and mesh quality
   (`min SICN > 0.3` and `min gamma > 0.3`, checked independently; `SICN ≤ 0` indicates an inverted
   element, §5.2.2). Any gate failure must abort with a diagnostic naming the gate, quantity, and
   location (QR-12). Never return a plausible wrong number.

@@ -35,8 +35,10 @@ verified:
   is direct empirical evidence for this exact system and outweighs the general literature warning
   ([Mitscha-Baude et al. (2017)][mitschabaude2017]) that monolithic Newton struggles at high surface
   charge. Make damped monolithic Newton the primary strategy; keep segregated/Gummel as fallback.
-- **Clamping and packing.** Assert `Σ_j N_A a_j³ c_j < 1` every Newton step; a packing fraction
-  reaching 1 makes `β_i` singular. Fail loudly with the offending location.
+- **Clamping and packing.** Assert `Σ_j N_A a_j³ c_j < 1` every Newton step of a model with the steric
+  flux; a packing fraction reaching 1 makes `β_i` singular. Fail loudly with the offending location.
+  A model without `β_i` has point ions, which pass 1 by construction at 3 and 5 M, so its result records
+  the largest packing fraction instead (PHY-06, RUL-12.04-1).
 - **A saturated distance field silently disables half the correction set.** Every correction is a
   product of a concentration factor and a wall factor in `d`, so passing a constant `d` large enough
   that `f^w = 1` — the honest way to say "no wall correction is active" at a call site — leaves the

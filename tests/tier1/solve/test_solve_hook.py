@@ -2,23 +2,91 @@
 
 from __future__ import annotations
 
+import logging
 import weakref
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from nanopnp import Case, Session
 from nanopnp.core.stages import SolveReporting, create, walk_order
 from nanopnp.geometry.pore import CylinderPore
+from nanopnp.io.case import CASE_SCHEMA
 from nanopnp.io.store import Store
 from nanopnp.mesh.primitives import mesh_cylinder_pore
 from nanopnp.numerics.measures import AXISYMMETRIC
 from nanopnp.numerics.newton import DEFAULT_SETTINGS
 from nanopnp.physics.interface import ModelSolution
 from nanopnp.physics.registry import create as create_model
+from nanopnp.pipeline.run import RunResult
 from nanopnp.solve.continuation import Rung, electrode_potential, run_ladder
+
+# A cylinder at 5 M, where a charged wall crowds the ions towards the packing limit.
+CROWDED_CASE = (
+    f"schema: {CASE_SCHEMA}\n"
+    """name: crowded
+geometry:
+  pore: {{shape: cylinder, radius_nm: 2}}
+  membrane: {{thickness_nm: 6}}
+  reservoir: {{radius_nm: 10}}
+electrolyte:
+  species: [{{name: Na+, z: +1}}, {{name: Cl-, z: -1}}]
+  concentration_M: 5.0
+  temperature_K: 298.15
+  parameters: willems2020_nacl
+  corrections:
+    diffusivity:  {{model: none}}
+    mobility:     {{model: none}}
+    viscosity:    {{model: none}}
+    permittivity: {{model: none}}
+    density:      {{model: none}}
+    steric:       {{model: {steric}}}
+boundary_conditions: {{bias_V: {bias_V}, ground: cis, wall_charge_C_m2: {wall_charge_C_m2}}}
+physics: {physics}
+numerics:
+  continuation: {continuation}
+  stabilisation: none
+  mesh: {{size_scale: 10}}
+outputs: [{outputs}]
+"""
+)
+
+
+def _crowded(
+    folder: Path,
+    *,
+    wall_charge_C_m2: float,
+    steric: str = "none",
+    hook: Recorder | None = None,
+    electrostatic: bool = False,
+) -> RunResult:
+    physics = (
+        "{model: poisson, flow: false, variable_density: false, inertia: false, "
+        if electrostatic
+        else "{model: epnp-ns, "
+    )
+    text = CROWDED_CASE.format(
+        steric=steric,
+        wall_charge_C_m2=wall_charge_C_m2,
+        bias_V=0.0 if electrostatic else 0.02,
+        physics=physics + "solid_permittivities: {membrane: 3.2}}",
+        continuation="none" if electrostatic else "default_ladder",
+        outputs="" if electrostatic else "current",
+    )
+    path = folder / "crowded.case.yaml"
+    path.write_text(text, encoding="utf-8")
+    return Session(Store(folder / "store")).run(Case.load(path), on_solve=hook)
+
+
+def _recorded(result: RunResult) -> dict[str, Any]:
+    solver = result.manifest.document()["solver"]
+    assert isinstance(solver, dict)
+    recorded = solver["run"]
+    assert isinstance(recorded, dict)
+    return recorded
 
 
 @dataclass
@@ -162,6 +230,52 @@ def test_ver44_the_hook_is_not_reachable_from_the_stage_key(
     watched = bare.with_solve_hook(Recorder())
 
     assert watched.key(inputs).hash == bare.key(inputs).hash  # type: ignore[attr-defined]
+
+
+# PHY-06, NUM-17, FR-25
+def test_ver160_point_ions_past_the_packing_limit_are_recorded_and_warned_of_once(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    # Without the record, a result whose ions overlap reads as one whose ions do not.
+    def measured(name: str, wall_charge_C_m2: float) -> tuple[dict[str, Any], list[str]]:
+        caplog.clear()
+        folder = tmp_path / name
+        folder.mkdir()
+        recorded = _recorded(_crowded(folder, wall_charge_C_m2=wall_charge_C_m2))
+        said = [
+            entry.getMessage()
+            for entry in caplog.records
+            if "packing fraction" in entry.getMessage()
+        ]
+        return recorded["packing_fraction"], said
+
+    with caplog.at_level(logging.WARNING, logger="nanopnp"):
+        past, warned = measured("past", -0.2)
+        below, silent = measured("below", -0.1)
+
+    assert past["maximum"] == pytest.approx(1.68, abs=0.01)
+    assert past["r_nm"] == pytest.approx(2.0, abs=1e-3), "the crowding is at the wall"
+    assert abs(past["z_nm"]) <= 3.0
+    assert past["limit"] is None
+    [message] = warned
+    assert f"{past['maximum']:.4g}" in message
+    assert f"z = {past['z_nm']:.6g} nm" in message
+
+    assert 0.95 < below["maximum"] < 1.0
+    assert silent == []
+
+
+# PHY-06
+def test_ver160_a_model_the_limit_holds_and_one_without_ions_record_no_packing(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    # The electrostatic model has no concentrations to measure, and must not be asked for them.
+    with caplog.at_level(logging.WARNING, logger="nanopnp"):
+        steric = _crowded(tmp_path, wall_charge_C_m2=0.0, steric="borukhov")
+        electrostatic = _crowded(tmp_path, wall_charge_C_m2=-0.01, electrostatic=True)
+    assert "packing_fraction" not in _recorded(steric)
+    assert "packing_fraction" not in _recorded(electrostatic)
+    assert "packing fraction" not in caplog.text
 
 
 def test_num18_a_rungs_solution_is_released_before_the_next_rung_solves(

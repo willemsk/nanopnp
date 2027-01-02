@@ -56,7 +56,7 @@ specification clause that defines its physics or numerics:
 | `physics.model` | PHY-21 (named models), PHY-24 (Poisson–Boltzmann as its own model) |
 | `electrolyte.corrections.<property>.model` | PHY-22 (independent toggles), PHY-10–PHY-13 (functional forms, coefficients, validity range) |
 | `electrolyte.corrections.<property>.concentration`, `.wall` | PHY-10, PHY-11 (bulk concentration vs wall-distance corrections) |
-| `electrolyte.corrections.steric.model` | PHY-04, PHY-05 (size-modified steric flux and sign), PHY-06 (packing limit gate) |
+| `electrolyte.corrections.steric.model` | PHY-04, PHY-05 (size-modified steric flux and sign), PHY-06 (packing limit gate, which applies only with the steric flux) |
 | `electrolyte.driver` | PHY-01 (mean ion concentration driver rather than ionic strength) |
 | `electrolyte.parameters` | PHY-12, §11 (fitted coefficients and provenance) |
 | `physics.migration` | PHY-04 (the drift in the ion flux), PHY-22 (opt-out deviation; on in the validated model) |

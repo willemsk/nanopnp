@@ -37,7 +37,9 @@ protein pore. The path missed its first mark, so NUM-18's ladder stands and the 
 
 The classical model has no steric term, so at 5 M against a wall of −0.05 C/m² its counter-ions crowd past the packing
 limit. The path's last classical rung, `7-salt-5M`, reached Φ = 1.0006 on the tube's wall near its mouths, r = 2 nm,
-z = −5.725 and +5.726 nm (the mouths at ±6.5 nm), and the packing gate refused it (PHY-05, PHY-06). NUM-18's ladder,
+z = −5.725 and +5.726 nm (the mouths at ±6.5 nm), and the packing gate refused it (PHY-05, PHY-06). That gate then
+stopped every model; since RUL-12.04-1 it stops only a model with the steric term, and the trial has not been run again
+under the new rule. NUM-18's ladder,
 whose sweep carries the steric term, converges at both corners. At −0.02 C/m² the classical state stays below the limit
 and both paths return.[^plan]
 

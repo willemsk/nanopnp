@@ -38,7 +38,7 @@ from nanopnp.io.vocabulary import PRESSURE, concentration_field_name
 from nanopnp.io.workspace import require_workspace, scratch_directory
 from nanopnp.mesh.ingest import IngestedMesh, deployed_mesh
 from nanopnp.mesh.primitives import CoupledBoundaries
-from nanopnp.numerics.gates import GateViolationError
+from nanopnp.numerics.gates import PACKING_LIMIT, GateViolationError
 from nanopnp.numerics.iterative import IterativeSolveError
 from nanopnp.numerics.measures import AXISYMMETRIC
 from nanopnp.numerics.newton import NewtonDivergenceError
@@ -46,6 +46,7 @@ from nanopnp.physics.registry import (
     TERMS_PATH,
     composition,
     declaration,
+    solves_transport,
     splits_pressure,
     transport_model,
 )
@@ -185,6 +186,30 @@ def _field_summary(fields: ResolvedFields) -> dict[str, object]:
 
 def _wall_distance_summary(measured: WallDistanceMeasurement | None) -> dict[str, object]:
     return {} if measured is None else {"wall_distance": measured.summary()}
+
+
+def _packing_summary(solution: ModelSolution, measures: Measures) -> dict[str, object]:
+    # The gate holds a model with the steric term below the limit at every iterate. A model of
+    # point ions passes it by construction, so its result says how far it did.
+    if not solves_transport(solution.model):
+        return {}
+    model = transport_model(solution)
+    if model.steric_form is not None:
+        return {}
+    value, (r_nm, z_nm) = model.packing(solution.space.mesh, solution.state, measures).measure()
+    if value >= PACKING_LIMIT:
+        logger.warning(
+            "The packing fraction of the ions is %.4g at r = %.6g nm, z = %.6g nm. Ions with a "
+            "size cannot pack this densely: packing fraction < 1. This model leaves out the size "
+            "of the ions, so the result stands.",
+            value,
+            r_nm,
+            z_nm,
+            extra={"rule": ("PHY-06",)},
+        )
+    return {
+        "packing_fraction": {"maximum": value, "r_nm": r_nm, "z_nm": z_nm, "limit": None},
+    }
 
 
 class SolveStage:
@@ -396,6 +421,7 @@ class SolveStage:
                 **result.summary(),
                 **_field_summary(fields),
                 **_wall_distance_summary(wall_distance),
+                **_packing_summary(result.solution, measures),
                 FIELD_NORMS: _field_norms(result.solution, measures),
                 "warm_start": cold_start(cold_reason) if warm is None else warm.summary(),
                 # A record, not a parameter: no key reads it.

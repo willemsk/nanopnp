@@ -405,7 +405,7 @@ solve with a diagnostic naming the field and the spatial location:
 | Assertion | Condition |
 |---|---|
 | Concentration positivity | `min_i c_i > 0` |
-| Packing fraction | PHY-06 |
+| Packing fraction | `Φ < 1` where the model has the steric flux, and `Φ` finite in every model (PHY-06) |
 
 Rationale: a silently negative concentration produces a plausible but wrong current. The potential
 increment cap is NUM-16's damping cut.
@@ -449,7 +449,8 @@ envelope, 0.005 and 5 M at −200 and +200 mV, every correction on, is that the 
 corners of an idealised tube of 2 nm radius through a 13 nm membrane at wall charges of −0.02 and −0.05 C/m², and on
 worked example 07's protein pore at each corner where the ladder above converges. The path is refused at the tube's
 two 5 M corners at −0.05 C/m², where the ladder above converges: its last classical salt rung passes the packing
-limit on the pore wall near its mouths, Φ = 1.0006 at r = 2 nm, z = −5.725 and +5.726 nm (PHY-05, PHY-06). At every
+limit on the pore wall near its mouths, Φ = 1.0006 at r = 2 nm, z = −5.725 and +5.726 nm (PHY-05, PHY-06). The
+limit stopped every model when the trial ran; since RUL-12.04-1 it stops a model with the steric flux alone. At every
 other corner where both return quantities, the path's lie within 2.0 × 10⁻¹² relative of the ladder's. The
 second mark, VER-62's seven walks within 10⁻⁶ of their pins (NUM-16), is therefore not run, and no pin moves.
 
