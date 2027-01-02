@@ -35,7 +35,7 @@ release carries it.
   RUL-12.03-6](../../../specification/history/wp12.03-clya-as-against-the-paper-and-the-measurements.md)), as #1294,
   tagged `v0.11.0-alpha.1`.
 - **Planned:** [WP12.04](wp12.04-clya-as-on-the-programs-own-outline.md), ClyA-AS on the program's own outline (VER-160 to
-  VER-163; [RUL-12.04-1 to RUL-12.04-6](../../../specification/history/wp12.04-clya-as-on-the-programs-own-outline.md)).
+  VER-163; [RUL-12.04-1 to RUL-12.04-7](../../../specification/history/wp12.04-clya-as-on-the-programs-own-outline.md)).
 - **Next:** the author's merge of the plan, [reviewed](../../code_reviews/wp12.04.md), then `/np-implement wp 12.04`.
 - **From another stream:** nothing is waited for. Phase 15's trust summary shows a run's class once WP12.06 has merged.
 - **Waiting on the author:** before WP12.05, the two salts of a PlyAB measurement.

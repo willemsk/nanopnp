@@ -36,7 +36,7 @@ PROGRAM_VARIABLE = "NANOPNP_HOLE"
 """The environment variable that names HOLE's program, before the PATH is searched."""
 
 OFF_AXIS_NM = 0.5
-"""How far a sphere's centre may stand off the axis. Farther out, HOLE has left the pore."""
+"""How far a sphere's centre may stand off the axis in the pore. Farther out, HOLE has left it."""
 
 RETRY_NM = (2.0, 9.0)
 """The heights that a refused frame is started from again, in turn."""
@@ -46,6 +46,8 @@ SAMPLE_NM = 0.05
 
 # Above this radius HOLE ends, which must lie past the pore's two mouths.
 _END_NM = 4.0
+# HOLE prints a height to 0.0001 nm, so a plane at an end of the range may read as just past it.
+_PRINTED_NM = 1e-4
 _SEED = 1000
 _SECONDS = 600
 _A = 10.0
@@ -85,13 +87,21 @@ def program() -> Path | None:
     return None if found is None else Path(found).resolve()
 
 
-def read_spheres(text: str) -> Spheres:
+def read_spheres(text: str, low_nm: float, high_nm: float) -> Spheres:
     """Read each height's sphere from HOLE's own text.
+
+    Past its two ends the pore has no wall to hold a sphere, so there its centre is not checked.
+
+    Parameters
+    ----------
+    low_nm, high_nm
+        The lowest and the highest height at which a sphere must stand near the axis.
 
     Raises
     ------
     HoleError
-        If HOLE did not end as it should, or a sphere's centre stands off the axis.
+        If HOLE did not end as it should, if it found no sphere between the two heights, or if the
+        centre of one there stands off the axis.
     """
     import numpy as np
 
@@ -101,11 +111,16 @@ def read_spheres(text: str) -> Spheres:
         raise HoleError(f"HOLE did not complete, and its last line is: {last or 'empty'}.")
     _, first = np.unique(rows[:, 2], return_index=True)
     rows = rows[first]
-    off = np.hypot(rows[:, 0], rows[:, 1])
+    inside = rows[(rows[:, 2] >= low_nm - _PRINTED_NM) & (rows[:, 2] <= high_nm + _PRINTED_NM)]
+    if not len(inside):
+        raise HoleError(
+            f"HOLE found no sphere in the pore, from z = {low_nm:.2f} to {high_nm:.2f} nm."
+        )
+    off = np.hypot(inside[:, 0], inside[:, 1])
     worst = int(np.argmax(off))
     if not off[worst] <= OFF_AXIS_NM:
         raise HoleError(
-            f"HOLE left the pore. At z = {rows[worst, 2]:.2f} nm its sphere's centre stands "
+            f"HOLE left the pore. At z = {inside[worst, 2]:.2f} nm its sphere's centre stands "
             f"{off[worst]:.2f} nm off the axis, past the limit of {OFF_AXIS_NM:g} nm."
         )
     return Spheres(rows[:, 2], rows[:, 3])
@@ -159,7 +174,13 @@ def _run(executable: Path, folder: Path, start_nm: float) -> str:
 
 
 def frame_spheres(
-    positions_nm: np.ndarray, radii_nm: np.ndarray, starts_nm: Sequence[float], executable: Path
+    positions_nm: np.ndarray,
+    radii_nm: np.ndarray,
+    starts_nm: Sequence[float],
+    executable: Path,
+    *,
+    low_nm: float,
+    high_nm: float,
 ) -> tuple[Spheres, float]:
     """Return a frame's spheres, and the height that the run that gave them started from.
 
@@ -169,6 +190,8 @@ def frame_spheres(
         The atoms of one frame, with the pore's axis on z.
     starts_nm
         The heights on the axis to start from, each tried once the one before it was refused.
+    low_nm, high_nm
+        The pore's lowest and highest height, between which a sphere must stand near the axis.
 
     Raises
     ------
@@ -181,7 +204,7 @@ def frame_spheres(
         _write_atoms(folder, positions_nm, radii_nm)
         for start in starts_nm:
             try:
-                return read_spheres(_run(executable, folder, start)), start
+                return read_spheres(_run(executable, folder, start), low_nm, high_nm), start
             except HoleError as error:
                 logger.warning("Started at z = %g nm: %s", start, error)
                 refused.append(f"Started at z = {start:g} nm: {error}")
@@ -200,7 +223,8 @@ def mean_radius(
     frames_nm
         The atoms' places in each frame, with the pore's axis on z.
     z_nm
-        The heights, ``SAMPLE_NM`` apart, so that HOLE's planes are these where it starts at one.
+        The pore's heights, ``SAMPLE_NM`` apart, so that HOLE's planes are these where it starts at
+        one. Between the lowest and the highest, each sphere must stand near the axis.
 
     Raises
     ------
@@ -215,7 +239,14 @@ def mean_radius(
     total, used = np.zeros(len(heights)), []
     for number, positions in enumerate(frames_nm, start=1):
         try:
-            found, start = frame_spheres(positions, radii_nm, starts, executable)
+            found, start = frame_spheres(
+                positions,
+                radii_nm,
+                starts,
+                executable,
+                low_nm=float(heights.min()),
+                high_nm=float(heights.max()),
+            )
         except HoleError as error:
             raise HoleError(f"Frame {number} of {len(frames_nm)}: {error}") from error
         total += np.interp(

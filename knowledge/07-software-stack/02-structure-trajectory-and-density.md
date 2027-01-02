@@ -45,6 +45,10 @@ verified:
   at: '2026-10-18T00:00:00Z'
 - by: process:tests/tier1/structure/test_structure_stage.py::test_ver48_a_damaged_structure_is_refused_by_name_and_not_by_its_readers_own_error
   at: '2026-12-25T00:00:00Z'
+- by: process:tests/tier1/validation/test_own_outline.py::test_ver163_fr08_the_radius_the_height_and_the_centre_are_read_from_holes_text
+  at: '2027-01-02T00:00:00Z'
+- by: process:tests/tier1/validation/test_own_outline.py::test_ver163_a_sphere_off_the_axis_is_refused_inside_the_pore_and_not_below_or_above_it
+  at: '2027-01-02T00:00:00Z'
 sources:
 - id: wp17-plan
   resource: records/plans/phase-2/wp17-case-schema-v2.md
@@ -318,7 +322,13 @@ with scratch prototypes while planning WP19. They are not the implementation, an
   protonated atoms: started on the axis at z = 5.3 nm, its sphere passes the wall below 4.9 nm, and it ends with
   *normal completion* and a sphere of 4.06 nm whose centre stands 3.71 nm off the axis. Started at −1.1, 2 or 9 nm it
   stays within 0.07 nm of the axis. `nanopnp_dev/hole.py` therefore refuses a run with a centre more than 0.5 nm off it
+  at a height of the pore
   **[tested: tests/tier1/validation/test_own_outline.py::test_ver163_fr08_the_radius_the_height_and_the_centre_are_read_from_holes_text]**.
+- **Past the pore's opening HOLE's sphere drifts in open water.** On the paper's 50 charge frames of ClyA-AS, whose
+  outline ends at z = −1.925 nm, HOLE goes on to z = −5.675 nm, and in 43 of them its centre comes to stand more than
+  0.5 nm off the axis there, and up to 1.06 nm. Inside the pore it stands at most 0.4985 nm off, at z = −1.775 nm. The
+  limit therefore holds between the pore's two ends alone (VER-163 (b); RUL-12.04-7)
+  **[tested: tests/tier1/validation/test_own_outline.py::test_ver163_a_sphere_off_the_axis_is_refused_inside_the_pore_and_not_below_or_above_it]**.
 - **HOLE beside our probe on 2WCD.** On its 26,844 heavy atoms at the contour's radii, from one end of the protein to the
   other, HOLE's radius lies between 0.00003 nm below our probe's and 0.0121 nm above it, and both are narrowest at one
   height, 1.5556 nm against 1.5446 nm. HOLE's may be larger, because its sphere leaves the axis and ours does not

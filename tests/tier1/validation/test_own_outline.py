@@ -166,6 +166,8 @@ START = {"x": -0.164, "y": 0.165, "z": -11.0, "radius": 15.556}
 ABOVE = {"x": -0.166, "y": 0.166, "z": -10.5, "radius": 15.558}
 BELOW = {"x": -0.162, "y": 0.164, "z": -11.5, "radius": 15.571}
 OUTSIDE = {"x": -1.620, "y": -37.062, "z": 48.0, "radius": 40.625}
+# The lowest and the highest height of the pore, in nm.
+PORE = (-1.95, 12.3)
 
 
 def _text(*spheres: dict[str, float], ending: str = " HOLE: normal completion") -> str:
@@ -174,13 +176,28 @@ def _text(*spheres: dict[str, float], ending: str = " HOLE: normal completion") 
 
 def test_ver163_fr08_the_radius_the_height_and_the_centre_are_read_from_holes_text() -> None:
     # HOLE climbs from its start and then descends, in angstroms, and prints a second point a plane.
-    found = hole.read_spheres(_text(START, ABOVE, BELOW))
+    found = hole.read_spheres(_text(START, ABOVE, BELOW), *PORE)
     np.testing.assert_allclose(found.z_nm, [-1.15, -1.10, -1.05], atol=1e-12)
     np.testing.assert_allclose(found.radius_nm, [1.5571, 1.5556, 1.5558], atol=1e-12)
     with pytest.raises(hole.HoleError, match=r"At z = 4\.80 nm .* stands 3\.71 nm off the axis"):
-        hole.read_spheres(_text(START, OUTSIDE))
+        hole.read_spheres(_text(START, OUTSIDE), *PORE)
     with pytest.raises(hole.HoleError, match="did not complete"):
-        hole.read_spheres(_text(START, ending=" ERROR in HOLE setup (s/r HOLSET)"))
+        hole.read_spheres(_text(START, ending=" ERROR in HOLE setup (s/r HOLSET)"), *PORE)
+
+
+def test_ver163_a_sphere_off_the_axis_is_refused_inside_the_pore_and_not_below_or_above_it() -> (
+    None
+):
+    # In open water no wall holds HOLE's sphere, so its drift there says nothing of the pore.
+    below, above = OUTSIDE | {"z": -20.0}, OUTSIDE | {"z": 124.0}
+    found = hole.read_spheres(_text(START, ABOVE, below, above), *PORE)
+    np.testing.assert_allclose(found.z_nm, [-2.0, -1.10, -1.05, 12.4], atol=1e-12)
+    # Each end of the pore is still inside it.
+    for z_nm in PORE:
+        with pytest.raises(hole.HoleError, match="off the axis"):
+            hole.read_spheres(_text(START, OUTSIDE | {"z": 10 * z_nm}), *PORE)
+    with pytest.raises(hole.HoleError, match="found no sphere in the pore"):
+        hole.read_spheres(_text(below, above), *PORE)
 
 
 def test_ver163_a_frame_that_hole_leaves_by_the_wall_starts_again_twice_and_no_more(
