@@ -1,0 +1,479 @@
+{
+ "title": "Warm colours and the accent",
+ "lede": "The workbench now has warm neutral colours, a book typeface for names, a typewriter-like one for labels and numbers, and a choice of violet or amber as the accent. Mark each card, and add a note where you would change something.",
+ "round": 1,
+ "label": "Round 1, warm colours",
+ "earlier": {
+  "render": "/home/user/nanopnp/.git/np-wp0.1299-before/all",
+  "label": "Before this work"
+ },
+ "unjudged": {
+  "patterns": [
+   "*"
+  ],
+  "why": "The same screens in the other theme, or screens whose change another card shows.",
+  "members": [
+   "analysis-frame-map-dark",
+   "frame-frame-accent-amber-dark",
+   "frame-frame-layout-a-dark",
+   "frame-frame-new-study-dark",
+   "frame-frame-problems-dark",
+   "frame-frame-problems-light",
+   "frame-frame-settings-dark",
+   "frame-frame-settings-light",
+   "molecular-frame-view-dark",
+   "molecular-frame-view-light",
+   "study-frame-overview-dark",
+   "study-frame-overview-light",
+   "views-frame-map-dark"
+  ]
+ },
+ "picks": [
+  {
+   "id": "continuum-dark",
+   "kind": "feel",
+   "shot": "continuum-frame-region-dark",
+   "title": "The dark theme",
+   "question": "Do the warm dark colours feel right for a screen you would work on for an hour?",
+   "hint": "Look at the background, the thin lines and the text. The colours of the parts in the picture did not change.",
+   "record": "D2, D6; WB-172",
+   "file": "shots/continuum-frame-region-dark.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "continuum-frame-region-dark"
+   ]
+  },
+  {
+   "id": "analysis-light",
+   "kind": "feel",
+   "shot": "analysis-frame-map-light",
+   "title": "The light theme",
+   "question": "Do the warm light colours, the book typeface of the headings and the single surface feel right?",
+   "hint": "The map's own colours did not change.",
+   "record": "D2, D6; WB-172, WB-21",
+   "file": "shots/analysis-frame-map-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "analysis-frame-map-light"
+   ]
+  },
+  {
+   "id": "molecular-amber",
+   "kind": "feel",
+   "shot": "molecular-frame-view-amber-dark",
+   "title": "Amber in the dark theme",
+   "question": "Would you work with amber as the accent on this dark screen?",
+   "hint": "Violet stays the default. Amber is a setting.",
+   "record": "D3; WB-171",
+   "file": "shots/molecular-frame-view-amber-dark.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "molecular-frame-view-amber-dark"
+   ]
+  },
+  {
+   "id": "study-amber",
+   "kind": "feel",
+   "shot": "study-frame-overview-amber-light",
+   "title": "Amber in the light theme",
+   "question": "Would you work with amber as the accent on this light screen?",
+   "hint": "Violet stays the default. Amber is a setting.",
+   "record": "D3; WB-171",
+   "file": "shots/study-frame-overview-amber-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "members": [
+    "study-frame-overview-amber-light"
+   ]
+  },
+  {
+   "id": "ochre",
+   "kind": "detail",
+   "shot": "warning-frame-ochre-light",
+   "title": "The warning under amber",
+   "question": "With the amber accent, do the warning marks in the list still read as warnings, and apart from the accent?",
+   "region": [
+    56,
+    110,
+    370,
+    340
+   ],
+   "pad": 12,
+   "record": "D3; ochre warn #7a5400",
+   "hint": "The small triangles are warnings. The switches are the accent.",
+   "verdicts": [
+    "keep",
+    "drop",
+    "change"
+   ],
+   "file": "shots/warning-frame-ochre-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    44,
+    98,
+    394,
+    364
+   ],
+   "after": "cards/ochre-after.png",
+   "where": "cards/ochre-where.png",
+   "members": [
+    "warning-frame-ochre-light"
+   ]
+  },
+  {
+   "id": "olive",
+   "kind": "detail",
+   "shot": "warning-frame-olive-light",
+   "title": "An olive warning instead",
+   "question": "Would you rather have this olive warning than the one on the card before?",
+   "region": [
+    56,
+    110,
+    370,
+    340
+   ],
+   "pad": 12,
+   "record": "D3; alternative warn #5f5200, shown in a theme of the user's own",
+   "hint": "Compare the two cards. Only the colour of the warning differs.",
+   "verdicts": [
+    "prefer",
+    "reject"
+   ],
+   "file": "shots/warning-frame-olive-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    44,
+    98,
+    394,
+    364
+   ],
+   "after": "cards/olive-after.png",
+   "where": "cards/olive-where.png",
+   "members": [
+    "warning-frame-olive-light"
+   ]
+  },
+  {
+   "id": "dialog",
+   "kind": "detail",
+   "shot": "frame-frame-new-study-light",
+   "title": "A dialog",
+   "question": "Does the frosted-glass look of the dialog work, and is its text easy to read?",
+   "region": [
+    461,
+    73,
+    519,
+    276
+   ],
+   "pad": 12,
+   "record": "D6; WB-172",
+   "before": {
+    "shot": "frame-frame-new-study-light",
+    "crop": [
+     449,
+     61,
+     543,
+     300
+    ],
+    "file": "cards/dialog-before.png"
+   },
+   "file": "shots/frame-frame-new-study-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    449,
+    61,
+    543,
+    300
+   ],
+   "after": "cards/dialog-after.png",
+   "where": "cards/dialog-where.png",
+   "members": [
+    "frame-frame-new-study-light"
+   ]
+  },
+  {
+   "id": "tools",
+   "kind": "detail",
+   "shot": "views-frame-map-light",
+   "title": "A view's tools",
+   "question": "Without frames, are the tools above the map still clear enough as buttons?",
+   "region": [
+    492,
+    80,
+    340,
+    32
+   ],
+   "pad": 12,
+   "record": "D6; WB-172",
+   "before": {
+    "shot": "views-frame-map-light",
+    "region": [
+     495,
+     86,
+     340,
+     32
+    ],
+    "crop": [
+     483,
+     74,
+     364,
+     56
+    ],
+    "file": "cards/tools-before.png"
+   },
+   "file": "shots/views-frame-map-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    480,
+    68,
+    364,
+    56
+   ],
+   "after": "cards/tools-after.png",
+   "where": "cards/tools-where.png",
+   "members": [
+    "views-frame-map-light"
+   ]
+  },
+  {
+   "id": "separator",
+   "kind": "detail",
+   "shot": "frame-frame-layout-a-light",
+   "title": "The lines between the parts",
+   "question": "Is a thin line enough to part the panel from the view, and to show where you can drag?",
+   "region": [
+    420,
+    44,
+    130,
+    300
+   ],
+   "pad": 12,
+   "record": "D6; WB-172",
+   "before": {
+    "shot": "frame-frame-layout-a-light",
+    "crop": [
+     408,
+     32,
+     154,
+     324
+    ],
+    "file": "cards/separator-before.png"
+   },
+   "file": "shots/frame-frame-layout-a-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    408,
+    32,
+    154,
+    324
+   ],
+   "after": "cards/separator-after.png",
+   "where": "cards/separator-where.png",
+   "members": [
+    "frame-frame-layout-a-light"
+   ]
+  },
+  {
+   "id": "head",
+   "kind": "detail",
+   "shot": "frame-frame-layout-a-light",
+   "title": "The heading of a panel",
+   "question": "Does the book typeface suit the name at the head of a panel, with the small typewriter labels under it?",
+   "region": [
+    243,
+    44,
+    234,
+    260
+   ],
+   "pad": 12,
+   "record": "D6; WB-21",
+   "before": {
+    "shot": "frame-frame-layout-a-light",
+    "crop": [
+     231,
+     32,
+     258,
+     284
+    ],
+    "file": "cards/head-before.png"
+   },
+   "file": "shots/frame-frame-layout-a-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    231,
+    32,
+    258,
+    284
+   ],
+   "after": "cards/head-after.png",
+   "where": "cards/head-where.png",
+   "members": [
+    "frame-frame-layout-a-light"
+   ]
+  },
+  {
+   "id": "built",
+   "kind": "detail",
+   "shot": "continuum-frame-region-light",
+   "title": "Numbers that were built",
+   "question": "Are the numbers in the typewriter-like face as easy to read and compare as before?",
+   "region": [
+    252,
+    570,
+    214,
+    154
+   ],
+   "pad": 12,
+   "record": "D6; WB-21",
+   "before": {
+    "shot": "continuum-frame-region-light",
+    "region": [
+     252,
+     566,
+     214,
+     154
+    ],
+    "crop": [
+     240,
+     554,
+     238,
+     178
+    ],
+    "file": "cards/built-before.png"
+   },
+   "file": "shots/continuum-frame-region-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    240,
+    558,
+    238,
+    178
+   ],
+   "after": "cards/built-after.png",
+   "where": "cards/built-where.png",
+   "members": [
+    "continuum-frame-region-light"
+   ]
+  },
+  {
+   "id": "accent-free",
+   "kind": "detail",
+   "shot": "frame-frame-accent-amber-light",
+   "title": "The new setting",
+   "question": "Is the accent setting where you would look for it, and does its label say enough?",
+   "region": [
+    510,
+    158,
+    680,
+    140
+   ],
+   "pad": 12,
+   "record": "D3, D5; RUL-0.1299-4; WB-171",
+   "before": {
+    "shot": "frame-frame-settings-light",
+    "crop": [
+     498,
+     146,
+     704,
+     164
+    ],
+    "file": "cards/accent-free-before.png"
+   },
+   "file": "shots/frame-frame-accent-amber-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    498,
+    146,
+    704,
+    164
+   ],
+   "after": "cards/accent-free-after.png",
+   "where": "cards/accent-free-where.png",
+   "members": [
+    "frame-frame-accent-amber-light"
+   ]
+  },
+  {
+   "id": "accent-held",
+   "kind": "detail",
+   "shot": "frame-frame-accent-held-light",
+   "title": "The setting held by your own theme",
+   "question": "With a theme of your own, is it clear why the accent cannot be changed here?",
+   "region": [
+    510,
+    158,
+    680,
+    140
+   ],
+   "pad": 12,
+   "record": "D4; RUL-0.1299-3",
+   "before": {
+    "shot": "frame-frame-settings-light",
+    "crop": [
+     498,
+     146,
+     704,
+     164
+    ],
+    "file": "cards/accent-held-before.png"
+   },
+   "file": "shots/frame-frame-accent-held-light.png",
+   "size": [
+    1440,
+    900
+   ],
+   "crop": [
+    498,
+    146,
+    704,
+    164
+   ],
+   "after": "cards/accent-held-after.png",
+   "where": "cards/accent-held-where.png",
+   "members": [
+    "frame-frame-accent-held-light"
+   ]
+  }
+ ],
+ "total": 25,
+ "verdicts": [
+  "keep",
+  "drop",
+  "change"
+ ]
+}
