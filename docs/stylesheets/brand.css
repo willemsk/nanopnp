@@ -38,8 +38,6 @@
   --md-default-bg-color--light: rgba(16, 17, 20, 0.7);
   --md-default-bg-color--lighter: rgba(16, 17, 20, 0.35);
   --md-default-bg-color--lightest: rgba(16, 17, 20, 0.12);
-  --md-default-fg-color: #eceae4;
-  --md-default-fg-color--light: #a3a098;
   --md-code-bg-color: #181a1f;
   --md-primary-fg-color: #4a31b8;
   --md-primary-fg-color--light: #5b3fd6;
@@ -54,6 +52,14 @@
   --np-surface: #181a1f;
   --np-border: #2b2d34;
   --np-muted: #a3a098;
+}
+
+/* On screen alone, because a page printed from the dark theme stands on white paper */
+@media screen {
+  [data-md-color-scheme="slate"] {
+    --md-default-fg-color: #eceae4;
+    --md-default-fg-color--light: #a3a098;
+  }
 }
 
 /* The accent is the link colour too, so a plain link marks its hover with an underline */

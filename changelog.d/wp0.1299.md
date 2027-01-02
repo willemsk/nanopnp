@@ -1,7 +1,7 @@
 WP0.1299: warm neutral colours and an accent setting (QR-16; WB-20, WB-21, WB-27; VER-159, new; VER-102 and VER-103,
 amended; RUL-0.1299-1 to RUL-0.1299-4). The
-[plan](../records/plans/standalone/wp0.1299-warm-colours-accent-setting.md) records the work. No equation, result or saved
-file changes. If you made a colour theme of your own, it keeps its old colours: copy a shipped theme again under
+[plan](../records/plans/standalone/wp0.1299-warm-colours-accent-setting.md) records the work. No equation, result or
+project file changes. If you made a colour theme of your own, it keeps its old colours: copy a shipped theme again under
 *Appearance and accessibility* to get the warm ones.
 
 - **Added**

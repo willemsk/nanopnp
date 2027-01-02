@@ -339,8 +339,8 @@ def correction_curves(p: Palette) -> Figure:
 
     for key, color, text in (
         (("viscosity", None), p.ink, r"viscosity $\eta$"),
-        (("density", None), p.second, r"density $\rho$"),
-        (("permittivity", None), p.second, r"$\varepsilon_r$"),
+        (("density", None), p.muted, r"density $\rho$"),
+        (("permittivity", None), p.muted, r"$\varepsilon_r$"),
     ):
         b.plot(c, conc[key], color=color)
         if key[0] != "viscosity":

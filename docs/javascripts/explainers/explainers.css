@@ -1131,7 +1131,7 @@
     align-items: baseline;
     padding: 0.5rem 0;
     border-top: 1px solid var(--np-scaffold);
-    background: var(--np-x-paper);
+    background: var(--md-default-bg-color);
   }
 
   .np-x .np-x-total {

@@ -71,8 +71,8 @@ Each figure is drawn twice, for the light and the dark page. The values are thos
 | Name | Meaning | Light | Dark |
 |---|---|---|---|
 | `ink` | Data, text, the drawn model | `#1a1917` | `#eceae4` |
-| `muted` | Notes and axis text | `#5c5951` | `#a3a098` |
-| `second` | Axes with their ticks, zero lines and a second curve | `#736e65` | `#6e717a` |
+| `muted` | Notes, axis text and a second curve with its label | `#5c5951` | `#a3a098` |
+| `second` | Axes with their ticks, zero lines, and an arrow or a line that leads from stage to stage | `#736e65` | `#6e717a` |
 | `scaffold` | Guides and boxes | `#c8c3b8` | `#4c4e56` |
 | `cis` | The cis side and its boundary | `#2f7ed8` | `#6db1ff` |
 | `trans` | The trans side and its boundary | `#d62728` | `#ff7b72` |
