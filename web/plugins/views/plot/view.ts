@@ -47,6 +47,7 @@ import {
   figure,
   type Over,
   plainNumber,
+  pngOf,
   samplesOf,
   shown,
   table,
@@ -248,9 +249,10 @@ export async function mount(element: HTMLElement, context: ViewContext, workbenc
     try {
       const address = await Plotly.toImage(
         { data, layout, config: { displayModeBar: false, displaylogo: false } },
-        { format, width, height, scale: SAVED_SCALE },
+        { format: "svg", width, height, scale: SAVED_SCALE },
       );
-      saveFile(blobOf(address), fileName(scene.label, format));
+      const drawn = blobOf(address);
+      saveFile(format === "png" ? await pngOf(drawn) : drawn, fileName(scene.label, format));
     } catch (error) {
       workbench.notify(`Could not save the plot. ${reasonOf(error)}`);
     }

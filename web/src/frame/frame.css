@@ -865,6 +865,11 @@ code {
   font-size: var(--text-sm);
 }
 
+/* Open, the panel stands under its separator, which draws the line. */
+.np-Separator-h + .np-Bottom {
+  border-top: 0;
+}
+
 .np-StatusLine {
   display: flex;
   align-items: center;
@@ -1430,7 +1435,7 @@ code {
 
 /* The active view's area: its current tab's accent edge and an outline; another area's current tab grey. */
 .lm-DockPanel-tabBar:not([data-active-area]) .lm-TabBar-tab.lm-mod-current {
-  border-top-color: var(--control-edge);
+  border-bottom-color: var(--control-edge);
 }
 
 .np-View[data-active] {
@@ -2216,7 +2221,8 @@ code {
   width: 16px;
   height: 16px;
   border: 1px solid var(--control-edge);
-  border-radius: var(--radius);
+  /* Of its own: the controls' radius makes a box this small a circle, which reads as a radio button. */
+  border-radius: 4px;
   background: var(--panel);
   color: transparent;
 }

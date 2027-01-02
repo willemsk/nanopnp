@@ -17,6 +17,7 @@ test("VER-159 (e): the page's fonts are its own, and it draws no view before it 
   // The browser's own loading, made to wait until the test has looked at the page.
   const load = document.fonts.load.bind(document.fonts);
   const asked: string[] = [];
+  const given: FontFace[] = [];
   let letGo: () => void = () => {};
   const held = new Promise<void>((done) => {
     letGo = done;
@@ -24,7 +25,9 @@ test("VER-159 (e): the page's fonts are its own, and it draws no view before it 
   const replaced = vi.spyOn(document.fonts, "load").mockImplementation(async (font, text) => {
     asked.push(font);
     await held;
-    return load(font, text);
+    const faces = await load(font, text);
+    given.push(...faces);
+    return faces;
   });
 
   const opening = openPage("panes/charged-tube");
@@ -47,9 +50,10 @@ test("VER-159 (e): the page's fonts are its own, and it draws no view before it 
   letGo();
   await opening;
   replaced.mockRestore();
-  const loaded = [...document.fonts].filter((face) => face.status === "loaded");
-  const families = new Set(loaded.map((face) => face.family.replaceAll('"', "")));
-  for (const family of FAMILIES) expect(families).toContain(family);
+  // Each face declared was loaded before the page went on, a weight beside another among them, and not at its first use.
+  const ours = [...document.fonts].filter((face) => FAMILIES.includes(face.family.replaceAll('"', "")));
+  expect(new Set(ours.map((face) => face.family)).size).toBe(FAMILIES.length);
+  expect(ours.filter((face) => face.status !== "loaded" || !given.includes(face))).toEqual([]);
   const fetched = performance
     .getEntriesByType("resource")
     .map((entry) => new URL(entry.name))

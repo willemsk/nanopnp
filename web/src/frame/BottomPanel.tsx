@@ -38,6 +38,7 @@ import type { BottomTab as PluginTab } from "../workbench-api";
 import { setChangedOnly } from "./ChangedOnly";
 import { CopyButton, IconButton } from "./FormAction";
 import { Icon } from "./icons";
+import { Value } from "./Math";
 import { NoticeLink, useNotices } from "./Notices";
 import { RequestsTab } from "./Requests";
 import { selectItem } from "./selecting";
@@ -156,7 +157,7 @@ function Progress({ entry }: { entry: Entry }) {
       {({ percentage }) => (
         <>
           {steps !== null && (
-            <span className="np-Muted np-Num">
+            <span className="np-Muted">
               continuation step {steps.done} of {steps.of}
             </span>
           )}
@@ -494,10 +495,9 @@ function ChangeList({ changes }: { changes: ChangedItem[] }) {
                     <Button className="np-Link" onPress={() => openField(change.target, change.path, change.tool)}>
                       {labelOf(change)}
                     </Button>
-                    <span className="np-Num">{change.value}</span>
+                    <Value text={change.value} />
                     <span className="np-Muted">
-                      {change.kind === "override" ? "From model" : "Default"}{" "}
-                      <span className="np-Num">{change.default}</span>
+                      {change.kind === "override" ? "From model" : "Default"} <Value text={change.default} />
                     </span>
                     <IconButton
                       icon="reset"
@@ -556,10 +556,12 @@ function ChangeTable({ changes }: { changes: ChangedItem[] }) {
                     <CopyButton text={change.path} name={`Copy the case path ${change.path}`} />
                   </span>
                 </td>
-                <td className="np-Num">{change.value}</td>
-                <td className="np-Num np-Muted">
+                <td>
+                  <Value text={change.value} />
+                </td>
+                <td className="np-Muted">
                   {change.kind === "override" && <span className="np-Muted">From model </span>}
-                  {change.default}
+                  <Value text={change.default} />
                 </td>
                 <td>
                   <IconButton

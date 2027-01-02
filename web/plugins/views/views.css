@@ -142,6 +142,8 @@
    alone (2.4.7). It comes after the hover's rule, which it wins over. */
 .np-views-strip button[aria-pressed="true"] {
   background: var(--sel);
+  /* The edge's second pixel is the padding's, so that a press leaves the strip as high as it was. */
+  padding-bottom: 2px;
   border-bottom: 2px solid var(--accent);
 }
 .np-views-strip button:disabled,

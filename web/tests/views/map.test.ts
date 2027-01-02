@@ -1926,19 +1926,27 @@ test("test_ver103_x_a_maps_save_png_downloads_a_white_picture_at_twice_its_pixel
     found.some((each) => each.reduce((sum, channel) => sum + channel, 0) < 200);
   expect(inkedMargin(within(0, Math.max(left - 8, 1), top, bottom))).toBe(true);
 
-  // A theme of the user's own that sets every colour of the dark one: saved, it is still light on white.
+  // Under the amber accent, which the page keeps: saved, the map is on white too.
   const root = document.documentElement;
+  onTestFinished(() => state.setTheme("system"));
+  state.setTheme("system", null, "amber");
+  await settled(view);
+  await press(() => tool(view, "save-png"));
+  await eventually(() => files).toHaveLength(2);
+  expect([...(await pixels(files[1].blob)).data.subarray(0, 3)]).toEqual([255, 255, 255]);
+  expect(root.dataset.accent).toBe("amber");
+
+  // A theme of the user's own that sets every colour of the dark one: saved, it is still light on white.
   state.setTheme("dark");
   const dark = getComputedStyle(root);
   const css = ["bg", "panel", "sel", "line", "ink", "muted", "accent", "canvas-plot", "canvas-plot-ink"]
     .map((token) => `--${token}:${dark.getPropertyValue(`--${token}`)};`)
     .join("");
   state.setTheme("mine", { base: "dark", css: `:root[data-user-theme="mine"][data-theme]{${css}}` });
-  onTestFinished(() => state.setTheme("system"));
   await settled(view);
   await press(() => tool(view, "save-png"));
-  await eventually(() => files).toHaveLength(2);
-  const own = await pixels(files[1].blob);
+  await eventually(() => files).toHaveLength(3);
+  const own = await pixels(files[2].blob);
   const seen = (x: number, y: number): number[] => [
     ...own.data.subarray(4 * (y * own.width + x), 4 * (y * own.width + x) + 3),
   ];

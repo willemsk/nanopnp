@@ -3,6 +3,7 @@
 // between `$` signs; a sentence with none loads nothing.
 
 import { useEffect, useRef } from "react";
+import { isNumber } from "../platform/words";
 import { broken, mathParts } from "./breaks";
 import { Marked } from "./Term";
 
@@ -115,4 +116,9 @@ export function Sentence({ text, terms = [] }: { text: string; terms?: readonly 
       )}
     </>
   );
+}
+
+/** A value as the server words it, set in the numbers' face only where it is one number (WB-21). */
+export function Value({ text }: { text: string }) {
+  return <span className={isNumber(text) ? "np-Num" : undefined}>{text}</span>;
 }
