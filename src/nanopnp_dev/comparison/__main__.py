@@ -61,6 +61,11 @@ def _record(folder: Path) -> None:
     made, compared, found = record.make_record(
         read_shards(folder, SETS["full"]), registered, tables, CLYA_AS, marks_path=path
     )
+    committed = record.record_file(CLYA_AS)
+    if committed.is_file():
+        moved = record.moved(made, record.read_record(committed))
+        sys.stdout.writelines(f"moved: {words}\n" for words in moved)
+        sys.stdout.write(f"results moved since the last record: {len(moved)}\n")
     for written in record.write_files(made, compared, found, registered, CLYA_AS):
         logger.info("wrote %s", written)
 
